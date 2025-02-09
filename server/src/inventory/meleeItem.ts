@@ -11,6 +11,7 @@ import type { ItemData } from "../objects/loot";
 import type { Obstacle } from "../objects/obstacle";
 import type { Player } from "../objects/player";
 import type { Projectile } from "../objects/projectile";
+import type { TFBuilding } from "../objects/tfBuilding";
 import { InventoryItemBase } from "./inventoryItem";
 
 /**
@@ -72,7 +73,7 @@ export class MeleeItem extends InventoryItemBase.derive(ItemType.Melee) {
         this.owner.game.addTimeout((): void => {
             if (!satisfiesPreflights()) return;
 
-            type MeleeObject = Player | Obstacle | Building | Projectile;
+            type MeleeObject = Player | Obstacle | TFBuilding | Building | Projectile;
 
             const position = Vec.add(
                 owner.position,
@@ -85,7 +86,7 @@ export class MeleeItem extends InventoryItemBase.derive(ItemType.Melee) {
                 if (
                     (object.dead && !(object.isBuilding && object.definition.hasDamagedCeiling))
                     || object === owner
-                    || !(object.isPlayer || object.isObstacle || object.isBuilding || object.isProjectile)
+                    || !(object.isPlayer || object.isObstacle || object.isBuilding || object.isTFBuilding || object.isProjectile)
                     || !object.damageable
                     || (object.isObstacle && (object.definition.isStair || object.definition.noMeleeCollision))
                     || !adjacentOrEquivLayer(object, owner.layer)
@@ -111,12 +112,12 @@ export class MeleeItem extends InventoryItemBase.derive(ItemType.Melee) {
                 multiplier *= this.owner.mapPerkOrDefault(PerkIds.Lycanthropy, ({ damageMod }) => damageMod, 1);
                 multiplier *= this.owner.mapPerkOrDefault(PerkIds.Infected, ({ damageMod }) => damageMod, 1);
 
-                if (target.isObstacle) {
-                    multiplier *= definition.piercingMultiplier !== undefined && target.definition.impenetrable
+                if (target.isObstacle || target.isTFBuilding) {
+                    multiplier *= definition.piercingMultiplier !== undefined && (target.isTFBuilding || target.definition.impenetrable)
                         ? definition.piercingMultiplier
                         : definition.obstacleMultiplier;
 
-                    if (target.definition.material === "ice") {
+                    if (target.isObstacle && target.definition.material === "ice") {
                         multiplier *= definition.iceMultiplier ?? 0.01;
                     }
                 }

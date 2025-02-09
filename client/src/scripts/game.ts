@@ -51,6 +51,7 @@ import { Plane } from "./objects/plane";
 import { Player } from "./objects/player";
 import { Projectile } from "./objects/projectile";
 import { SyncedParticle } from "./objects/syncedParticle";
+import { TFBuilding } from "./objects/tfBuilding";
 import { autoPickup, fetchServerData, finalizeUI, resetPlayButtons, setUpUI, teamSocket, unlockPlayButtons, updateDisconnectTime } from "./ui";
 import { EMOTE_SLOTS, LAYER_TRANSITION_DELAY, PIXI_SCALE, UI_DEBUG_MODE } from "./utils/constants";
 import { DebugRenderer } from "./utils/debugRenderer";
@@ -74,6 +75,7 @@ type ObjectClassMapping = {
     readonly [ObjectCategory.Parachute]: typeof Parachute
     readonly [ObjectCategory.Projectile]: typeof Projectile
     readonly [ObjectCategory.SyncedParticle]: typeof SyncedParticle
+    readonly [ObjectCategory.TFBuilding]: typeof TFBuilding
 };
 
 const ObjectClassMapping: ObjectClassMapping = Object.freeze({
@@ -85,7 +87,8 @@ const ObjectClassMapping: ObjectClassMapping = Object.freeze({
     [ObjectCategory.Decal]: Decal,
     [ObjectCategory.Parachute]: Parachute,
     [ObjectCategory.Projectile]: Projectile,
-    [ObjectCategory.SyncedParticle]: SyncedParticle
+    [ObjectCategory.SyncedParticle]: SyncedParticle,
+    [ObjectCategory.TFBuilding]: TFBuilding
 } satisfies {
     readonly [K in ObjectCategory]: new (id: number, data: ObjectsNetData[K]) => InstanceType<ObjectClassMapping[K]>
 });

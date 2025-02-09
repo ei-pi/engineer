@@ -1,9 +1,15 @@
 import { GameConstants, Layer, MapObjectSpawnMode, ObjectCategory, TeamSize } from "@common/constants";
+import { Bullets, type BulletDefinition } from "@common/definitions/bullets";
 import type { ExplosionDefinition } from "@common/definitions/explosions";
+import type { SingleGunNarrowing } from "@common/definitions/items/guns";
+import { PerkData, PerkIds, Perks } from "@common/definitions/items/perks";
 import { Loots, type LootDefinition } from "@common/definitions/loots";
 import { MapPings, type MapPing } from "@common/definitions/mapPings";
+import type { ModeDefinition, ModeName } from "@common/definitions/modes";
+import { Modes } from "@common/definitions/modes";
 import { Obstacles, type ObstacleDefinition } from "@common/definitions/obstacles";
 import { SyncedParticles, type SyncedParticleDefinition } from "@common/definitions/syncedParticles";
+import { type TFBuildingDefinition } from "@common/definitions/tfBuildings";
 import type { JoinData } from "@common/packets/joinPacket";
 import { JoinedPacket } from "@common/packets/joinedPacket";
 import type { PacketDataIn } from "@common/packets/packet";
@@ -11,20 +17,14 @@ import { PacketType } from "@common/packets/packet";
 import { PacketStream } from "@common/packets/packetStream";
 import type { PingSerialization } from "@common/packets/updatePacket";
 import { CircleHitbox, type Hitbox } from "@common/utils/hitbox";
+import { ColorStyles, Logger, styleText } from "@common/utils/logging";
 import { Angle, Geometry, Numeric, Statistics } from "@common/utils/math";
-import { Timeout } from "@common/utils/misc";
+import { removeFrom, Timeout } from "@common/utils/misc";
 import { ItemType, type ReferenceTo, type ReifiableDef } from "@common/utils/objectDefinitions";
 import { pickRandomInArray, randomPointInsideCircle, randomRotation } from "@common/utils/random";
 import { SuroiByteStream } from "@common/utils/suroiByteStream";
 import { Vec, type Vector } from "@common/utils/vector";
 
-import { Bullets, type BulletDefinition } from "@common/definitions/bullets";
-import type { SingleGunNarrowing } from "@common/definitions/items/guns";
-import { PerkData, PerkIds, Perks } from "@common/definitions/items/perks";
-import type { ModeDefinition, ModeName } from "@common/definitions/modes";
-import { Modes } from "@common/definitions/modes";
-import { ColorStyles, Logger, styleText } from "@common/utils/logging";
-import { removeFrom } from "@common/utils/misc";
 import type { WebSocket } from "uWebSockets.js";
 import type { MapWithParams } from "./config";
 import { Config } from "./config";
@@ -47,6 +47,7 @@ import { Player, type PlayerSocketData } from "./objects/player";
 import type { ProjectileParams } from "./objects/projectile";
 import { Projectile } from "./objects/projectile";
 import { SyncedParticle } from "./objects/syncedParticle";
+import { TFBuilding } from "./objects/tfBuilding";
 import { PluginManager } from "./pluginManager";
 import { Team } from "./team";
 import { Grid } from "./utils/grid";
@@ -334,6 +335,10 @@ export class Game implements GameData {
 
         for (const syncedParticle of this.grid.pool.getCategory(ObjectCategory.SyncedParticle)) {
             syncedParticle.update();
+        }
+
+        for (const tfBuilding of this.grid.pool.getCategory(ObjectCategory.TFBuilding)) {
+            tfBuilding.update();
         }
 
         // Update bullets
@@ -1093,6 +1098,18 @@ export class Game implements GameData {
         } else {
             spawnParticles(count);
         }
+    }
+
+    addTFBuilding(definition: ReifiableDef<TFBuildingDefinition>, position: Vector, owner: Player, layer?: Layer | number): TFBuilding {
+        const idString = typeof definition === "string" ? definition : definition.idString;
+        const tfBuilding = TFBuilding.create(idString, this, owner, position, layer);
+        this.grid.addObject(tfBuilding);
+        return tfBuilding;
+    }
+
+    removeTFBuilding(tfBuilding: TFBuilding): void {
+        this.removeObject(tfBuilding);
+        tfBuilding.dead = true;
     }
 
     /**

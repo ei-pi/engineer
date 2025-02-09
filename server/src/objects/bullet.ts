@@ -13,11 +13,12 @@ import type { Explosion } from "./explosion";
 import type { GameObject } from "./gameObject";
 import type { Obstacle } from "./obstacle";
 import type { Player } from "./player";
+import type { TFBuilding } from "./tfBuilding";
 
 type Weapon = GunItem | Explosion;
 
 export interface DamageRecord {
-    readonly object: Obstacle | Building | Player
+    readonly object: Obstacle | Building | Player | TFBuilding
     readonly damage: number
     readonly weapon: Weapon
     readonly source: GameObject
@@ -102,7 +103,7 @@ export class Bullet extends BaseBullet {
         const damageMod = (this.modifiers?.damage ?? 1) / (this.reflectionCount + 1);
         for (const collision of this.updateAndGetCollisions(dt, objects)) {
             const object = collision.object as DamageRecord["object"];
-            const { isObstacle } = object;
+            const { isObstacle, isTFBuilding } = object;
 
             if (isObstacle && object.definition.isStair) {
                 object.handleStairInteraction(this);
@@ -148,7 +149,7 @@ export class Bullet extends BaseBullet {
                     : definition.damage;
                 records.push({
                     object,
-                    damage: damageMod * damageAmount * (isObstacle ? (this.modifiers?.dtc ?? 1) * definition.obstacleMultiplier : 1),
+                    damage: damageMod * damageAmount * ((isObstacle || isTFBuilding) ? (this.modifiers?.dtc ?? 1) * definition.obstacleMultiplier : 1),
                     weapon: this.sourceGun,
                     source: this.shooter,
                     position: this.position
@@ -171,7 +172,7 @@ export class Bullet extends BaseBullet {
 
             this.collidedIDs.add(object.id);
 
-            if (isObstacle && object.definition.noCollisions) continue;
+            if ((isObstacle || isTFBuilding) && object.definition.noCollisions) continue;
 
             if (reflected) {
                 this.reflect(rotation ?? 0);

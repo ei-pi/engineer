@@ -155,7 +155,8 @@ export enum ObjectCategory {
     Decal,
     Parachute,
     Projectile,
-    SyncedParticle
+    SyncedParticle,
+    TFBuilding
 }
 
 /**

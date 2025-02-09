@@ -205,6 +205,7 @@ export const CVarCasters = Object.freeze({
     db_show_hitboxes_buildings: Casters.toBoolean,
     db_show_hitboxes_buildings_ceilings: Casters.toBoolean,
     db_show_hitboxes_synced_particles: Casters.toBoolean,
+    db_show_hitboxes_tf_buildings: Casters.toBoolean,
     db_show_hitboxes_terrain: Casters.toBoolean,
 
     db_speed_override: Casters.toNumber,
@@ -377,6 +378,7 @@ export const defaultClientCVars: SimpleCVarMapping = Object.freeze({
     db_show_hitboxes_buildings: false,
     db_show_hitboxes_buildings_ceilings: false,
     db_show_hitboxes_synced_particles: false,
+    db_show_hitboxes_tf_buildings: false,
     db_show_hitboxes_terrain: false,
 
     db_speed_override: GameConstants.player.baseSpeed,

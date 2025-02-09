@@ -22,6 +22,7 @@ import type { DamageParams, GameObject } from "./objects/gameObject";
 import type { ItemData, Loot } from "./objects/loot";
 import type { Obstacle } from "./objects/obstacle";
 import type { Player } from "./objects/player";
+import type { TFBuilding } from "./objects/tfBuilding";
 
 interface PlayerDamageEvent extends DamageParams {
     readonly player: Player
@@ -653,7 +654,7 @@ export interface EventDataMap {
     }
 
     readonly bullet_will_spawn: {
-        readonly source: GunItem | Explosion
+        readonly source: GunItem | Explosion | TFBuilding
         readonly shooter: GameObject
         readonly options: Omit<ServerBulletOptions, "idString"> & { readonly idString?: ReferenceTo<BulletDefinition> }
     }

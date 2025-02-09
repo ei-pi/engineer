@@ -1,16 +1,17 @@
 import type { AnimationType, Layer } from "../constants";
 import { GameConstants, ObjectCategory, PlayerActions, RotationMode } from "../constants";
-import { Armors, type ArmorDefinition } from "../definitions/items/armors";
-import { Backpacks, type BackpackDefinition } from "../definitions/items/backpacks";
 import { Buildings, type BuildingDefinition } from "../definitions/buildings";
 import { Decals, type DecalDefinition } from "../definitions/decals";
+import { Armors, type ArmorDefinition } from "../definitions/items/armors";
+import { Backpacks, type BackpackDefinition } from "../definitions/items/backpacks";
 import type { HealingItemDefinition } from "../definitions/items/healingItems";
-import { Loots, type LootDefinition, type WeaponDefinition } from "../definitions/loots";
-import { type MeleeDefinition, Melees } from "../definitions/items/melees";
-import { Obstacles, type ObstacleDefinition } from "../definitions/obstacles";
+import { Melees, type MeleeDefinition } from "../definitions/items/melees";
 import { Skins, type SkinDefinition } from "../definitions/items/skins";
-import { SyncedParticles, type SyncedParticleDefinition } from "../definitions/syncedParticles";
 import { Throwables, type ThrowableDefinition } from "../definitions/items/throwables";
+import { Loots, type LootDefinition, type WeaponDefinition } from "../definitions/loots";
+import { Obstacles, type ObstacleDefinition } from "../definitions/obstacles";
+import { SyncedParticles, type SyncedParticleDefinition } from "../definitions/syncedParticles";
+import { TFBuildings, TFBuildingType, type TFBuildingNetData } from "../definitions/tfBuildings";
 import type { Orientation, Variation } from "../typings";
 import { Angle, halfπ } from "./math";
 import type { Mutable, SDeepMutable } from "./misc";
@@ -183,6 +184,10 @@ export interface ObjectsNetData extends BaseObjectsNetData {
         readonly variant?: Variation
         readonly creatorID?: number
     }
+    //
+    // TF building
+    //
+    readonly [ObjectCategory.TFBuilding]: TFBuildingNetData<TFBuildingType>
 }
 
 interface ObjectSerialization<T extends ObjectCategory> {
@@ -865,6 +870,61 @@ export const ObjectSerializations: { [K in ObjectCategory]: ObjectSerialization<
             }
 
             return data;
+        }
+    },
+    [ObjectCategory.TFBuilding]: {
+        serializePartial(strm, data) {
+            strm.writeBooleanGroup(data.dead);
+            TFBuildings.writeToStream(strm, data.definition);
+            strm.writeFloat(data.health, 0, 1, 2);
+
+            switch (data.definition.idString) {
+                case TFBuildingType.TeleEntrance:
+                case TFBuildingType.TeleExit: {
+                    const otherId = data.specificData.otherId;
+                    strm.writeBooleanGroup(otherId !== undefined);
+                    if (otherId !== undefined) {
+                        strm.writeObjectId(otherId);
+                    }
+                    strm.writeUint8(data.specificData.state);
+                    break;
+                }
+            }
+        },
+        serializeFull(strm, { full }) {
+            strm.writePosition(full.position)
+                .writeRotation2(full.rotation)
+                .writeLayer(full.layer);
+        },
+        deserializePartial(stream) {
+            const [dead] = stream.readBooleanGroup();
+            const partial = {
+                definition: TFBuildings.readFromStream(stream),
+                health: stream.readFloat(0, 1, 2),
+                dead,
+                specificData: {}
+            } as TFBuildingNetData<TFBuildingType>;
+
+            switch (partial.definition.idString) {
+                case TFBuildingType.TeleEntrance:
+                case TFBuildingType.TeleExit: {
+                    const [hasOther] = stream.readBooleanGroup();
+                    if (hasOther) {
+                        partial.specificData.otherId = stream.readObjectId();
+                    }
+                    partial.specificData.state = stream.readUint8();
+                    break;
+                }
+            }
+
+            return partial;
+        },
+        deserializeFull(stream) {
+            return {
+                position: stream.readPosition(),
+                rotation: stream.readRotation2(),
+                layer: stream.readLayer()
+            };
         }
     }
 };

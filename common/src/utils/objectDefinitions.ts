@@ -105,7 +105,8 @@ export enum DefinitionType {
     Scope,
     Skin,
     SyncedParticle,
-    Throwable
+    Throwable,
+    TFBuilding
 }
 
 export interface ObjectDefinition {

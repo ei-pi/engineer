@@ -43,6 +43,7 @@ import { GameObject } from "./gameObject";
 import { Loot } from "./loot";
 import type { Obstacle } from "./obstacle";
 import type { Projectile } from "./projectile";
+import type { TFBuilding } from "./tfBuilding";
 
 export class Player extends GameObject.derive(ObjectCategory.Player) {
     teamID!: number;
@@ -1451,7 +1452,7 @@ export class Player extends GameObject.derive(ObjectCategory.Player) {
                     // Play hit effect on closest object
                     // TODO: share this logic with the server
 
-                    type MeleeObject = Player | Obstacle | Building | Projectile;
+                    type MeleeObject = Player | Obstacle | Building | TFBuilding | Projectile;
 
                     const position = Vec.add(
                         this.position,
@@ -1464,9 +1465,9 @@ export class Player extends GameObject.derive(ObjectCategory.Player) {
                         if (
                             (object.dead && !(object.isBuilding && object.definition.hasDamagedCeiling))
                             || object === this
-                            || !(object.isPlayer || object.isObstacle || object.isBuilding || object.isProjectile)
+                            || !(object.isPlayer || object.isObstacle || object.isTFBuilding || object.isBuilding || object.isProjectile)
                             || !object.damageable
-                            || (object.isObstacle && (object.definition.isStair))
+                            || (object.isObstacle && object.definition.isStair)
                             || !adjacentOrEquivLayer(object, this.layer)
                             || !object.hitbox?.collidesWith(hitbox)
                         ) continue;
@@ -1486,10 +1487,8 @@ export class Player extends GameObject.derive(ObjectCategory.Player) {
                     for (let i = 0; i < numTargets; i++) {
                         const target = targets[i];
 
-                        if (target.isPlayer) {
+                        if (target.isPlayer || target.isTFBuilding || target.isObstacle) {
                             target.hitEffect(position, angleToPos, (this.activeItem as MeleeDefinition).hitSound);
-                        } else {
-                            target.hitEffect(position, angleToPos);
                         }
                     }
                 }, weaponDef.hitDelay ?? 50);

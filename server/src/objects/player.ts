@@ -3,7 +3,7 @@ import { AnimationType, GameConstants, InputActions, ObjectCategory, PlayerActio
 import type { BadgeDefinition } from "@common/definitions/badges";
 import { Emotes, type EmoteDefinition } from "@common/definitions/emotes";
 import { Ammos } from "@common/definitions/items/ammos";
-import { ArmorType, Armors } from "@common/definitions/items/armors";
+import { Armors, ArmorType } from "@common/definitions/items/armors";
 import { Backpacks } from "@common/definitions/items/backpacks";
 import { Guns, Tier, type GunDefinition } from "@common/definitions/items/guns";
 import { HealingItems } from "@common/definitions/items/healingItems";
@@ -16,6 +16,8 @@ import { Loots, type WeaponDefinition } from "@common/definitions/loots";
 import type { PlayerPing } from "@common/definitions/mapPings";
 import { Obstacles, type ObstacleDefinition } from "@common/definitions/obstacles";
 import type { SyncedParticleDefinition } from "@common/definitions/syncedParticles";
+import { TFBuildings, TFBuildingType, type TFBuildingDefinition } from "@common/definitions/tfBuildings";
+import type { DebugPacket } from "@common/packets/debugPacket";
 import type { TeammateGameOverData } from "@common/packets/gameOverPacket";
 import { GameOverPacket } from "@common/packets/gameOverPacket";
 import type { InputData, NoMobile } from "@common/packets/inputPacket";
@@ -32,7 +34,7 @@ import { Angle, Collision, Geometry, Numeric } from "@common/utils/math";
 import { removeFrom, type SDeepMutable, type Timeout } from "@common/utils/misc";
 import { DefinitionType, ItemType, type EventModifiers, type ExtendedWearerAttributes, type ReferenceTo, type ReifiableDef, type WearerAttributes } from "@common/utils/objectDefinitions";
 import type { FullData } from "@common/utils/objectsSerializations";
-import { pickRandomInArray, randomPointInsideCircle, weightedRandom } from "@common/utils/random";
+import { pickRandomInArray, randomFloat, randomPointInsideCircle, randomRotation, weightedRandom } from "@common/utils/random";
 import { SuroiByteStream } from "@common/utils/suroiByteStream";
 import { FloorNames, FloorTypes } from "@common/utils/terrain";
 import { Vec, type Vector } from "@common/utils/vector";
@@ -57,7 +59,7 @@ import type { Loot } from "./loot";
 import type { Obstacle } from "./obstacle";
 import type { Projectile } from "./projectile";
 import type { SyncedParticle } from "./syncedParticle";
-import type { DebugPacket } from "@common/packets/debugPacket";
+import type { TFBuilding } from "./tfBuilding";
 
 export interface PlayerSocketData {
     player?: Player
@@ -610,6 +612,14 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
 
         this.dirty.weapons = true;
 
+        const entrance = Vec.add(this.position, Vec.fromPolar(randomRotation(), randomFloat(5, 20)));
+        this.build(TFBuildingType.TeleEntrance, entrance);
+        let pos: Vector;
+        do {
+            pos = Vec.add(this.position, Vec.fromPolar(randomRotation(), randomFloat(5, 20)));
+        } while (Geometry.distanceSquared(pos, entrance) < 100);
+        this.build(TFBuildingType.TeleExit, pos);
+
         this.updateAndApplyModifiers();
     }
 
@@ -958,6 +968,17 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
             ping,
             position
         });
+    }
+
+    readonly buildings = new Map<TFBuildingType, TFBuilding | undefined>();
+
+    build(definition: ReifiableDef<TFBuildingDefinition>, position: Vector): void {
+        definition = TFBuildings.reify(definition);
+
+        this.buildings.set(
+            definition.idString,
+            this.game.addTFBuilding(definition, position, this, this.layer)
+        );
     }
 
     update(): void {
