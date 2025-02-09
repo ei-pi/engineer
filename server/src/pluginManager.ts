@@ -22,6 +22,7 @@ import { DamageParams, type GameObject } from "./objects/gameObject";
 import { Loot, type ItemData } from "./objects/loot";
 import { Obstacle } from "./objects/obstacle";
 import { Player } from "./objects/player";
+import type { TFBuilding } from "./objects/tfBuilding";
 
 interface PlayerDamageEvent extends DamageParams {
     readonly player: Player

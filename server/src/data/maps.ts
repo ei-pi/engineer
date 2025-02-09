@@ -851,6 +851,13 @@ const maps = {
             { name: "Deepwood", position: Vec.create(0.5, 0.65) }
         ]
     },
+    abcd: {
+        width: 256,
+        height: 256,
+        spawn: { mode: SpawnMode.Center },
+        oceanSize: 0,
+        beachSize: 0
+    },
     debug: {
         width: 1620,
         height: 1620,

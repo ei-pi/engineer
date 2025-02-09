@@ -37,9 +37,12 @@ import { SuroiSprite, toPixiCoords } from "../utils/pixi";
 import { getTranslatedString } from "../utils/translations/translations";
 import { type TranslationKeys } from "../utils/translations/typings";
 import { type Tween } from "../utils/tween";
+import type { Building } from "./building";
 import { GameObject } from "./gameObject";
 import { Loot } from "./loot";
 import { Obstacle } from "./obstacle";
+import type { Projectile } from "./projectile";
+import type { TFBuilding } from "./tfBuilding";
 
 export class Player extends GameObject.derive(ObjectCategory.Player) {
     teamID!: number;
@@ -1499,14 +1502,16 @@ export class Player extends GameObject.derive(ObjectCategory.Player) {
                                     && (
                                         (
                                             object.damageable
-                                            && (object.isObstacle || object.isPlayer || object.isBuilding)
+                                            && (object.isObstacle || object.isTFBuilding || object.isPlayer || object.isBuilding)
                                         ) || (object.isProjectile && object.definition.c4)
                                     )
                                     && object.hitbox?.collidesWith(hitbox)
                                     && adjacentOrEqualLayer(object.layer, this.layer)
-                                    && (!object.isObstacle || (!object.definition.isStair))
-                                    && (!object.isObstacle || (!object.definition.noMeleeCollision))
-                            ) as Array<Player | Obstacle>
+                                    && (
+                                        !object.isObstacle
+                                        || (!object.definition.isStair || !object.definition.noMeleeCollision)
+                                    )
+                            ) as Array<Player | Obstacle | Building | TFBuilding | Projectile>
                         ).sort((a, b) => {
                             if (
                                 (a.isObstacle && (a.definition.noMeleeCollision || a.definition.indestructible))
@@ -1521,12 +1526,10 @@ export class Player extends GameObject.derive(ObjectCategory.Player) {
                             ) return -Infinity;
 
                             return a.hitbox.distanceTo(selfHitbox).distance - b.hitbox.distanceTo(selfHitbox).distance;
-                        }).slice(0, weaponDef.maxTargets ?? 1)
+                        }).slice(0, weaponDef.maxTargets)
                     ) {
-                        if (target.isPlayer) {
+                        if (target.isPlayer || target.isTFBuilding || target.isObstacle) {
                             target.hitEffect(position, angleToPos, (this.activeItem as MeleeDefinition).hitSound);
-                        } else {
-                            target.hitEffect(position, angleToPos);
                         }
                     }
                 }, weaponDef.hitDelay ?? 50);

@@ -132,7 +132,7 @@ export class Loot<Def extends LootDefinition = LootDefinition> extends BaseGameO
         const objects = this.game.grid.intersectsHitbox(this.hitbox);
         for (const object of objects) {
             if (
-                (object.isObstacle || object.isBuilding)
+                (object.isObstacle || object.isTFBuilding || object.isBuilding)
                 && object.collidable
                 && object.hitbox?.collidesWith(this.hitbox)
                 && adjacentOrEqualLayer(this.layer, object.layer)

@@ -20,7 +20,8 @@ import { Vec, type Vector } from "@common/utils/vector";
 import { Bullets, type BulletDefinition } from "@common/definitions/bullets";
 import type { SingleGunNarrowing } from "@common/definitions/items/guns";
 import { PerkData, PerkIds, Perks } from "@common/definitions/items/perks";
-import { ModeName, ModeDefinition, Modes } from "@common/definitions/modes";
+import { ModeDefinition, ModeName, Modes } from "@common/definitions/modes";
+import { type TFBuildingDefinition } from "@common/definitions/tfBuildings";
 import { ColorStyles, Logger, styleText } from "@common/utils/logging";
 import type { WebSocket } from "uWebSockets.js";
 import { Config, MapWithParams, SpawnMode } from "./config";
@@ -41,6 +42,7 @@ import { Parachute } from "./objects/parachute";
 import { Player, type PlayerSocketData } from "./objects/player";
 import { Projectile, ProjectileParams } from "./objects/projectile";
 import { SyncedParticle } from "./objects/syncedParticle";
+import { TFBuilding } from "./objects/tfBuilding";
 import { PluginManager } from "./pluginManager";
 import { Team } from "./team";
 import { Grid } from "./utils/grid";
@@ -316,6 +318,10 @@ export class Game implements GameData {
 
         for (const syncedParticle of this.grid.pool.getCategory(ObjectCategory.SyncedParticle)) {
             syncedParticle.update();
+        }
+
+        for (const tfBuilding of this.grid.pool.getCategory(ObjectCategory.TFBuilding)) {
+            tfBuilding.update();
         }
 
         // Update bullets
@@ -1075,6 +1081,18 @@ export class Game implements GameData {
         } else {
             spawnParticles(count);
         }
+    }
+
+    addTFBuilding(definition: ReifiableDef<TFBuildingDefinition>, position: Vector, owner: Player, layer?: Layer | number): TFBuilding {
+        const idString = typeof definition === "string" ? definition : definition.idString;
+        const tfBuilding = TFBuilding.create(idString, this, owner, position, layer);
+        this.grid.addObject(tfBuilding);
+        return tfBuilding;
+    }
+
+    removeTFBuilding(tfBuilding: TFBuilding): void {
+        this.removeObject(tfBuilding);
+        tfBuilding.dead = true;
     }
 
     /**

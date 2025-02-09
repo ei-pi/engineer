@@ -19,6 +19,7 @@ import { type Parachute } from "./parachute";
 import { type Player } from "./player";
 import { Projectile } from "./projectile";
 import { type SyncedParticle } from "./syncedParticle";
+import { type TFBuilding } from "./tfBuilding";
 
 export interface ObjectMapping {
     [ObjectCategory.Player]: Player
@@ -30,6 +31,7 @@ export interface ObjectMapping {
     [ObjectCategory.Parachute]: Parachute
     [ObjectCategory.Projectile]: Projectile
     [ObjectCategory.SyncedParticle]: SyncedParticle
+    [ObjectCategory.TFBuilding]: TFBuilding
 }
 
 export type GameObject = ObjectMapping[ObjectCategory];

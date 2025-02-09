@@ -59,6 +59,7 @@ export class Explosion {
                     object.dead
                     || !object.hitbox
                     || ![
+                        ObjectCategory.TFBuilding,
                         ObjectCategory.Building,
                         ObjectCategory.Obstacle,
                         ObjectCategory.Player,
@@ -84,16 +85,16 @@ export class Explosion {
             const { min, max } = definition.radius;
             for (const collision of lineCollisions) {
                 const object = collision.object;
-                const { isPlayer, isObstacle, isBuilding, isLoot, isProjectile } = object;
+                const { isPlayer, isObstacle, isBuilding, isLoot, isProjectile, isTFBuilding } = object;
 
                 if (!damagedObjects.has(object.id)) {
                     damagedObjects.add(object.id);
                     const dist = Math.sqrt(collision.squareDistance);
 
-                    if (isPlayer || isObstacle || isBuilding) {
+                    if (isPlayer || isObstacle || isTFBuilding || isBuilding) {
                         object.damage({
                             amount: this.damageMod * definition.damage
-                                * (isObstacle ? definition.obstacleMultiplier : 1)
+                                * ((isObstacle || isTFBuilding) ? definition.obstacleMultiplier : 1)
                                 * (isPlayer ? object.mapPerkOrDefault(PerkIds.LowProfile, ({ explosionMod }) => explosionMod, 1) : 1)
                                 * ((dist > min) ? (max - dist) / (max - min) : 1),
 
@@ -120,11 +121,8 @@ export class Explosion {
                 }
 
                 if (
-                    (isObstacle
-                        && !object.definition.noCollisions
-                        && !object.definition.isStair
-                        && !this.objectsToIgnore.has(object)
-                    ) || (isBuilding && !object.definition.noCollisions)
+                    (isObstacle || isBuilding || isTFBuilding)
+                    && (!object.definition.noCollisions && !this.objectsToIgnore.has(object))
                 ) {
                     /*
                         an Obstacle with collisions will "eat" an explosion, protecting

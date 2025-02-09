@@ -110,12 +110,12 @@ export class MeleeItem extends InventoryItemBase.derive(ItemType.Melee) {
                     multiplier *= this.owner.mapPerkOrDefault(PerkIds.Lycanthropy, ({ damageMod }) => damageMod, 1);
                     multiplier *= this.owner.mapPerkOrDefault(PerkIds.Infected, ({ damageMod }) => damageMod, 1);
 
-                    if (closestObject.isObstacle) {
-                        multiplier *= definition.piercingMultiplier !== undefined && closestObject.definition.impenetrable
+                    if (closestObject.isObstacle || closestObject.isTFBuilding) {
+                        multiplier *= definition.piercingMultiplier !== undefined && (closestObject.isTFBuilding || closestObject.definition.impenetrable)
                             ? definition.piercingMultiplier
                             : definition.obstacleMultiplier;
 
-                        if (closestObject.definition.material === "ice") {
+                        if (closestObject.isObstacle && closestObject.definition.material === "ice") {
                             multiplier *= definition.iceMultiplier ?? 0.01;
                         }
                     }

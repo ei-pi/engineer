@@ -18,6 +18,7 @@ import { GameConsole } from "../console/gameConsole";
 import { CameraManager } from "../managers/cameraManager";
 import { SoundManager } from "../managers/soundManager";
 import { ParticleManager } from "../managers/particleManager";
+import type { TFBuilding } from "./tfBuilding";
 
 const white = 0xFFFFFF;
 
@@ -89,8 +90,9 @@ export class Bullet extends BaseBullet {
         if (!this.dead) {
             for (const collision of this.updateAndGetCollisions(delta, Game.objects)) {
                 const object = collision.object;
+                const { isPlayer, isObstacle, isTFBuilding } = object;
 
-                if (object.isObstacle && object.definition.isStair) {
+                if (isObstacle && object.definition.isStair) {
                     this.setLayer(resolveStairInteraction(
                         object.definition,
                         (object as Obstacle).orientation,
@@ -103,7 +105,7 @@ export class Bullet extends BaseBullet {
 
                 const { point, normal } = collision.intersection;
 
-                if (object.isPlayer && collision.reflected) {
+                if (isPlayer && collision.reflected) {
                     SoundManager.play(
                         `bullet_reflection_${random(1, 5)}`,
                         {
@@ -113,14 +115,14 @@ export class Bullet extends BaseBullet {
                             layer: object.layer
                         });
                 } else {
-                    (object as Player | Obstacle | Building).hitEffect(point, Math.atan2(normal.y, normal.x));
+                    (object as Obstacle | Building | Player | TFBuilding).hitEffect(point, Math.atan2(normal.y, normal.x));
                 }
 
                 this.collidedIDs.add(object.id);
 
                 this.position = point;
 
-                if (object.isObstacle && object.definition.noCollisions) continue;
+                if ((isObstacle || isTFBuilding) && object.definition.noCollisions) continue;
 
                 this.dead = true;
                 break;

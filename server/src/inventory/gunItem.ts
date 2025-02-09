@@ -150,7 +150,7 @@ export class GunItem extends InventoryItemBase.derive(ItemType.Gun) {
             if (
                 object.dead
                 || object.hitbox === undefined
-                || !(object.isObstacle || object.isBuilding)
+                || !(object.isObstacle || object.isTFBuilding || object.isBuilding)
                 || !adjacentOrEqualLayer(owner.layer, object.layer)
                 || object.definition.noCollisions
                 || (object.isObstacle && object.definition.isStair)

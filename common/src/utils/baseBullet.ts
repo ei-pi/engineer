@@ -7,7 +7,7 @@ import { ThrowableDefinition } from "../definitions/items/throwables";
 import type { CommonGameObject } from "./gameObject";
 import { type Hitbox } from "./hitbox";
 import { adjacentOrEqualLayer, equivLayer } from "./layer";
-import { Collision, Geometry, type IntersectionResponse, Numeric } from "./math";
+import { Collision, Geometry, Numeric, type IntersectionResponse } from "./math";
 import { ItemType, ReferenceTo, type ReifiableDef } from "./objectDefinitions";
 import type { SuroiByteStream } from "./suroiByteStream";
 import { Vec, type Vector } from "./vector";
@@ -232,13 +232,13 @@ export class BaseBullet {
         const collisions: BulletCollision[] = [];
 
         for (const object of objects) {
-            const { isPlayer, isObstacle, isBuilding } = object;
+            const { isPlayer, isObstacle, isBuilding, isTFBuilding } = object;
             if (
                 ((isObstacle || isBuilding) && (
                     object.definition.noBulletCollision
                     || !equivLayer(object, this)
                 ))
-                || (isPlayer && !adjacentOrEqualLayer(this.layer, object.layer))
+                || ((isPlayer || isTFBuilding) && !adjacentOrEqualLayer(this.layer, object.layer))
                 || !object.damageable
                 || object.dead
                 || this.collidedIDs.has(object.id)
@@ -304,8 +304,12 @@ export class BaseBullet {
                     intersection,
                     object,
                     dealDamage: true,
-                    reflected: ((object.isObstacle || object.isBuilding)
-                        && object.definition.reflectBullets) ?? false
+                    reflected: (
+                        isTFBuilding || (
+                            (isObstacle || isBuilding)
+                            && object.definition.reflectBullets
+                        )
+                    ) ?? false
                 });
             }
         }
