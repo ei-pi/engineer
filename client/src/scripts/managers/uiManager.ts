@@ -1022,9 +1022,18 @@ class UIManagerClass {
                         }
                     } else {
                         let frame = definition.idString;
-                        if (ClientPerkManager.hasItem(PerkIds.PlumpkinBomb) && definition.itemType === ItemType.Throwable && !definition.noSkin) {
+                        if (
+                            ClientPerkManager.hasItem(PerkIds.PlumpkinBomb)
+                            && definition.itemType === ItemType.Throwable
+                            && !definition.noSkin
+                        ) {
                             frame += "_halloween";
                         }
+
+                        if (definition.tfTeamSensitive && Game.activePlayer !== undefined) {
+                            frame += `_${Game.activePlayer.tfTeam.imgSuffix}`;
+                        }
+
                         weaponImage = `url(./img/game/${definition.reskins?.includes(Game.modeName) ? Game.modeName : "shared"}/weapons/${frame}.svg)`;
                     }
 

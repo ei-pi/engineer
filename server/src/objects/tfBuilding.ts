@@ -4,6 +4,7 @@ import { TFBuildings, TFBuildingType, TFTeleporterConstants, TFTeleporterState, 
 import { type Hitbox } from "@common/utils/hitbox";
 import type { Rest, Timeout } from "@common/utils/misc";
 import type { FullData } from "@common/utils/objectsSerializations";
+import { idxOfTeam, type TFTeamObj } from "@common/utils/tfTeam";
 import { Vec, type Vector } from "@common/utils/vector";
 import type { Game } from "../game";
 import { BaseGameObject, type DamageParams } from "./gameObject";
@@ -25,7 +26,7 @@ export interface TFBuildingSvData {
 
 export abstract class TFBuilding<Type extends TFBuildingType = TFBuildingType> extends BaseGameObject.derive(ObjectCategory.TFBuilding) {
     override readonly fullAllocBytes = 16;
-    override readonly partialAllocBytes = 12;
+    override readonly partialAllocBytes = 16;
     override readonly damageable = true;
     collidable = true;
 
@@ -36,6 +37,7 @@ export abstract class TFBuilding<Type extends TFBuildingType = TFBuildingType> e
     specificData: TFBuildingSvData[Type];
 
     health: number;
+    readonly tfTeam: TFTeamObj;
 
     static create<Type extends TFBuildingType = TFBuildingType>(
         type: Type,
@@ -64,6 +66,7 @@ export abstract class TFBuilding<Type extends TFBuildingType = TFBuildingType> e
         super(game, position);
 
         this.layer = layer ?? 0;
+        this.tfTeam = this.owner.tfTeam;
         this.hitbox = definition.hitbox.transform(position);
         this.rotation = 0;
         this.health = this.definition.maxHealth;
@@ -102,7 +105,8 @@ export abstract class TFBuilding<Type extends TFBuildingType = TFBuildingType> e
             full: {
                 position: this.position,
                 rotation: this.rotation,
-                layer: this.layer
+                layer: this.layer,
+                tfTeamIdx: idxOfTeam(this.tfTeam)
             }
         };
     }
@@ -129,7 +133,7 @@ abstract class TFTeleporter<
         ) as TFTeleporterEntrance;
 
         if (other !== undefined) {
-            other.specificData.other = this as TFTeleporterExit;
+            other.specificData.other = this as unknown as TFTeleporterExit;
             this.specificData.other = other;
 
             this.setState(TFTeleporterState.Activating);
@@ -175,7 +179,7 @@ abstract class TFTeleporter<
                 this.dead
                 || other.dead
                 || this.specificData.other !== other
-                || other.specificData.other !== this
+                || other.specificData.other !== this as TFTeleporter
                 || (
                     this.specificData.state !== TFTeleporterState.Activating
                     && this.specificData.state !== TFTeleporterState.Recharging
@@ -188,13 +192,6 @@ abstract class TFTeleporter<
 
             this.setState(TFTeleporterState.Active);
         }, delay);
-    }
-
-    protected getSerializationSpecificData(): TFBuildingDataMap[TeleType] {
-        return {
-            state: this.specificData.state,
-            otherId: this.specificData.other?.id
-        };
     }
 
     override die(): void {
@@ -218,12 +215,23 @@ class TFTeleporterEntrance extends TFTeleporter<TFBuildingType.TeleEntrance> {
         return !player.dead
             && !player.disconnected
             && (
-                this.game.teamMode
-                    ? this.owner.teamID === player.teamID
-                    : this.owner === player
+                (
+                    this.game.teamMode
+                        ? this.owner.teamID === player.teamID
+                        : this.owner === player
+                ) || (
+                    this.tfTeam === player.tfTeam
+                )
             )
             && this.hitbox.collidesWith(player.hitbox)
             && Vec.squaredLength(player.movementVector) <= TFTeleporterConstants.sqSpeedCap;
+    }
+
+    protected override getSerializationSpecificData(): TFBuildingDataMap[TFBuildingType.TeleEntrance] {
+        return {
+            state: this.specificData.state,
+            otherPos: this.specificData.other?.position
+        };
     }
 
     override update(): void {
@@ -243,7 +251,9 @@ class TFTeleporterEntrance extends TFTeleporter<TFBuildingType.TeleEntrance> {
                         () => {
                             this.specificData.teleportTarget = undefined;
                             target.position = Vec.clone(other.position);
+                            target.updateObjects = true;
                             target.setPartialDirty();
+                            this.game.grid.updateObject(target);
                             this.setState(TFTeleporterState.Recharging);
 
                             this.markAsActiveIn(TFTeleporterConstants.rechargeTime);
@@ -270,5 +280,12 @@ class TFTeleporterEntrance extends TFTeleporter<TFBuildingType.TeleEntrance> {
 }
 
 class TFTeleporterExit extends TFTeleporter<TFBuildingType.TeleExit> {
+    protected override getSerializationSpecificData(): TFBuildingDataMap[TFBuildingType.TeleExit] {
+        return {
+            state: this.specificData.state,
+            hasOther: this.specificData.other !== undefined
+        };
+    }
+
     override update(): void { /* noop */ };
 }

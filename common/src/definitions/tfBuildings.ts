@@ -24,7 +24,7 @@ export const enum TFBuildingType {
 
 */
 
-export const enum TFTeleporterState {
+export enum TFTeleporterState {
     Inactive,
     Active,
     Activating,
@@ -61,11 +61,11 @@ export const TFTeleporterConstants = {
 export interface TFBuildingDataMap {
     [TFBuildingType.TeleEntrance]: {
         state: TFTeleporterState
-        otherId?: number
+        otherPos?: Vector
     }
     [TFBuildingType.TeleExit]: {
         state: TFTeleporterState
-        otherId?: number
+        hasOther: boolean
     }
 }
 
@@ -78,6 +78,7 @@ export type TFBuildingNetData<Type extends TFBuildingType> = {
         readonly position: Vector
         readonly rotation: number
         readonly layer: Layer
+        readonly tfTeamIdx: number
     }
 };
 

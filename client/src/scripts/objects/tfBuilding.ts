@@ -5,6 +5,7 @@ import { type Hitbox } from "@common/utils/hitbox";
 import { EaseFunctions, Numeric } from "@common/utils/math";
 import type { Timeout } from "@common/utils/misc";
 import { pickRandomInArray, random, randomBoolean, randomFloat, randomPointInsideCircle, randomRotation, randomSign } from "@common/utils/random";
+import { teamForIdx, type TFTeamObj } from "@common/utils/tfTeam";
 import { Vec, type Vector } from "@common/utils/vector";
 import { Game } from "../game";
 import { ParticleManager } from "../managers/particleManager";
@@ -59,6 +60,7 @@ export class TFBuilding<Type extends TFBuildingType = TFBuildingType> extends Ga
     );
 
     hitSound?: GameSound;
+    tfTeam!: TFTeamObj;
 
     constructor(id: number, data: TFBuildingNetData<Type>) {
         super(id);
@@ -87,8 +89,9 @@ export class TFBuilding<Type extends TFBuildingType = TFBuildingType> extends Ga
 
     /**
      * Because of the hack used in the constructor to set the prototype, the
-     * subclasses' constructors are not called. This method provides a mechanism
-     * to fix that issue. By default, it does nothing. Called before `updateFromData`
+     * subclasses' constructors are not called, and instance initializers are
+     * not called. This method provides a mechanism to fix that issue. By
+     * default, it does nothing. Called before `updateFromData`
      */
     protected onInit(): void { /* noop */ }
 
@@ -99,11 +102,13 @@ export class TFBuilding<Type extends TFBuildingType = TFBuildingType> extends Ga
             if (isNew) {
                 this.definition = data.definition;
             }
+
             this.position = full.position;
             this.container.position.copyFrom(toPixiCoords(this.position));
             this.hitbox = this.definition.hitbox.transform(full.position);
             this.rotation = full.rotation;
             this.layer = full.layer;
+            this.tfTeam = teamForIdx(full.tfTeamIdx);
         }
         this.container.zIndex = ZIndexes.ObstaclesLayer1;
         this.updateLayer();
@@ -179,7 +184,7 @@ export class TFBuilding<Type extends TFBuildingType = TFBuildingType> extends Ga
                             },
                             shrapnel: false,
                             allowRangeOverride: false,
-                            noCollision: false
+                            noCollision: true
                         },
                         sound: "tf_building_destroyed"
                     },
@@ -229,6 +234,10 @@ export class TFBuilding<Type extends TFBuildingType = TFBuildingType> extends Ga
         );
     }
 
+    protected withTeamName(name: string): string {
+        return `${name}_${this.tfTeam.imgSuffix}`;
+    }
+
     hitEffect(position: Vector, angle: number): void {
         this.hitSound?.stop();
         this.hitSound = SoundManager.play(
@@ -265,13 +274,19 @@ abstract class TFTeleporter<TeleType extends TFBuildingType.TeleEntrance | TFBui
     static readonly tfRingAnimTime = 500;
     static readonly tfFadeoutAnimTime = 700;
 
+    isNew = true; // ! assignment ignored because of prototype manip hack
+
     protected override onInit(): void {
         const angle = random(0, 3) * Math.PI / 2;
         this.rotation = angle;
         this.image.setRotation(angle);
+        this.isNew = true;
     }
 
     protected _updateRingAndGlow(out: boolean): void {
+        const isNew = this.isNew;
+        this.isNew = false;
+
         const isEntrance = this.definition.idString === TFBuildingType.TeleEntrance;
         const clientSpecData = this.clientSpecData;
         const { rings, glow, activate } = clientSpecData;
@@ -382,11 +397,15 @@ abstract class TFTeleporter<TeleType extends TFBuildingType.TeleEntrance | TFBui
                 const ringAnim = 0.15;
                 if (interp < ringAnim) {
                     const alpha = 1 - (interp / ringAnim);
-                    glow.setAlpha(alpha);
+                    glow.setVisible(true).setAlpha(alpha);
 
-                    const rings = clientSpecData.rings;
                     for (let i = 0; i < TFTeleporter.tfTeleRingCount; i++) {
                         const ring = rings[i];
+
+                        if (isNew) {
+                            const ratio = i / TFTeleporter.tfTeleRingCount;
+                            ring.setScale(out ? 1 + ratio : 2 - ratio);
+                        }
 
                         ring.scale = Vec.scale(
                             ring.scale,
@@ -396,7 +415,8 @@ abstract class TFTeleporter<TeleType extends TFBuildingType.TeleEntrance | TFBui
                                     : (1 + 1 / TFTeleporter.tfRingAnimTime)
                             ) ** (i + 1)
                         );
-                        ring.setAlpha(alpha);
+
+                        ring.setVisible(true).setAlpha(alpha);
                     }
                 } else {
                     for (const ring of clientSpecData.rings) {
@@ -420,11 +440,7 @@ abstract class TFTeleporter<TeleType extends TFBuildingType.TeleEntrance | TFBui
         super.updateFromData(data, isNew);
 
         if (this.dead) {
-            this.image.setVisible(true).setFrame("tf_tele_residue");
-        } else {
-            const otherId = this.specificData.otherId;
-            const hasOther = otherId !== undefined;
-            this.image.setFrame(hasOther ? "tf_tele_active" : "tf_tele_inactive");
+            this.image.setVisible(true).setFrame(this.withTeamName("tf_tele_residue"));
         }
     }
 
@@ -442,10 +458,10 @@ class TFTeleporterEntrance extends TFTeleporter<TFBuildingType.TeleEntrance> {
 
         if (isNew) {
             this.clientSpecData = {
-                glow: new SuroiSprite("tf_tele_glow").setVisible(false),
-                activate: new SuroiSprite("tf_tele_activate").setAlpha(0),
-                indicator: new SuroiSprite("tf_tele_indicator").setVisible(false),
-                rings: Array.from({ length: TFTeleporter.tfTeleRingCount }, () => new SuroiSprite("tf_tele_ring").setVisible(false)),
+                glow: new SuroiSprite(this.withTeamName("tf_tele_glow")).setVisible(false),
+                activate: new SuroiSprite(this.withTeamName("tf_tele_activate")).setAlpha(0),
+                indicator: new SuroiSprite(this.withTeamName("tf_tele_indicator")).setVisible(false),
+                rings: Array.from({ length: TFTeleporter.tfTeleRingCount }, () => new SuroiSprite(this.withTeamName("tf_tele_ring")).setVisible(false)),
                 state: data.specificData.state,
                 changeTime: -1
             };
@@ -462,15 +478,16 @@ class TFTeleporterEntrance extends TFTeleporter<TFBuildingType.TeleEntrance> {
 
         this.clientSpecData._indicatorUpdateTimeout?.kill();
 
-        const otherId = this.specificData.otherId;
-        const hasOther = otherId !== undefined;
-        if (hasOther) {
-            this.image.setFrame(hasOther ? "tf_tele_active" : "tf_tele_inactive");
+        const otherPos = this.specificData.otherPos;
+        const hasOther = otherPos !== undefined;
+        if (!this.dead) {
+            this.image.setFrame(this.withTeamName(hasOther ? "tf_tele_active" : "tf_tele_inactive"));
+        }
 
+        if (hasOther) {
             const updateIndicator = (): void => {
-                const other = Game.objects.get(otherId);
-                if (other !== undefined) {
-                    const diff = Vec.sub(other.position, this.position);
+                if (otherPos !== undefined) {
+                    const diff = Vec.sub(otherPos, this.position);
                     this.clientSpecData.indicator.rotation = Math.atan2(diff.y, diff.x);
                     this.clientSpecData._indicatorUpdateTimeout = undefined;
                     return;
@@ -506,9 +523,9 @@ class TFTeleporterExit extends TFTeleporter<TFBuildingType.TeleExit> {
 
         if (isNew) {
             this.clientSpecData = {
-                glow: new SuroiSprite("tf_tele_glow").setVisible(false),
-                activate: new SuroiSprite("tf_tele_activate").setAlpha(0),
-                rings: Array.from({ length: TFTeleporter.tfTeleRingCount }, () => new SuroiSprite("tf_tele_ring").setVisible(false)),
+                glow: new SuroiSprite(this.withTeamName("tf_tele_glow")).setVisible(false),
+                activate: new SuroiSprite(this.withTeamName("tf_tele_activate")).setAlpha(0),
+                rings: Array.from({ length: TFTeleporter.tfTeleRingCount }, () => new SuroiSprite(this.withTeamName("tf_tele_ring")).setVisible(false)),
                 state: data.specificData.state,
                 changeTime: -1
             };
@@ -520,6 +537,10 @@ class TFTeleporterExit extends TFTeleporter<TFBuildingType.TeleExit> {
             );
 
             this.clientSpecData.changeTime = Date.now();
+        }
+
+        if (!this.dead) {
+            this.image.setFrame(this.withTeamName(this.specificData.hasOther ? "tf_tele_active" : "tf_tele_inactive"));
         }
 
         if (this.clientSpecData.state !== data.specificData.state) {

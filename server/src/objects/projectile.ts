@@ -8,6 +8,7 @@ import { Angle, Geometry, Numeric } from "@common/utils/math";
 import type { ReifiableDef } from "@common/utils/objectDefinitions";
 import type { FullData } from "@common/utils/objectsSerializations";
 import { FloorTypes } from "@common/utils/terrain";
+import { idxOfTeam, TFTeam, type TFTeamObj } from "@common/utils/tfTeam";
 import { Vec, type Vector } from "@common/utils/vector";
 import type { Game } from "../game";
 import type { ThrowableItem } from "../inventory/throwableItem";
@@ -61,6 +62,8 @@ export class Projectile extends BaseGameObject.derive(ObjectCategory.Projectile)
     private _fuseTime: number;
     private readonly _obstaclesBelow = new Set<Obstacle>();
 
+    readonly tfTeam: TFTeamObj;
+
     constructor(game: Game, params: ProjectileParams) {
         super(game, params.position);
         this.layer = params.layer;
@@ -77,9 +80,11 @@ export class Projectile extends BaseGameObject.derive(ObjectCategory.Projectile)
 
         this.owner = params.owner;
         this.source = params.source;
+        this.tfTeam = TFTeam.FFA;
         if (this.owner.isPlayer) {
             this.throwerTeamID = this.owner.teamID ?? 0;
             this.tintIndex = this.owner.colorIndex;
+            this.tfTeam = this.owner.tfTeam;
         }
 
         this.halloweenSkin = params.halloweenSkin ?? false;
@@ -314,6 +319,7 @@ export class Projectile extends BaseGameObject.derive(ObjectCategory.Projectile)
                 definition: this.definition,
                 halloweenSkin: this.halloweenSkin,
                 activated: this.activated,
+                tfTeamIdx: idxOfTeam(this.tfTeam),
                 c4: {
                     throwerTeamID: this.throwerTeamID,
                     tintIndex: this.tintIndex

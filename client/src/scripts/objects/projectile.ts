@@ -5,6 +5,7 @@ import { Numeric } from "@common/utils/math";
 import type { ObjectsNetData } from "@common/utils/objectsSerializations";
 import { randomBoolean, randomFloat, randomPointInsideCircle } from "@common/utils/random";
 import { FloorTypes } from "@common/utils/terrain";
+import { teamForIdx, type TFTeamObj } from "@common/utils/tfTeam";
 import { Vec, type Vector } from "@common/utils/vector";
 import { GameConsole } from "../console/gameConsole";
 import { Game } from "../game";
@@ -34,6 +35,8 @@ export class Projectile extends GameObject.derive(ObjectCategory.Projectile) {
     onFloor?: boolean;
     onWater = false;
 
+    tfTeam!: TFTeamObj;
+
     constructor(id: number, data: ObjectsNetData[ObjectCategory.Projectile]) {
         super(id);
 
@@ -51,6 +54,7 @@ export class Projectile extends GameObject.derive(ObjectCategory.Projectile) {
             this.damageable = def.c4 ?? false;
 
             this.halloweenSkin = full.halloweenSkin;
+            this.tfTeam = teamForIdx(data.full.tfTeamIdx);
             if (this.activated !== full.activated && this.definition.c4) {
                 this.playSound("c4_beep");
             }

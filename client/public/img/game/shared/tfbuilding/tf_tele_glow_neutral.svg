@@ -1,7 +1,7 @@
 <svg width="158" height="159" viewBox="0 0 158 159" fill="none" xmlns="http://www.w3.org/2000/svg">
-<circle cx="79.0352" cy="79.3781" r="78.75" fill="url(#paint0_radial_3801_1774)"/>
+<circle cx="78.8789" cy="79.3781" r="78.75" fill="url(#paint0_radial_3801_1774)"/>
 <defs>
-<radialGradient id="paint0_radial_3801_1774" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(79.0352 79.3781) rotate(90) scale(78.75)">
+<radialGradient id="paint0_radial_3801_1774" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(78.8789 79.3781) rotate(90) scale(78.75)">
 <stop stop-color="#FFFF66"/>
 <stop offset="0.0744866" stop-color="#FFFF33" stop-opacity="0.8"/>
 <stop offset="0.0944135" stop-color="#FFFF00" stop-opacity="0.75"/>
