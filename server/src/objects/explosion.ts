@@ -10,9 +10,9 @@ import { type Game } from "../game";
 import { type GunItem } from "../inventory/gunItem";
 import { type MeleeItem } from "../inventory/meleeItem";
 import { type ThrowableItem } from "../inventory/throwableItem";
+import { removeFrom } from "../utils/misc";
 import { Decal } from "./decal";
 import { type GameObject } from "./gameObject";
-import { removeFrom } from "../utils/misc";
 
 export class Explosion {
     readonly definition: ExplosionDefinition;

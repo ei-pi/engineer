@@ -19,6 +19,7 @@ import { ItemType, type ReferenceTo } from "@common/utils/objectDefinitions";
 import { type ObjectsNetData } from "@common/utils/objectsSerializations";
 import { random, randomBoolean, randomFloat, randomPointInsideCircle, randomRotation, randomSign, randomVector } from "@common/utils/random";
 import { FloorNames, FloorTypes } from "@common/utils/terrain";
+import { teamForIdx, TFTeam, type TFTeamObj } from "@common/utils/tfTeam";
 import { Vec, type Vector } from "@common/utils/vector";
 import $ from "jquery";
 import { Container, Graphics, Text } from "pixi.js";
@@ -172,6 +173,8 @@ export class Player extends GameObject.derive(ObjectCategory.Player) {
     floorType: FloorNames = FloorNames.Grass;
 
     sizeMod = 1;
+
+    tfTeam: TFTeamObj = TFTeam.FFA;
 
     constructor(id: number, data: ObjectsNetData[ObjectCategory.Player]) {
         super(id);
@@ -554,7 +557,8 @@ export class Player extends GameObject.derive(ObjectCategory.Player) {
                     halloweenThrowableSkin,
                     activeDisguise,
                     infected,
-                    backEquippedMelee
+                    backEquippedMelee,
+                    tfTeamIdx
                 }
             } = data;
 
@@ -563,6 +567,7 @@ export class Player extends GameObject.derive(ObjectCategory.Player) {
             if (layerChange) Game.changeLayer(this.layer);
 
             this.backEquippedMelee = backEquippedMelee;
+            this.tfTeam = teamForIdx(tfTeamIdx);
 
             this.container.visible = !dead;
             this.disguiseContainer.visible = this.container.visible;
@@ -1087,8 +1092,16 @@ export class Player extends GameObject.derive(ObjectCategory.Player) {
                 : ""
             }`;
 
-            if (weaponDef.itemType === ItemType.Throwable && this.halloweenThrowableSkin && !weaponDef.noSkin) {
+            if (
+                weaponDef.itemType === ItemType.Throwable
+                && this.halloweenThrowableSkin
+                && !weaponDef.noSkin
+            ) {
                 frame += "_halloween";
+            }
+
+            if (weaponDef.tfTeamSensitive) {
+                frame += `_${this.tfTeam.imgSuffix}`;
             }
 
             const { angle, position: { x: pX, y: pY } } = image;
@@ -1981,7 +1994,9 @@ export class Player extends GameObject.derive(ObjectCategory.Player) {
             );
         }
 
-        let particle = this.activeDisguise ? (this.activeDisguise.frames?.particle ?? `${this.activeDisguise.idString}_particle`) : "blood_particle";
+        let particle = this.activeDisguise
+            ? (this.activeDisguise.frames?.particle ?? `${this.activeDisguise.idString}_particle`)
+            : "blood_particle";
 
         if (this.activeDisguise?.particleVariations) particle += `_${random(1, this.activeDisguise.particleVariations)}`;
 

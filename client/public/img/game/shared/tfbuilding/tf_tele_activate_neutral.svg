@@ -1,0 +1,30 @@
+<svg width="152" height="151" viewBox="0 0 152 151" fill="none" xmlns="http://www.w3.org/2000/svg">
+<path fill-rule="evenodd" clip-rule="evenodd" d="M76.0428 146.55C115.05 146.55 146.672 114.929 146.672 75.9216C146.672 36.9144 115.05 5.29279 76.0428 5.29279C37.0355 5.29279 5.41406 36.9144 5.41406 75.9216C5.41406 114.929 37.0355 146.55 76.0428 146.55ZM76.043 141.188C112.089 141.188 141.309 111.967 141.309 75.9218C141.309 39.8763 112.089 10.6556 76.043 10.6556C39.9975 10.6556 10.7768 39.8763 10.7768 75.9218C10.7768 111.967 39.9975 141.188 76.043 141.188Z" fill="url(#paint0_radial_3964_91)"/>
+<ellipse cx="143.955" cy="75.9214" rx="7.24398" ry="7.24398" transform="rotate(180 143.955 75.9214)" fill="url(#paint1_radial_3964_91)"/>
+<ellipse cx="8.13102" cy="75.3779" rx="7.24398" ry="7.24398" transform="rotate(180 8.13102 75.3779)" fill="url(#paint2_radial_3964_91)"/>
+<ellipse cx="76.0428" cy="143.29" rx="7.24398" ry="7.24398" transform="rotate(-90 76.0428 143.29)" fill="url(#paint3_radial_3964_91)"/>
+<ellipse cx="76.0428" cy="7.46574" rx="7.24398" ry="7.24398" transform="rotate(-90 76.0428 7.46574)" fill="url(#paint4_radial_3964_91)"/>
+<defs>
+<radialGradient id="paint0_radial_3964_91" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(76.0428 75.9216) rotate(90) scale(70.6288)">
+<stop offset="0.924081" stop-color="#FFFF00" stop-opacity="0"/>
+<stop offset="0.961406" stop-color="#FFFF00" stop-opacity="0.75"/>
+<stop offset="1" stop-color="#FFFF00" stop-opacity="0"/>
+</radialGradient>
+<radialGradient id="paint1_radial_3964_91" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(143.955 75.9214) rotate(90) scale(7.24398)">
+<stop stop-color="#FFFF00" stop-opacity="0.75"/>
+<stop offset="1" stop-color="#FFFF00" stop-opacity="0"/>
+</radialGradient>
+<radialGradient id="paint2_radial_3964_91" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(8.13102 75.3779) rotate(90) scale(7.24398)">
+<stop stop-color="#FFFF00" stop-opacity="0.75"/>
+<stop offset="1" stop-color="#FFFF00" stop-opacity="0"/>
+</radialGradient>
+<radialGradient id="paint3_radial_3964_91" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(76.0428 143.29) rotate(90) scale(7.24398)">
+<stop stop-color="#FFFF00" stop-opacity="0.75"/>
+<stop offset="1" stop-color="#FFFF00" stop-opacity="0"/>
+</radialGradient>
+<radialGradient id="paint4_radial_3964_91" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(76.0428 7.46574) rotate(90) scale(7.24398)">
+<stop stop-color="#FFFF00" stop-opacity="0.75"/>
+<stop offset="1" stop-color="#FFFF00" stop-opacity="0"/>
+</radialGradient>
+</defs>
+</svg>

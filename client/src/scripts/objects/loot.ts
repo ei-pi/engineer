@@ -54,8 +54,7 @@ export class Loot extends GameObject.derive(ObjectCategory.Loot) {
     override updateFromData(data: ObjectsNetData[ObjectCategory.Loot], isNew = false): void {
         if (data.full) {
             const definition = this.definition = data.full.definition;
-            const idString = definition.idString;
-            const itemType = definition.itemType;
+            const { idString, itemType } = definition;
 
             this.container.addChild(this.images.background, this.images.item);
 
@@ -87,7 +86,9 @@ export class Loot extends GameObject.derive(ObjectCategory.Loot) {
 
                 this.container.addChild(this.images.skinFistLeft, this.images.skinFistRight);
             } else {
-                this.images.item.setFrame(idString);
+                this.images.item.setFrame(
+                    `${idString}${"tfTeamSensitive" in definition && definition.tfTeamSensitive ? "_neutral" : ""}`
+                );
             }
 
             const { backgroundTexture, scale } = Loot.getBackgroundAndScale(definition);

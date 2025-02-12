@@ -10,7 +10,7 @@ import { Throwables, type ThrowableDefinition } from "../definitions/items/throw
 import { Loots, type LootDefinition, type WeaponDefinition } from "../definitions/loots";
 import { Obstacles, type ObstacleDefinition } from "../definitions/obstacles";
 import { SyncedParticles, type SyncedParticleDefinition } from "../definitions/syncedParticles";
-import { TFBuildings, TFBuildingType, type TFBuildingNetData } from "../definitions/tfBuildings";
+import { TFBuildings, TFBuildingType, type TFBuildingDataMap, type TFBuildingNetData } from "../definitions/tfBuildings";
 import { type Orientation, type Variation } from "../typings";
 import { Angle, halfπ } from "./math";
 import { type Mutable, type SDeepMutable } from "./misc";
@@ -59,6 +59,7 @@ export interface ObjectsNetData extends BaseObjectsNetData {
             readonly activeDisguise?: ObstacleDefinition
             readonly infected: boolean
             readonly backEquippedMelee?: MeleeDefinition
+            readonly tfTeamIdx: number
         }
     }
     //
@@ -157,6 +158,7 @@ export interface ObjectsNetData extends BaseObjectsNetData {
                 readonly throwerTeamID: number
                 readonly tintIndex: number
             }
+            readonly tfTeamIdx: number
         }
     }
     //
@@ -252,7 +254,8 @@ export const ObjectSerializations: { [K in ObjectCategory]: ObjectSerialization<
                 halloweenThrowableSkin,
                 activeDisguise,
                 infected,
-                backEquippedMelee
+                backEquippedMelee,
+                tfTeamIdx
             } }
         ): void {
             stream.writeLayer(layer);
@@ -290,6 +293,7 @@ export const ObjectSerializations: { [K in ObjectCategory]: ObjectSerialization<
 
             if (hasDisguise) Obstacles.writeToStream(stream, activeDisguise);
             if (hasBackEquippedMelee) Melees.writeToStream(stream, backEquippedMelee);
+            stream.writeUint8(tfTeamIdx);
         },
         deserializePartial(stream) {
             const data: Mutable<ObjectsNetData[ObjectCategory.Player]> = {
@@ -351,7 +355,8 @@ export const ObjectSerializations: { [K in ObjectCategory]: ObjectSerialization<
                 backpack: Backpacks.readFromStream(stream),
                 activeDisguise: hasDisguise ? Obstacles.readFromStream(stream) : undefined,
                 infected,
-                backEquippedMelee: hasBackEquippedMelee ? Melees.readFromStream(stream) : undefined
+                backEquippedMelee: hasBackEquippedMelee ? Melees.readFromStream(stream) : undefined,
+                tfTeamIdx: stream.readUint8()
             };
         }
     },
@@ -826,13 +831,14 @@ export const ObjectSerializations: { [K in ObjectCategory]: ObjectSerialization<
                 .writeLayer(data.layer)
                 .writeFloat(data.height, 0, GameConstants.projectiles.maxHeight, 1);
         },
-        serializeFull(stream, { full }) {
-            Throwables.writeToStream(stream, full.definition);
-            stream.writeBooleanGroup(full.halloweenSkin, full.activated);
+        serializeFull(strm, { full }) {
+            Throwables.writeToStream(strm, full.definition);
+            strm.writeBooleanGroup(full.halloweenSkin, full.activated)
+                .writeUint8(full.tfTeamIdx);
 
             if (full.definition.c4 && full.c4) {
-                stream.writeUint8(full.c4.throwerTeamID);
-                stream.writeUint8(full.c4.tintIndex);
+                strm.writeUint8(full.c4.throwerTeamID)
+                    .writeUint8(full.c4.tintIndex);
             }
         },
         deserializePartial(stream) {
@@ -850,7 +856,8 @@ export const ObjectSerializations: { [K in ObjectCategory]: ObjectSerialization<
             const data: Mutable<ObjectsNetData[ObjectCategory.Projectile]["full"]> = {
                 definition,
                 halloweenSkin,
-                activated
+                activated,
+                tfTeamIdx: stream.readUint8()
             };
 
             if (definition.c4) {
@@ -870,14 +877,22 @@ export const ObjectSerializations: { [K in ObjectCategory]: ObjectSerialization<
             strm.writeFloat(data.health, 0, 1, 2);
 
             switch (data.definition.idString) {
-                case TFBuildingType.TeleEntrance:
-                case TFBuildingType.TeleExit: {
-                    const otherId = data.specificData.otherId;
-                    strm.writeBooleanGroup(otherId !== undefined);
-                    if (otherId !== undefined) {
-                        strm.writeObjectId(otherId);
+                case TFBuildingType.TeleEntrance: {
+                    const specificData = data.specificData as TFBuildingDataMap[TFBuildingType.TeleEntrance];
+
+                    const otherPos = specificData.otherPos;
+                    strm.writeBooleanGroup(otherPos !== undefined);
+                    if (otherPos !== undefined) {
+                        strm.writePosition(otherPos);
                     }
-                    strm.writeUint8(data.specificData.state);
+                    strm.writeUint8(specificData.state);
+                    break;
+                }
+                case TFBuildingType.TeleExit: {
+                    const specificData = data.specificData as TFBuildingDataMap[TFBuildingType.TeleExit];
+
+                    strm.writeBooleanGroup(specificData.hasOther)
+                        .writeUint8(specificData.state);
                     break;
                 }
             }
@@ -885,7 +900,8 @@ export const ObjectSerializations: { [K in ObjectCategory]: ObjectSerialization<
         serializeFull(strm, { full }) {
             strm.writePosition(full.position)
                 .writeRotation2(full.rotation)
-                .writeLayer(full.layer);
+                .writeLayer(full.layer)
+                .writeUint8(full.tfTeamIdx);
         },
         deserializePartial(stream) {
             const [dead] = stream.readBooleanGroup();
@@ -897,13 +913,20 @@ export const ObjectSerializations: { [K in ObjectCategory]: ObjectSerialization<
             } as TFBuildingNetData<TFBuildingType>;
 
             switch (partial.definition.idString) {
-                case TFBuildingType.TeleEntrance:
-                case TFBuildingType.TeleExit: {
+                case TFBuildingType.TeleEntrance: {
+                    const specificData = partial.specificData as TFBuildingDataMap[TFBuildingType.TeleEntrance];
                     const [hasOther] = stream.readBooleanGroup();
                     if (hasOther) {
-                        partial.specificData.otherId = stream.readObjectId();
+                        specificData.otherPos = stream.readPosition();
                     }
-                    partial.specificData.state = stream.readUint8();
+                    specificData.state = stream.readUint8();
+                    break;
+                }
+                case TFBuildingType.TeleExit: {
+                    const specificData = partial.specificData as TFBuildingDataMap[TFBuildingType.TeleExit];
+                    const [hasOther] = stream.readBooleanGroup();
+                    specificData.hasOther = hasOther;
+                    specificData.state = stream.readUint8();
                     break;
                 }
             }
@@ -914,7 +937,8 @@ export const ObjectSerializations: { [K in ObjectCategory]: ObjectSerialization<
             return {
                 position: stream.readPosition(),
                 rotation: stream.readRotation2(),
-                layer: stream.readLayer()
+                layer: stream.readLayer(),
+                tfTeamIdx: stream.readUint8()
             };
         }
     }

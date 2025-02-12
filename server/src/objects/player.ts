@@ -31,9 +31,10 @@ import { Angle, Collision, Geometry, Numeric } from "@common/utils/math";
 import { type SDeepMutable, type Timeout } from "@common/utils/misc";
 import { DefinitionType, ItemType, type EventModifiers, type ExtendedWearerAttributes, type ReferenceTo, type ReifiableDef, type WearerAttributes } from "@common/utils/objectDefinitions";
 import { type FullData } from "@common/utils/objectsSerializations";
-import { pickRandomInArray, randomFloat, randomPointInsideCircle, randomRotation, weightedRandom } from "@common/utils/random";
+import { pickRandomInArray, random, randomFloat, randomPointInsideCircle, randomRotation, weightedRandom } from "@common/utils/random";
 import { SuroiByteStream } from "@common/utils/suroiByteStream";
 import { FloorNames, FloorTypes } from "@common/utils/terrain";
+import { idxOfTeam, teamForIdx } from "@common/utils/tfTeam";
 import { Vec, type Vector } from "@common/utils/vector";
 import { randomBytes } from "crypto";
 import { WebSocket } from "uWebSockets.js";
@@ -73,7 +74,7 @@ export interface PlayerSocketData {
 export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
     private static readonly baseHitbox = new CircleHitbox(GameConstants.player.radius);
 
-    override readonly fullAllocBytes = 16;
+    override readonly fullAllocBytes = 18;
     override readonly partialAllocBytes = 12;
     override readonly damageable = true;
 
@@ -475,6 +476,9 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
 
     immunityTimeout: Timeout | undefined;
 
+    tfMetal = 200;
+    readonly tfTeam = teamForIdx(random(0, 3));
+
     constructor(game: Game, socket: WebSocket<PlayerSocketData> | undefined, position: Vector, layer?: Layer, team?: Team) {
         super(game, position);
 
@@ -619,7 +623,7 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
         const primaryItem = this.inventory.getWeapon(this.inventory.appendWeapon(idString)) as GunItem;
         const primaryDefinition = primaryItem.definition;
 
-        primaryItem.ammo = primaryDefinition.capacity;
+        primaryItem.ammo = Infinity;
 
         if (!Ammos.fromString(primaryDefinition.ammoType).ephemeral) {
             this.inventory.items.setItem(
@@ -2784,7 +2788,8 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
                 halloweenThrowableSkin: this.halloweenThrowableSkin,
                 activeDisguise: this.activeDisguise,
                 infected: this.perks.hasItem(PerkIds.Infected),
-                backEquippedMelee: this.backEquippedMelee
+                backEquippedMelee: this.backEquippedMelee,
+                tfTeamIdx: idxOfTeam(this.tfTeam)
             }
         };
 
