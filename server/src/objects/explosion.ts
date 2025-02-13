@@ -7,6 +7,7 @@ import { Angle, Geometry } from "@common/utils/math";
 import { removeFrom } from "@common/utils/misc";
 import type { ReifiableDef } from "@common/utils/objectDefinitions";
 import { randomRotation } from "@common/utils/random";
+import { TFTeam } from "@common/utils/tfTeam";
 import { Vec, type Vector } from "@common/utils/vector";
 import type { Game } from "../game";
 import type { GunItem } from "../inventory/gunItem";
@@ -144,6 +145,7 @@ export class Explosion {
                 {
                     position: this.position,
                     rotation: randomRotation(),
+                    tfTeam: this.source.isPlayer ? this.source.tfTeam : TFTeam.FFA,
                     layer: this.layer
                 }
             );

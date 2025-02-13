@@ -616,11 +616,11 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
 
         this.dirty.weapons = true;
 
-        const entrance = Vec.add(this.position, Vec.fromPolar(randomRotation(), randomFloat(5, 20)));
+        const entrance = Vec.add(this.position, Vec.fromPolar(randomRotation(), randomFloat(0, 10)));
         this.build(TFBuildingType.TeleEntrance, entrance);
         let pos: Vector;
         do {
-            pos = Vec.add(this.position, Vec.fromPolar(randomRotation(), randomFloat(5, 20)));
+            pos = Vec.add(this.position, Vec.fromPolar(randomRotation(), randomFloat(150, 250)));
         } while (Geometry.distanceSquared(pos, entrance) < 100);
         this.build(TFBuildingType.TeleExit, pos);
 

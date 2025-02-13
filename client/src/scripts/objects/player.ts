@@ -309,7 +309,7 @@ export class Player extends GameObject.derive(ObjectCategory.Player) {
         const weaponDef = this.activeItem as GunDefinition;
         const reference = this._getItemReference() as SingleGunNarrowing;
         const initialRotation = this.rotation + Math.PI / 2;
-        const casings = reference.casingParticles?.filter(c => (c.on ?? "fire") === filterBy) as NonNullable<SingleGunNarrowing["casingParticles"]>;
+        const casings = (reference.casingParticles?.filter(c => (c.on ?? "fire") === filterBy) ?? []) as NonNullable<SingleGunNarrowing["casingParticles"]>;
 
         if (casings?.length === 0 || reference.casingParticles === undefined) return;
 

@@ -212,5 +212,22 @@ export const Ammos = new ObjectDefinitions<AmmoDefinition>([
             lightness: 75
         },
         ephemeral: true
+    },
+
+    // special ammo type used for weapons with unique
+    // ammo mechanics that we don't want polluting the others
+    {
+        idString: "__special__",
+        name: "__special__",
+        defType: DefinitionType.Ammo,
+        itemType: ItemType.Ammo,
+        maxStackSize: 0,
+        minDropAmount: 0,
+        characteristicColor: {
+            hue: 0,
+            saturation: 0,
+            lightness: 30
+        },
+        ephemeral: true
     }
 ]);

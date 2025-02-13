@@ -54,6 +54,7 @@ export abstract class TFBuilding<Type extends TFBuildingType = TFBuildingType> e
                 return new TFTeleporterExit(def, ...args);
             }
         }
+        throw new Error("Shouldn't get here!");
     }
 
     constructor(
@@ -79,10 +80,24 @@ export abstract class TFBuilding<Type extends TFBuildingType = TFBuildingType> e
     update(): void { /* noop */ }
 
     damage(params: DamageParams): void {
+        if (
+            this.game.pluginManager.emit("tf_building_will_damage", {
+                tfBuilding: this,
+                ...params
+            }) !== undefined
+        ) {
+            return;
+        }
+
         if ((this.health -= params.amount) < 0) {
             this.die();
         }
         this.setPartialDirty();
+
+        this.game.pluginManager.emit("tf_building_did_damage", {
+            tfBuilding: this,
+            ...params
+        });
     }
 
     die(): void {

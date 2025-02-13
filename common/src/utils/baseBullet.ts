@@ -7,9 +7,10 @@ import type { ThrowableDefinition } from "../definitions/items/throwables";
 import type { CommonGameObject } from "./gameObject";
 import type { Hitbox } from "./hitbox";
 import { adjacentOrEqualLayer, equivLayer } from "./layer";
-import { Collision, Geometry, Numeric, type IntersectionResponse } from "./math";
+import { Collision, Geometry, Numeric, type EaseFunctions, type IntersectionResponse } from "./math";
 import { ItemType, type ReferenceTo, type ReifiableDef } from "./objectDefinitions";
 import type { SuroiByteStream } from "./suroiByteStream";
+import { idxOfTeam, teamForIdx, type TFTeamObj } from "./tfTeam";
 import { Vec, type Vector } from "./vector";
 
 export type BaseBulletDefinition = {
@@ -23,6 +24,7 @@ export type BaseBulletDefinition = {
     readonly lastShotFX?: boolean
     readonly noCollision?: boolean
     readonly noReflect?: boolean
+    readonly tfTeamSensitive?: boolean
 
     readonly teammateHeal?: number
     readonly enemySpeedMultiplier?: {
@@ -80,6 +82,19 @@ export type BaseBulletDefinition = {
         }
         readonly tint: number
     }
+
+    readonly followTrail?: {
+        readonly offset?: Vector
+        readonly jitter?: number
+        readonly velocity?: Vector
+        readonly lifetime: number
+        readonly alpha: {
+            readonly start: number
+            readonly end: number
+            readonly ease?: keyof typeof EaseFunctions
+        }
+        readonly tint: number | { readonly saturation: number, readonly lightness: number }
+    }
 } & ({
     readonly onHitExplosion?: never
 } | {
@@ -101,6 +116,7 @@ export interface BulletOptions {
     readonly rotation: number
     readonly layer: Layer
     readonly source: ReifiableDef<BulletDefinition>
+    readonly tfTeam: TFTeamObj
     readonly modifiers?: {
         // all multiplicative
         readonly damage?: number
@@ -168,6 +184,7 @@ export class BaseBullet {
 
     readonly canHitShooter: boolean;
 
+    readonly tfTeam: TFTeamObj;
     readonly modifiers?: BulletOptions["modifiers"];
 
     readonly saturate: boolean;
@@ -181,6 +198,7 @@ export class BaseBullet {
         this.reflectionCount = options.reflectionCount ?? 0;
         this.sourceID = options.sourceID;
         this.rangeVariance = options.variance ?? 0;
+        this.tfTeam = options.tfTeam;
 
         this.definition = Bullets.reify(options.source);
 
@@ -352,6 +370,8 @@ export class BaseBullet {
         const traceWidthMod = width !== undefined;
         const traceLengthMod = length !== undefined;
 
+        stream.writeUint8(idxOfTeam(this.tfTeam));
+
         stream.writeBooleanGroup(
             hasMods,
             speedMod,
@@ -404,6 +424,7 @@ export class BaseBullet {
         const variance = stream.readFloat(0, 1, 4);
         const reflectionCount = stream.readUint8();
         const sourceID = stream.readObjectId();
+        const tfTeam = teamForIdx(stream.readUint8());
 
         const [
             hasMods,
@@ -447,6 +468,7 @@ export class BaseBullet {
             reflectionCount,
             sourceID,
             rangeOverride,
+            tfTeam,
             modifiers,
             saturate,
             thin

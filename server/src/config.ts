@@ -3,6 +3,7 @@ import type { SpawnOptions } from "./data/maps";
 import { type Maps, SpawnMode } from "./data/maps";
 import type { Game } from "./game";
 import type { GamePlugin } from "./pluginManager";
+import { TFDriver } from "./defaultPlugins/tfDriver";
 
 export const enum GasMode {
     Normal,
@@ -14,7 +15,7 @@ export const Config = {
     host: "127.0.0.1",
     port: 8000,
 
-    map: "abcd",
+    map: "arena",
 
     spawn: { mode: SpawnMode.Default },
 
@@ -27,7 +28,7 @@ export const Config = {
 
     tps: 40,
 
-    plugins: [],
+    plugins: [TFDriver],
 
     //  disableLobbyClearing: true,
 
