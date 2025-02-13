@@ -1,6 +1,6 @@
 import { ObjectCategory, ZIndexes } from "@common/constants";
 import { MaterialSounds } from "@common/definitions/obstacles";
-import { TFBuildingType, TFTeleporterConstants, TFTeleporterState, type TFBuildingDataMap, type TFBuildingDefinition, type TFBuildingNetData } from "@common/definitions/tfBuildings";
+import { TFBuildings, TFBuildingType, TFTeleporterConstants, TFTeleporterState, type TFBuildingDataMap, type TFBuildingDefinitionSpecific, type TFBuildingLevelData, type TFBuildingNetData } from "@common/definitions/tfBuildings";
 import { type Hitbox } from "@common/utils/hitbox";
 import { getEffectiveZIndex } from "@common/utils/layer";
 import { EaseFunctions, Numeric } from "@common/utils/math";
@@ -42,7 +42,9 @@ export class TFBuilding<Type extends TFBuildingType = TFBuildingType> extends Ga
     readonly fire: SuroiSprite;
 
     hitbox!: Hitbox;
-    definition!: TFBuildingDefinition & { readonly idString: Type };
+    definition!: TFBuildingDefinitionSpecific<Type>;
+    level!: number;
+    levelData!: TFBuildingLevelData<Type>;
     health!: number;
     specificData!: TFBuildingDataMap[Type];
 
@@ -100,11 +102,12 @@ export class TFBuilding<Type extends TFBuildingType = TFBuildingType> extends Ga
 
             if (isNew) {
                 this.definition = data.definition;
+                this.levelData = this.definition.levels[data.level];
             }
 
             this.position = full.position;
             this.container.position.copyFrom(toPixiCoords(this.position));
-            this.hitbox = this.definition.hitbox.transform(full.position);
+            this.hitbox = this.levelData.hitbox.transform(full.position);
             this.rotation = full.rotation;
             this.layer = full.layer;
             this.tfTeam = teamForIdx(full.tfTeamIdx);
@@ -112,6 +115,14 @@ export class TFBuilding<Type extends TFBuildingType = TFBuildingType> extends Ga
 
         if (data.definition !== this.definition) {
             console.warn(`TF Building id ${this.id} received a definition change request (${this.definition.idString} -> ${data.definition.idString})`);
+        }
+
+        if (this.level !== data.level) {
+            this.level = data.level;
+            this.levelData = this.definition.levels[data.level];
+            if (this.levelData === undefined) {
+                throw new RangeError(`Unknown level ${data.level} for TF building ${this.definition.idString}`);
+            }
         }
 
         if (!this.dead && data.dead) {
@@ -192,7 +203,7 @@ export class TFBuilding<Type extends TFBuildingType = TFBuildingType> extends Ga
             }
         }
 
-        this.health = data.health * this.definition.maxHealth;
+        this.health = data.health * this.levelData.maxHealth;
 
         if (data.health < 0.5 && !this.fire.visible && !this.dead) {
             this.fire.setFrame(this.fireFrames[0]).setVisible(true).setZIndex(10);
@@ -210,7 +221,7 @@ export class TFBuilding<Type extends TFBuildingType = TFBuildingType> extends Ga
         if (this.fire.visible && now > this._nextFireAnimTime) {
             this.fire
                 .setFrame(pickRandomInArray(this.fireFrames))
-                .setAlpha((1 - 2 * (this.health / this.definition.maxHealth)) ** 0.5 * randomFloat(0.9, 1.1))
+                .setAlpha((1 - 2 * (this.health / this.levelData.maxHealth)) ** 0.5 * randomFloat(0.9, 1.1))
                 .scale.x = randomSign();
 
             this._nextFireAnimTime = now + random(45, 55);
@@ -279,6 +290,8 @@ abstract class TFTeleporter<TeleType extends TFBuildingType.TeleEntrance | TFBui
     static readonly tfTeleRingCount = 4;
     static readonly tfRingAnimTime = 500;
     static readonly tfFadeoutAnimTime = 700;
+    static readonly tfRingAnimFctrIn = 1 - 1 / TFTeleporterConstants.teleportedAnimTme;
+    static readonly tfRingAnimFctrOut = 1 + 1 / TFTeleporterConstants.teleportedAnimTme;
 
     isNew = true; // ! assignment ignored because of prototype manip hack
 
@@ -301,7 +314,7 @@ abstract class TFTeleporter<TeleType extends TFBuildingType.TeleEntrance | TFBui
         switch (clientSpecData.state) {
             case TFTeleporterState.Inactive: {
                 if (isEntrance) {
-                    (this as TFTeleporterEntrance).clientSpecData.indicator.setVisible(false);
+                    (this as unknown as TFTeleporterEntrance).clientSpecData.indicator.setVisible(false);
                 }
 
                 const opacityMul = 1 - Numeric.min(
@@ -338,7 +351,7 @@ abstract class TFTeleporter<TeleType extends TFBuildingType.TeleEntrance | TFBui
                     );
 
                 if (this.definition.idString === TFBuildingType.TeleEntrance) {
-                    (this as TFBuilding<TFBuildingType.TeleEntrance>)
+                    (this as unknown as TFBuilding<TFBuildingType.TeleEntrance>)
                         .clientSpecData
                         .indicator
                         .setVisible(true)
@@ -393,41 +406,52 @@ abstract class TFTeleporter<TeleType extends TFBuildingType.TeleEntrance | TFBui
                 }
                 break;
             }
-            case TFTeleporterState.Recharging: {
+            case TFTeleporterState.Teleported: {
                 if (isEntrance) {
-                    (this as TFTeleporterEntrance).clientSpecData.indicator.setVisible(false);
+                    (this as unknown as TFTeleporterEntrance).clientSpecData.indicator.setVisible(false);
                 }
 
-                const interp = delta / TFTeleporterConstants.rechargeTime;
-
-                const ringAnim = 0.15;
-                if (interp < ringAnim) {
-                    const alpha = 1 - (interp / ringAnim);
-                    glow.setVisible(true).setAlpha(alpha);
-
-                    for (let i = 0; i < TFTeleporter.tfTeleRingCount; i++) {
-                        const ring = rings[i];
-
-                        if (isNew) {
-                            const ratio = i / TFTeleporter.tfTeleRingCount;
-                            ring.setScale(out ? 1 + ratio : 2 - ratio);
-                        }
-
-                        ring.scale = Vec.scale(
-                            ring.scale,
-                            (
-                                isEntrance
-                                    ? (1 - 1 / TFTeleporter.tfRingAnimTime)
-                                    : (1 + 1 / TFTeleporter.tfRingAnimTime)
-                            ) ** (i + 1)
-                        );
-
-                        ring.setVisible(true).setAlpha(alpha);
-                    }
-                } else {
+                if (delta >= TFTeleporterConstants.teleportedAnimTme) {
                     for (const ring of clientSpecData.rings) {
                         ring.setVisible(false);
                     }
+                    break;
+                }
+
+                const alpha = 1 - (delta / TFTeleporterConstants.teleportedAnimTme);
+                glow.setVisible(true).setAlpha(alpha);
+
+                for (let i = 0; i < TFTeleporter.tfTeleRingCount; i++) {
+                    const ring = rings[i];
+
+                    if (isNew) {
+                        const ratio = i / TFTeleporter.tfTeleRingCount;
+                        ring.setScale(out ? 1 + ratio : 2 - ratio);
+                    }
+
+                    ring.scale = Vec.scale(
+                        ring.scale,
+                        (
+                            isEntrance
+                                ? TFTeleporter.tfRingAnimFctrIn
+                                : TFTeleporter.tfRingAnimFctrOut
+                        ) ** (i + 1)
+                    );
+
+                    ring.setVisible(true).setAlpha(alpha);
+                }
+
+                break;
+            }
+            case TFTeleporterState.Recharging: {
+                if (isEntrance) {
+                    (this as unknown as TFTeleporterEntrance).clientSpecData.indicator.setVisible(false);
+                }
+
+                const interp = delta / TFBuildings.fromString(TFBuildingType.TeleEntrance).levels[this.level].rechargeTime;
+
+                for (const ring of clientSpecData.rings) {
+                    ring.setVisible(false);
                 }
 
                 const rechargeAnim = 0.6;

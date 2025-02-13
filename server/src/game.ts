@@ -1083,9 +1083,15 @@ export class Game implements GameData {
         }
     }
 
-    addTFBuilding(definition: ReifiableDef<TFBuildingDefinition>, position: Vector, owner: Player, layer?: Layer | number): TFBuilding {
+    addTFBuilding(
+        definition: ReifiableDef<TFBuildingDefinition>,
+        position: Vector,
+        owner: Player,
+        level: number,
+        layer?: Layer | number
+    ): TFBuilding {
         const idString = typeof definition === "string" ? definition : definition.idString;
-        const tfBuilding = TFBuilding.create(idString, this, owner, position, layer);
+        const tfBuilding = TFBuilding.create(idString, this, owner, level, position, layer);
         this.grid.addObject(tfBuilding);
         return tfBuilding;
     }

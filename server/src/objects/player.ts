@@ -608,13 +608,14 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
 
         this.dirty.weapons = true;
 
+        const level = random(0, 2);
         const entrance = Vec.add(this.position, Vec.fromPolar(randomRotation(), randomFloat(0, 10)));
-        this.build(TFBuildingType.TeleEntrance, entrance);
+        this.build(TFBuildingType.TeleEntrance, entrance, level);
         let pos: Vector;
         do {
-            pos = Vec.add(this.position, Vec.fromPolar(randomRotation(), randomFloat(150, 250)));
+            pos = Vec.add(this.position, Vec.fromPolar(randomRotation(), randomFloat(10, 25)));
         } while (Geometry.distanceSquared(pos, entrance) < 100);
-        this.build(TFBuildingType.TeleExit, pos);
+        this.build(TFBuildingType.TeleExit, pos, level);
 
         this.updateAndApplyModifiers();
     }
@@ -960,12 +961,22 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
 
     readonly buildings = new Map<TFBuildingType, TFBuilding | undefined>();
 
-    build(definition: ReifiableDef<TFBuildingDefinition>, position: Vector): void {
+    build(
+        definition: ReifiableDef<TFBuildingDefinition>,
+        position: Vector,
+        level: number
+    ): void {
         definition = TFBuildings.reify(definition);
 
         this.buildings.set(
             definition.idString,
-            this.game.addTFBuilding(definition, position, this, this.layer)
+            this.game.addTFBuilding(
+                definition,
+                position,
+                this,
+                level,
+                this.layer
+            )
         );
     }
 

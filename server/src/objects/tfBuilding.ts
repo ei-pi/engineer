@@ -1,6 +1,8 @@
 import { ObjectCategory } from "@common/constants";
-import { TFBuildingDefinition, TFBuildings, TFBuildingType, TFTeleporterConstants, TFTeleporterState, type TFBuildingDataMap } from "@common/definitions/tfBuildings";
+import { TFBuildings, TFBuildingType, TFTeleporterConstants, TFTeleporterState, type TFBuildingDataMap, type TFBuildingDefinitionSpecific, type TFBuildingLevelData } from "@common/definitions/tfBuildings";
 import { type Hitbox } from "@common/utils/hitbox";
+import { Logger } from "@common/utils/logging";
+import { Numeric } from "@common/utils/math";
 import type { Rest, Timeout } from "@common/utils/misc";
 import type { FullData } from "@common/utils/objectsSerializations";
 import { idxOfTeam, type TFTeamObj } from "@common/utils/tfTeam";
@@ -38,6 +40,19 @@ export abstract class TFBuilding<Type extends TFBuildingType = TFBuildingType> e
     health: number;
     readonly tfTeam: TFTeamObj;
 
+    private _level!: number;
+    get level(): number { return this._level; }
+    set level(level: number) {
+        this._level = level;
+        this._levelData = this.definition.levels[level];
+        if (this.levelData === undefined) {
+            throw new RangeError(`Level ${level} '${this.definition.idString}' doesn't exist`);
+        }
+    }
+
+    private _levelData!: TFBuildingLevelData<Type>;
+    get levelData(): TFBuildingLevelData<Type> { return this._levelData; }
+
     static create<Type extends TFBuildingType = TFBuildingType>(
         type: Type,
         ...args: Rest<ConstructorParameters<typeof TFBuilding<Type>>>
@@ -57,19 +72,23 @@ export abstract class TFBuilding<Type extends TFBuildingType = TFBuildingType> e
     }
 
     constructor(
-        readonly definition: TFBuildingDefinition & { readonly idString: Type },
+        readonly definition: TFBuildingDefinitionSpecific<Type>,
         readonly game: Game,
         readonly owner: Player,
+        level: number,
         position: Vector,
         layer?: number
     ) {
         super(game, position);
 
         this.layer = layer ?? 0;
+        this.level = level;
+
         this.tfTeam = this.owner.tfTeam;
-        this.hitbox = definition.hitbox.transform(position);
         this.rotation = 0;
-        this.health = this.definition.maxHealth;
+
+        this.hitbox = this.levelData.hitbox.transform(position);
+        this.health = this.levelData.maxHealth;
 
         this.specificData = this.getSpecificData();
     }
@@ -113,8 +132,9 @@ export abstract class TFBuilding<Type extends TFBuildingType = TFBuildingType> e
         const serializationData = this.getSerializationSpecificData();
         return {
             definition: this.definition,
-            health: this.health / this.definition.maxHealth,
+            health: this.health / this.levelData.maxHealth,
             dead: this.dead,
+            level: this.level,
             specificData: serializationData,
             full: {
                 position: this.position,
@@ -132,13 +152,14 @@ abstract class TFTeleporter<
     override readonly collidable = false;
 
     constructor(
-        readonly definition: TFBuildingDefinition & { readonly idString: TeleType },
-        readonly game: Game,
-        readonly owner: Player,
+        definition: TFBuildingDefinitionSpecific<TeleType>,
+        game: Game,
+        owner: Player,
+        level: number,
         position: Vector,
         layer?: number
     ) {
-        super(definition, game, owner, position, layer);
+        super(definition, game, owner, level, position, layer);
 
         const other = this.owner.buildings.get(
             this.definition.idString === TFBuildingType.TeleEntrance
@@ -149,6 +170,11 @@ abstract class TFTeleporter<
         if (other !== undefined) {
             other.specificData.other = this as unknown as TFTeleporterExit;
             this.specificData.other = other;
+
+            if (this.level !== other.level) {
+                Logger.warn(`Mismatched teleporter levels (${this.level} and ${other.level}). Taking highest level.`);
+                this.level = other.level = Numeric.max(this.level, other.level);
+            }
 
             this.setState(TFTeleporterState.Activating);
             this.markAsActiveIn(TFTeleporterConstants.activationTime);
@@ -169,11 +195,12 @@ abstract class TFTeleporter<
      * @param state The state to switch to. No validation performed.
      */
     setState(state: TFTeleporterState): void {
+        if (this.dead) return;
         this.specificData.state = state;
         this.setPartialDirty();
 
         const other = this.specificData.other;
-        if (other === undefined) return;
+        if (other?.dead !== false) return;
 
         other.specificData.state = state;
         other.setPartialDirty();
@@ -190,9 +217,7 @@ abstract class TFTeleporter<
         this._markActiveTimeout?.kill();
         this._markActiveTimeout = this.game.addTimeout(() => {
             if (
-                this.dead
-                || other.dead
-                || this.specificData.other !== other
+                this.specificData.other !== other
                 || other.specificData.other !== this as TFTeleporter
                 || (
                     this.specificData.state !== TFTeleporterState.Activating
@@ -217,6 +242,8 @@ abstract class TFTeleporter<
             other._markActiveTimeout?.kill();
             other.specificData.state = TFTeleporterState.Inactive;
             other.specificData.other = undefined;
+            other.level = 0;
+            other.health = Numeric.min(other.health, other.levelData.maxHealth);
             this.specificData.other = undefined;
         }
         this._markActiveTimeout?.kill();
@@ -268,9 +295,14 @@ class TFTeleporterEntrance extends TFTeleporter<TFBuildingType.TeleEntrance> {
                             target.updateObjects = true;
                             target.setPartialDirty();
                             this.game.grid.updateObject(target);
-                            this.setState(TFTeleporterState.Recharging);
+                            this.setState(TFTeleporterState.Teleported);
 
-                            this.markAsActiveIn(TFTeleporterConstants.rechargeTime);
+                            this.game.addTimeout(
+                                () => {
+                                    this.setState(TFTeleporterState.Recharging);
+                                    this.markAsActiveIn(this.levelData.rechargeTime);
+                                }, TFTeleporterConstants.teleportedAnimTme
+                            );
                         },
                         TFTeleporterConstants.teleportDelay
                     );

@@ -3122,7 +3122,7 @@ export const Guns = new InventoryItemDefinitions<GunDefinition>(([
         ballistics: {
             damage: 60,
             obstacleMultiplier: 1,
-            tfTeamSensitive: true,
+            tfTeamSensitive: "static",
             speed: 0.15,
             range: 100,
             tracer: {
@@ -3225,7 +3225,7 @@ export const Guns = new InventoryItemDefinitions<GunDefinition>(([
             obstacleMultiplier: 1,
             speed: 0.1,
             range: 90,
-            tfTeamSensitive: true,
+            tfTeamSensitive: "dynamic",
             tracer: {
                 image: "pomson_trail"
             },
@@ -3244,6 +3244,52 @@ export const Guns = new InventoryItemDefinitions<GunDefinition>(([
             }
         },
         length: 8.15
+    },
+    {
+        idString: "pistol",
+        name: "Pistol",
+        defType: DefinitionType.Gun,
+        itemType: ItemType.Gun,
+        tier: Tier.C,
+        speedMultiplier: 0.92,
+        ammoType: "9mm",
+        ammoSpawnAmount: 60,
+        fireDelay: 150,
+        switchDelay: 250,
+        recoilMultiplier: 0.8,
+        recoilDuration: 90,
+        fireMode: FireMode.Auto,
+        shotSpread: 4,
+        moveSpread: 8,
+        length: 4.8,
+        fsaReset: 1250,
+        fists: {
+            left: Vec.create(40, 0),
+            right: Vec.create(40, 0),
+            leftZIndex: 4,
+            rightZIndex: 4,
+            animationDuration: 100
+        },
+        image: { position: Vec.create(65, 0) },
+        casingParticles: [{
+            position: Vec.create(3.5, 0.5),
+            velocity: {
+                y: {
+                    min: -6,
+                    max: 15
+                }
+            }
+        }],
+        gasParticles: gasParticlePresets.pistol,
+        capacity: 12,
+        extendedCapacity: 20,
+        reloadTime: 1.035,
+        ballistics: {
+            damage: 22,
+            obstacleMultiplier: 1,
+            speed: 0.22,
+            range: 120
+        }
     }
     // #endregion
 ] satisfies readonly RawGunDefinition[]).flatMap((def: RawGunDefinition) => {
