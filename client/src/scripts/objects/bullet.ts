@@ -2,22 +2,23 @@ import { Layer, ObjectCategory, ZIndexes } from "@common/constants";
 import { BaseBullet, type BulletOptions } from "@common/utils/baseBullet";
 import { RectangleHitbox } from "@common/utils/hitbox";
 import { adjacentOrEqualLayer, getEffectiveZIndex, isVisibleFromLayer } from "@common/utils/layer";
-import { Geometry, Numeric, resolveStairInteraction } from "@common/utils/math";
-import { random, randomFloat, randomRotation } from "@common/utils/random";
+import { EaseFunctions, Geometry, Numeric, resolveStairInteraction } from "@common/utils/math";
+import { random, randomFloat, randomRotation, randomSign } from "@common/utils/random";
+import { TFTeam } from "@common/utils/tfTeam";
 import { Vec } from "@common/utils/vector";
 import { colord } from "colord";
 import { BloomFilter } from "pixi-filters";
 import { Color } from "pixi.js";
+import { GameConsole } from "../console/gameConsole";
 import { Game } from "../game";
+import { CameraManager } from "../managers/cameraManager";
+import { ParticleManager } from "../managers/particleManager";
+import { SoundManager } from "../managers/soundManager";
 import { PIXI_SCALE } from "../utils/constants";
 import { SuroiSprite, toPixiCoords } from "../utils/pixi";
 import type { Building } from "./building";
 import { type Obstacle } from "./obstacle";
 import { type Player } from "./player";
-import { GameConsole } from "../console/gameConsole";
-import { CameraManager } from "../managers/cameraManager";
-import { SoundManager } from "../managers/soundManager";
-import { ParticleManager } from "../managers/particleManager";
 import type { TFBuilding } from "./tfBuilding";
 
 const white = 0xFFFFFF;
@@ -38,7 +39,7 @@ export class Bullet extends BaseBullet {
 
         const tracerStats = this.definition.tracer;
 
-        this._image = new SuroiSprite(tracerStats?.image ?? "base_trail")
+        this._image = new SuroiSprite(`${tracerStats?.image ?? "base_trail"}${this.definition.tfTeamSensitive ? `_${this.tfTeam.imgSuffix}` : ""}`)
             .setRotation(this.rotation - Math.PI / 2)
             .setVPos(toPixiCoords(this.position));
 
@@ -218,6 +219,52 @@ export class Bullet extends BaseBullet {
             );
 
             this._lastParticleTrail = Date.now();
+        }
+
+        if (this.definition.followTrail) {
+            const {
+                offset = Vec.create(0, 0),
+                jitter,
+                velocity,
+                lifetime,
+                alpha,
+                tint
+            } = this.definition.followTrail;
+
+            const spawnPos = jitter
+                ? Vec.add(
+                    this.position,
+                    Vec.fromPolar(this.rotation, randomFloat(0, jitter) * randomSign())
+                )
+                : Vec.clone(this.position);
+
+            const trajectory = this.rotation - Math.PI / 2;
+
+            const rotatedOffset = Vec.rotate(offset, trajectory);
+            const src = Game.objects.get(this.sourceID);
+
+            ParticleManager.spawnParticle(
+                {
+                    frames: "follow_trail",
+                    speed: velocity ? Vec.rotate(velocity, trajectory) : Vec.create(0, 0),
+                    lifetime,
+                    zIndex: getEffectiveZIndex(ZIndexes.Bullets - 1, this.layer, Game.layer),
+                    alpha: {
+                        start: alpha.start,
+                        end: alpha.end,
+                        ease: EaseFunctions[alpha.ease ?? "circIn"]
+                    },
+                    layer: this.layer,
+                    position: Vec.add(
+                        spawnPos,
+                        rotatedOffset
+                    ),
+                    scale: 1,
+                    tint: typeof tint === "object"
+                        ? new Color({ h: (src?.isPlayer ? src.tfTeam : TFTeam.FFA).hue, s: tint.saturation, l: tint.lightness }).toNumber()
+                        : tint
+                }
+            );
         }
 
         if (this._trailTicks <= 0 && this.dead) {

@@ -2,12 +2,13 @@ import { TeamSize } from "@common/constants";
 import { type Maps } from "./data/maps";
 import { type Game } from "./game";
 import { type GamePlugin } from "./pluginManager";
+import { TFDriver } from "./defaultPlugins/tfDriver";
 
 export const Config = {
     host: "127.0.0.1",
     port: 8000,
 
-    map: "abcd",
+    map: "arena",
 
     spawn: { mode: SpawnMode.Normal },
 
@@ -20,7 +21,7 @@ export const Config = {
 
     tps: 40,
 
-    plugins: [],
+    plugins: [TFDriver],
 
     disableLobbyClearing: true,
 

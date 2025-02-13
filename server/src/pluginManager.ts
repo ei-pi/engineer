@@ -33,6 +33,11 @@ interface ObstacleDamageEvent extends DamageParams {
     readonly position?: Vector
 }
 
+interface TFBuildingDamageEvent extends DamageParams {
+    readonly tfBuilding: TFBuilding
+    readonly position?: Vector
+}
+
 function makeEvent<Cancellable extends boolean | undefined = false>(
     ...[cancellable]: Cancellable extends true ? [Cancellable] : []
 ): { readonly cancellable: Cancellable } {
@@ -498,7 +503,18 @@ export const Events = {
      * won the game, thereby ending it. The server will not
      * have been stopped yet
      */
-    game_end: makeEvent()
+    game_end: makeEvent(),
+
+    // #region TF events
+    /**
+     * Emitted analogously to when {@link Events.obstacle_will_damage} is emitted
+     */
+    tf_building_will_damage: makeEvent(true),
+    /**
+     * Emitted analogously to when {@link Events.obstacle_did_damage} is emitted
+     */
+    tf_building_did_damage: makeEvent(true)
+    // #endregion
 };
 
 export interface EventDataMap {
@@ -698,6 +714,9 @@ export interface EventDataMap {
     readonly game_created: Game
     readonly game_tick: Game
     readonly game_end: Game
+
+    readonly tf_building_will_damage: TFBuildingDamageEvent
+    readonly tf_building_did_damage: TFBuildingDamageEvent
 }
 
 export type EventTypes = keyof typeof Events;

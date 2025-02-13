@@ -2906,7 +2906,346 @@ export const Guns = new InventoryItemDefinitions<GunDefinition>(([
                 ]
             }
         }
+    },
+
+    // #region tf weapons
+    {
+        idString: "shotgun",
+        name: "Shotgun",
+        defType: DefinitionType.Gun,
+        itemType: ItemType.Gun,
+        tier: Tier.C,
+        ammoType: "12g",
+        ammoSpawnAmount: 15,
+        bulletCount: 10,
+        switchDelay: 500,
+        fireDelay: 625,
+        capacity: 6,
+        extendedCapacity: 9,
+        reloadTime: 0.57,
+        image: { position: Vec.create(85, 0) },
+        fists: {
+            left: Vec.create(119, -3),
+            right: Vec.create(45, 0),
+            rightZIndex: 4,
+            animationDuration: 100
+        },
+        speedMultiplier: 0.92,
+        recoilMultiplier: 0.5,
+        recoilDuration: 550,
+        fireMode: FireMode.Single,
+        shotSpread: 11,
+        moveSpread: 14,
+        casingParticles: [{
+            position: Vec.create(4, 0.6),
+            ejectionDelay: 450
+        }],
+        gasParticles: gasParticlePresets.shotgun,
+        shotsPerReload: 1,
+        length: 7.24,
+        ballistics: {
+            damage: 9,
+            obstacleMultiplier: 1,
+            speed: 0.16,
+            range: 48,
+            tracer: {
+                length: 0.7
+            }
+        }
+    },
+    {
+        idString: "panic_attack",
+        name: "Panic Attack",
+        defType: DefinitionType.Gun,
+        itemType: ItemType.Gun,
+        tier: Tier.C,
+        ammoType: "12g",
+        ammoSpawnAmount: 15,
+        bulletCount: 15,
+        switchDelay: 250,
+        fireDelay: 625,
+        capacity: 6,
+        extendedCapacity: 9,
+        reloadTime: 0.58,
+        image: { position: Vec.create(85, 0) },
+        fists: {
+            left: Vec.create(106, -3),
+            right: Vec.create(45, 0),
+            rightZIndex: 4,
+            animationDuration: 100
+        },
+        speedMultiplier: 0.92,
+        recoilMultiplier: 0.5,
+        recoilDuration: 550,
+        fireMode: FireMode.Single,
+        shotSpread: 18,
+        moveSpread: 22,
+        casingParticles: [{
+            position: Vec.create(4, 0.6),
+            ejectionDelay: 450
+        }],
+        gasParticles: gasParticlePresets.shotgun,
+        shotsPerReload: 1,
+        length: 7.39,
+        ballistics: {
+            damage: 7.2,
+            obstacleMultiplier: 1,
+            speed: 0.16,
+            range: 48,
+            tracer: {
+                length: 0.7
+            }
+        },
+        consistentPatterning: true
+    },
+    {
+        idString: "frontier_justice",
+        name: "Frontier Justice",
+        defType: DefinitionType.Gun,
+        itemType: ItemType.Gun,
+        tier: Tier.C,
+        ammoType: "12g",
+        ammoSpawnAmount: 15,
+        bulletCount: 10,
+        switchDelay: 500,
+        fireDelay: 625,
+        capacity: 3,
+        extendedCapacity: 5,
+        reloadTime: 0.58,
+        image: { position: Vec.create(90, -4.2) },
+        fists: {
+            left: Vec.create(123, -3),
+            right: Vec.create(45, 0),
+            rightZIndex: 4,
+            animationDuration: 100
+        },
+        speedMultiplier: 0.92,
+        recoilMultiplier: 0.5,
+        recoilDuration: 550,
+        fireMode: FireMode.Single,
+        shotSpread: 11,
+        moveSpread: 14,
+        tfTeamSensitive: true,
+        casingParticles: [{
+            position: Vec.create(4, 0.6),
+            ejectionDelay: 450
+        }],
+        gasParticles: gasParticlePresets.shotgun,
+        shotsPerReload: 1,
+        length: 8.64,
+        ballistics: {
+            damage: 9,
+            obstacleMultiplier: 1,
+            speed: 0.16,
+            range: 48,
+            tracer: {
+                length: 0.7
+            }
+        }
+    },
+    {
+        idString: "frontier_justice_aus",
+        name: "Frontier Justice",
+        killstreak: true,
+        killfeedFrame: "frontier_justice",
+        defType: DefinitionType.Gun,
+        itemType: ItemType.Gun,
+        tier: Tier.A,
+        ammoType: "12g",
+        ammoSpawnAmount: 15,
+        bulletCount: 10,
+        switchDelay: 500,
+        fireDelay: 625,
+        capacity: 3,
+        extendedCapacity: 5,
+        reloadTime: 0.58,
+        image: { position: Vec.create(90, -4.2) },
+        fists: {
+            left: Vec.create(123, -3),
+            right: Vec.create(45, 0),
+            rightZIndex: 4,
+            animationDuration: 100
+        },
+        speedMultiplier: 0.92,
+        recoilMultiplier: 0.5,
+        recoilDuration: 550,
+        fireMode: FireMode.Single,
+        shotSpread: 11,
+        moveSpread: 14,
+        casingParticles: [{
+            position: Vec.create(4, 0.6),
+            ejectionDelay: 450
+        }],
+        gasParticles: gasParticlePresets.shotgun,
+        shotsPerReload: 1,
+        length: 8.64,
+        ballistics: {
+            damage: 9,
+            obstacleMultiplier: 1,
+            speed: 0.16,
+            range: 48,
+            tracer: {
+                length: 0.7
+            }
+        }
+    },
+    {
+        idString: "rescue_ranger",
+        name: "Rescue Ranger",
+        defType: DefinitionType.Gun,
+        itemType: ItemType.Gun,
+        tier: Tier.C,
+        ammoType: "12g",
+        ammoSpawnAmount: 15,
+        speedMultiplier: 0.92,
+        recoilDuration: 300,
+        recoilMultiplier: 0.7,
+        switchDelay: 500,
+        fireDelay: 625,
+        fireMode: FireMode.Single,
+        capacity: 4,
+        extendedCapacity: 6,
+        reloadTime: 0.57,
+        shotSpread: 2,
+        moveSpread: 3,
+        shotsPerReload: 1,
+        noMuzzleFlash: true,
+        image: { position: Vec.create(90, 0) },
+        gasParticles: undefined,
+        tfTeamSensitive: true,
+        fists: {
+            left: Vec.create(107, -3),
+            right: Vec.create(45, 0),
+            rightZIndex: 4,
+            animationDuration: 100
+        },
+        ballistics: {
+            damage: 60,
+            obstacleMultiplier: 1,
+            tfTeamSensitive: true,
+            speed: 0.15,
+            range: 100,
+            tracer: {
+                image: "repair_claw",
+                color: 0xFFFFFF,
+                saturatedColor: 0xFFFFFF
+            },
+            followTrail: {
+                offset: Vec.create(-3, 0),
+                jitter: 0.15,
+                lifetime: 400,
+                alpha: {
+                    start: 0.6,
+                    end: 0
+                },
+                tint: {
+                    saturation: 65,
+                    lightness: 50
+                }
+            },
+            noReflect: true
+        },
+        length: 7.54
+    },
+    {
+        idString: "widowmaker",
+        name: "Widowmaker",
+        defType: DefinitionType.Gun,
+        itemType: ItemType.Gun,
+        ammoType: "__special__",
+        tier: Tier.C,
+        ammoSpawnAmount: 0,
+        bulletCount: 10,
+        switchDelay: 500,
+        fireDelay: 625,
+        capacity: 0,
+        reloadTime: 0,
+        image: { position: Vec.create(84, 0) },
+        fists: {
+            left: Vec.create(112, -8),
+            right: Vec.create(45, 0),
+            rightZIndex: 4,
+            animationDuration: 100
+        },
+        speedMultiplier: 0.92,
+        recoilMultiplier: 0.5,
+        recoilDuration: 550,
+        fireMode: FireMode.Single,
+        shotSpread: 11,
+        moveSpread: 14,
+        casingParticles: [{
+            position: Vec.create(4, 0.6),
+            ejectionDelay: 450
+        }],
+        gasParticles: gasParticlePresets.shotgun,
+        ballistics: {
+            damage: 9,
+            obstacleMultiplier: 1,
+            speed: 0.16,
+            range: 48,
+            tracer: {
+                length: 0.7,
+                color: 0xffc8c8,
+                saturatedColor: 0xf53d3d
+            }
+        },
+        length: 7.08
+    },
+    {
+        idString: "pomson_6000",
+        name: "Pomson 6000",
+        defType: DefinitionType.Gun,
+        itemType: ItemType.Gun,
+        ammoType: "__special__",
+        tier: Tier.B,
+        ammoSpawnAmount: 16,
+        speedMultiplier: 0.92,
+        recoilDuration: 300,
+        recoilMultiplier: 0.5,
+        switchDelay: 500,
+        fireDelay: 800,
+        fireMode: FireMode.Single,
+        capacity: 4,
+        extendedCapacity: 6,
+        reloadTime: 0.65,
+        shotSpread: 2,
+        moveSpread: 3,
+        shotsPerReload: 1,
+        noMuzzleFlash: true,
+        image: { position: Vec.create(90, 1.5) },
+        tfTeamSensitive: true,
+        fists: {
+            left: Vec.create(107, -5),
+            right: Vec.create(45, 0),
+            rightZIndex: 4,
+            animationDuration: 100
+        },
+        ballistics: {
+            damage: 72,
+            obstacleMultiplier: 1,
+            speed: 0.1,
+            range: 90,
+            tfTeamSensitive: true,
+            tracer: {
+                image: "pomson_trail"
+            },
+            followTrail: {
+                offset: Vec.create(-2, 0),
+                jitter: 0.3,
+                lifetime: 200,
+                alpha: {
+                    start: 0.7,
+                    end: 0
+                },
+                tint: {
+                    saturation: 65,
+                    lightness: 50
+                }
+            }
+        },
+        length: 8.15
     }
+    // #endregion
 ] satisfies readonly RawGunDefinition[]).flatMap((def: RawGunDefinition) => {
     if (def.dual === undefined) {
         return def;

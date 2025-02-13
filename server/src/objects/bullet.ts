@@ -14,6 +14,7 @@ import { type GameObject } from "./gameObject";
 import { Obstacle } from "./obstacle";
 import { type Player } from "./player";
 import type { TFBuilding } from "./tfBuilding";
+import type { TFTeamObj } from "@common/utils/tfTeam";
 
 type Weapon = GunItem | Explosion;
 
@@ -30,6 +31,7 @@ export interface ServerBulletOptions {
     readonly position: Vector
     readonly rotation: number
     readonly layer: number
+    readonly tfTeam: TFTeamObj
     readonly reflectionCount?: number
     readonly variance?: number
     readonly rangeOverride?: number
@@ -206,6 +208,7 @@ export class Bullet extends BaseBullet {
                 rotation: direction,
                 layer: this.layer,
                 reflectionCount: this.reflectionCount + 1,
+                tfTeam: this.tfTeam,
                 variance: this.rangeVariance,
                 modifiers: this.modifiers,
                 rangeOverride: this.clipDistance,
