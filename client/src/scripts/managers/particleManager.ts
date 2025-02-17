@@ -1,5 +1,6 @@
 import { Layer } from "@common/constants";
 import { TintedParticles } from "@common/definitions/obstacles";
+import { resolveNumericSpecifier, type NumericSpecifier } from "@common/definitions/syncedParticles";
 import { Numeric } from "@common/utils/math";
 import { random, randomRotation } from "@common/utils/random";
 import { Vec, type Vector } from "@common/utils/vector";
@@ -28,6 +29,7 @@ class ParticleManagerClass {
             }
 
             if (emitter.active && emitter.lastSpawn + emitter.delay < Date.now()) {
+                emitter.delay = resolveNumericSpecifier(emitter.delaySpec);
                 this.spawnParticle(emitter.spawnOptions());
                 emitter.lastSpawn = Date.now();
             }
@@ -76,6 +78,7 @@ export interface ParticleOptions {
     readonly alpha?: ParticleProperty
     readonly rotation?: ParticleProperty
     readonly tint?: number
+    readonly onUpdate?: (particle: Particle, interp: number) => void
     readonly onDeath?: (particle: Particle) => void
 }
 
@@ -107,6 +110,7 @@ export class Particle {
         const frame = typeof frames === "string" ? frames : frames[random(0, frames.length - 1)];
         const tintedParticle = TintedParticles[frame];
         this.image = new SuroiSprite(tintedParticle?.base ?? frame);
+
         this.image.tint = options.tint ?? tintedParticle?.tint ?? 0xffffff;
 
         this.scale = typeof options.scale === "number" ? options.scale : options.scale?.start ?? 1;
@@ -144,6 +148,7 @@ export class Particle {
         }
 
         this._updateImage();
+        this.options.onUpdate?.(this, interpFactor);
     }
 
     protected _updateImage(): void {
@@ -163,7 +168,7 @@ export class Particle {
 }
 
 export interface EmitterOptions {
-    readonly delay: number
+    readonly delay: NumericSpecifier
     readonly active: boolean
     readonly spawnOptions: () => ParticleOptions
 }
@@ -173,12 +178,14 @@ export class ParticleEmitter {
     get dead(): boolean { return this._dead; }
 
     lastSpawn = 0;
+    delaySpec: NumericSpecifier;
     delay: number;
     active: boolean;
     readonly spawnOptions: () => ParticleOptions;
 
     constructor(options: EmitterOptions) {
-        this.delay = options.delay;
+        this.delaySpec = options.delay;
+        this.delay = resolveNumericSpecifier(this.delaySpec);
         this.active = options.active;
         this.spawnOptions = options.spawnOptions;
     }
