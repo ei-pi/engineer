@@ -1,4 +1,4 @@
-import { DefinitionType, ItemType, ObjectDefinitions, type ItemDefinition } from "../../utils/objectDefinitions";
+import { DefinitionType, ItemType, ItemVisibility, ObjectDefinitions, type ItemDefinition } from "../../utils/objectDefinitions";
 
 export interface AmmoDefinition extends ItemDefinition {
     readonly defType: DefinitionType.Ammo
@@ -19,7 +19,10 @@ export interface AmmoDefinition extends ItemDefinition {
      */
     readonly ephemeral?: boolean
     readonly defaultCasingFrame?: string
-    readonly hideUnlessPresent?: boolean
+    /**
+     * @default {ItemVisibility.Always}
+     */
+    readonly visibility?: ItemVisibility
 }
 
 export const Ammos = new ObjectDefinitions<AmmoDefinition>([
@@ -92,7 +95,7 @@ export const Ammos = new ObjectDefinitions<AmmoDefinition>([
             lightness: 0
         },
         defaultCasingFrame: "casing_50bmg",
-        hideUnlessPresent: true
+        visibility: ItemVisibility.IfPresent
     },
     {
         idString: "338lap",
@@ -107,7 +110,7 @@ export const Ammos = new ObjectDefinitions<AmmoDefinition>([
             lightness: 75
         },
         defaultCasingFrame: "casing_338lap",
-        hideUnlessPresent: true
+        visibility: ItemVisibility.IfPresent
     },
     {
         idString: "curadell",
@@ -122,7 +125,7 @@ export const Ammos = new ObjectDefinitions<AmmoDefinition>([
             lightness: 75
         },
         defaultCasingFrame: "casing_curadell",
-        hideUnlessPresent: true
+        visibility: ItemVisibility.IfPresent
     },
     {
         idString: "firework_rocket",
@@ -137,7 +140,7 @@ export const Ammos = new ObjectDefinitions<AmmoDefinition>([
             lightness: 85
         },
         defaultCasingFrame: "casing_firework_rocket",
-        hideUnlessPresent: true
+        visibility: ItemVisibility.IfPresent
     },
 
     // Ephemeral ammo types below
@@ -228,6 +231,9 @@ export const Ammos = new ObjectDefinitions<AmmoDefinition>([
             saturation: 0,
             lightness: 30
         },
-        ephemeral: true
+        visibility: ItemVisibility.Never,
+        defaultCasingFrame: "",
+        devItem: true,
+        noDrop: true
     }
 ]);

@@ -17,7 +17,7 @@ import type { ReportData } from "@common/packets/reportPacket";
 import { type PlayerData, type UpdateDataCommon } from "@common/packets/updatePacket";
 import { Numeric } from "@common/utils/math";
 import { ExtendedMap } from "@common/utils/misc";
-import { DefinitionType, ItemType, type ReferenceTo } from "@common/utils/objectDefinitions";
+import { DefinitionType, ItemType, ItemVisibility, type ReferenceTo } from "@common/utils/objectDefinitions";
 import { Vec, type Vector } from "@common/utils/vector";
 import $ from "jquery";
 import { Color } from "pixi.js";
@@ -588,17 +588,23 @@ class UIManagerClass {
             $("#ammos-container, #healing-items-container").toggleClass("active", pingWheelActive);
             for (const ammo of Ammos) {
                 const itemSlot = this._itemSlotCache[ammo.idString] ??= $(`#${ammo.idString}-slot`);
-                if (pingWheelActive && ammo.hideUnlessPresent) itemSlot.css("visibility", "visible");
-                else if (ammo.hideUnlessPresent && this.inventory.items[ammo.idString] === 0) itemSlot.css("visibility", "hidden");
+
+                if (ammo.visibility === ItemVisibility.IfPresent) {
+                    if (pingWheelActive) itemSlot.css("visibility", "visible");
+                    else if (this.inventory.items[ammo.idString] === 0) itemSlot.css("visibility", "hidden");
+                }
             }
 
             $("#ammos-container, #healing-items-container").toggleClass("active", pingWheelActive);
             for (const healingItem of HealingItems) {
                 const itemSlot = this._itemSlotCache[healingItem.idString] ??= $(`#${healingItem.idString}-slot`);
-                if (pingWheelActive && healingItem.hideUnlessPresent) itemSlot.css("visibility", "visible");
-                else if (healingItem.hideUnlessPresent && this.inventory.items[healingItem.idString] === 0) itemSlot.css("visibility", "hidden");
+                if (healingItem.visibility === ItemVisibility.IfPresent) {
+                    if (pingWheelActive) itemSlot.css("visibility", "visible");
+                    else if (this.inventory.items[healingItem.idString] === 0) itemSlot.css("visibility", "hidden");
+                }
             }
         }
+
         for (let i = 0; i < 4; i++) {
             const definition = (pingWheelActive ? this.mapPings : this.emotes)[i];
 
@@ -1134,7 +1140,10 @@ class UIManagerClass {
 
             itemSlot.toggleClass("has-item", isPresent);
 
-            if ((itemDef.itemType === ItemType.Ammo || itemDef.itemType === ItemType.Healing) && itemDef.hideUnlessPresent) {
+            if (
+                (itemDef.itemType === ItemType.Ammo || itemDef.itemType === ItemType.Healing)
+                && itemDef.visibility === ItemVisibility.IfPresent
+            ) {
                 itemSlot.css("visibility", isPresent ? "visible" : "hidden");
             }
 

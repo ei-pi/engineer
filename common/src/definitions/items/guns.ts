@@ -3294,6 +3294,44 @@ export const Guns = new InventoryItemDefinitions<GunDefinition>(([
             speed: 0.22,
             range: 120
         }
+    },
+    {
+        idString: "wrangler",
+        name: "Wrangler",
+        tier: Tier.C,
+        defType: DefinitionType.Gun,
+        itemType: ItemType.Gun,
+        speedMultiplier: 0.92,
+        ammoType: "__special__",
+        ammoSpawnAmount: 0,
+        fireDelay: 0,
+        fireDelayAlt: 0,
+        switchDelay: 250,
+        recoilMultiplier: 0.92,
+        recoilDuration: 0,
+        fireMode: FireMode.Auto,
+        shotSpread: 0,
+        moveSpread: 0,
+        length: 4.8,
+        fists: {
+            left: Vec.create(63, -2),
+            right: Vec.create(67, 2),
+            leftZIndex: 4,
+            rightZIndex: -1,
+            animationDuration: 100
+        },
+        tfTeamSensitive: true,
+        noMuzzleFlash: true,
+        image: { position: Vec.create(75, 0) },
+        capacity: 0,
+        extendedCapacity: 0,
+        reloadTime: Infinity,
+        ballistics: {
+            damage: 0,
+            obstacleMultiplier: 0,
+            speed: 0,
+            range: 0
+        }
     }
     // #endregion
 ] satisfies readonly RawGunDefinition[]).flatMap((def: RawGunDefinition) => {

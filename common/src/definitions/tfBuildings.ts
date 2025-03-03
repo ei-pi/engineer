@@ -1,4 +1,4 @@
-import { Layer, ZIndexes } from "../constants";
+import { GameConstants, Layer, ZIndexes } from "../constants";
 import { CircleHitbox, type Hitbox } from "../utils/hitbox";
 import { Angle } from "../utils/math";
 import { DefinitionType, ObjectDefinitions } from "../utils/objectDefinitions";
@@ -102,7 +102,26 @@ export const TFSentryConstants = {
     /**
      * The maximum distance (in game units) at which a sentry can target players automatically
      */
-    detectionRadius: 1100 / 49 * 4.5
+    detectionRadius: 1100 / 49 * 4.5,
+
+    // wrangler stuff
+    /**
+     * Fire delay is multiplied by this constant when firing under the effects of the Wrangler
+     */
+    wranglerFireSpeedMult: 0.5,
+    /**
+     * Fire delay for rockets is multiplied by this constant when firing under the effects of the Wrangler
+     */
+    wranglerRocketFireSpeedMult: 2.25 / 3.06,
+    /**
+     * After the Wrangler is stowed (either by switching to another weapon, dropping the Wrangler, or dying),
+     * for how long is the sentry disabled?
+     */
+    wranglerDisableTime: 3e3,
+    /**
+     * Multiplies both incoming damage and repairs
+     */
+    wranglerDamageMod: 1 / 3
 };
 
 export interface TFBuildingDataMap {
@@ -117,6 +136,7 @@ export interface TFBuildingDataMap {
     [TFBuildingType.Sentry]: {
         state: TFSentryState
         angle: number
+        wrangled: boolean
         animations?: TFSentryAnimation[]
         aimPoint?: Vector
         angleTarget: number
@@ -132,9 +152,11 @@ export interface TFBuildingDefMap {
         readonly fireDelay: number
         readonly spawnLocation: Vector
         readonly alternateBarrels: boolean
+        readonly capacity: number
         readonly rockets?: {
             readonly location: Vector
             readonly fireDelay: number
+            readonly capacity: number
         }
         readonly laserSpot: Vector
     }
@@ -240,6 +262,7 @@ export const TFBuildings: TFDefinitions = new ObjectDefinitions<TFBuildingDefini
                 fireDelay: 200,
                 spawnLocation: Vec.create(4.8, -0.5),
                 alternateBarrels: false,
+                capacity: 150,
                 laserSpot: Vec.create(3.0185, 1.2)
             },
             {
@@ -248,6 +271,7 @@ export const TFBuildings: TFDefinitions = new ObjectDefinitions<TFBuildingDefini
                 fireDelay: 100,
                 spawnLocation: Vec.create(8.25, -3.638),
                 alternateBarrels: true,
+                capacity: 200,
                 laserSpot: Vec.create(-2.2, -1.03)
             },
             {
@@ -256,11 +280,13 @@ export const TFBuildings: TFDefinitions = new ObjectDefinitions<TFBuildingDefini
                 fireDelay: 100,
                 spawnLocation: Vec.create(8.25, -3.638),
                 alternateBarrels: true,
+                capacity: 200,
                 rockets: {
                     location: Vec.create(-1.3355, -0.935),
-                    fireDelay: 3000
+                    fireDelay: 3060,
+                    capacity: 20
                 },
-                laserSpot: Vec.create(0.747, 3.05)
+                laserSpot: Vec.create(-0.747, 3.05)
             }
         ],
         noCollisions: false,
@@ -288,6 +314,13 @@ export const tfSentryBullet: BulletDefinition = {
     }
 };
 
+export const tfSentryBulletWrangled: BulletDefinition = {
+    ...tfSentryBullet,
+    idString: `${tfSentryBullet.idString}_wrangled`,
+    speed: 0.35,
+    range: TFSentryConstants.detectionRadius * 2
+};
+
 export const tfSentryRocket: BulletDefinition = {
     idString: `${TFBuildingType.Sentry}_rocket`,
     name: "Sentry Gun",
@@ -311,4 +344,11 @@ export const tfSentryRocket: BulletDefinition = {
         },
         tint: 0x606060
     }
+};
+
+export const tfSentryRocketWrangled: BulletDefinition = {
+    ...tfSentryRocket,
+    idString: `${tfSentryRocket.idString}_wrangled`,
+    range: GameConstants.player.maxMouseDist,
+    allowRangeOverride: true
 };

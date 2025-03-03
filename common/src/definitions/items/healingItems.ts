@@ -1,4 +1,4 @@
-import { DefinitionType, ItemType, ObjectDefinitions, type ItemDefinition } from "../../utils/objectDefinitions";
+import { DefinitionType, ItemType, ItemVisibility, ObjectDefinitions, type ItemDefinition } from "../../utils/objectDefinitions";
 import { PerkIds } from "./perks";
 
 export interface HealingItemDefinition extends ItemDefinition {
@@ -11,8 +11,11 @@ export interface HealingItemDefinition extends ItemDefinition {
         readonly removePerk: PerkIds
         readonly adrenaline: number
     }
-    readonly hideUnlessPresent?: boolean
     readonly particleFrame?: string
+    /**
+     * @default {ItemVisibility.Always}
+     */
+    readonly visibility?: ItemVisibility
 }
 
 export enum HealType {
@@ -72,6 +75,6 @@ export const HealingItems = new ObjectDefinitions<HealingItemDefinition>([
             removePerk: PerkIds.Infected,
             adrenaline: 50
         },
-        hideUnlessPresent: true
+        visibility: ItemVisibility.IfPresent
     }
 ]);

@@ -527,7 +527,6 @@ export function setUpCommands(): void {
             if (!InputManager.attackingAlt) return;
             InputManager.attackingAlt = false;
         },
-        game,
         {
             short: "Starts alt attacking",
             long: "When invoked, the player will start trying to use an alt attack as if the attack button was held down. Does nothing if the player is using their alt attacking",

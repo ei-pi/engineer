@@ -11,7 +11,7 @@ import { Modes, type ModeName } from "@common/definitions/modes";
 import { SpectatePacket } from "@common/packets/spectatePacket";
 import { CustomTeamMessages, type CustomTeamMessage, type CustomTeamPlayerInfo, type PunishmentMessage } from "@common/typings";
 import { ExtendedMap } from "@common/utils/misc";
-import { ItemType, type ReferenceTo } from "@common/utils/objectDefinitions";
+import { ItemType, ItemVisibility, type ReferenceTo } from "@common/utils/objectDefinitions";
 import { pickRandomInArray } from "@common/utils/random";
 import { Vec, type Vector } from "@common/utils/vector";
 import { sound } from "@pixi/sound";
@@ -19,22 +19,22 @@ import $ from "jquery";
 import { Color, isWebGPUSupported } from "pixi.js";
 import { posts } from "virtual:news-posts";
 import type { NewsPost } from "../../vite/plugins/news-posts-plugin";
-import { TRANSLATIONS, getTranslatedString } from "./utils/translations/translations";
-import type { TranslationKeys } from "./utils/translations/typings";
 import { Config, type ServerInfo } from "./config";
-import { Game } from "./game";
-import { body, createDropdown } from "./uiHelpers";
-import { EMOTE_SLOTS, PIXI_SCALE, UI_DEBUG_MODE } from "./utils/constants";
-import { Crosshairs, getCrosshair } from "./utils/crosshairs";
-import { html, humanDate, requestFullscreen } from "./utils/misc";
-import { UIManager } from "./managers/uiManager";
 import { GameConsole } from "./console/gameConsole";
+import { defaultClientCVars, type CVarTypeMapping } from "./console/variables";
+import { Game } from "./game";
 import { CameraManager } from "./managers/cameraManager";
 import { InputManager } from "./managers/inputManager";
 import { MapManager } from "./managers/mapManager";
 import { SoundManager } from "./managers/soundManager";
-import { defaultClientCVars, type CVarTypeMapping } from "./console/variables";
+import { UIManager } from "./managers/uiManager";
+import { body, createDropdown } from "./uiHelpers";
+import { EMOTE_SLOTS, PIXI_SCALE, UI_DEBUG_MODE } from "./utils/constants";
+import { Crosshairs, getCrosshair } from "./utils/crosshairs";
+import { html, humanDate, requestFullscreen } from "./utils/misc";
 import { spritesheetLoad } from "./utils/pixi";
+import { TRANSLATIONS, getTranslatedString } from "./utils/translations/translations";
+import type { TranslationKeys } from "./utils/translations/typings";
 
 /*
     eslint-disable
@@ -2081,12 +2081,12 @@ export async function setUpUI(): Promise<void> {
     );
 
     const ammoContainers = {
-        true: $<HTMLDivElement>("#special-ammo-container"),
-        false: $<HTMLDivElement>("#ammo-container")
+        [ItemVisibility.IfPresent]: $<HTMLDivElement>("#special-ammo-container"),
+        [ItemVisibility.Always]: $<HTMLDivElement>("#ammo-container")
     } as const;
 
     for (const ammo of Ammos) {
-        if (ammo.ephemeral) continue;
+        if (ammo.ephemeral || ammo.visibility === ItemVisibility.Never) continue;
 
         const ele = $<HTMLDivElement>(
             `<div class="inventory-slot item-slot ammo-slot active" id="${ammo.idString}-slot">
@@ -2095,7 +2095,7 @@ export async function setUpUI(): Promise<void> {
             </div>`
         );
 
-        ammoContainers[`${ammo.hideUnlessPresent ?? false}`].append(ele);
+        ammoContainers[ammo.visibility ?? ItemVisibility.Always].append(ele);
 
         ele[0].addEventListener("pointerup", (): void => {
             clearTimeout(dropTimer);
