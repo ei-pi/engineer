@@ -264,8 +264,10 @@ class InputManagerClass {
     distanceToMouse = 0;
 
     attacking = false;
+    attackingAlt = false;
 
     resetAttacking = false;
+    resetAttackingAlt = false;
 
     shootOnReleaseAngle = 0;
 
@@ -282,6 +284,7 @@ class InputManagerClass {
             type: PacketType.Input,
             movement: { ...this.movement },
             attacking: this.attacking,
+            attackingAlt: this.attackingAlt,
             turning: this.turning,
             ...(
                 this.turning
@@ -311,6 +314,11 @@ class InputManagerClass {
         if (this.resetAttacking) {
             this.attacking = false;
             this.resetAttacking = false;
+        }
+
+        if (this.resetAttackingAlt) {
+            this.attackingAlt = false;
+            this.resetAttackingAlt = false;
         }
 
         this._inputPacketTimer += Game.serverDt;

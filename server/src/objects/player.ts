@@ -275,6 +275,10 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
      */
     stoppedAttacking = false;
 
+    attackingAlt = false;
+    startedAttackingAlt = false;
+    stoppedAttackingAlt = false;
+
     /**
      * Whether the player is turning as of last update
      */
@@ -1361,14 +1365,38 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
         this.health += dt / 1000 * toRegen;
 
         // Shoot gun/use item
-        if (this.startedAttacking && this.game.pluginManager.emit("player_start_attacking", this) === undefined) {
+        if (
+            this.startedAttacking
+            && this.game.pluginManager.emit("player_start_attacking", this) === undefined
+        ) {
             this.startedAttacking = false;
             this.disableInvulnerability();
             this.activeItem.useItem();
         }
-        if (this.stoppedAttacking && this.game.pluginManager.emit("player_stop_attacking", this) === undefined) {
+
+        if (
+            this.startedAttackingAlt
+            && this.game.pluginManager.emit("player_start_attacking_alt", this) === undefined
+        ) {
+            this.startedAttackingAlt = false;
+            this.disableInvulnerability();
+            this.activeItem.useItemAlt();
+        }
+
+        if (
+            this.stoppedAttacking
+            && this.game.pluginManager.emit("player_stop_attacking", this) === undefined
+        ) {
             this.stoppedAttacking = false;
             this.activeItem.stopUse();
+        }
+
+        if (
+            this.stoppedAttackingAlt
+            && this.game.pluginManager.emit("player_stop_attacking_alt", this) === undefined
+        ) {
+            this.stoppedAttackingAlt = false;
+            this.activeItem.stopUseAlt();
         }
 
         // Gas damage
@@ -2416,6 +2444,9 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
         this.startedAttacking = false;
         this.attacking = false;
         this.stoppedAttacking = false;
+        this.startedAttackingAlt = false;
+        this.attackingAlt = false;
+        this.stoppedAttackingAlt = false;
         this.game.aliveCountDirty = true;
         this.adrenaline = 0;
         this.dirty.items = true;
@@ -2653,9 +2684,16 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
         const wasAttacking = this.attacking;
         const isAttacking = packet.attacking;
 
+        const wasAttackingAlt = this.attackingAlt;
+        const isAttackingAlt = packet.attackingAlt;
+
         this.attacking = isAttacking;
         this.startedAttacking ||= !wasAttacking && isAttacking;
         this.stoppedAttacking ||= wasAttacking && !isAttacking;
+
+        this.attackingAlt = isAttackingAlt;
+        this.startedAttackingAlt ||= !wasAttackingAlt && isAttackingAlt;
+        this.stoppedAttackingAlt ||= wasAttackingAlt && !isAttackingAlt;
 
         if (this.turning = packet.turning) {
             this.rotation = packet.rotation;

@@ -103,6 +103,9 @@ export abstract class InventoryItemBase<Type extends WeaponTypes = WeaponTypes> 
 
         lastUse = 0;
 
+        protected _lastUseAlt = 0;
+        get lastUseAlt(): number { return this._lastUseAlt; }
+
         switchDate = 0;
 
         private static readonly _subclasses: { [K in WeaponTypes]?: Constructor<InventoryItemBase<K> & PredicateForItem<K>> } = {};
@@ -166,6 +169,12 @@ export abstract class InventoryItemBase<Type extends WeaponTypes = WeaponTypes> 
         abstract useItem(): void;
 
         /**
+         * Called analogously to {@link InventoryItemBase.useItem()}, but tied to {@link Player.startAttackingAlt} instead
+         * of {@link Player.startAttacking}
+         */
+        useItemAlt(): void { /* does nothing by default */ }
+
+        /**
          * Generates the item data for this item
          */
         abstract itemData(): ItemData<LootDefForType<Type>>;
@@ -184,6 +193,12 @@ export abstract class InventoryItemBase<Type extends WeaponTypes = WeaponTypes> 
          * for taking care of any side-effects such as spawning objects and modifying state.
          */
         stopUse(): void { /* see doc comment */ }
+
+        /**
+         * Called analogously to {@link InventoryItemBase.stopUse()}, but tied to {@link Player.stoppedAttackingAlt} instead
+         * of {@link Player.stoppedAttacking}
+         */
+        stopUseAlt(): void { this.owner.game.pluginManager.emit("inv_item_stop_use_alt", this as unknown as InventoryItem); }
 
         refreshModifiers(): void {
             const wearerAttributes = this.definition.wearerAttributes;

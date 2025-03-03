@@ -87,6 +87,7 @@ export type InputData = {
         readonly right: boolean
     }
     readonly attacking: boolean
+    readonly attackingAlt: boolean
     readonly actions: readonly InputAction[]
     readonly pingSeq: number
 } & MobileMixin & TurningMixin;
@@ -101,7 +102,7 @@ export const InputPacket = new Packet<InputData>(PacketType.Input, {
         stream.writeUint8(data.pingSeq);
         if ((data.pingSeq & 128) !== 0) return;
 
-        stream.writeBooleanGroup(
+        stream.writeBooleanGroup2(
             movement.up,
             movement.down,
             movement.left,
@@ -109,7 +110,8 @@ export const InputPacket = new Packet<InputData>(PacketType.Input, {
             isMobile,
             data.mobile?.moving,
             turning,
-            data.attacking
+            data.attacking,
+            data.attackingAlt
         );
 
         if (isMobile) {
@@ -172,13 +174,15 @@ export const InputPacket = new Packet<InputData>(PacketType.Input, {
             isMobile,
             moving,
             turning,
-            attacking
-        ] = stream.readBooleanGroup();
+            attacking,
+            attackingAlt
+        ] = stream.readBooleanGroup2();
 
         data.movement = { up, down, left, right };
         data.isMobile = isMobile;
         data.turning = turning;
         data.attacking = attacking;
+        data.attackingAlt = attackingAlt;
 
         if (isMobile) {
             data.mobile = {
@@ -265,7 +269,7 @@ export function areDifferent(newPacket: InputData, oldPacket: InputData): boolea
         }
     }
 
-    for (const key of ["attacking", "turning", "rotation", "distanceToMouse"] as ReadonlyArray<keyof InputData>) {
+    for (const key of ["attacking", "attackingAlt", "turning", "rotation", "distanceToMouse"] as ReadonlyArray<keyof InputData>) {
         if (oldPacket[key] !== newPacket[key]) return true;
     }
 

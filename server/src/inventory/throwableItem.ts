@@ -63,6 +63,23 @@ export class ThrowableItem extends CountableInventoryItem.derive(ItemType.Throwa
         this._cook();
     }
 
+    override useItemAlt(): void {
+        const owner = this.owner;
+
+        if (
+            !owner.attackingAlt
+            || owner.dead
+            || owner.downed
+            || owner.disconnected
+            || this !== owner.activeItem
+            || owner.game.pluginManager.emit("inv_item_use_alt", this) !== undefined
+        ) {
+            return;
+        }
+
+        this._lastUseAlt = owner.game.now;
+    }
+
     override stopUse(): void {
         this._throw();
     }

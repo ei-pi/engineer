@@ -482,6 +482,7 @@ export class Game implements GameData {
                 const { movement } = player;
                 movement.up = movement.down = movement.left = movement.right = false;
                 player.attacking = false;
+                player.attackingAlt = false;
                 player.sendEmote(player.loadout.emotes[4]);
                 player.sendGameOverPacket(true);
                 this.pluginManager.emit("player_did_win", player);
@@ -834,6 +835,7 @@ export class Game implements GameData {
             player.rotation = 0;
             player.movement.up = player.movement.down = player.movement.left = player.movement.right = false;
             player.attacking = false;
+            player.attackingAlt = false;
             player.setPartialDirty();
 
             if (this.teamMode && this.now - player.joinTime < 10000) {
