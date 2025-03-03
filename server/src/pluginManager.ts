@@ -129,7 +129,7 @@ export const Events = {
      * Cancelling this event causes the active item's `stopUse` method
      * not to be called, and the `stoppedAttacking` will not be cleared.
      * This means that next tick, the player will still be considered as
-     * "starting to attack", and this event will be fired again. If this
+     * "stopping attack", and this event will be fired again. If this
      * is undesirable, the event handler can manually set the flag to
      * false.
      */
@@ -146,6 +146,20 @@ export const Events = {
      * {@link Events.loot_will_generate} will have been fired)
      */
     player_did_drop_weapon: makeEvent(),
+    /**
+     * Emitted analogously to the {@link Events.player_start_attacking} event,
+     * but tied to the alt attack functionality. For example, cancelling this event
+     * prevents the active item's `useItemAlt` method from being called, and
+     * the `startedAttackingAlt` flag is the one not to be reset.
+     */
+    player_start_attacking_alt: makeEvent(true),
+    /**
+     * Emitted analogously to the {@link Events.player_stop_attacking} event,
+     * but tied to the alt attack functionality. For example, cancelling this event
+     * prevents the active item's `stopUseAlt` method from being called, and
+     * the `stoppedAttackingAlt` flag is the one not to be reset.
+     */
+    player_stop_attacking_alt: makeEvent(true),
     /**
      * Emitted every time an {@link InputPacket} is received.
      * All side-effects from inputs will have already occurred
@@ -283,6 +297,19 @@ export const Events = {
      * method from running, but will *not* reset the `attacking` flag.
      */
     inv_item_stop_use: makeEvent(true),
+
+    /**
+     * Emitted analogously to {@link Events.inv_item_use}, but tied to
+     * the alt-attack functionality (thus, for example, is fired after
+     * {@link Events.player_start_attacking_alt})
+     */
+    inv_item_use_alt: makeEvent(true),
+    /**
+     * Emitted analogously to {@link Events.inv_item_stop_use}, but tied to
+     * the alt-attack functionality. Thus, for example, cancelling this event
+     * will not reset the `attackingAlt` flag
+     */
+    inv_item_stop_use_alt: makeEvent(true),
 
     /**
      * Emitted whenever a weapon's stats have been changed
@@ -534,6 +561,8 @@ export interface EventDataMap {
     readonly player_update: Player
     readonly player_start_attacking: Player
     readonly player_stop_attacking: Player
+    readonly player_start_attacking_alt: Player
+    readonly player_stop_attacking_alt: Player
     readonly player_will_drop_weapon: {
         readonly player: Player
         readonly slot: number
@@ -578,6 +607,8 @@ export interface EventDataMap {
     readonly inv_item_unequip: InventoryItem
     readonly inv_item_use: InventoryItem
     readonly inv_item_stop_use: InventoryItem
+    readonly inv_item_use_alt: InventoryItem
+    readonly inv_item_stop_use_alt: InventoryItem
     readonly inv_item_stats_changed: {
         readonly item: InventoryItem
         /**

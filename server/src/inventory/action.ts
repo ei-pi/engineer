@@ -116,6 +116,7 @@ export class ReloadAction extends Action {
         }
 
         this.player.attacking = false;
+        this.player.attackingAlt = false;
         this.player.dirty.weapons = true;
         this.player.dirty.items = true;
     }

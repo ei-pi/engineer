@@ -26,6 +26,7 @@ type BaseGunDefinition = InventoryItemDefinition & {
 
     readonly fireDelay: number
     readonly switchDelay: number
+    readonly fireDelayAlt?: number
 
     readonly recoilMultiplier: number
     readonly recoilDuration: number

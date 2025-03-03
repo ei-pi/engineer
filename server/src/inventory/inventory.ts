@@ -225,6 +225,7 @@ export class Inventory {
         }
 
         owner.attacking = false;
+        owner.attackingAlt = false;
         owner.recoil.active = false;
         owner.dirty.weapons = true;
         this.owner.setDirty();

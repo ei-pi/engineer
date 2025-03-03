@@ -497,12 +497,10 @@ export function setUpCommands(): void {
         "attack",
         function() {
             if (InputManager.attacking) return;
-
             InputManager.attacking = true;
         },
         function() {
             if (!InputManager.attacking) return;
-
             InputManager.attacking = false;
         },
         {
@@ -514,6 +512,30 @@ export function setUpCommands(): void {
         {
             short: "Stops attacking",
             long: "When invoked, the player will stop trying to attack, as if the attack button was released. Does nothing if the player isn't attacking",
+            allowOnlyWhenGameStarted: true,
+            signatures: [{ args: [], noexcept: true }]
+        }
+    );
+
+    Command.createInvertiblePair(
+        "attack2",
+        function() {
+            if (InputManager.attackingAlt) return;
+            InputManager.attackingAlt = true;
+        },
+        function() {
+            if (!InputManager.attackingAlt) return;
+            InputManager.attackingAlt = false;
+        },
+        {
+            short: "Starts alt attacking",
+            long: "When invoked, the player will start trying to use an alt attack as if the attack button was held down. Does nothing if the player is using their alt attacking",
+            allowOnlyWhenGameStarted: true,
+            signatures: [{ args: [], noexcept: true }]
+        },
+        {
+            short: "Stops alt attacking",
+            long: "When invoked, the player will stop trying to use an alt attack, as if the attack button was released. Does nothing if the player isn't using their alt attacking",
             allowOnlyWhenGameStarted: true,
             signatures: [{ args: [], noexcept: true }]
         }
