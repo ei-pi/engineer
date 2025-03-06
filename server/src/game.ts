@@ -1,15 +1,21 @@
 import { GameConstants, Layer, MapObjectSpawnMode, ObjectCategory, TeamSize } from "@common/constants";
+import { Bullets, type BulletDefinition } from "@common/definitions/bullets";
 import { type ExplosionDefinition } from "@common/definitions/explosions";
+import type { SingleGunNarrowing } from "@common/definitions/items/guns";
 import { Loots, type LootDefinition } from "@common/definitions/loots";
 import { MapPings, type MapPing } from "@common/definitions/mapPings";
+import { ModeDefinition, Modes } from "@common/definitions/modes";
 import { Obstacles, type ObstacleDefinition } from "@common/definitions/obstacles";
+import type { TFDamageConds } from "@common/definitions/statusFX";
 import { SyncedParticles, type SyncedParticleDefinition } from "@common/definitions/syncedParticles";
+import { type TFBuildingDefinition } from "@common/definitions/tfBuildings";
 import { type JoinData } from "@common/packets/joinPacket";
 import { JoinedPacket } from "@common/packets/joinedPacket";
 import { PacketDataIn, PacketType } from "@common/packets/packet";
 import { PacketStream } from "@common/packets/packetStream";
 import { type PingSerialization } from "@common/packets/updatePacket";
 import { CircleHitbox, type Hitbox } from "@common/utils/hitbox";
+import { ColorStyles, Logger, styleText } from "@common/utils/logging";
 import { Angle, Geometry, Numeric, Statistics } from "@common/utils/math";
 import { Timeout } from "@common/utils/misc";
 import { ItemType, type ReferenceTo, type ReifiableDef } from "@common/utils/objectDefinitions";
@@ -17,13 +23,8 @@ import { pickRandomInArray, randomPointInsideCircle, randomRotation } from "@com
 import { SuroiByteStream } from "@common/utils/suroiByteStream";
 import { Vec, type Vector } from "@common/utils/vector";
 
-import { Bullets, type BulletDefinition } from "@common/definitions/bullets";
-import type { SingleGunNarrowing } from "@common/definitions/items/guns";
 import { PerkData, PerkIds, Perks } from "@common/definitions/items/perks";
-import { ModeDefinition, ModeName, Modes } from "@common/definitions/modes";
-import type { TFDamageConds } from "@common/definitions/statusFX";
-import { type TFBuildingDefinition } from "@common/definitions/tfBuildings";
-import { ColorStyles, Logger, styleText } from "@common/utils/logging";
+import { ModeName } from "@common/definitions/modes";
 import type { WebSocket } from "uWebSockets.js";
 import { Config, MapWithParams, SpawnMode } from "./config";
 import { GAME_SPAWN_WINDOW } from "./data/gasStages";
@@ -135,6 +136,10 @@ export class Game implements GameData {
      * All bullets created this tick
      */
     readonly newBullets: Bullet[] = [];
+    /**
+     * Bullets that are deleted abnormally (aka not due to reaching their range limit or colliding with something) should be placed here
+     */
+    readonly deletedBullets: Bullet[] = [];
 
     /**
      * All airdrops
@@ -454,6 +459,7 @@ export class Game implements GameData {
         this.fullDirtyObjects.clear();
         this.partialDirtyObjects.clear();
         this.newBullets.length = 0;
+        this.deletedBullets.length = 0;
         this.explosions.length = 0;
         this.emotes.length = 0;
         this.newPlayers.length = 0;
@@ -1015,6 +1021,13 @@ export class Game implements GameData {
         this.pluginManager.emit("bullet_did_spawn", bullet);
 
         return bullet;
+    }
+
+    removeBullet(bullet: Bullet): void {
+        bullet.dead = true;
+        if (!this.deletedBullets.includes(bullet)) {
+            this.deletedBullets.push(bullet);
+        }
     }
 
     addExplosion(

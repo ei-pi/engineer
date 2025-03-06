@@ -7,12 +7,10 @@ import { Perks, type PerkDefinition } from "../definitions/items/perks";
 import { Scopes, type ScopeDefinition } from "../definitions/items/scopes";
 import { Loots, type WeaponDefinition } from "../definitions/loots";
 import { MapPings, type MapPing, type PlayerPing } from "../definitions/mapPings";
-import { StatusFXs, type StatusFXDefinition } from "../definitions/statusFX";
 import { BaseBullet, type BulletOptions } from "../utils/baseBullet";
 import { type SDeepMutable } from "../utils/misc";
 import { ObjectSerializations, type FullData, type ObjectsNetData } from "../utils/objectsSerializations";
 import type { PerkCollection } from "../utils/perkManager";
-import type { StatusFxCollection } from "../utils/statusFxManager";
 import { type SuroiByteStream } from "../utils/suroiByteStream";
 import { Vec, type Vector } from "../utils/vector";
 import { DataSplitTypes, getSplitTypeForCategory, Packet, PacketType } from "./packet";
@@ -34,7 +32,6 @@ function serializePlayerData(
         activeC4s,
         perks,
         blockEmoting,
-        statusFx,
         teamID
     }: PlayerData
 ): void {
@@ -51,7 +48,6 @@ function serializePlayerData(
     const hasItems       = items !== undefined;
     const hasActiveC4s   = activeC4s !== undefined;
     const hasPerks       = perks !== undefined;
-    const hasStatusFx    = statusFx !== undefined;
     const hasTeamID      = teamID !== undefined;
     /* eslint-enable @stylistic/no-multi-spaces */
 
@@ -69,7 +65,6 @@ function serializePlayerData(
         hasActiveC4s,
         hasPerks,
         blockEmoting,
-        hasStatusFx,
         hasTeamID
     );
 
@@ -240,17 +235,6 @@ function serializePlayerData(
         strm.writeUint8(activeC4s ? -1 : 0);
     }
 
-    if (hasStatusFx) {
-        let bitfield = statusFx.asBitfield();
-
-        const bytes = Math.ceil(StatusFXs.definitions.length / 8);
-        for (let i = 0; i < bytes; i++) {
-            // now write the bitfield in chunks of 8
-            strm.writeUint8(bitfield); // no need to do '& 255', only the 8 LSB's are taken anyways
-            bitfield >>= 8;
-        }
-    }
-
     if (hasPerks) {
         let bitfield = perks.asBitfield();
 
@@ -286,7 +270,6 @@ function deserializePlayerData(strm: SuroiByteStream): PlayerData {
         hasActiveC4s,
         hasPerks,
         blockEmoting,
-        hasStatusFx,
         hasTeamID
     ] = strm.readBooleanGroup2();
 
@@ -427,21 +410,6 @@ function deserializePlayerData(strm: SuroiByteStream): PlayerData {
         data.activeC4s = strm.readUint8() !== 0;
     }
 
-    if (hasStatusFx) {
-        const bytes = Math.ceil(StatusFXs.definitions.length / 8);
-
-        let bitfield = 0;
-        for (let i = 0; i < bytes; i++) {
-            bitfield += strm.readUint8() << (8 * i);
-        }
-
-        let list: StatusFXDefinition[] | undefined;
-        data.statusFx = {
-            asBitfield: () => bitfield,
-            asList: () => [...(list ??= StatusFXs.definitions.filter((_, i) => (bitfield & (1 << i)) !== 0))]
-        };
-    }
-
     if (hasPerks) {
         const bytes = Math.ceil(Perks.definitions.length / 8);
 
@@ -480,7 +448,8 @@ export const enum UpdateFlags {
     AliveCount = 1 << 11,
     Planes = 1 << 12,
     MapPings = 1 << 13,
-    KillLeader = 1 << 14
+    KillLeader = 1 << 14,
+    DeletedBullets = 1 << 15
 }
 
 export interface MapPingSerialization {
@@ -559,7 +528,6 @@ export interface PlayerData {
     }
     readonly activeC4s?: boolean
     readonly perks?: PerkCollection
-    readonly statusFx?: StatusFxCollection
     readonly teamID?: number
     readonly blockEmoting: boolean
 }
@@ -592,6 +560,7 @@ export interface UpdateDataCommon {
         readonly hasColor: true
         readonly nameColor: number
     })>
+    readonly deletedBullets?: readonly number[]
     readonly deletedPlayers?: readonly number[]
     readonly aliveCount?: number
     readonly planes?: ReadonlyArray<{
@@ -618,7 +587,7 @@ export interface ServerOnly {
 }
 
 export interface ClientOnly {
-    readonly deserializedBullets?: readonly BulletOptions[]
+    readonly deserializedBullets?: ReadonlyArray<BulletOptions & { readonly id: number }>
     readonly fullDirtyObjects?: readonly ObjectFullData[]
     readonly partialDirtyObjects?: readonly ObjectPartialData[]
 }
@@ -690,6 +659,15 @@ export const UpdatePacket = new Packet<UpdateDataIn, UpdateDataOut>(PacketType.U
                 1
             );
             flags |= UpdateFlags.Bullets;
+        }
+
+        if (data.deletedBullets?.length) {
+            strm.writeArray(
+                data.deletedBullets,
+                id => { strm.writeUint16(id); },
+                1
+            );
+            flags |= UpdateFlags.DeletedBullets;
         }
 
         if (data.explosions?.length) {
@@ -877,6 +855,10 @@ export const UpdatePacket = new Packet<UpdateDataIn, UpdateDataOut>(PacketType.U
         saveIndex();
         if ((flags & UpdateFlags.Bullets) !== 0) {
             data.deserializedBullets = stream.readArray(() => BaseBullet.deserialize(stream), 1);
+        }
+
+        if ((flags & UpdateFlags.DeletedBullets) !== 0) {
+            data.deletedBullets = stream.readArray(() => stream.readUint16(), 1);
         }
 
         if ((flags & UpdateFlags.Explosions) !== 0) {

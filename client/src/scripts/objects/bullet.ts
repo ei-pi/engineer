@@ -3,7 +3,7 @@ import { BaseBullet, type BulletOptions } from "@common/utils/baseBullet";
 import { RectangleHitbox } from "@common/utils/hitbox";
 import { adjacentOrEqualLayer, getEffectiveZIndex, isVisibleFromLayer } from "@common/utils/layer";
 import { EaseFunctions, Geometry, Numeric, resolveStairInteraction } from "@common/utils/math";
-import { random, randomFloat, randomPointInsideCircle, randomRotation, randomSign } from "@common/utils/random";
+import { pickRandomInArray, random, randomFloat, randomPointInsideCircle, randomRotation, randomSign } from "@common/utils/random";
 import { TFTeam } from "@common/utils/tfTeam";
 import { Vec } from "@common/utils/vector";
 import { colord } from "colord";
@@ -86,12 +86,22 @@ export class Bullet extends BaseBullet {
         });
     }
 
-    constructor(options: BulletOptions) {
+    constructor(options: BulletOptions & { readonly id: number }) {
         super(options);
+
+        this._id = options.id;
 
         const tracerStats = this.definition.tracer;
 
-        this._image = new SuroiSprite(`${tracerStats?.image ?? "base_trail"}${this.definition.tfTeamSensitive === "static" ? `_${this.tfTeam.imgSuffix}` : ""}`)
+        const name = tracerStats?.image === undefined
+            ? "base_trail"
+            : typeof tracerStats.image === "string"
+                ? tracerStats.image
+                : pickRandomInArray(tracerStats.image);
+
+        const suffix = this.definition.tfTeamSensitive === "static" ? `_${this.tfTeam.imgSuffix}` : "";
+
+        this._image = new SuroiSprite(name + suffix)
             .setRotation(this.rotation - Math.PI / 2)
             .setVPos(toPixiCoords(this.position));
 

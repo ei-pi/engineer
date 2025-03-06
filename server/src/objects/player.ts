@@ -28,12 +28,11 @@ import { UpdatePacket, type PlayerData, type UpdateDataCommon } from "@common/pa
 import { PlayerModifiers } from "@common/typings";
 import { CircleHitbox, RectangleHitbox, type Hitbox } from "@common/utils/hitbox";
 import { adjacentOrEqualLayer, isVisibleFromLayer } from "@common/utils/layer";
-import { Logger } from "@common/utils/logging";
 import { Angle, Collision, Geometry, Numeric } from "@common/utils/math";
-import { type SDeepMutable, type Timeout } from "@common/utils/misc";
+import { type Mutable, type SDeepMutable, type Timeout } from "@common/utils/misc";
 import { DefinitionType, ItemType, type EventModifiers, type ExtendedWearerAttributes, type ReferenceTo, type ReifiableDef, type WearerAttributes } from "@common/utils/objectDefinitions";
 import { type FullData } from "@common/utils/objectsSerializations";
-import { pickRandomInArray, random, randomFloat, randomPointInsideCircle, randomRotation, weightedRandom } from "@common/utils/random";
+import { pickRandomInArray, random, randomPointInsideCircle, weightedRandom } from "@common/utils/random";
 import { SuroiByteStream } from "@common/utils/suroiByteStream";
 import { FloorNames, FloorTypes } from "@common/utils/terrain";
 import { idxOfTeam, teamForIdx } from "@common/utils/tfTeam";
@@ -48,7 +47,7 @@ import { Inventory, type InventoryItem } from "../inventory/inventory";
 import { CountableInventoryItem, InventoryItemBase } from "../inventory/inventoryItem";
 import { MeleeItem } from "../inventory/meleeItem";
 import { ServerPerkManager, UpdatablePerkDefinition } from "../inventory/perkManager";
-import { ServerStatusFxManager } from "../inventory/statusFxManager";
+import { ServerStatusFxManager, type UpdatableStatusFXDefinition } from "../inventory/statusFxManager";
 import { ThrowableItem } from "../inventory/throwableItem";
 import { type Team } from "../team";
 import { removeFrom } from "../utils/misc";
@@ -74,11 +73,18 @@ export interface PlayerSocketData {
     readonly weaponPreset: string
 }
 
+// dot == damage over time
+interface TFDotRecord {
+    readonly start: number
+    readonly duration: number
+    lastUpdate: number
+};
+
 export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
     private static readonly baseHitbox = new CircleHitbox(GameConstants.player.radius);
 
     override readonly fullAllocBytes = 18;
-    override readonly partialAllocBytes = 12;
+    override readonly partialAllocBytes = 14;
     override readonly damageable = true;
 
     private _hitbox: CircleHitbox;
@@ -479,6 +485,10 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
     perkUpdateMap?: Map<UpdatablePerkDefinition, number>; // key = perk, value = last updated
 
     readonly statusFx = new ServerStatusFxManager(this);
+    statusFxUpdateMap?: Map<UpdatableStatusFXDefinition, number>; // key = perk, value = last updated
+
+    tfBleedSources = new Map<InventoryItem, TFDotRecord>();
+    tfDoBleedTick = false;
 
     private _pingSeq = 0;
 
@@ -629,31 +639,31 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
         // } while (Geometry.distanceSquared(pos, entrance) < 100);
         // this.build(TFBuildingType.TeleExit, pos, randomRotation(), level);
 
-        const level = random(0, 2);
-        const pos = this.game.map.getRandomPosition(
-            TFBuildings.fromString(TFBuildingType.Sentry).levels[level].hitbox,
-            {
-                getPosition: () => Vec.add(this.position, Vec.fromPolar(randomRotation(), randomFloat(0, 10))),
-                collidableObjects: {
-                    [ObjectCategory.Building]: false
-                },
-                layer: Layer.Basement1,
-                ignoreClearings: true
-            }
-        );
+        // const level = random(0, 2);
+        // const pos = this.game.map.getRandomPosition(
+        //     TFBuildings.fromString(TFBuildingType.Sentry).levels[level].hitbox,
+        //     {
+        //         getPosition: () => Vec.add(this.position, Vec.fromPolar(randomRotation(), randomFloat(0, 10))),
+        //         collidableObjects: {
+        //             [ObjectCategory.Building]: false
+        //         },
+        //         layer: Layer.Basement1,
+        //         ignoreClearings: true
+        //     }
+        // );
 
-        if (pos === undefined) {
-            Logger.error("Couldn't spawn sentry :<");
-        } else {
-            this.build(
-                TFBuildingType.Sentry,
-                pos,
-                randomRotation(),
-                level
-            );
-        }
+        // if (pos === undefined) {
+        //     Logger.error("Couldn't spawn sentry :<");
+        // } else {
+        //     this.build(
+        //         TFBuildingType.Sentry,
+        //         pos,
+        //         randomRotation(),
+        //         level
+        //     );
+        // }
 
-        this.giveGun("wrangler");
+        this.giveGun("short_circuit");
 
         this.updateAndApplyModifiers();
     }
@@ -1156,6 +1166,50 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
                 proj.position = Vec.add(this.position, Vec.fromPolar(finalAngle, this.sizeMod * GameConstants.player.radius * 1.2));
                 proj.rotation = finalAngle;
                 proj.setPartialDirty();
+            }
+        }
+
+        // Status effects
+        if (this.statusFxUpdateMap !== undefined) {
+            for (const [effect] of this.statusFxUpdateMap.entries()) {
+                const now = this.game.now;
+
+                this.statusFxUpdateMap.set(effect, now);
+                let doBleedTick = false;
+                // ! evil starts here
+                switch (effect.idString) {
+                    case StatusFXIds.TFBleeding: {
+                        for (const [source, record] of this.tfBleedSources) {
+                            const { start, duration, lastUpdate } = record;
+                            if (now > start + duration) {
+                                this.tfBleedSources.delete(source);
+                                continue;
+                            }
+
+                            if (now - lastUpdate <= effect.updateInterval) continue;
+                            record.lastUpdate = now;
+                            doBleedTick = true;
+
+                            this.piercingDamage({
+                                amount: effect.damage * (
+                                    this.statusFx.hasItem(StatusFXIds.TFMarkedForDeath)
+                                        ? StatusFXData[StatusFXIds.TFMiniCritBoosted].damageMod
+                                        : 1
+                                ),
+                                source: source?.owner,
+                                weaponUsed: source,
+                                noEffects: true
+                            });
+                        }
+                        break;
+                    }
+                }
+
+                this.statusFx.setItem(StatusFXIds.TFBleeding, this.tfBleedSources.size !== 0);
+                // ! evil ends here
+
+                this.tfDoBleedTick = doBleedTick;
+                this.setPartialDirty();
             }
         }
 
@@ -1728,6 +1782,8 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
             )
         );
 
+        packet.deletedBullets = game.deletedBullets.map(b => b.id);
+
         /**
          * It's in times like these where `inline constexpr`
          * would be very cool.
@@ -1816,6 +1872,7 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
         }
         this._animation.dirty = false;
         this._action.dirty = false;
+        this.tfDoBleedTick = false;
     }
 
     hasPerk(perk: PerkIds | PerkDefinition): boolean {
@@ -2048,8 +2105,6 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
             }
         }
 
-        amount = this._clampDamageAmount(amount);
-
         this.piercingDamage({
             amount,
             source,
@@ -2061,7 +2116,7 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
     /**
      * Deals damage whilst ignoring protective modifiers but not invulnerability
      */
-    piercingDamage(params: DamageParams): void {
+    piercingDamage(params: DamageParams & { readonly noEffects?: boolean }): void {
         const { source, weaponUsed } = params;
         let { amount } = params;
         if (
@@ -2088,7 +2143,7 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
                 amount,
                 source,
                 weaponUsed
-            })
+            }) !== undefined
         ) return;
 
         this.canDespawn = false;
@@ -2102,6 +2157,19 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
                 source.adrenaline += modifiers.adrenalineRestored ?? 0;
             }
             : () => { /* nothing to apply */ };
+
+        if (canTrackStats && !params.noEffects) {
+            const bleedDuration = weaponUsed.definition.tfInflictBleed;
+            if (bleedDuration !== undefined) {
+                const record = this.tfBleedSources.get(weaponUsed);
+                if (record === undefined) {
+                    this.statusFx.addItem(StatusFXIds.TFBleeding);
+                    this.tfBleedSources.set(weaponUsed, { start: this.game.now, duration: bleedDuration, lastUpdate: 0 });
+                } else {
+                    (record as Mutable<TFDotRecord>).start = this.game.now;
+                }
+            }
+        }
 
         let statsChanged = false;
         const oldStats = canTrackStats ? { ...weaponUsed.stats } : undefined;
@@ -2137,6 +2205,7 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
             source,
             weaponUsed
         });
+
         if (this.health <= 0 && !this.dead) {
             if (
                 this.game.teamMode
@@ -2351,6 +2420,7 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
         this.downed = false;
         this.canDespawn = false;
         this._team?.setDirty();
+        this.tfBleedSources.clear();
 
         const action = this.beingRevivedBy?.action;
         if (action instanceof ReviveAction) {
@@ -2906,9 +2976,8 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
         const data: SDeepMutable<FullData<ObjectCategory.Player>> = {
             position: this.position,
             rotation: this.rotation,
-            tfCritBoosted: this.statusFx.hasItem(StatusFXIds.TFCritBoosted),
-            tfMiniCritBoosted: this.statusFx.hasItem(StatusFXIds.TFMiniCritBoosted),
-            tfMarkedForDeath: this.statusFx.hasItem(StatusFXIds.TFMarkedForDeath),
+            statusFx: this.statusFx,
+            tfDoBleedTick: this.tfDoBleedTick,
             full: {
                 layer: this.layer,
                 dead: this.dead,

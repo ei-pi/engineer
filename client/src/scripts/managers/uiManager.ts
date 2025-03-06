@@ -33,7 +33,7 @@ import { type TranslationKeys } from "../utils/translations/typings";
 import { CameraManager } from "./cameraManager";
 import { InputManager } from "./inputManager";
 import { MapManager } from "./mapManager";
-import { ClientPerkManager } from "./perkManager";
+import { ClientPerkManager } from "./schemaManagers";
 import { ScreenRecordManager } from "./screenRecordManager";
 import { SoundManager } from "./soundManager";
 

@@ -11,9 +11,12 @@ import { FloorTypes } from "@common/utils/terrain";
 import { idxOfTeam, TFTeam, type TFTeamObj } from "@common/utils/tfTeam";
 import { Vec, type Vector } from "@common/utils/vector";
 import { type Game } from "../game";
+import type { GunItem } from "../inventory/gunItem";
+import type { MeleeItem } from "../inventory/meleeItem";
 import type { ThrowableItem } from "../inventory/throwableItem";
 import { BaseGameObject, DamageParams, GameObject } from "./gameObject";
 import { Obstacle } from "./obstacle";
+import type { TFBuilding } from "./tfBuilding";
 
 export interface ProjectileParams {
     readonly position: Vector
@@ -22,7 +25,7 @@ export interface ProjectileParams {
     readonly rotation?: number
     readonly layer: number
     readonly owner: GameObject
-    readonly source?: ThrowableItem
+    readonly source?: GunItem | MeleeItem | ThrowableItem | TFBuilding
     readonly velocity: Vector
     readonly fuseTime?: number
     readonly halloweenSkin?: boolean
@@ -34,7 +37,7 @@ export class Projectile extends BaseGameObject.derive(ObjectCategory.Projectile)
     override readonly partialAllocBytes = 16;
 
     readonly definition: ThrowableDefinition;
-    readonly source?: ThrowableItem;
+    readonly source?: GunItem | MeleeItem | ThrowableItem | TFBuilding;
 
     halloweenSkin: boolean;
 
@@ -48,19 +51,19 @@ export class Projectile extends BaseGameObject.derive(ObjectCategory.Projectile)
     override get position(): Vector { return this.hitbox.position; }
     override set position(pos: Vector) { this.hitbox.position = pos; }
 
-    private _lastPosition: Vector;
+    protected _lastPosition: Vector;
 
     inAir = false;
 
     hitbox = new CircleHitbox(0);
-    private _height: number;
+    protected _height: number;
 
-    private _velocity: Vector;
-    private _velocityZ: number;
+    protected _velocity: Vector;
+    protected _velocityZ: number;
 
-    private _angularVelocity: number;
-    private _fuseTime: number;
-    private readonly _obstaclesBelow = new Set<Obstacle>();
+    protected _angularVelocity: number;
+    protected _fuseTime: number;
+    protected readonly _obstaclesBelow = new Set<Obstacle>();
 
     readonly tfTeam: TFTeamObj;
     readonly tfAttributes: TFDamageConds;
@@ -128,12 +131,12 @@ export class Projectile extends BaseGameObject.derive(ObjectCategory.Projectile)
 
         for (const object of objects) {
             if (
-                !(object.isBuilding || object.isObstacle || object.isPlayer)
+                !(object.isBuilding || object.isObstacle || object.isPlayer || object.isTFBuilding)
                 || object.dead
                 || !object.hitbox
                 || object === this.owner
                 || !equivLayer(object, this)
-                || (object.isObstacle && object.definition.noCollisions)
+                || ((object.isObstacle || object.isTFBuilding) && object.definition.noCollisions)
             ) continue;
 
             const hitbox = object.hitbox;
@@ -202,7 +205,7 @@ export class Projectile extends BaseGameObject.derive(ObjectCategory.Projectile)
 
             if (!this.inAir) continue;
 
-            if ((object.isObstacle || object.isPlayer) && this.definition.impactDamage) {
+            if ((object.isObstacle || object.isPlayer || object.isTFBuilding) && this.definition.impactDamage) {
                 const damage = this.definition.impactDamage
                     * (object.isPlayer ? 1 : this.definition.obstacleMultiplier ?? 1);
                 object.damage({ amount: damage, source: this.owner, weaponUsed: this.source });
@@ -210,9 +213,7 @@ export class Projectile extends BaseGameObject.derive(ObjectCategory.Projectile)
             if (object.dead) continue;
 
             this.hitbox.resolveCollision(object.hitbox);
-
             this._reflect(collision.normal);
-
             break;
         }
 
@@ -275,7 +276,7 @@ export class Projectile extends BaseGameObject.derive(ObjectCategory.Projectile)
     }
 
     detonated = false;
-    private _detonate(): void {
+    protected _detonate(): void {
         if (this.detonated) return;
 
         this.detonated = true;
@@ -310,7 +311,7 @@ export class Projectile extends BaseGameObject.derive(ObjectCategory.Projectile)
         this.game.removeProjectile(this);
     }
 
-    private _reflect(normal: Vector): void {
+    protected _reflect(normal: Vector): void {
         const length = Vec.length(this._velocity);
         const direction = Vec.scale(this._velocity, 1 / length);
         const dot = Vec.dotProduct(direction, normal);

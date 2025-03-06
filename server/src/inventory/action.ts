@@ -7,6 +7,7 @@ import { type Timeout } from "@common/utils/misc";
 import { type ReifiableDef } from "@common/utils/objectDefinitions";
 import { type Player } from "../objects/player";
 import { type GunItem } from "./gunItem";
+import { StatusFXIds } from "@common/definitions/statusFX";
 
 export abstract class Action {
     readonly player: Player;
@@ -148,6 +149,7 @@ export class HealingAction extends Action {
         switch (this.item.healType) {
             case HealType.Health:
                 this.player.health += this.item.restoreAmount;
+                this.player.statusFx.removeItem(StatusFXIds.TFBleeding);
                 break;
             case HealType.Adrenaline:
                 this.player.adrenaline += this.item.restoreAmount;

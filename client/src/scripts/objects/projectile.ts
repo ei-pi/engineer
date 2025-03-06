@@ -122,13 +122,18 @@ export class Projectile extends GameObject.derive(ObjectCategory.Projectile) {
                 this.image.setTint(TEAMMATE_COLORS[this.tintIndex]);
             }
 
+            const tfTeam = def.tfTeamSensitive ? `_${this.tfTeam.imgSuffix}` : "";
+
             let sprite = def.animation.liveImage;
             if (this.activated && def.animation.activatedImage) {
                 sprite = def.animation.activatedImage;
             }
+
             if (this.halloweenSkin && !def.noSkin) {
                 sprite += "_halloween";
             }
+
+            sprite += tfTeam;
 
             this.image.setAnchor(this.definition.image.anchor ?? Vec.create(0.5, 0.5));
 

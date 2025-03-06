@@ -9,11 +9,13 @@ import { Skins, type SkinDefinition } from "../definitions/items/skins";
 import { Throwables, type ThrowableDefinition } from "../definitions/items/throwables";
 import { Loots, type LootDefinition, type WeaponDefinition } from "../definitions/loots";
 import { Obstacles, type ObstacleDefinition } from "../definitions/obstacles";
+import { StatusFXs, type StatusFXDefinition } from "../definitions/statusFX";
 import { SyncedParticles, type SyncedParticleDefinition } from "../definitions/syncedParticles";
 import { TFBuildings, TFBuildingType, TFSentryAnimation, type TFBuildingDataMap, type TFBuildingNetData } from "../definitions/tfBuildings";
 import { type Orientation, type Variation } from "../typings";
 import { Angle, halfπ } from "./math";
 import { type Mutable, type SDeepMutable } from "./misc";
+import type { StatusFxCollection } from "./statusFxManager";
 import { type SuroiByteStream } from "./suroiByteStream";
 import { type Vector } from "./vector";
 
@@ -42,9 +44,8 @@ export interface ObjectsNetData extends BaseObjectsNetData {
             readonly type: PlayerActions.UseItem
             readonly item: HealingItemDefinition
         })
-        readonly tfMarkedForDeath: boolean
-        readonly tfMiniCritBoosted: boolean
-        readonly tfCritBoosted: boolean
+        readonly statusFx?: StatusFxCollection
+        readonly tfDoBleedTick: boolean
         readonly full?: {
             readonly layer: Layer
             readonly dead: boolean
@@ -206,11 +207,22 @@ export const ObjectSerializations: { [K in ObjectCategory]: ObjectSerialization<
     // Player serialization
     //
     [ObjectCategory.Player]: {
-        serializePartial(stream, { position, rotation, tfCritBoosted, tfMiniCritBoosted, tfMarkedForDeath, animation, action }): void {
-            stream.writePosition(position);
-            stream.writeRotation2(rotation);
+        serializePartial(strm, { position, rotation, statusFx, tfDoBleedTick, animation, action }): void {
+            strm.writePosition(position)
+                .writeRotation2(rotation);
 
-            stream.writeBooleanGroup(tfCritBoosted, tfMiniCritBoosted, tfMarkedForDeath);
+            const hasStatusFx = statusFx !== undefined;
+            strm.writeBooleanGroup(hasStatusFx, tfDoBleedTick);
+            if (hasStatusFx) {
+                let bitfield = statusFx.asBitfield();
+
+                const bytes = Math.ceil(StatusFXs.definitions.length / 8);
+                for (let i = 0; i < bytes; i++) {
+                    // now write the bitfield in chunks of 8
+                    strm.writeUint8(bitfield); // no need to do '& 255', only the 8 LSB's are taken anyways
+                    bitfield >>= 8;
+                }
+            }
 
             /*
                 4 bits for animation, 2 for action
@@ -237,10 +249,10 @@ export const ObjectSerializations: { [K in ObjectCategory]: ObjectSerialization<
                 actAnim += action.type << 1;
             }
 
-            stream.writeUint8(actAnim);
+            strm.writeUint8(actAnim);
 
             if (actionDirty && action.item !== undefined) {
-                Loots.writeToStream(stream, action.item);
+                Loots.writeToStream(strm, action.item);
             }
         },
         serializeFull(
@@ -306,15 +318,26 @@ export const ObjectSerializations: { [K in ObjectCategory]: ObjectSerialization<
             const data: Mutable<ObjectsNetData[ObjectCategory.Player]> = {
                 position: stream.readPosition(),
                 rotation: stream.readRotation2(),
-                tfMiniCritBoosted: false,
-                tfCritBoosted: false,
-                tfMarkedForDeath: false
+                tfDoBleedTick: false
             };
 
-            const [tfCritBoosted, tfMiniCritBoosted, tfMarkedForDeath] = stream.readBooleanGroup();
-            data.tfCritBoosted = tfCritBoosted;
-            data.tfMiniCritBoosted = tfMiniCritBoosted;
-            data.tfMarkedForDeath = tfMarkedForDeath;
+            const [hasStatusFx, tfDoBleedTick] = stream.readBooleanGroup();
+            if (hasStatusFx) {
+                const bytes = Math.ceil(StatusFXs.definitions.length / 8);
+
+                let bitfield = 0;
+                for (let i = 0; i < bytes; i++) {
+                    bitfield += stream.readUint8() << (8 * i);
+                }
+
+                let list: StatusFXDefinition[] | undefined;
+                data.statusFx = {
+                    asBitfield: () => bitfield,
+                    asList: () => [...(list ??= StatusFXs.definitions.filter((_, i) => (bitfield & (1 << i)) !== 0))]
+                };
+            }
+
+            data.tfDoBleedTick = tfDoBleedTick;
 
             // see serialization comment
             const actAnim = stream.readUint8();

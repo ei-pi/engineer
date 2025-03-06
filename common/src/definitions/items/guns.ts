@@ -3332,6 +3332,47 @@ export const Guns = new InventoryItemDefinitions<GunDefinition>(([
             speed: 0,
             range: 0
         }
+    },
+    {
+        idString: "short_circuit",
+        name: "Short Circuit",
+        itemType: ItemType.Gun,
+        tier: Tier.B,
+        defType: DefinitionType.Gun,
+        speedMultiplier: 0.92,
+        ammoType: "__special__",
+        ammoSpawnAmount: 0,
+        fireDelay: 150,
+        fireDelayAlt: 500,
+        switchDelay: 250,
+        recoilMultiplier: 0.92,
+        recoilDuration: 0,
+        fireMode: FireMode.Auto,
+        shotSpread: 0,
+        moveSpread: 0,
+        length: 6.1,
+        fists: {
+            left: Vec.create(40, -15),
+            right: Vec.create(42, 0),
+            leftZIndex: 4,
+            rightZIndex: -1,
+            animationDuration: 100
+        },
+        noMuzzleFlash: true,
+        image: { position: Vec.create(80, 0) },
+        capacity: 0,
+        extendedCapacity: 0,
+        reloadTime: Infinity,
+        ballistics: {
+            damage: 10,
+            obstacleMultiplier: 0.1,
+            noReflect: true,
+            tracer: {
+                image: Array.from({ length: 4 }, (_, i) => `short_circuit_trail_${i}`)
+            },
+            speed: 0.2,
+            range: 15
+        }
     }
     // #endregion
 ] satisfies readonly RawGunDefinition[]).flatMap((def: RawGunDefinition) => {

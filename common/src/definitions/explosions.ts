@@ -699,5 +699,34 @@ export const Explosions = new ObjectDefinitions<ExplosionDefinition>([
         },
         sound: "tf_sentry_rocket_explode",
         decal: "explosion_decal"
+    },
+    {
+        idString: "tf_sc_nrg_ball_explosion",
+        name: "Short Circuit",
+        damage: 15,
+        obstacleMultiplier: 1,
+        radius: {
+            min: 9,
+            max: 19
+        },
+        cameraShake: {
+            duration: 80,
+            intensity: 5
+        },
+        animation: {
+            duration: 1500,
+            tint: 0xA04412,
+            scale: 0.8
+        },
+        killfeedFrame: "short_circuit_alt",
+        shrapnelCount: 0,
+        ballistics: {
+            shrapnel: true,
+            damage: 0,
+            obstacleMultiplier: 0,
+            speed: 0,
+            range: 0
+        },
+        sound: "tf_sc_nrg_ball_explode"
     }
 ]);

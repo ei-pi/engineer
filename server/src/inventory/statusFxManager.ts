@@ -1,7 +1,9 @@
-import { StatusFXIds, type StatusFXDefinition, type TFDamageConds } from "@common/definitions/statusFX";
+import { StatusFXIds, StatusFXs, type StatusFXDefinition, type TFDamageConds } from "@common/definitions/statusFX";
 import { StatusFxManager } from "@common/utils/statusFxManager";
 import type { Player } from "../objects/player";
 import type { ReifiableDef } from "@common/utils/objectDefinitions";
+
+export type UpdatableStatusFXDefinition = StatusFXDefinition & { readonly updateInterval: number };
 
 export class ServerStatusFxManager extends StatusFxManager {
     constructor(
@@ -20,19 +22,59 @@ export class ServerStatusFxManager extends StatusFxManager {
 
     addItem(item: ReifiableDef<StatusFXDefinition>): boolean {
         const res = super.addItem(item);
-        if (res) { this.owner.dirty.statusFx = true; }
+        if (res) {
+            this.owner.dirty.statusFx = true;
+            this._addToMap(item);
+        }
         return res;
     }
 
     toggleItem(item: ReifiableDef<StatusFXDefinition>): boolean {
         const res = super.toggleItem(item);
         this.owner.dirty.statusFx = true;
+
+        if (res) this._addToMap(item);
+        else this._removeFromMap(item);
+
+        return res;
+    }
+
+    setItem(item: ReifiableDef<StatusFXDefinition>, value: boolean): boolean {
+        const res = super.setItem(item, value);
+
+        if (value) this._addToMap(item);
+        else this._removeFromMap(item);
+
+        this.owner.dirty.statusFx ||= res;
         return res;
     }
 
     removeItem(item: ReifiableDef<StatusFXDefinition>): boolean {
         const res = super.removeItem(item);
-        if (res) { this.owner.dirty.statusFx = true; }
+        if (res) {
+            this.owner.dirty.statusFx = true;
+            this._removeFromMap(item);
+        }
         return res;
+    }
+
+    protected _addToMap(item: ReifiableDef<StatusFXDefinition>): void {
+        const def = StatusFXs.reify(item);
+
+        if ("updateInterval" in def) {
+            (this.owner.statusFxUpdateMap ??= new Map<UpdatableStatusFXDefinition, number>())
+                .set(def as UpdatableStatusFXDefinition, this.owner.game.now);
+        }
+    }
+
+    protected _removeFromMap(item: ReifiableDef<StatusFXDefinition>): void {
+        const def = StatusFXs.reify(item);
+
+        if ("updateInterval" in def && this.owner.statusFxUpdateMap !== undefined) {
+            this.owner.statusFxUpdateMap.delete(def as UpdatableStatusFXDefinition);
+            if (this.owner.statusFxUpdateMap.size === 0) {
+                this.owner.statusFxUpdateMap = undefined;
+            }
+        }
     }
 }

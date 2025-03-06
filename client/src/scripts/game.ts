@@ -100,6 +100,7 @@ export const Game = new (class Game {
 
     readonly objects = new ObjectPool<ObjectMapping>();
     readonly bullets = new Set<Bullet>();
+    bulletsMarkedForDeletion: number[] = [];
     readonly planes = new Set<Plane>();
 
     ambience?: GameSound;
@@ -671,7 +672,14 @@ export const Game = new (class Game {
 
         for (const tween of this.tweens) tween.update();
 
-        for (const bullet of this.bullets) bullet.update(delta);
+        for (const bullet of this.bullets) {
+            if (this.bulletsMarkedForDeletion.includes(bullet.id)) {
+                bullet.destroy();
+            } else {
+                bullet.update(delta);
+            }
+        }
+        this.bulletsMarkedForDeletion.length = 0;
 
         ParticleManager.update(delta);
 
@@ -808,6 +816,8 @@ export const Game = new (class Game {
         for (const bullet of updateData.deserializedBullets ?? []) {
             this.bullets.add(new Bullet(bullet));
         }
+
+        this.bulletsMarkedForDeletion = (updateData.deletedBullets ?? []) as number[];
 
         for (const explosionData of updateData.explosions ?? []) {
             explosion(explosionData.definition, explosionData.position, explosionData.layer);
