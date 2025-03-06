@@ -141,6 +141,10 @@ export class Game implements GameData {
      * All bullets created this tick
      */
     readonly newBullets: Bullet[] = [];
+    /**
+     * Bullets that are deleted abnormally (aka not due to reaching their range limit or colliding with something) should be placed here
+     */
+    readonly deletedBullets: Bullet[] = [];
 
     /**
      * All airdrops
@@ -471,6 +475,7 @@ export class Game implements GameData {
         this.fullDirtyObjects.clear();
         this.partialDirtyObjects.clear();
         this.newBullets.length = 0;
+        this.deletedBullets.length = 0;
         this.explosions.length = 0;
         this.emotes.length = 0;
         this.newPlayers.length = 0;
@@ -1032,6 +1037,13 @@ export class Game implements GameData {
         this.pluginManager.emit("bullet_did_spawn", bullet);
 
         return bullet;
+    }
+
+    removeBullet(bullet: Bullet): void {
+        bullet.dead = true;
+        if (!this.deletedBullets.includes(bullet)) {
+            this.deletedBullets.push(bullet);
+        }
     }
 
     addExplosion(

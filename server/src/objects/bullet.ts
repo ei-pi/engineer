@@ -43,6 +43,8 @@ export interface ServerBulletOptions {
     readonly modifiers?: BulletOptions["modifiers"]
 }
 
+let bulletId = 0;
+
 export class Bullet extends BaseBullet {
     readonly game: Game;
 
@@ -71,6 +73,8 @@ export class Bullet extends BaseBullet {
             sourceID: shooter.id,
             variance: variance ? randomFloat(0, variance) : undefined
         });
+
+        this._id = bulletId = (bulletId + 1) % (1 << 16);
 
         this.clipDistance = options.rangeOverride ?? this.definition.range;
         this.game = game;

@@ -166,6 +166,7 @@ export interface InventoryItemDefinition extends ItemDefinition {
     }
     readonly killfeedFrame?: string
     readonly tfTeamSensitive?: boolean
+    readonly tfInflictBleed?: number
     readonly killstreak?: boolean
     readonly speedMultiplier: number
     /**

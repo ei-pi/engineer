@@ -4,6 +4,7 @@ import type { ExplosionDefinition } from "../explosions";
 import type { SyncedParticleDefinition } from "../syncedParticles";
 import { Tier } from "./guns";
 import { InventoryItemDefinitions } from "./items";
+import { DEFAULT_HAND_RIGGING } from "./melees";
 
 export type ThrowableDefinition = InventoryItemDefinition & {
     readonly defType: DefinitionType.Throwable
@@ -59,7 +60,7 @@ export type ThrowableDefinition = InventoryItemDefinition & {
      * Applies to impact damage and not explosion damage
      */
     readonly obstacleMultiplier?: number
-
+    readonly tfTeamSensitive?: boolean
     readonly detonation: {
         readonly explosion?: ReferenceTo<ExplosionDefinition>
         readonly particles?: ReferenceTo<SyncedParticleDefinition>
@@ -320,6 +321,51 @@ export const Throwables = new InventoryItemDefinitions<ThrowableDefinition>([
             throw: {
                 leftFist: Vec.create(1.9, -1.75),
                 rightFist: Vec.create(4, 2.15)
+            }
+        }
+    },
+    {
+        idString: "tf_short_circuit_nrg_ball",
+        name: "Short Circuit",
+        defType: DefinitionType.Throwable,
+        itemType: ItemType.Throwable,
+        tier: Tier.S,
+        speedMultiplier: 1,
+        cookable: false,
+        fuseTime: 0,
+        cookTime: 0,
+        throwTime: 0,
+        fireDelay: 0,
+        cookSpeedMultiplier: 1,
+        hitboxRadius: 1.5,
+        impactDamage: 15,
+        killfeedFrame: "short_circuit_alt",
+        tfTeamSensitive: true,
+        image: {
+            position: Vec.create(0, 0),
+            zIndex: 5
+        },
+        detonation: {
+            explosion: "tf_sc_nrg_ball_explosion"
+        },
+        physics: {
+            maxThrowDistance: Infinity,
+            initialZVelocity: 0,
+            initialAngularVelocity: 0,
+            initialHeight: 0.5
+        },
+        animation: {
+            pinImage: "",
+            liveImage: "short_circuit_nrg_ball",
+            leverImage: "",
+            cook: {
+                cookingImage: "",
+                leftFist: DEFAULT_HAND_RIGGING.left,
+                rightFist: DEFAULT_HAND_RIGGING.right
+            },
+            throw: {
+                leftFist: DEFAULT_HAND_RIGGING.left,
+                rightFist: DEFAULT_HAND_RIGGING.right
             }
         }
     }

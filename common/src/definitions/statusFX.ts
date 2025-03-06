@@ -1,4 +1,4 @@
-import { ObjectDefinitions, DefinitionType, type ObjectDefinition } from "../utils/objectDefinitions";
+import { DefinitionType, ObjectDefinitions, type ObjectDefinition } from "../utils/objectDefinitions";
 
 interface BaseStatusFXDefinition extends ObjectDefinition {
     readonly defType: DefinitionType.StatusFX
@@ -50,6 +50,13 @@ const statusFxs = [
         idString: StatusFXIds.TFMarkedForDeath,
         name: "Marked for Death",
         defType: DefinitionType.StatusFX
+    },
+    {
+        idString: StatusFXIds.TFBleeding,
+        name: "Bleeding",
+        defType: DefinitionType.StatusFX,
+        damage: 4,
+        updateInterval: 500 // ms
     }
 ] as const satisfies ReadonlyArray<BaseStatusFXDefinition & Record<string, unknown>>;
 

@@ -10,6 +10,7 @@ import { PerkData, PerkIds } from "@common/definitions/items/perks";
 import { Skins, type SkinDefinition } from "@common/definitions/items/skins";
 import { Loots, type WeaponDefinition } from "@common/definitions/loots";
 import { MaterialSounds, type ObstacleDefinition } from "@common/definitions/obstacles";
+import { StatusFXIds } from "@common/definitions/statusFX";
 import { SpectatePacket } from "@common/packets/spectatePacket";
 import { CircleHitbox } from "@common/utils/hitbox";
 import { adjacentOrEquivLayer } from "@common/utils/layer";
@@ -30,7 +31,7 @@ import { CameraManager } from "../managers/cameraManager";
 import { InputManager } from "../managers/inputManager";
 import { MapManager } from "../managers/mapManager";
 import { ParticleManager, type Particle, type ParticleEmitter, type ParticleOptions } from "../managers/particleManager";
-import { ClientPerkManager } from "../managers/perkManager";
+import { ClientPerkManager, ClientStatusFxManager } from "../managers/schemaManagers";
 import { SoundManager, type GameSound } from "../managers/soundManager";
 import { UIManager } from "../managers/uiManager";
 import { BULLET_WHIZ_SCALE, DIFF_LAYER_HITBOX_OPACITY, HITBOX_COLORS, PIXI_SCALE, TEAMMATE_COLORS, UI_DEBUG_MODE } from "../utils/constants";
@@ -475,9 +476,18 @@ export class Player extends GameObject.derive(ObjectCategory.Player) {
         this.position = data.position;
         this._hitbox.position = this.position;
         this._bulletWhizHitbox.position = this.position;
-        this.tfMiniCritBoosted = data.tfMiniCritBoosted;
-        this.tfCritBoosted = this.tfCritParticlesEmitter.active = data.tfCritBoosted;
-        this.tfMarkedForDeath = data.tfMarkedForDeath;
+
+        if (data.statusFx !== undefined) {
+            ClientStatusFxManager.overwrite(data.statusFx);
+
+            this.tfMiniCritBoosted = ClientStatusFxManager.hasItem(StatusFXIds.TFMiniCritBoosted);
+            this.tfCritParticlesEmitter.active = this.tfCritBoosted = ClientStatusFxManager.hasItem(StatusFXIds.TFCritBoosted);
+            this.tfMarkedForDeath = ClientStatusFxManager.hasItem(StatusFXIds.TFMarkedForDeath);
+        }
+
+        if (data.tfDoBleedTick) {
+            this.hitEffect(randomPointInsideCircle(this.position, 1), randomRotation(), "bleed");
+        }
 
         this.tfMarkedForDeathEffect.container.visible = this.tfMarkedForDeath;
 
@@ -707,7 +717,7 @@ export class Player extends GameObject.derive(ObjectCategory.Player) {
                 }
             }
 
-            if (this.downed && !this.beingRevived && !this.bleedEffectInterval) {
+            if (this.downed && !this.beingRevived && this.bleedEffectInterval !== undefined) {
                 const bleed = (): void => this.hitEffect(this.position, randomRotation(), "bleed");
                 bleed();
                 this.bleedEffectInterval = window.setInterval(bleed, 1000);

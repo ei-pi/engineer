@@ -50,7 +50,7 @@ export type BaseBulletDefinition = {
          * @default 1
          */
         readonly length?: number
-        readonly image?: string
+        readonly image?: string | readonly string[]
         /**
          * Used by the radio bullet
          * This will make it scale and fade in and out
@@ -160,6 +160,9 @@ interface BulletCollision {
 }
 
 export class BaseBullet {
+    protected _id = -1;
+    get id(): number { return this._id; };
+
     protected _oldPosition: Vector;
     position: Vector;
     readonly initialPosition: Vector;
@@ -350,14 +353,15 @@ export class BaseBullet {
         return collisions;
     }
 
-    serialize(stream: SuroiByteStream): void {
-        Bullets.writeToStream(stream, this.definition);
-        stream.writePosition(this.initialPosition);
-        stream.writeRotation2(this.rotation);
-        stream.writeLayer(this.layer);
-        stream.writeFloat(this.rangeVariance, 0, 1, 4);
-        stream.writeUint8(this.reflectionCount);
-        stream.writeObjectId(this.sourceID);
+    serialize(strm: SuroiByteStream): void {
+        Bullets.writeToStream(strm, this.definition);
+        strm.writePosition(this.initialPosition)
+            .writeRotation2(this.rotation)
+            .writeLayer(this.layer)
+            .writeFloat(this.rangeVariance, 0, 1, 4)
+            .writeUint8(this.reflectionCount)
+            .writeObjectId(this.sourceID)
+            .writeUint16(this.id);
 
         // don't care about damage
         // don't care about dtc
@@ -378,20 +382,19 @@ export class BaseBullet {
         const traceWidthMod = width !== undefined;
         const traceLengthMod = length !== undefined;
 
-        stream.writeUint8(idxOfTeam(this.tfTeam));
-
-        stream.writeBooleanGroup2(
-            hasMods,
-            this.tfAttributes?.tfCrit,
-            this.tfAttributes?.tfMiniCrit,
-            speedMod,
-            rangeMod,
-            traceOpacityMod,
-            traceWidthMod,
-            traceLengthMod,
-            this.saturate,
-            this.thin
-        );
+        strm.writeUint8(idxOfTeam(this.tfTeam))
+            .writeBooleanGroup2(
+                hasMods,
+                this.tfAttributes?.tfCrit,
+                this.tfAttributes?.tfMiniCrit,
+                speedMod,
+                rangeMod,
+                traceOpacityMod,
+                traceWidthMod,
+                traceLengthMod,
+                this.saturate,
+                this.thin
+            );
 
         if (hasMods) {
             /*
@@ -401,32 +404,32 @@ export class BaseBullet {
             */
 
             if (speedMod) {
-                stream.writeFloat(speed, 0, 4, 1);
+                strm.writeFloat(speed, 0, 4, 1);
             }
 
             if (rangeMod) {
-                stream.writeFloat(range, 0, 4, 1);
+                strm.writeFloat(range, 0, 4, 1);
             }
 
             if (traceOpacityMod) {
-                stream.writeFloat(opacity, 0, 4, 1);
+                strm.writeFloat(opacity, 0, 4, 1);
             }
 
             if (traceWidthMod) {
-                stream.writeFloat(width, 0, 4, 1);
+                strm.writeFloat(width, 0, 4, 1);
             }
 
             if (traceLengthMod) {
-                stream.writeFloat(length, 0, 4, 1);
+                strm.writeFloat(length, 0, 4, 1);
             }
         }
 
         if (this.definition.allowRangeOverride) {
-            stream.writeFloat(this.maxDistance, 0, this.definition.range * (this.modifiers?.range ?? 1), 2);
+            strm.writeFloat(this.maxDistance, 0, this.definition.range * (this.modifiers?.range ?? 1), 2);
         }
     }
 
-    static deserialize(stream: SuroiByteStream): BulletOptions {
+    static deserialize(stream: SuroiByteStream): BulletOptions & { readonly id: number } {
         const source = Bullets.readFromStream(stream);
         const position = stream.readPosition();
         const rotation = stream.readRotation2();
@@ -434,6 +437,7 @@ export class BaseBullet {
         const variance = stream.readFloat(0, 1, 4);
         const reflectionCount = stream.readUint8();
         const sourceID = stream.readObjectId();
+        const id = stream.readUint16();
         const tfTeam = teamForIdx(stream.readUint8());
 
         const [
@@ -478,6 +482,7 @@ export class BaseBullet {
             layer,
             variance,
             reflectionCount,
+            id,
             tfAttributes: {
                 tfCrit,
                 tfMiniCrit

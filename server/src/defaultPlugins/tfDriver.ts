@@ -8,11 +8,13 @@ import { PacketType } from "@common/packets/packet";
 import { Logger } from "@common/utils/logging";
 import { Numeric } from "@common/utils/math";
 import type { Mutable } from "@common/utils/misc";
+import { Vec } from "@common/utils/vector";
 import { ReloadAction } from "../inventory/action";
 import type { GunItem } from "../inventory/gunItem";
 import type { Player } from "../objects/player";
 import type { TFBuildingForType } from "../objects/tfBuilding";
 import { GamePlugin } from "../pluginManager";
+import { TFScNrgBall } from "./tf/scNrgBall";
 
 /**
  * Plugin to teleport a player to a map ping when they send one
@@ -22,16 +24,24 @@ export class TFDriver extends GamePlugin {
         const widowmakerId = "widowmaker";
         const rescueRangerId = "rescue_ranger";
         const wranglerId = "wrangler";
+        const shortCircuitId = "short_circuit";
         if (!Guns.hasString(widowmakerId)) { Logger.warn("Couldn't find Widowmaker item"); }
         if (!Guns.hasString(rescueRangerId)) { Logger.warn("Couldn't find Rescue Ranger item"); }
         if (!Guns.hasString(wranglerId)) { Logger.warn("Couldn't find Wrangler item"); }
+        if (!Guns.hasString(shortCircuitId)) { Logger.warn("Couldn't find Short Circuit item"); }
 
         const specialAmmoId = "__special__";
         if (!Ammos.hasString(specialAmmoId)) { Logger.warn("Couldn't find __special__ ammo"); }
 
         const updateMetalCount = (player: Player): void => {
             for (const weapon of player.inventory.weapons) {
-                if (!weapon?.isGun || weapon.definition.idString !== widowmakerId) continue;
+                if (
+                    !weapon?.isGun
+                    || (
+                        weapon.definition.idString !== widowmakerId
+                        && weapon.definition.idString !== shortCircuitId
+                    )
+                ) continue;
 
                 weapon.ammo = player.tfMetal;
             }
@@ -57,7 +67,7 @@ export class TFDriver extends GamePlugin {
         });
 
         this.on("loot_did_interact", ({ loot, player }) => {
-            if (loot.definition.idString === widowmakerId) {
+            if (loot.definition.idString === widowmakerId || loot.definition.idString === shortCircuitId) {
                 updateMetalCount(player);
                 return;
             }
@@ -92,6 +102,25 @@ export class TFDriver extends GamePlugin {
                 return;
             }
 
+            if (item.definition.idString === shortCircuitId) {
+                if (player.tfMetal < 5) {
+                    ev.cancel();
+                    player.startedAttacking = false;
+                    player.disableInvulnerability();
+                    player.animation = AnimationType.GunClick;
+                    player.setPartialDirty();
+                    // @ts-expect-error silli
+                    item._consecutiveShots = 0;
+                    return;
+                }
+
+                player.tfMetal -= 5;
+
+                updateMetalCount(player);
+                item.ammo = player.tfMetal + 1; // off-by-one error
+                return;
+            }
+
             if (item.definition.idString === wranglerId) {
                 const sentry = player.tfBuildings.get(TFBuildingType.Sentry);
                 if (sentry !== undefined) {
@@ -107,12 +136,48 @@ export class TFDriver extends GamePlugin {
             const player = item.owner;
 
             if (!item.isGun) return;
+
             if (item.definition.idString === wranglerId) {
                 const sentry = player.tfBuildings.get(TFBuildingType.Sentry);
                 if (sentry !== undefined) {
                     sentry.startWranglerAttackingAlt();
                     updateSentryAmmoCount(player);
                 }
+                return;
+            }
+
+            if (item.definition.idString === shortCircuitId) {
+                if (player.tfMetal < 65) {
+                    ev.cancel();
+                    player.startedAttackingAlt = false;
+                    player.disableInvulnerability();
+                    player.animation = AnimationType.GunClick;
+                    player.setPartialDirty();
+                    // @ts-expect-error silli
+                    item._consecutiveShots = 0;
+                    return;
+                }
+
+                player.tfMetal -= 65;
+                const definition = item.definition;
+
+                const position = Vec.add(
+                    player.position,
+                    Vec.scale(
+                        Vec.rotate(
+                            Vec.create(
+                                definition.length,
+                                definition.bulletOffset ?? 0
+                            ), player.rotation
+                        ),
+                        player.sizeMod
+                    )
+                );
+
+                const proj = new TFScNrgBall(player.game, position, player.layer, item, player);
+                player.game.grid.addObject(proj);
+
+                updateMetalCount(player);
                 return;
             }
         });
@@ -186,6 +251,11 @@ export class TFDriver extends GamePlugin {
             const isWrangler = player.activeItemDefinition.idString === wranglerId;
             wranglerMap.set(player, isWrangler);
 
+            if (!isWrangler) {
+                player.inventory.items.setItem(specialAmmoId, Infinity);
+                player.dirty.items = true;
+            }
+
             const sentry = player.tfBuildings.get(TFBuildingType.Sentry);
             if (oldVal === isWrangler || sentry === undefined) return;
 
@@ -225,9 +295,9 @@ export class TFDriver extends GamePlugin {
                     )
                     && (
                         (
-                            player.killedBy === undefined
-                                ? player          // suicide? check our sentry
-                                : player.killedBy // normal kill? check the killer's sentry
+                            player.killedBy ?? player
+                            // suicide (aka killedBy === undefined)? check our sentry
+                            // normal kill? check the killer's sentry
                         ).tfBuildings.get(TFBuildingType.Sentry)?.isWrangled
                     )
             ) as KillData | undefined;
@@ -325,6 +395,7 @@ export class TFDriver extends GamePlugin {
                 }
             }
             // if (player !== (p ??= player)) return;
+            return;
 
             // const level = random(0, 2);
             // const pos = this.game.map.getRandomPosition(
