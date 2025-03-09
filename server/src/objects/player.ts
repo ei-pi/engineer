@@ -448,6 +448,7 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
     isInsideBuilding = false;
 
     floor = FloorNames.Water;
+    floorTransitionTime = 0;
 
     screenHitbox = RectangleHitbox.fromRect(1, 1);
 
@@ -489,6 +490,8 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
 
     tfBleedSources = new Map<InventoryItem, TFDotRecord>();
     tfDoBleedTick = false;
+
+    tfAfterburn?: TFDotRecord & { readonly source: InventoryItem };
 
     private _pingSeq = 0;
 
@@ -662,6 +665,12 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
         //         level
         //     );
         // }
+
+        this.statusFx.addItem(StatusFXIds.TFBleeding);
+        this.tfBleedSources.set(this.activeItem, { start: this.game.now, duration: Infinity, lastUpdate: 0 });
+        this.statusFx.addItem(StatusFXIds.TFOnFire);
+        this.tfAfterburn = { source: this.activeItem, start: this.game.now, duration: Infinity, lastUpdate: 0 };
+        this.disableInvulnerability();
 
         this.giveGun("short_circuit");
 
@@ -1171,22 +1180,24 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
 
         // Status effects
         if (this.statusFxUpdateMap !== undefined) {
+            let doBleedTick = false;
+            lp:
             for (const [effect] of this.statusFxUpdateMap.entries()) {
                 const now = this.game.now;
 
                 this.statusFxUpdateMap.set(effect, now);
-                let doBleedTick = false;
                 // ! evil starts here
+                st:
                 switch (effect.idString) {
                     case StatusFXIds.TFBleeding: {
                         for (const [source, record] of this.tfBleedSources) {
                             const { start, duration, lastUpdate } = record;
                             if (now > start + duration) {
                                 this.tfBleedSources.delete(source);
-                                continue;
+                                continue lp;
                             }
 
-                            if (now - lastUpdate <= effect.updateInterval) continue;
+                            if (now - lastUpdate <= effect.updateInterval) continue lp;
                             record.lastUpdate = now;
                             doBleedTick = true;
 
@@ -1203,12 +1214,37 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
                         }
                         break;
                     }
+                    case StatusFXIds.TFOnFire: {
+                        if (this.tfAfterburn === undefined) break st;
+
+                        const { source, start, duration, lastUpdate } = this.tfAfterburn;
+                        if (now > start + duration) {
+                            this.statusFx.removeItem(StatusFXIds.TFOnFire);
+                            continue lp;
+                        }
+
+                        if (now - lastUpdate <= effect.updateInterval) continue lp;
+                        this.tfAfterburn.lastUpdate = now;
+
+                        this.piercingDamage({
+                            amount: effect.damage * (
+                                this.statusFx.hasItem(StatusFXIds.TFMarkedForDeath)
+                                    ? StatusFXData[StatusFXIds.TFMiniCritBoosted].damageMod
+                                    : 1
+                            ),
+                            source: source?.owner,
+                            weaponUsed: source,
+                            noEffects: true
+                        });
+                        break st;
+                    }
                 }
 
                 this.statusFx.setItem(StatusFXIds.TFBleeding, this.tfBleedSources.size !== 0);
+                this.statusFx.setItem(StatusFXIds.TFOnFire, this.tfAfterburn !== undefined);
                 // ! evil ends here
 
-                this.tfDoBleedTick = doBleedTick;
+                this.tfDoBleedTick ||= doBleedTick;
                 this.setPartialDirty();
             }
         }
@@ -1383,8 +1419,18 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
             this.setPartialDirty();
 
             if (this.isMoving) {
+                const old = this.floor;
                 this.floor = this.game.map.terrain.getFloor(this.position, this.layer);
+
+                if (old !== this.floor) {
+                    this.floorTransitionTime = this.game.now;
+                }
             }
+        }
+
+        if (this.floor === FloorNames.Water && this.game.now - this.floorTransitionTime >= 1e3) {
+            this.dirty.statusFx ||= this.statusFx.removeItem(StatusFXIds.TFOnFire);
+            this.setPartialDirty();
         }
 
         // Health regen
@@ -2168,6 +2214,17 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
                 } else {
                     (record as Mutable<TFDotRecord>).start = this.game.now;
                 }
+            }
+
+            const afterburnDuration = weaponUsed.definition.tfInflictAfterburn;
+            if (afterburnDuration !== undefined) {
+                this.statusFx.addItem(StatusFXIds.TFOnFire);
+                this.tfAfterburn = {
+                    source: weaponUsed,
+                    start: this.game.now,
+                    duration: afterburnDuration,
+                    lastUpdate: 0
+                };
             }
         }
 
