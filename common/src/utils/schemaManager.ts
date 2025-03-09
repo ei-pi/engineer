@@ -56,6 +56,16 @@ export interface SchemaManager<Def extends ObjectDefinition, SizeT extends numbe
     toggleItem(item: ReifiableDef<Def>): boolean
 
     /**
+     * Sets the value of an item in the collection
+     * @param item The item whose value to set
+     * @param value The value to set it to. `true` to add the item and `false` to remove it
+     * @returns Whether the item's presence has changed; in other words, let `old` be `true`
+     * if the item was present before this method's call, and `false` otherwise.
+     * Then, this method returns `old !== value`.
+     */
+    setItem(item: ReifiableDef<Def>, value: boolean): boolean
+
+    /**
      * Calls a user-supplied function with a given entry, if it is present in this collection
      * @param item The item to query
      * @param cb A function to be called with the entry in question if it is in this collection
@@ -125,8 +135,8 @@ class BitfieldBasedSchemaManager<
  * @param schema The schema
  * @param name Optionally specify the name of the collection
  * @param dummy A sentinel value use to enforce the correctness of the numeric type at runtime. If `bigint` is specified,
- *               it is automatically used without question. If `number` is specified, but the schema should actually use
- *               `bigint` (because it has 30 or more elements), a type error is raised. Only the type matters.
+ *              it is automatically used without question. If `number` is specified, but the schema should actually use
+ *              `bigint` (because it has 30 or more elements), a type error is raised. Only the type matters.
  * @returns A class conforming to {@link SchemaManager}
  *
  * @see {@link SchemaManager}
@@ -213,6 +223,16 @@ export function makeSchemaManager<
                 // @ts-expect-error see comment in addItem
                 this._items |= n;
                 return true;
+            }
+
+            setItem(item: ReifiableDef<Def>, value: boolean): boolean {
+                const idString: ReferenceTo<Def> = typeof item === "object" ? item.idString : item;
+                const n = oneShifted(this._idStringToSizeT[idString]);
+                const old = this._items;
+
+                this._items = (value ? this._items | n : this._items & ~n) as SizeT;
+
+                return old !== this._items;
             }
 
             ifPresent<Name extends ReferenceTo<Def>>(
