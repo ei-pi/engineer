@@ -512,6 +512,8 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
     readonly tfTeam = teamForIdx(random(0, 3));
     // readonly tfTeam = TFTeam.RED;
 
+    forcedHitEffect?: 0 | 1 | 2;
+
     constructor(game: Game, socket: WebSocket<PlayerSocketData> | undefined, position: Vector, layer?: Layer, team?: Team) {
         super(game, position);
 
@@ -674,13 +676,7 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
         //     );
         // }
 
-        this.statusFx.addItem(StatusFXIds.TFBleeding);
-        this.tfBleedSources.set(this.activeItem, { start: this.game.now, duration: Infinity, lastUpdate: 0 });
-        this.statusFx.addItem(StatusFXIds.TFOnFire);
-        this.tfAfterburn = { source: this.activeItem, start: this.game.now, duration: Infinity, lastUpdate: 0 };
-        this.disableInvulnerability();
-
-        this.giveGun("short_circuit");
+        this.giveGun("flare_gun");
 
         this.updateAndApplyModifiers();
     }
@@ -1429,19 +1425,23 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
             this.game.grid.updateObject(this);
         }
 
+        const recalcFloor = (): void => {
+            const old = this.floor;
+            this.floor = this.game.map.terrain.getFloor(this.position, this.layer);
+
+            if (old !== this.floor) {
+                this.floorTransitionTime = this.game.now;
+            }
+        };
+
+        if (this._firstPacket || this.isMoving) {
+            recalcFloor();
+        }
+
         // Disable invulnerability if the player moves or turns
         if (this.isMoving || this.turning) {
             this.disableInvulnerability();
             this.setPartialDirty();
-
-            if (this.isMoving) {
-                const old = this.floor;
-                this.floor = this.game.map.terrain.getFloor(this.position, this.layer);
-
-                if (old !== this.floor) {
-                    this.floorTransitionTime = this.game.now;
-                }
-            }
         }
 
         if (this.floor === FloorNames.Water && this.game.now - this.floorTransitionTime >= 1e3) {
@@ -1937,6 +1937,7 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
         this._animation.dirty = false;
         this._action.dirty = false;
         this.tfDoBleedTick = false;
+        this.forcedHitEffect = undefined;
     }
 
     hasPerk(perk: PerkIds | PerkDefinition): boolean {
@@ -2151,11 +2152,11 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
         }
 
         this.game.pluginManager.emit("player_damage", {
-            amount,
             player: this,
-            source,
-            weaponUsed
+            params
         });
+
+        amount = params.amount;
 
         // Reductions are merged additively
         amount *= 1 - (
@@ -2205,9 +2206,7 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
         if (
             this.game.pluginManager.emit("player_will_piercing_damaged", {
                 player: this,
-                amount,
-                source,
-                weaponUsed
+                params
             }) !== undefined
         ) return;
 
@@ -2277,9 +2276,7 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
 
         this.game.pluginManager.emit("player_did_piercing_damaged", {
             player: this,
-            amount,
-            source,
-            weaponUsed
+            params
         });
 
         if (this.health <= 0 && !this.dead) {
@@ -2484,7 +2481,7 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
 
         this.game.pluginManager.emit("player_will_die", {
             player: this,
-            ...params
+            params
         });
 
         const { source, weaponUsed } = params;
@@ -2733,7 +2730,7 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
 
         this.game.pluginManager.emit("player_did_die", {
             player: this,
-            ...params
+            params
         });
     }
 
@@ -3139,6 +3136,7 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
             rotation: this.rotation,
             statusFx: this.statusFx,
             tfDoBleedTick: this.tfDoBleedTick,
+            doHitEffect: this.forcedHitEffect,
             full: {
                 layer: this.layer,
                 dead: this.dead,

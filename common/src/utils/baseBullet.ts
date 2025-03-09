@@ -91,6 +91,7 @@ export type BaseBulletDefinition = {
         readonly offset?: Vector
         readonly jitter?: number
         readonly velocity?: Vector
+        readonly count?: number
         readonly lifetime: number
         readonly alpha: {
             readonly start: number

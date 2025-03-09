@@ -1,4 +1,4 @@
-import { GameConstants, ObjectCategory } from "@common/constants";
+import { GameConstants, ObjectCategory, type Layer } from "@common/constants";
 import { PerkData, PerkIds } from "@common/definitions/items/perks";
 import type { ThrowableDefinition } from "@common/definitions/items/throwables";
 import { Throwables } from "@common/definitions/items/throwables";
@@ -138,7 +138,7 @@ export class Projectile extends BaseGameObject.derive(ObjectCategory.Projectile)
                 || object.dead
                 || !object.hitbox
                 || object === this.owner
-                || !equivLayer(object as Obstacle /* unsafe but who cares */, this)
+                || !equivLayer(object as { layer: Layer }, this)
                 || ((object.isObstacle || object.isTFBuilding) && object.definition.noCollisions)
             ) continue;
 

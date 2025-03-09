@@ -47,6 +47,7 @@ export interface ObjectsNetData extends BaseObjectsNetData {
         })
         readonly statusFx?: StatusFxCollection
         readonly tfDoBleedTick: boolean
+        readonly doHitEffect?: 0 | 1 | 2
         readonly full?: {
             readonly layer: Layer
             readonly dead: boolean
@@ -210,12 +211,13 @@ export const ObjectSerializations: { [K in ObjectCategory]: ObjectSerialization<
     // Player serialization
     //
     [ObjectCategory.Player]: {
-        serializePartial(strm, { position, rotation, statusFx, tfDoBleedTick, animation, action }): void {
+        serializePartial(strm, { position, rotation, statusFx, tfDoBleedTick, doHitEffect, animation, action }): void {
             strm.writePosition(position)
                 .writeRotation2(rotation);
 
             const hasStatusFx = statusFx !== undefined;
-            strm.writeBooleanGroup(hasStatusFx, tfDoBleedTick);
+            const hasHitEffect = doHitEffect !== undefined;
+            strm.writeBooleanGroup(hasStatusFx, tfDoBleedTick, hasHitEffect);
             if (hasStatusFx) {
                 let bitfield = statusFx.asBitfield();
 
@@ -225,6 +227,10 @@ export const ObjectSerializations: { [K in ObjectCategory]: ObjectSerialization<
                     strm.writeUint8(bitfield); // no need to do '& 255', only the 8 LSB's are taken anyways
                     bitfield >>= 8;
                 }
+            }
+
+            if (hasHitEffect) {
+                strm.writeUint8(doHitEffect);
             }
 
             /*
@@ -324,7 +330,7 @@ export const ObjectSerializations: { [K in ObjectCategory]: ObjectSerialization<
                 tfDoBleedTick: false
             };
 
-            const [hasStatusFx, tfDoBleedTick] = stream.readBooleanGroup();
+            const [hasStatusFx, tfDoBleedTick, doHitEffect] = stream.readBooleanGroup();
             if (hasStatusFx) {
                 const bytes = Math.ceil(StatusFXs.definitions.length / 8);
 
@@ -338,6 +344,10 @@ export const ObjectSerializations: { [K in ObjectCategory]: ObjectSerialization<
                     asBitfield: () => bitfield,
                     asList: () => [...(list ??= StatusFXs.definitions.filter((_, i) => (bitfield & (1 << i)) !== 0))]
                 };
+            }
+
+            if (doHitEffect) {
+                data.doHitEffect = stream.readUint8() as 0 | 1 | 2;
             }
 
             data.tfDoBleedTick = tfDoBleedTick;

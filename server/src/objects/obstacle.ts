@@ -181,7 +181,7 @@ export class Obstacle extends BaseGameObject.derive(ObjectCategory.Obstacle) {
             )
             || this.game.pluginManager.emit("obstacle_will_damage", {
                 obstacle: this,
-                ...params
+                params
             })
         ) {
             return;
@@ -203,7 +203,7 @@ export class Obstacle extends BaseGameObject.derive(ObjectCategory.Obstacle) {
 
         this.game.pluginManager.emit("obstacle_did_damage", {
             obstacle: this,
-            ...params
+            params
         });
 
         if (dead) {
@@ -224,9 +224,7 @@ export class Obstacle extends BaseGameObject.derive(ObjectCategory.Obstacle) {
             if (
                 this.game.pluginManager.emit("obstacle_will_destroy", {
                     obstacle: this,
-                    source,
-                    weaponUsed,
-                    amount
+                    params
                 })
             ) return;
 
@@ -340,9 +338,7 @@ export class Obstacle extends BaseGameObject.derive(ObjectCategory.Obstacle) {
 
             this.game.pluginManager.emit("obstacle_did_destroy", {
                 obstacle: this,
-                source,
-                weaponUsed,
-                amount
+                params
             });
         }
     }

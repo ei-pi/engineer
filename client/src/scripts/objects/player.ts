@@ -530,6 +530,15 @@ export class Player extends GameObject.derive(ObjectCategory.Player) {
             this.hitEffect(randomPointInsideCircle(this.position, 1), randomRotation(), "bleed");
         }
 
+        if (data.doHitEffect !== undefined) {
+            this.hitEffect(
+                randomPointInsideCircle(this.position, 1),
+                randomRotation(),
+                data.doHitEffect === 0 ? "bleed" : undefined,
+                ({ 0: undefined, 1: "mini" as const, 2: "crit" as const })[data.doHitEffect]
+            );
+        }
+
         if (this.tfOnFire && !this.dead) {
             this.tfFireParticlesEmitter.active = true;
         } else if (this._tfFireParticlesEmitter !== undefined) {

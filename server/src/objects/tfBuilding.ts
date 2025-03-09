@@ -121,7 +121,7 @@ export abstract class TFBuilding<Type extends TFBuildingType = TFBuildingType> e
             // hack to make the rescue ranger work, delegate all logic to the plugin
             this.game.pluginManager.emit("tf_building_will_damage", {
                 tfBuilding: this,
-                ...params
+                params
             }) !== undefined
         ) {
             return;
@@ -134,7 +134,7 @@ export abstract class TFBuilding<Type extends TFBuildingType = TFBuildingType> e
 
         this.game.pluginManager.emit("tf_building_did_damage", {
             tfBuilding: this,
-            ...params
+            params
         });
     }
 

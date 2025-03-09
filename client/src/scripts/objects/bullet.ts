@@ -310,42 +310,45 @@ export class Bullet extends BaseBullet {
                 jitter,
                 velocity,
                 lifetime,
+                count = 1,
                 alpha,
                 tint
             } = this.definition.followTrail;
-
-            const spawnPos = jitter
-                ? Vec.add(
-                    this.position,
-                    Vec.fromPolar(this.rotation, randomFloat(0, jitter) * randomSign())
-                )
-                : Vec.clone(this.position);
 
             const trajectory = this.rotation - Math.PI / 2;
 
             const rotatedOffset = Vec.rotate(offset, trajectory);
             const src = Game.objects.get(this.sourceID);
 
-            ParticleManager.spawnParticle({
-                frames: "follow_trail",
-                speed: velocity ? Vec.rotate(velocity, trajectory) : Vec.create(0, 0),
-                lifetime,
-                zIndex: ZIndexes.Bullets - 1,
-                alpha: {
-                    start: alpha.start,
-                    end: alpha.end,
-                    ease: EaseFunctions[alpha.ease ?? "circIn"]
-                },
-                layer: this.layer,
-                position: Vec.add(
-                    spawnPos,
-                    rotatedOffset
-                ),
-                scale: 1,
-                tint: typeof tint === "object"
-                    ? new Color({ h: (src?.isPlayer ? src.tfTeam : TFTeam.FFA).hue, s: tint.saturation, l: tint.lightness }).toNumber()
-                    : tint
-            });
+            for (let i = 0; i < count; ++i) {
+                const spawnPos = jitter
+                    ? Vec.add(
+                        this.position,
+                        Vec.fromPolar(this.rotation, randomFloat(0, jitter) * randomSign())
+                    )
+                    : Vec.clone(this.position);
+
+                ParticleManager.spawnParticle({
+                    frames: "follow_trail",
+                    speed: velocity ? Vec.rotate(velocity, trajectory) : Vec.create(0, 0),
+                    lifetime,
+                    zIndex: ZIndexes.Bullets - 1,
+                    alpha: {
+                        start: alpha.start,
+                        end: alpha.end,
+                        ease: EaseFunctions[alpha.ease ?? "circIn"]
+                    },
+                    layer: this.layer,
+                    position: Vec.add(
+                        spawnPos,
+                        rotatedOffset
+                    ),
+                    scale: 1,
+                    tint: typeof tint === "object"
+                        ? new Color({ h: (src?.isPlayer ? src.tfTeam : TFTeam.FFA).hue, s: tint.saturation, l: tint.lightness }).toNumber()
+                        : tint
+                });
+            };
         }
 
         if (this._trailTicks <= 0 && this.dead) {
