@@ -18,7 +18,7 @@ export abstract class GameObject<Cat extends ObjectCategory = ObjectCategory> ex
 
     layer!: Layer;
 
-    private _oldPosition?: Vector;
+    protected _oldPosition?: Vector;
     private _lastPositionChange?: number;
     private _position = Vec.create(0, 0);
     private _positionManuallySet = false;
@@ -52,7 +52,7 @@ export abstract class GameObject<Cat extends ObjectCategory = ObjectCategory> ex
         );
     }
 
-    private _oldRotation?: number;
+    protected _oldRotation?: number;
     private _lastRotationChange?: number;
     private _rotationManuallySet = false;
     private _rotation = 0;

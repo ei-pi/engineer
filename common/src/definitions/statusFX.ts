@@ -25,7 +25,8 @@ export const enum StatusFXIds {
     TFCritBoosted = "tf_crit_boosted",
     TFMiniCritBoosted = "tf_mini_crit_boosted",
     TFMarkedForDeath = "tf_marked_for_death",
-    TFBleeding = "tf_bleeding"
+    TFBleeding = "tf_bleeding",
+    TFOnFire = "tf_on_fire"
 }
 
 export interface TFDamageConds {
@@ -54,6 +55,13 @@ const statusFxs = [
     {
         idString: StatusFXIds.TFBleeding,
         name: "Bleeding",
+        defType: DefinitionType.StatusFX,
+        damage: 4,
+        updateInterval: 500 // ms
+    },
+    {
+        idString: StatusFXIds.TFOnFire,
+        name: "On Fire",
         defType: DefinitionType.StatusFX,
         damage: 4,
         updateInterval: 500 // ms

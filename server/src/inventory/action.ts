@@ -147,6 +147,7 @@ export class HealingAction extends Action {
             case HealType.Health:
                 this.player.health += this.item.restoreAmount;
                 this.player.statusFx.removeItem(StatusFXIds.TFBleeding);
+                this.player.statusFx.removeItem(StatusFXIds.TFOnFire);
                 break;
             case HealType.Adrenaline:
                 this.player.adrenaline += this.item.restoreAmount;

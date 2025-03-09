@@ -152,8 +152,41 @@ export class Player extends GameObject.derive(ObjectCategory.Player) {
     tfMiniCritBoosted = false;
     tfMarkedForDeath = false;
 
+    tfOnFire = false;
+    protected _tfFireParticlesEmitter?: ParticleEmitter;
+    get tfFireParticlesEmitter(): ParticleEmitter {
+        return this._tfFireParticlesEmitter ??= ParticleManager.addEmitter({
+            delay: {
+                min: 100,
+                max: 400
+            },
+            active: false,
+            spawnOptions: () => {
+                return {
+                    frames: `fire_${random(1, 6)}`,
+                    position: randomPointInsideCircle(this.position, 2.25),
+                    lifetime: random(800, 2000),
+                    zIndex: ZIndexes.Players,
+                    layer: this.layer,
+                    rotation: 0,
+                    alpha: {
+                        start: 1,
+                        end: 0
+                    },
+                    scale: 0.5,
+                    speed: this._oldPosition === undefined
+                        ? Vec.create(0, 0)
+                        : Vec.scale(
+                            Vec.sub(this.position, this._oldPosition),
+                            (1e3 / Game.serverDt) / 10
+                        )
+                };
+            }
+        });
+    }
+
     tfCritBoosted = false;
-    private _tfCritParticlesEmitter?: ParticleEmitter | undefined;
+    protected _tfCritParticlesEmitter?: ParticleEmitter;
     get tfCritParticlesEmitter(): ParticleEmitter {
         return this._tfCritParticlesEmitter ??= ParticleManager.addEmitter({
             delay: {
@@ -481,12 +514,26 @@ export class Player extends GameObject.derive(ObjectCategory.Player) {
             ClientStatusFxManager.overwrite(data.statusFx);
 
             this.tfMiniCritBoosted = ClientStatusFxManager.hasItem(StatusFXIds.TFMiniCritBoosted);
-            this.tfCritParticlesEmitter.active = this.tfCritBoosted = ClientStatusFxManager.hasItem(StatusFXIds.TFCritBoosted);
+            this.tfCritBoosted = ClientStatusFxManager.hasItem(StatusFXIds.TFCritBoosted);
+
+            if (this.tfCritBoosted && !this.dead) {
+                this.tfCritParticlesEmitter.active = true;
+            } else if (this._tfCritParticlesEmitter !== undefined) {
+                this._tfCritParticlesEmitter.active = false;
+            }
+
             this.tfMarkedForDeath = ClientStatusFxManager.hasItem(StatusFXIds.TFMarkedForDeath);
+            this.tfOnFire = ClientStatusFxManager.hasItem(StatusFXIds.TFOnFire);
         }
 
         if (data.tfDoBleedTick) {
             this.hitEffect(randomPointInsideCircle(this.position, 1), randomRotation(), "bleed");
+        }
+
+        if (this.tfOnFire && !this.dead) {
+            this.tfFireParticlesEmitter.active = true;
+        } else if (this._tfFireParticlesEmitter !== undefined) {
+            this._tfFireParticlesEmitter.active = false;
         }
 
         this.tfMarkedForDeathEffect.container.visible = this.tfMarkedForDeath;
@@ -730,6 +777,11 @@ export class Player extends GameObject.derive(ObjectCategory.Player) {
 
             if (this.dead) {
                 if (this.teammateName !== undefined) this.teammateName.container.visible = false;
+
+                this._tfCritParticlesEmitter?.destroy();
+                this._tfCritParticlesEmitter = undefined;
+                this._tfFireParticlesEmitter?.destroy();
+                this._tfFireParticlesEmitter = undefined;
             }
 
             this._oldItem = this.activeItem;
@@ -2218,6 +2270,8 @@ export class Player extends GameObject.derive(ObjectCategory.Player) {
         this.healingParticlesEmitter.destroy();
         this._tfCritParticlesEmitter?.destroy();
         this._tfCritParticlesEmitter = undefined;
+        this._tfFireParticlesEmitter?.destroy();
+        this._tfFireParticlesEmitter = undefined;
         this.actionSound?.stop();
         clearInterval(this.bleedEffectInterval);
         if (this.isActivePlayer) $("#action-container").hide();
