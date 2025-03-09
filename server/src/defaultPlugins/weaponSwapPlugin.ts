@@ -17,7 +17,7 @@ const selectableThrowables = Throwables.definitions.filter(g => !g.killstreak &&
  */
 export class WeaponSwapPlugin extends GamePlugin {
     protected override initListeners(): void {
-        this.on("player_will_die", ({ source }) => {
+        this.on("player_will_die", ({ params: { source } }) => {
             if (!(source instanceof Player)) return;
 
             const inventory = source.inventory;

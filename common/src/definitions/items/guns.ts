@@ -3373,6 +3373,72 @@ export const Guns = new InventoryItemDefinitions<GunDefinition>(([
             speed: 0.2,
             range: 15
         }
+    },
+    {
+        idString: "flare_gun",
+        name: "Flare Gun",
+        defType: DefinitionType.Gun,
+        itemType: ItemType.Gun,
+        tier: Tier.A,
+        speedMultiplier: 0.92,
+        ammoType: "12g",
+        ammoSpawnAmount: 16,
+        tfInflictAfterburn: 7500,
+        fireDelay: 300,
+        switchDelay: 250,
+        recoilMultiplier: 0.8,
+        recoilDuration: 90,
+        fireMode: FireMode.Auto,
+        shotSpread: 1,
+        moveSpread: 2,
+        tfTeamSensitive: true,
+        length: 5.8,
+        fists: {
+            left: Vec.create(90, -3),
+            right: Vec.create(40, 0),
+            rightZIndex: 4,
+            animationDuration: 100
+        },
+        image: { position: Vec.create(70, 0) },
+        casingParticles: [{
+            position: Vec.create(3.5, 0.5),
+            on: "reload",
+            velocity: {
+                y: {
+                    min: -6,
+                    max: 15
+                }
+            }
+        }],
+        gasParticles: gasParticlePresets.pistol,
+        capacity: 1,
+        extendedCapacity: 1,
+        reloadTime: 1.7,
+        ballistics: {
+            damage: 30,
+            tracer: {
+                image: "flare"
+            },
+            noReflect: true,
+            tfTeamSensitive: "static",
+            obstacleMultiplier: 1,
+            speed: 0.183,
+            range: 150,
+            followTrail: {
+                offset: Vec.create(-2, 0),
+                jitter: 0.5,
+                count: 3,
+                lifetime: 800,
+                alpha: {
+                    start: 0.6,
+                    end: 0
+                },
+                tint: {
+                    saturation: 5,
+                    lightness: 40
+                }
+            }
+        }
     }
     // #endregion
 ] satisfies readonly RawGunDefinition[]).flatMap((def: RawGunDefinition) => {

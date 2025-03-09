@@ -24,18 +24,21 @@ import { Obstacle } from "./objects/obstacle";
 import { Player } from "./objects/player";
 import type { TFBuilding } from "./objects/tfBuilding";
 
-interface PlayerDamageEvent extends DamageParams {
+interface PlayerDamageEvent {
     readonly player: Player
+    readonly params: DamageParams
 }
 
-interface ObstacleDamageEvent extends DamageParams {
+interface ObstacleDamageEvent {
     readonly obstacle: Obstacle
     readonly position?: Vector
+    readonly params: DamageParams
 }
 
-interface TFBuildingDamageEvent extends DamageParams {
+interface TFBuildingDamageEvent {
     readonly tfBuilding: TFBuilding
     readonly position?: Vector
+    readonly params: DamageParams
 }
 
 function makeEvent<Cancellable extends boolean | undefined = false>(
@@ -599,8 +602,8 @@ export interface EventDataMap {
     readonly player_damage: PlayerDamageEvent
     readonly player_will_piercing_damaged: PlayerDamageEvent
     readonly player_did_piercing_damaged: PlayerDamageEvent
-    readonly player_will_die: Omit<PlayerDamageEvent, "amount">
-    readonly player_did_die: Omit<PlayerDamageEvent, "amount">
+    readonly player_will_die: Omit<PlayerDamageEvent, "params"> & { readonly params: Omit<DamageParams, "amount"> }
+    readonly player_did_die: Omit<PlayerDamageEvent, "params"> & { readonly params: Omit<DamageParams, "amount"> }
     readonly player_did_win: Player
 
     readonly inv_item_equip: InventoryItem

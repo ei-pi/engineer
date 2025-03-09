@@ -121,7 +121,11 @@ export const TFSentryConstants = {
     /**
      * Multiplies both incoming damage and repairs
      */
-    wranglerDamageMod: 1 / 3
+    wranglerDamageMod: 1 / 3,
+    /**
+     * Bonus to the Widowmaker for attacking the same target as your sentry gun
+     */
+    widowmakerDamageBonus: 1.1
 };
 
 export interface TFBuildingDataMap {

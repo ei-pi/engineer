@@ -1,7 +1,7 @@
 import { AnimationType } from "@common/constants";
 import { Ammos } from "@common/definitions/items/ammos";
 import { Guns } from "@common/definitions/items/guns";
-import { StatusFXIds } from "@common/definitions/statusFX";
+import { StatusFXIds, type TFDamageConds } from "@common/definitions/statusFX";
 import { TFBuildingType, TFSentryConstants, tfSentryRocket } from "@common/definitions/tfBuildings";
 import { DamageSources, type KillData } from "@common/packets/killPacket";
 import { PacketType } from "@common/packets/packet";
@@ -11,6 +11,7 @@ import type { Mutable } from "@common/utils/misc";
 import { Vec } from "@common/utils/vector";
 import { ReloadAction } from "../inventory/action";
 import type { GunItem } from "../inventory/gunItem";
+import type { DamageParams } from "../objects/gameObject";
 import type { Player } from "../objects/player";
 import type { TFBuildingForType } from "../objects/tfBuilding";
 import { GamePlugin } from "../pluginManager";
@@ -25,10 +26,12 @@ export class TFDriver extends GamePlugin {
         const rescueRangerId = "rescue_ranger";
         const wranglerId = "wrangler";
         const shortCircuitId = "short_circuit";
+        const flareGunId = "flare_gun";
         if (!Guns.hasString(widowmakerId)) { Logger.warn("Couldn't find Widowmaker item"); }
         if (!Guns.hasString(rescueRangerId)) { Logger.warn("Couldn't find Rescue Ranger item"); }
         if (!Guns.hasString(wranglerId)) { Logger.warn("Couldn't find Wrangler item"); }
         if (!Guns.hasString(shortCircuitId)) { Logger.warn("Couldn't find Short Circuit item"); }
+        if (!Guns.hasString(flareGunId)) { Logger.warn("Couldn't find Flare Gun item"); }
 
         const specialAmmoId = "__special__";
         if (!Ammos.hasString(specialAmmoId)) { Logger.warn("Couldn't find __special__ ammo"); }
@@ -322,7 +325,9 @@ export class TFDriver extends GamePlugin {
             }
         });
 
-        this.on("tf_building_will_damage", ({ tfBuilding, source, weaponUsed }, ev) => {
+        this.on("tf_building_will_damage", ({ tfBuilding, params }, ev) => {
+            const { source, weaponUsed } = params;
+
             if (
                 source === undefined
                 || typeof source === "number"
@@ -357,17 +362,60 @@ export class TFDriver extends GamePlugin {
             source.setPartialDirty();
         });
 
-        this.on("player_did_piercing_damaged", ({ player, amount, source, weaponUsed }) => {
+        this.on("player_damage", ({ player, params }) => {
+            const { source, weaponUsed } = params;
+
             if (
-                weaponUsed?.definition.idString !== widowmakerId
-                || source === undefined
+                source === undefined
                 || typeof source === "number"
                 || !source.isPlayer
                 || source === player
             ) return;
 
-            source.tfMetal = Numeric.clamp(Math.ceil(source.tfMetal + amount), 0, 200);
-            updateMetalCount(source);
+            switch (weaponUsed?.definition.idString) {
+                case widowmakerId: {
+                    if (
+                        source.tfBuildings
+                            .get(TFBuildingType.Sentry)
+                            // @ts-expect-error nyaboom
+                            ?._target
+                            ?.[0] === player
+                    ) {
+                        (params as Mutable<DamageParams>).amount *= TFSentryConstants.widowmakerDamageBonus;
+                    }
+                    break;
+                }
+                case flareGunId: {
+                    if (player.statusFx.hasItem(StatusFXIds.TFOnFire)) {
+                        (
+                            (
+                                (params as Mutable<DamageParams>).tfAttributes ??= { tfCrit: false, tfMiniCrit: false }
+                            ) as Mutable<TFDamageConds>
+                        ).tfCrit = true;
+                        player.forcedHitEffect = 2;
+                    }
+                    break;
+                }
+            }
+        });
+
+        this.on("player_did_piercing_damaged", ({ player, params }) => {
+            const { amount, source, weaponUsed } = params;
+
+            if (
+                source === undefined
+                || typeof source === "number"
+                || !source.isPlayer
+                || source === player
+            ) return;
+
+            const idString = weaponUsed?.definition.idString;
+
+            if (idString === widowmakerId) {
+                source.tfMetal = Numeric.clamp(Math.ceil(source.tfMetal + amount), 0, 200);
+                updateMetalCount(source);
+                return;
+            }
         });
 
         // let p: Player | undefined;
@@ -395,7 +443,6 @@ export class TFDriver extends GamePlugin {
                 }
             }
             // if (player !== (p ??= player)) return;
-            return;
 
             // const level = random(0, 2);
             // const pos = this.game.map.getRandomPosition(
