@@ -37,7 +37,7 @@ import { type FullData } from "@common/utils/objectsSerializations";
 import { pickRandomInArray, random, randomFloat, randomPointInsideCircle, randomRotation, weightedRandom } from "@common/utils/random";
 import { SuroiByteStream } from "@common/utils/suroiByteStream";
 import { FloorNames, FloorTypes } from "@common/utils/terrain";
-import { idxOfTeam, teamForIdx } from "@common/utils/tfTeam";
+import { idxOfTeam, TFTeam, type TFTeamObj } from "@common/utils/tfTeam";
 import { Vec, type Vector } from "@common/utils/vector";
 import { randomBytes } from "crypto";
 import { WebSocket } from "uWebSockets.js";
@@ -497,6 +497,7 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
     tfAfterburn?: TFDotRecord & { readonly source: InventoryItem };
 
     tfRevengeCrits = 0;
+    tfIsBeingTeleported = false;
 
     private _pingSeq = 0;
 
@@ -512,8 +513,8 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
         this._tfMetal = value;
     }
 
-    readonly tfTeam = teamForIdx(random(0, 3));
-    // readonly tfTeam = TFTeam.RED;
+    // tfTeam = teamForIdx(random(0, 3));
+    tfTeam: TFTeamObj = TFTeam.FFA;
 
     forcedHitEffect?: 0 | 1 | 2;
 
@@ -646,42 +647,95 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
 
         this.dirty.weapons = true;
 
-        // {
-        //     const level = random(0, 2);
-        //     const entrance = Vec.add(this.position, Vec.fromPolar(randomRotation(), randomFloat(10, 25)));
-        //     this.build(TFBuildingType.TeleEntrance, entrance, randomRotation(), level);
-        //     let pos: Vector;
-        //     do {
-        //         pos = Vec.add(this.position, Vec.fromPolar(randomRotation(), randomFloat(10, 25)));
-        //     } while (Geometry.distanceSquared(pos, entrance) < 100);
-        //     this.build(TFBuildingType.TeleExit, pos, randomRotation(), level);
-        // }
+        const clampVector = <V extends Vector>(vector: V): V => {
+            vector.x = Numeric.clamp(vector.x, 0, this.game.map.width);
+            vector.y = Numeric.clamp(vector.y, 0, this.game.map.height);
+            return vector;
+        };
 
         {
             const level = random(0, 2);
-            const pos = this.game.map.getRandomPosition(
-                TFBuildings.fromString(TFBuildingType.Sentry).levels[level].hitbox,
+            const teleEntrance = TFBuildings.fromString(TFBuildingType.TeleEntrance).levels[level].hitbox;
+            const entrance = this.game.map.getRandomPosition(
+                teleEntrance,
                 {
-                    getPosition: () => Vec.add(this.position, Vec.fromPolar(randomRotation(), randomFloat(0, 25))),
+                    getPosition: () => clampVector(Vec.add(this.position, Vec.fromPolar(randomRotation(), randomFloat(0, 25)))),
                     collidableObjects: {
+                        [ObjectCategory.Obstacle]: true,
+                        [ObjectCategory.TFBuilding]: true,
                         [ObjectCategory.Building]: false
                     },
-                    layer: Layer.Basement1,
+                    layer: this.layer,
                     ignoreClearings: true
                 }
             );
 
-            if (pos === undefined) {
-                Logger.error("Couldn't spawn sentry :<");
+            if (entrance === undefined) {
+                Logger.error("Couldn't spawn tele entrance :<");
             } else {
-                this.build(
-                    TFBuildingType.Sentry,
-                    pos,
-                    randomRotation(),
-                    level
+                const teleExit = TFBuildings.fromString(TFBuildingType.TeleExit).levels[level].hitbox;
+                const exit = this.game.map.getRandomPosition(
+                    teleExit,
+                    {
+                        getPosition: () => clampVector(Vec.add(this.position, Vec.fromPolar(randomRotation(), randomFloat(0, 25)))),
+                        collides: pos => teleEntrance.transform(entrance).collidesWith(teleExit.transform(pos)),
+                        collidableObjects: {
+                            [ObjectCategory.Obstacle]: true,
+                            [ObjectCategory.TFBuilding]: true,
+                            [ObjectCategory.Building]: false
+                        },
+                        layer: this.layer,
+                        ignoreClearings: true
+                    }
                 );
+
+                if (exit === undefined) {
+                    Logger.error("Couldn't spawn tele exit :<");
+                } else {
+                    this.build(
+                        TFBuildingType.TeleEntrance,
+                        entrance,
+                        randomRotation(),
+                        level
+                    );
+
+                    this.build(
+                        TFBuildingType.TeleExit,
+                        exit,
+                        randomRotation(),
+                        level
+                    );
+                }
             }
         }
+
+        // {
+        //     const level = random(0, 2);
+        //     const pos = this.game.map.getRandomPosition(
+        //         TFBuildings.fromString(TFBuildingType.Sentry).levels[level].hitbox,
+        //         {
+        //             getPosition: () => clampVector(Vec.add(this.position, Vec.fromPolar(randomRotation(), randomFloat(0, 25)))),
+        //             collidableObjects: {
+        //                 [ObjectCategory.Obstacle]: true,
+        //                 [ObjectCategory.TFBuilding]: true,
+        //                 [ObjectCategory.Building]: false
+        //             },
+        //             layer: this.layer,
+        //             ignoreClearings: true
+        //         }
+        //     );
+
+        //     if (pos === undefined) {
+        //         Logger.error("Couldn't spawn sentry :<");
+        //     } else {
+        //         this.build(
+        //             TFBuildingType.Sentry,
+        //             pos,
+        //             randomRotation(),
+        //             level
+        //         );
+        //     }
+        // }
 
         // const level = random(0, 2);
         // const pos = this.game.map.getRandomPosition(
@@ -707,7 +761,33 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
         //     );
         // }
 
-        this.giveGun("frontier_justice");
+        // {
+        //     const level = random(0, 2);
+        //     const pos = this.game.map.getRandomPosition(
+        //         TFBuildings.fromString(TFBuildingType.Dispenser).levels[level].hitbox,
+        //         {
+        //             getPosition: () => clampVector(Vec.add(this.position, Vec.fromPolar(randomRotation(), randomFloat(0, 25)))),
+        //             collidableObjects: {
+        //                 [ObjectCategory.Obstacle]: true,
+        //                 [ObjectCategory.TFBuilding]: true,
+        //                 [ObjectCategory.Building]: false
+        //             },
+        //             layer: this.layer,
+        //             ignoreClearings: true
+        //         }
+        //     );
+
+        //     if (pos === undefined) {
+        //         Logger.error("Couldn't spawn dispenser :<");
+        //     } else {
+        //         this.build(
+        //             TFBuildingType.Dispenser,
+        //             pos,
+        //             random(0, 3) * HALF_PI,
+        //             level
+        //         );
+        //     }
+        // }
 
         this.updateAndApplyModifiers();
     }
@@ -2338,7 +2418,7 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
                 && this._team!.players.some(p => !p.dead && !p.downed && !p.disconnected && p !== this)
                 && !this.downed
             ) {
-                this.down(source, weaponUsed);
+                this.down(params);
             } else {
                 if (canTrackStats) {
                     const kills = ++weaponUsed.stats.kills;
@@ -2566,8 +2646,14 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
             || source === DamageSources.Airdrop
             || source === DamageSources.BleedOut
             || source === DamageSources.FinallyKilled
+            || source === DamageSources.TFTelefrag
         ) {
             packet.damageSource = source;
+            const tfTelefragger = params.tfTelefragger;
+            if (tfTelefragger !== undefined) {
+                packet.attackerId = tfTelefragger.id;
+                ++tfTelefragger.kills;
+            }
 
             if (downedBy !== undefined) {
                 packet.creditedId = downedBy.id;
@@ -2804,10 +2890,9 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
         }
     }
 
-    down(
-        source?: GameObject | (typeof DamageSources)["Gas" | "Airdrop" | "BleedOut" | "FinallyKilled"],
-        weaponUsed?: GunItem | MeleeItem | ThrowableItem | Explosion | TFBuilding
-    ): void {
+    down(params: DamageParams): void {
+        const { source, weaponUsed } = params;
+
         const packet = KillPacket.create();
         packet.victimId = this.id;
         packet.downed = true;
@@ -2827,8 +2912,14 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
             if (source !== this) {
                 packet.attackerId = source.id;
             }
-        } else if (source === DamageSources.Gas || source === DamageSources.Airdrop) {
+        } else if (source === DamageSources.Gas || source === DamageSources.Airdrop || source === DamageSources.TFTelefrag) {
             packet.damageSource = source;
+            if (source === DamageSources.TFTelefrag && params.tfTelefragger !== undefined) {
+                packet.attackerId = params.tfTelefragger.id;
+                this.downedBy = {
+                    player: params.tfTelefragger
+                };
+            }
         }
 
         this.game.packets.push(packet);

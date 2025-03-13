@@ -861,6 +861,7 @@ export class GameMap {
 
         const collidableObjects = params?.collidableObjects ?? {
             [ObjectCategory.Obstacle]: true,
+            [ObjectCategory.TFBuilding]: true,
             [ObjectCategory.Building]: true
         };
 
@@ -966,8 +967,10 @@ export class GameMap {
 
                 if (
                     collidableObjects[object.type]
+                    && !object.dead
                     && equalLayer(object.layer, params?.layer ?? Layer.Ground)
-                    && hitbox.collidesWith(objectHitbox)) {
+                    && hitbox.collidesWith(objectHitbox)
+                ) {
                     collided = true;
                     break;
                 }

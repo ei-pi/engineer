@@ -50,6 +50,8 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `bindings_screen_record` is not defined
 - Key `bindings_toggle pf_net_graph 0 1 2` is not defined
 - Key `kf_suicide_finished_off` is not defined
+- Key `kf_tf_telefrag_kill` is not defined
+- Key `kf_tf_telefrag_down` is not defined
 - Key `kf_impact_of` is not defined
 - Key `finally` is not defined
 - Key `with` is not defined
@@ -156,6 +158,8 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `settings_switched_joystick_info` is not defined
 - Key `interact_monument` is not defined
 - Key `bindings_screen_record` is not defined
+- Key `kf_tf_telefrag_kill` is not defined
+- Key `kf_tf_telefrag_down` is not defined
 - Key `region_oc` is not defined
 - Key `second_wind` is not defined
 - Key `second_wind_desc` is not defined
@@ -265,6 +269,8 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `bindings_screen_record` is not defined
 - Key `bindings_toggle pf_net_graph 0 1 2` is not defined
 - Key `kf_suicide_finished_off` is not defined
+- Key `kf_tf_telefrag_kill` is not defined
+- Key `kf_tf_telefrag_down` is not defined
 - Key `kf_impact_of` is not defined
 - Key `km_finally_ended_yourself` is not defined
 - Key `km_finally_killed` is not defined
@@ -339,7 +345,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `immunity` is not defined
 - Key `immunity_desc` is not defined
 
-## 🇩🇪 Deutsch (77% Complete) - de.hjson
+## 🇩🇪 Deutsch (76% Complete) - de.hjson
 
 ### Invalid Keys
 
@@ -371,6 +377,8 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `retry` is not defined
 - Key `bindings_screen_record` is not defined
 - Key `bindings_toggle pf_net_graph 0 1 2` is not defined
+- Key `kf_tf_telefrag_kill` is not defined
+- Key `kf_tf_telefrag_down` is not defined
 - Key `region_oc` is not defined
 - Key `second_wind` is not defined
 - Key `second_wind_desc` is not defined
@@ -469,6 +477,8 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `bindings_screen_record` is not defined
 - Key `bindings_toggle pf_net_graph 0 1 2` is not defined
 - Key `kf_suicide_finished_off` is not defined
+- Key `kf_tf_telefrag_kill` is not defined
+- Key `kf_tf_telefrag_down` is not defined
 - Key `kf_impact_of` is not defined
 - Key `km_finally_ended_yourself` is not defined
 - Key `km_finally_killed` is not defined
@@ -576,6 +586,8 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `bindings_screen_record` is not defined
 - Key `bindings_toggle pf_net_graph 0 1 2` is not defined
 - Key `kf_suicide_finished_off` is not defined
+- Key `kf_tf_telefrag_kill` is not defined
+- Key `kf_tf_telefrag_down` is not defined
 - Key `kf_impact_of` is not defined
 - Key `km_finally_ended_yourself` is not defined
 - Key `km_finally_killed` is not defined
@@ -687,6 +699,8 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `bindings_screen_record` is not defined
 - Key `bindings_toggle pf_net_graph 0 1 2` is not defined
 - Key `kf_suicide_finished_off` is not defined
+- Key `kf_tf_telefrag_kill` is not defined
+- Key `kf_tf_telefrag_down` is not defined
 - Key `kf_impact_of` is not defined
 - Key `km_finally_ended_yourself` is not defined
 - Key `km_finally_killed` is not defined
@@ -791,6 +805,8 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `retry` is not defined
 - Key `bindings_screen_record` is not defined
 - Key `kf_suicide_finished_off` is not defined
+- Key `kf_tf_telefrag_kill` is not defined
+- Key `kf_tf_telefrag_down` is not defined
 - Key `kf_impact_of` is not defined
 - Key `km_finally_ended_yourself` is not defined
 - Key `km_finally_killed` is not defined
@@ -864,7 +880,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `immunity` is not defined
 - Key `immunity_desc` is not defined
 
-## 🇬🇷 Ελληνικά (78% Complete) - gr.hjson
+## 🇬🇷 Ελληνικά (77% Complete) - gr.hjson
 
 ### Invalid Keys
 
@@ -890,6 +906,8 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `final_gas_advancing` is not defined
 - Key `interact_monument` is not defined
 - Key `bindings_screen_record` is not defined
+- Key `kf_tf_telefrag_kill` is not defined
+- Key `kf_tf_telefrag_down` is not defined
 - Key `create_team_force_start` is not defined
 - Key `create_team_not_ready` is not defined
 - Key `region_oc` is not defined
@@ -1005,6 +1023,8 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `kf_suicide_finished_off` is not defined
 - Key `kf_finished_off_kill` is not defined
 - Key `kf_finished_off_down` is not defined
+- Key `kf_tf_telefrag_kill` is not defined
+- Key `kf_tf_telefrag_down` is not defined
 - Key `kf_impact_of` is not defined
 - Key `km_finally_ended_yourself` is not defined
 - Key `km_finally_killed` is not defined
@@ -1092,6 +1112,8 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `settings_alt_texture_loading` is not defined
 - Key `interact_monument` is not defined
 - Key `kf_suicide_finished_off` is not defined
+- Key `kf_tf_telefrag_kill` is not defined
+- Key `kf_tf_telefrag_down` is not defined
 - Key `kf_impact_of` is not defined
 - Key `km_finally_ended_yourself` is not defined
 - Key `km_finally_killed` is not defined
@@ -1232,6 +1254,8 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `kf_suicide_finished_off` is not defined
 - Key `kf_finished_off_kill` is not defined
 - Key `kf_finished_off_down` is not defined
+- Key `kf_tf_telefrag_kill` is not defined
+- Key `kf_tf_telefrag_down` is not defined
 - Key `kf_impact_of` is not defined
 - Key `km_finally_ended_yourself` is not defined
 - Key `km_finally_killed` is not defined
@@ -1357,6 +1381,8 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `bindings_screen_record` is not defined
 - Key `bindings_toggle pf_net_graph 0 1 2` is not defined
 - Key `kf_suicide_finished_off` is not defined
+- Key `kf_tf_telefrag_kill` is not defined
+- Key `kf_tf_telefrag_down` is not defined
 - Key `kf_impact_of` is not defined
 - Key `km_finally_ended_yourself` is not defined
 - Key `km_finally_killed` is not defined
@@ -1481,6 +1507,8 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `bindings_screen_record` is not defined
 - Key `bindings_toggle pf_net_graph 0 1 2` is not defined
 - Key `kf_suicide_finished_off` is not defined
+- Key `kf_tf_telefrag_kill` is not defined
+- Key `kf_tf_telefrag_down` is not defined
 - Key `kf_impact_of` is not defined
 - Key `km_finally_ended_yourself` is not defined
 - Key `km_finally_killed` is not defined
@@ -1605,6 +1633,8 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `bindings_screen_record` is not defined
 - Key `bindings_toggle pf_net_graph 0 1 2` is not defined
 - Key `kf_suicide_finished_off` is not defined
+- Key `kf_tf_telefrag_kill` is not defined
+- Key `kf_tf_telefrag_down` is not defined
 - Key `kf_impact_of` is not defined
 - Key `km_finally_ended_yourself` is not defined
 - Key `km_finally_killed` is not defined
@@ -1679,12 +1709,14 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `immunity` is not defined
 - Key `immunity_desc` is not defined
 
-## 🇳🇱 Nederlands (84% Complete) - nl.hjson
+## 🇳🇱 Nederlands (83% Complete) - nl.hjson
 
 ### (No Invalid Keys)
 
 ### Undefined Keys
 
+- Key `kf_tf_telefrag_kill` is not defined
+- Key `kf_tf_telefrag_down` is not defined
 - Key `second_wind` is not defined
 - Key `second_wind_desc` is not defined
 - Key `flechettes` is not defined
@@ -1781,6 +1813,8 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `bindings_screen_record` is not defined
 - Key `bindings_toggle pf_net_graph 0 1 2` is not defined
 - Key `kf_suicide_finished_off` is not defined
+- Key `kf_tf_telefrag_kill` is not defined
+- Key `kf_tf_telefrag_down` is not defined
 - Key `kf_impact_of` is not defined
 - Key `km_finally_ended_yourself` is not defined
 - Key `km_finally_killed` is not defined
@@ -1877,6 +1911,8 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `bindings_explode_c4` is not defined
 - Key `bindings_screen_record` is not defined
 - Key `kf_suicide_finished_off` is not defined
+- Key `kf_tf_telefrag_kill` is not defined
+- Key `kf_tf_telefrag_down` is not defined
 - Key `kf_impact_of` is not defined
 - Key `km_finally_ended_yourself` is not defined
 - Key `km_finally_killed` is not defined
@@ -1950,7 +1986,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `immunity` is not defined
 - Key `immunity_desc` is not defined
 
-## 🇷🇴 Română (84% Complete) - ro.hjson
+## 🇷🇴 Română (83% Complete) - ro.hjson
 
 ### Invalid Keys
 
@@ -1958,6 +1994,8 @@ This file is a report of all errors and missing keys in the translation files of
 
 ### Undefined Keys
 
+- Key `kf_tf_telefrag_kill` is not defined
+- Key `kf_tf_telefrag_down` is not defined
 - Key `second_wind` is not defined
 - Key `second_wind_desc` is not defined
 - Key `flechettes` is not defined
@@ -2025,6 +2063,8 @@ This file is a report of all errors and missing keys in the translation files of
 ### Undefined Keys
 
 - Key `settings_show_inout` is not defined
+- Key `kf_tf_telefrag_kill` is not defined
+- Key `kf_tf_telefrag_down` is not defined
 - Key `m16a4` is not defined
 - Key `second_wind` is not defined
 - Key `second_wind_desc` is not defined
@@ -2095,6 +2135,8 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `msg_error_kicked_team` is not defined
 - Key `settings_alt_texture_loading` is not defined
 - Key `kf_suicide_finished_off` is not defined
+- Key `kf_tf_telefrag_kill` is not defined
+- Key `kf_tf_telefrag_down` is not defined
 - Key `kf_impact_of` is not defined
 - Key `km_finally_ended_yourself` is not defined
 - Key `km_finally_killed` is not defined
@@ -2167,7 +2209,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `immunity` is not defined
 - Key `immunity_desc` is not defined
 
-## 🇹🇷 Turkısh (83% Complete) - tr.hjson
+## 🇹🇷 Turkısh (82% Complete) - tr.hjson
 
 ### Invalid Keys
 
@@ -2177,6 +2219,8 @@ This file is a report of all errors and missing keys in the translation files of
 ### Undefined Keys
 
 - Key `msg_error_kicked_team` is not defined
+- Key `kf_tf_telefrag_kill` is not defined
+- Key `kf_tf_telefrag_down` is not defined
 - Key `create_team_force_start` is not defined
 - Key `create_team_not_ready` is not defined
 - Key `second_wind` is not defined
@@ -2248,6 +2292,8 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `msg_error_kicked_team` is not defined
 - Key `settings_alt_texture_loading` is not defined
 - Key `kf_suicide_finished_off` is not defined
+- Key `kf_tf_telefrag_kill` is not defined
+- Key `kf_tf_telefrag_down` is not defined
 - Key `kf_impact_of` is not defined
 - Key `km_finally_ended_yourself` is not defined
 - Key `km_finally_killed` is not defined
@@ -2320,7 +2366,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `immunity` is not defined
 - Key `immunity_desc` is not defined
 
-## 🇻🇳 Tiếng Việt (74% Complete) - vi.hjson
+## 🇻🇳 Tiếng Việt (73% Complete) - vi.hjson
 
 ### Invalid Keys
 
@@ -2348,6 +2394,8 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `interact_monument` is not defined
 - Key `bindings_screen_record` is not defined
 - Key `kf_suicide_finished_off` is not defined
+- Key `kf_tf_telefrag_kill` is not defined
+- Key `kf_tf_telefrag_down` is not defined
 - Key `kf_impact_of` is not defined
 - Key `km_finally_ended_yourself` is not defined
 - Key `km_finally_killed` is not defined
@@ -2643,6 +2691,8 @@ This file is a report of all errors and missing keys in the translation files of
 
 ### Undefined Keys
 
+- Key `kf_tf_telefrag_kill` is not defined
+- Key `kf_tf_telefrag_down` is not defined
 - Key `m16a4` is not defined
 - Key `second_wind` is not defined
 - Key `second_wind_desc` is not defined

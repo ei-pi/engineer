@@ -1271,7 +1271,7 @@ class UIManagerClass {
         const activeId = Game.activePlayerID;
         const weaponPresent = weaponUsed !== undefined;
         const hasKillstreak = !!killstreak;
-        const gotKillCredit = creditedId !== undefined ? activeId === creditedId : activeId === attackerId;
+        const gotKillCredit = activeId === (creditedId ?? attackerId);
         const grenadeImpactKill = (
             weaponPresent
             && weaponUsed.defType !== DefinitionType.Explosion
@@ -1347,6 +1347,10 @@ class UIManagerClass {
                         }
                         break;
                     }
+                    case DamageSources.TFTelefrag: {
+                        feedMessage = getTranslatedString(`kf_tf_telefrag_${killed ? "kill" : "down"}`, { player: attackerText, victim: victimText });
+                        break;
+                    }
                     case DamageSources.Gas:
                         feedMessage = getTranslatedString(`kf_gas_${killed ? "kill" : "down"}`, { player: victimText });
                         break;
@@ -1402,6 +1406,9 @@ class UIManagerClass {
                     case DamageSources.Airdrop:
                         iconName = "airdrop";
                         break;
+                    case DamageSources.TFTelefrag:
+                        iconName = "telefrag";
+                        break;
                     case DamageSources.TFBuilding:
                         iconName = (weaponUsed as TFBuildingDefinition).levels[tfBuildingLevel ?? 0].killfeedFrame ?? `${(weaponUsed as TFBuildingDefinition).idString}_${tfBuildingLevel ?? 0}`;
                         break;
@@ -1418,7 +1425,8 @@ class UIManagerClass {
                     case DamageSources.Melee:
                     case DamageSources.Throwable:
                     case DamageSources.Explosion:
-                    case DamageSources.TFBuilding: {
+                    case DamageSources.TFBuilding:
+                    case DamageSources.TFTelefrag: {
                         if (downed && killed) {
                             body = `${skullIcon} ${attackerText} ${killstreakText} ${weaponText} ${victimText}`;
                         } else {
@@ -1503,6 +1511,7 @@ class UIManagerClass {
                 case DamageSources.Throwable:
                 case DamageSources.Explosion:
                 case DamageSources.TFBuilding:
+                case DamageSources.TFTelefrag:
                     messageInner = attackerId !== undefined
                         ? getTranslatedString("kf_kl_killed", { player: attackerText })
                         : getTranslatedString("kf_kl_suicide");
@@ -1543,7 +1552,8 @@ class UIManagerClass {
             case DamageSources.Gun:
             case DamageSources.Melee:
             case DamageSources.Throwable:
-            case DamageSources.Explosion: {
+            case DamageSources.Explosion:
+            case DamageSources.TFBuilding: {
                 const suicide = attackerId === undefined;
                 let event: TranslationKeys | undefined;
                 if (activeId === victimId) {
@@ -1604,6 +1614,25 @@ class UIManagerClass {
                             weapon
                         });
                     }
+                }
+                break;
+            }
+            case DamageSources.TFTelefrag: {
+                let attacker: string | undefined;
+                let player: string | undefined;
+                if (activeId === victimId) {
+                    attacker = attackerText;
+                    player = getTranslatedString("you");
+                } else if (activeId === attackerId || activeId === creditedId || victimOnThisTeam) {
+                    attacker = getTranslatedString("you");
+                    player = victimText;
+                }
+
+                if (player && attacker) {
+                    modalMessage = getTranslatedString(
+                        `kf_tf_telefrag_${killed ? "kill" : "down"}`,
+                        { player: attacker, victim: player }
+                    );
                 }
                 break;
             }
