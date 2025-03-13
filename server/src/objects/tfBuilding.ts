@@ -18,6 +18,7 @@ import type { Game } from "../game";
 import { ThrowableItem } from "../inventory/throwableItem";
 import { BaseGameObject, type DamageParams, type GameObject } from "./gameObject";
 import type { Player } from "./player";
+import { DamageSources } from "@common/packets/killPacket";
 
 export interface TFBuildingSvData {
     [TFBuildingType.TeleEntrance]: {
@@ -339,8 +340,32 @@ class TFTeleporterEntrance extends TFTeleporter<TFBuildingType.TeleEntrance> {
                         () => {
                             this.specificData.teleportTarget = undefined;
                             target.position = Vec.clone(other.position);
+                            target.rotation = other.rotation;
                             target.updateObjects = true;
+                            target.tfIsBeingTeleported = false;
                             target.setPartialDirty();
+
+                            // telefragging
+                            for (const player of this.game.grid.intersectsHitbox(target.hitbox)) {
+                                // ignore this object if
+                                if (
+                                    !player.isPlayer                                           // it's not a player
+                                    || player === target                                       // it's the guy who just tele'd
+                                    || player.dead                                             // they're dead
+                                    || player.tfTeam === target.tfTeam                         // they're on our team
+                                    || (this.game.teamMode && player.teamID === target.teamID) // they're on our… other… team
+                                    || !player.hitbox.collidesWith(target.hitbox)              // the hitboxes aren't intersecting
+                                ) continue;
+
+                                // telefrag
+                                player.health = 0;
+                                player.piercingDamage({
+                                    amount: Infinity,
+                                    source: DamageSources.TFTelefrag,
+                                    tfTelefragger: target
+                                });
+                            }
+
                             this.game.grid.updateObject(target);
                             this.setState(TFTeleporterState.Teleported);
 
@@ -357,16 +382,19 @@ class TFTeleporterEntrance extends TFTeleporter<TFBuildingType.TeleEntrance> {
                 return;
             }
 
+            target.tfIsBeingTeleported = false;
             this.specificData.teleportTarget = undefined;
         }
 
         for (const entity of this.game.grid.intersectsHitbox(this.hitbox, this.layer)) {
             if (
                 !entity.isPlayer
+                || entity.tfIsBeingTeleported
                 || !this._isValidTeleportTarget(entity)
             ) continue;
 
             this.specificData.teleportTarget = [entity, this.game.now];
+            entity.tfIsBeingTeleported = true;
             break;
         }
     }

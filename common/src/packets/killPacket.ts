@@ -14,7 +14,8 @@ export enum DamageSources {
     Gas,
     Airdrop,
     BleedOut,
-    FinallyKilled
+    FinallyKilled,
+    TFTelefrag
 }
 
 export interface KillData {
@@ -36,34 +37,41 @@ export const KillPacket = new Packet<KillData>(PacketType.Kill, {
         const hasAttackerId = data.attackerId !== undefined;
         const victimIsCreditedId = data.victimId === data.creditedId;
         const hasCreditedId = data.creditedId !== undefined;
+        const hasTFBuildingLevel = data.tfBuildingLevel !== undefined;
 
         /*
             for this message type, kfData has the following format:
 
-            a v c d k s s s
+            ____ llha vcdk ssss
 
-            a = attackerId present (hasAttackerId)
-            v = victimId === creditedId (victimIsCreditedId)
-            c = creditedId present (hasCreditedId)
-            d = downed
-            k = killed
-            s = damageSource
+            mnemonic | meaning
+            ---------|-----------
+                _    | don't care
+                h    | has tf building level
+                l    | tf building level
+                a    | attackerId present (hasAttackerId)
+                v    | victimId === creditedId (victimIsCreditedId)
+                c    | creditedId present (hasCreditedId)
+                d    | downed
+                k    | killed
+                s    | damageSource
         */
         let kfData = data.damageSource;
-        if (hasAttackerId) kfData += 128;
+        if (hasTFBuildingLevel) kfData += 512;
+        if (hasAttackerId) kfData += 256;
         if (victimIsCreditedId) {
-            kfData += 64;
+            kfData += 128;
         } else if (hasCreditedId) {
-            kfData += 32;
+            kfData += 64;
         }
-        if (data.downed) kfData += 16;
-        if (data.killed) kfData += 8;
+        if (data.downed) kfData += 32;
+        if (data.killed) kfData += 16;
+        if (hasTFBuildingLevel) {
+            kfData += data.tfBuildingLevel << 10;
+        }
 
-        strm.writeUint8(kfData)
-            .writeObjectId(data.victimId)
-            .writeUint8(
-                (data.tfBuildingLevel !== undefined ? 0x80 : 0) + (data.tfBuildingLevel ?? 0)
-            );
+        strm.writeUint16(kfData)
+            .writeObjectId(data.victimId);
 
         if (hasAttackerId) {
             strm.writeObjectId(data.attackerId);
@@ -109,19 +117,21 @@ export const KillPacket = new Packet<KillData>(PacketType.Kill, {
 
         // see the comments in the serialization method to
         // understand the format and what's going on
-        const kfData = stream.readUint8();
+        const kfData = stream.readUint16();
 
-        const hasAttackerId = (kfData & 128) !== 0;
-        const victimIsCreditedId = (kfData & 64) !== 0;
-        const hasCreditedId = (kfData & 32) !== 0;
+        const hasAttackerId = (kfData & 256) !== 0;
+        const victimIsCreditedId = (kfData & 128) !== 0;
+        const hasCreditedId = (kfData & 64) !== 0;
+        const hasTFBuildingLevel = (kfData & 512) !== 0;
 
-        data.damageSource = kfData & 0b111;
-        data.downed = (kfData & 16) !== 0;
-        data.killed = (kfData & 8) !== 0;
+        data.damageSource = kfData & 0b1111;
+        data.downed = (kfData & 32) !== 0;
+        data.killed = (kfData & 16) !== 0;
 
         data.victimId = stream.readObjectId();
-        const tfbLevel = stream.readUint8();
-        data.tfBuildingLevel = (tfbLevel & 0x80) === 0 ? undefined : (tfbLevel & 0x7F);
+        if (hasTFBuildingLevel) {
+            data.tfBuildingLevel = (kfData >> 10) & 0b11;
+        }
 
         if (hasAttackerId) {
             data.attackerId = stream.readObjectId();

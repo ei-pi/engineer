@@ -51,6 +51,8 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `bindings_screen_record` is not defined
 - Key `bindings_toggle pf_net_graph 0 1 2` is not defined
 - Key `kf_suicide_finished_off` is not defined
+- Key `kf_tf_telefrag_kill` is not defined
+- Key `kf_tf_telefrag_down` is not defined
 - Key `kf_impact_of` is not defined
 - Key `finally` is not defined
 - Key `with` is not defined
@@ -143,7 +145,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `partners` is not defined
 - Key `username_placeholder` is not defined
 
-## 🇧🇷 Português (Brasil) (95% Complete) - br.hjson
+## 🇧🇷 Português (Brasil) (94% Complete) - br.hjson
 
 ### Invalid Keys
 
@@ -164,6 +166,8 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `action_vaccine_syringe_use` is not defined
 - Key `interact_monument` is not defined
 - Key `bindings_screen_record` is not defined
+- Key `kf_tf_telefrag_kill` is not defined
+- Key `kf_tf_telefrag_down` is not defined
 - Key `tt_desc` is not defined
 - Key `region_oc` is not defined
 - Key `vaccine_syringe` is not defined
@@ -222,6 +226,8 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `bindings_screen_record` is not defined
 - Key `bindings_toggle pf_net_graph 0 1 2` is not defined
 - Key `kf_suicide_finished_off` is not defined
+- Key `kf_tf_telefrag_kill` is not defined
+- Key `kf_tf_telefrag_down` is not defined
 - Key `kf_impact_of` is not defined
 - Key `km_finally_ended_yourself` is not defined
 - Key `km_finally_killed` is not defined
@@ -334,6 +340,8 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `retry` is not defined
 - Key `bindings_screen_record` is not defined
 - Key `bindings_toggle pf_net_graph 0 1 2` is not defined
+- Key `kf_tf_telefrag_kill` is not defined
+- Key `kf_tf_telefrag_down` is not defined
 - Key `tt_desc` is not defined
 - Key `region_oc` is not defined
 - Key `vaccine_syringe` is not defined
@@ -438,6 +446,8 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `bindings_screen_record` is not defined
 - Key `bindings_toggle pf_net_graph 0 1 2` is not defined
 - Key `kf_suicide_finished_off` is not defined
+- Key `kf_tf_telefrag_kill` is not defined
+- Key `kf_tf_telefrag_down` is not defined
 - Key `kf_impact_of` is not defined
 - Key `km_finally_ended_yourself` is not defined
 - Key `km_finally_killed` is not defined
@@ -551,6 +561,8 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `bindings_screen_record` is not defined
 - Key `bindings_toggle pf_net_graph 0 1 2` is not defined
 - Key `kf_suicide_finished_off` is not defined
+- Key `kf_tf_telefrag_kill` is not defined
+- Key `kf_tf_telefrag_down` is not defined
 - Key `kf_impact_of` is not defined
 - Key `km_finally_ended_yourself` is not defined
 - Key `km_finally_killed` is not defined
@@ -629,7 +641,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `partners` is not defined
 - Key `username_placeholder` is not defined
 
-## 🇫🇮 suomi (70% Complete) - fi.hjson
+## 🇫🇮 suomi (69% Complete) - fi.hjson
 
 ### Invalid Keys
 
@@ -668,6 +680,8 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `bindings_screen_record` is not defined
 - Key `bindings_toggle pf_net_graph 0 1 2` is not defined
 - Key `kf_suicide_finished_off` is not defined
+- Key `kf_tf_telefrag_kill` is not defined
+- Key `kf_tf_telefrag_down` is not defined
 - Key `kf_impact_of` is not defined
 - Key `km_finally_ended_yourself` is not defined
 - Key `km_finally_killed` is not defined
@@ -778,6 +792,8 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `retry` is not defined
 - Key `bindings_screen_record` is not defined
 - Key `kf_suicide_finished_off` is not defined
+- Key `kf_tf_telefrag_kill` is not defined
+- Key `kf_tf_telefrag_down` is not defined
 - Key `kf_impact_of` is not defined
 - Key `km_finally_ended_yourself` is not defined
 - Key `km_finally_killed` is not defined
@@ -799,7 +815,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `partners` is not defined
 - Key `username_placeholder` is not defined
 
-## 🇬🇷 Ελληνικά (77% Complete) - gr.hjson
+## 🇬🇷 Ελληνικά (76% Complete) - gr.hjson
 
 ### Invalid Keys
 
@@ -826,6 +842,8 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `action_vaccine_syringe_use` is not defined
 - Key `interact_monument` is not defined
 - Key `bindings_screen_record` is not defined
+- Key `kf_tf_telefrag_kill` is not defined
+- Key `kf_tf_telefrag_down` is not defined
 - Key `tt_desc` is not defined
 - Key `create_team_force_start` is not defined
 - Key `create_team_not_ready` is not defined
@@ -947,6 +965,8 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `kf_suicide_finished_off` is not defined
 - Key `kf_finished_off_kill` is not defined
 - Key `kf_finished_off_down` is not defined
+- Key `kf_tf_telefrag_kill` is not defined
+- Key `kf_tf_telefrag_down` is not defined
 - Key `kf_impact_of` is not defined
 - Key `km_finally_ended_yourself` is not defined
 - Key `km_finally_killed` is not defined
@@ -1040,6 +1060,8 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `action_vaccine_syringe_use` is not defined
 - Key `interact_monument` is not defined
 - Key `kf_suicide_finished_off` is not defined
+- Key `kf_tf_telefrag_kill` is not defined
+- Key `kf_tf_telefrag_down` is not defined
 - Key `kf_impact_of` is not defined
 - Key `km_finally_ended_yourself` is not defined
 - Key `km_finally_killed` is not defined
@@ -1186,6 +1208,8 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `kf_suicide_finished_off` is not defined
 - Key `kf_finished_off_kill` is not defined
 - Key `kf_finished_off_down` is not defined
+- Key `kf_tf_telefrag_kill` is not defined
+- Key `kf_tf_telefrag_down` is not defined
 - Key `kf_impact_of` is not defined
 - Key `km_finally_ended_yourself` is not defined
 - Key `km_finally_killed` is not defined
@@ -1317,6 +1341,8 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `bindings_screen_record` is not defined
 - Key `bindings_toggle pf_net_graph 0 1 2` is not defined
 - Key `kf_suicide_finished_off` is not defined
+- Key `kf_tf_telefrag_kill` is not defined
+- Key `kf_tf_telefrag_down` is not defined
 - Key `kf_impact_of` is not defined
 - Key `km_finally_ended_yourself` is not defined
 - Key `km_finally_killed` is not defined
@@ -1447,6 +1473,8 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `bindings_screen_record` is not defined
 - Key `bindings_toggle pf_net_graph 0 1 2` is not defined
 - Key `kf_suicide_finished_off` is not defined
+- Key `kf_tf_telefrag_kill` is not defined
+- Key `kf_tf_telefrag_down` is not defined
 - Key `kf_impact_of` is not defined
 - Key `km_finally_ended_yourself` is not defined
 - Key `km_finally_killed` is not defined
@@ -1577,6 +1605,8 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `bindings_screen_record` is not defined
 - Key `bindings_toggle pf_net_graph 0 1 2` is not defined
 - Key `kf_suicide_finished_off` is not defined
+- Key `kf_tf_telefrag_kill` is not defined
+- Key `kf_tf_telefrag_down` is not defined
 - Key `kf_impact_of` is not defined
 - Key `km_finally_ended_yourself` is not defined
 - Key `km_finally_killed` is not defined
@@ -1663,13 +1693,15 @@ This file is a report of all errors and missing keys in the translation files of
 ### Undefined Keys
 
 - Key `action_vaccine_syringe_use` is not defined
+- Key `kf_tf_telefrag_kill` is not defined
+- Key `kf_tf_telefrag_down` is not defined
 - Key `tt_desc` is not defined
 - Key `vaccine_syringe` is not defined
 - Key `vaccine_syringe_desc` is not defined
 - Key `partners` is not defined
 - Key `username_placeholder` is not defined
 
-## 🇵🇱 Polski (70% Complete) - pl.hjson
+## 🇵🇱 Polski (69% Complete) - pl.hjson
 
 ### Invalid Keys
 
@@ -1708,6 +1740,8 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `bindings_screen_record` is not defined
 - Key `bindings_toggle pf_net_graph 0 1 2` is not defined
 - Key `kf_suicide_finished_off` is not defined
+- Key `kf_tf_telefrag_kill` is not defined
+- Key `kf_tf_telefrag_down` is not defined
 - Key `kf_impact_of` is not defined
 - Key `km_finally_ended_yourself` is not defined
 - Key `km_finally_killed` is not defined
@@ -1810,6 +1844,8 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `bindings_explode_c4` is not defined
 - Key `bindings_screen_record` is not defined
 - Key `kf_suicide_finished_off` is not defined
+- Key `kf_tf_telefrag_kill` is not defined
+- Key `kf_tf_telefrag_down` is not defined
 - Key `kf_impact_of` is not defined
 - Key `km_finally_ended_yourself` is not defined
 - Key `km_finally_killed` is not defined
@@ -1897,6 +1933,8 @@ This file is a report of all errors and missing keys in the translation files of
 ### Undefined Keys
 
 - Key `action_vaccine_syringe_use` is not defined
+- Key `kf_tf_telefrag_kill` is not defined
+- Key `kf_tf_telefrag_down` is not defined
 - Key `tt_desc` is not defined
 - Key `vaccine_syringe` is not defined
 - Key `vaccine_syringe_desc` is not defined
@@ -1960,7 +1998,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `partners` is not defined
 - Key `username_placeholder` is not defined
 
-## 🇷🇺 Русский (98% Complete) - ru.hjson
+## 🇷🇺 Русский (97% Complete) - ru.hjson
 
 ### Invalid Keys
 
@@ -1970,6 +2008,8 @@ This file is a report of all errors and missing keys in the translation files of
 
 - Key `settings_show_inout` is not defined
 - Key `action_vaccine_syringe_use` is not defined
+- Key `kf_tf_telefrag_kill` is not defined
+- Key `kf_tf_telefrag_down` is not defined
 - Key `tt_desc` is not defined
 - Key `m16a4` is not defined
 - Key `vaccine_syringe` is not defined
@@ -1977,7 +2017,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `partners` is not defined
 - Key `username_placeholder` is not defined
 
-## 🇮🇳 தமிழ் (78% Complete) - ta.hjson
+## 🇮🇳 தமிழ் (77% Complete) - ta.hjson
 
 ### Invalid Keys
 
@@ -1989,6 +2029,8 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `settings_alt_texture_loading` is not defined
 - Key `action_vaccine_syringe_use` is not defined
 - Key `kf_suicide_finished_off` is not defined
+- Key `kf_tf_telefrag_kill` is not defined
+- Key `kf_tf_telefrag_down` is not defined
 - Key `kf_impact_of` is not defined
 - Key `km_finally_ended_yourself` is not defined
 - Key `km_finally_killed` is not defined
@@ -2066,7 +2108,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `partners` is not defined
 - Key `username_placeholder` is not defined
 
-## 🇹🇷 Turkısh (82% Complete) - tr.hjson
+## 🇹🇷 Turkısh (81% Complete) - tr.hjson
 
 ### Invalid Keys
 
@@ -2077,6 +2119,8 @@ This file is a report of all errors and missing keys in the translation files of
 
 - Key `msg_error_kicked_team` is not defined
 - Key `action_vaccine_syringe_use` is not defined
+- Key `kf_tf_telefrag_kill` is not defined
+- Key `kf_tf_telefrag_down` is not defined
 - Key `tt_desc` is not defined
 - Key `create_team_force_start` is not defined
 - Key `create_team_not_ready` is not defined
@@ -2142,7 +2186,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `partners` is not defined
 - Key `username_placeholder` is not defined
 
-## 🇹🇼 中文（繁體） (78% Complete) - tw.hjson
+## 🇹🇼 中文（繁體） (77% Complete) - tw.hjson
 
 ### Invalid Keys
 
@@ -2154,6 +2198,8 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `settings_alt_texture_loading` is not defined
 - Key `action_vaccine_syringe_use` is not defined
 - Key `kf_suicide_finished_off` is not defined
+- Key `kf_tf_telefrag_kill` is not defined
+- Key `kf_tf_telefrag_down` is not defined
 - Key `kf_impact_of` is not defined
 - Key `km_finally_ended_yourself` is not defined
 - Key `km_finally_killed` is not defined
@@ -2231,7 +2277,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `partners` is not defined
 - Key `username_placeholder` is not defined
 
-## 🇻🇳 Tiếng Việt (73% Complete) - vi.hjson
+## 🇻🇳 Tiếng Việt (72% Complete) - vi.hjson
 
 ### Invalid Keys
 
@@ -2260,6 +2306,8 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `interact_monument` is not defined
 - Key `bindings_screen_record` is not defined
 - Key `kf_suicide_finished_off` is not defined
+- Key `kf_tf_telefrag_kill` is not defined
+- Key `kf_tf_telefrag_down` is not defined
 - Key `kf_impact_of` is not defined
 - Key `km_finally_ended_yourself` is not defined
 - Key `km_finally_killed` is not defined
@@ -2338,7 +2386,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `partners` is not defined
 - Key `username_placeholder` is not defined
 
-## 🇨🇳 中文（简体） (100% Complete) - zh.hjson
+## 🇨🇳 中文（简体） (99% Complete) - zh.hjson
 
 ### Invalid Keys
 
@@ -2591,5 +2639,7 @@ This file is a report of all errors and missing keys in the translation files of
 
 ### Undefined Keys
 
+- Key `kf_tf_telefrag_kill` is not defined
+- Key `kf_tf_telefrag_down` is not defined
 - Key `m16a4` is not defined
 

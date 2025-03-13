@@ -291,9 +291,6 @@ abstract class TFTeleporter<TeleType extends TFBuildingType.TeleEntrance | TFBui
     isNew = true; // ! assignment ignored because of prototype manip hack
 
     protected override onInit(): void {
-        const angle = random(0, 3) * Math.PI / 2;
-        this.rotation = angle;
-        this.image.setRotation(angle);
         this.isNew = true;
     }
 
@@ -1405,9 +1402,7 @@ class TFDispenser extends TFBuilding<TFBuildingType.Dispenser> {
                     color: new Color({ h: this.tfTeam.hue, s: 80, l: 60, a: 0.5 })
                 };
             }
-        }
 
-        if (!this.dead) {
             const indicatorScore = this.specificData.metal * indicatorSegmentCount / TFDispenserConstants.metalMaxCapacity;
 
             for (let i = 0; i < indicatorSegmentCount; ++i) {
