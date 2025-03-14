@@ -1345,44 +1345,97 @@ export class Player extends GameObject.derive(ObjectCategory.Player) {
                 if (!weaponDef.fists.randomFist) altFist = true;
                 let previousDuration = 0;
 
-                if (weaponDef.animation) {
+                if (weaponDef.animation.length > 0) {
+                    const This = this;
+                    const currentWeapon = this.activeItem;
+                    const frameSchedules: Timeout[] = [];
+                    let last: Timeout;
+
                     for (const frame of weaponDef.animation) {
                         const duration = frame.duration;
-                        const currentWeapon = this.activeItem;
-                        this.addTimeout(() => {
-                            if (this.activeItem === currentWeapon) {
-                                if (!weaponDef.fists.randomFist || !altFist) {
-                                    this.anims.leftFist = Game.addTween({
-                                        target: this.images.leftFist,
-                                        to: { x: frame.fists.left.x, y: frame.fists.left.y },
-                                        duration,
-                                        ease: EaseFunctions.sineIn
-                                    });
-                                }
 
-                                if (altFist) {
-                                    this.anims.rightFist = Game.addTween({
-                                        target: this.images.rightFist,
-                                        to: { x: frame.fists.right.x, y: frame.fists.right.y },
-                                        duration,
-                                        ease: EaseFunctions.sineIn
-                                    });
+                        const timeout = this.addTimeout(() => {
+                            if (this.activeItem !== currentWeapon) {
+                                for (const t of frameSchedules) {
+                                    t.kill();
                                 }
+                                frameSchedules.length = 0;
+                                return;
+                            }
 
-                                if (weaponDef.image !== undefined && frame.image !== undefined) {
-                                    this.anims.weapon = Game.addTween({
-                                        target: this.images.weapon,
-                                        to: {
-                                            x: frame.image.position.x,
-                                            y: frame.image.position.y,
-                                            angle: frame.image.angle
-                                        },
-                                        duration,
-                                        ease: EaseFunctions.sineIn
-                                    });
-                                }
+                            if (!weaponDef.fists.randomFist || !altFist) {
+                                this.anims.leftFist = Game.addTween({
+                                    target: this.images.leftFist,
+                                    to: { x: frame.fists.left.x, y: frame.fists.left.y },
+                                    duration,
+                                    ease: EaseFunctions.sineIn,
+                                    onComplete() {
+                                        if (timeout === last) {
+                                            This.anims.leftFist = undefined;
+
+                                            // last anim to finish
+                                            if (This.anims.rightFist === undefined && This.anims.weapon === undefined) {
+                                                This.updateWeapon();
+                                            }
+                                        } else {
+                                            This.images.leftFist.setVPos(frame.fists.left);
+                                        }
+                                    }
+                                });
+                            }
+
+                            if (altFist) {
+                                this.anims.rightFist = Game.addTween({
+                                    target: this.images.rightFist,
+                                    to: { x: frame.fists.right.x, y: frame.fists.right.y },
+                                    duration,
+                                    ease: EaseFunctions.sineIn,
+                                    onComplete() {
+                                        if (timeout === last) {
+                                            This.anims.rightFist = undefined;
+
+                                            // last anim to finish
+                                            if (This.anims.leftFist === undefined && This.anims.weapon === undefined) {
+                                                This.updateWeapon();
+                                            }
+                                        } else {
+                                            This.images.rightFist.setVPos(frame.fists.right);
+                                        }
+                                    }
+                                });
+                            }
+
+                            if (weaponDef.image !== undefined && frame.image !== undefined) {
+                                const { position, angle } = frame.image;
+
+                                this.anims.weapon = Game.addTween({
+                                    target: this.images.weapon,
+                                    to: {
+                                        x: position.x,
+                                        y: position.y,
+                                        angle: angle
+                                    },
+                                    duration,
+                                    ease: EaseFunctions.sineIn,
+                                    onComplete() {
+                                        if (timeout === last) {
+                                            This.anims.weapon = undefined;
+
+                                            // last anim to finish
+                                            if (This.anims.leftFist === undefined && This.anims.rightFist === undefined) {
+                                                This.updateWeapon();
+                                            }
+                                        } else {
+                                            This.images.weapon.setVPos(position);
+                                            This.images.weapon.setAngle(angle);
+                                        }
+                                    }
+                                });
                             }
                         }, previousDuration);
+
+                        frameSchedules.push(last = timeout);
+
                         previousDuration += duration;
                     }
                 }
