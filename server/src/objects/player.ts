@@ -37,7 +37,7 @@ import { type FullData } from "@common/utils/objectsSerializations";
 import { pickRandomInArray, random, randomFloat, randomPointInsideCircle, randomRotation, weightedRandom } from "@common/utils/random";
 import { SuroiByteStream } from "@common/utils/suroiByteStream";
 import { FloorNames, FloorTypes } from "@common/utils/terrain";
-import { idxOfTeam, TFTeam, type TFTeamObj } from "@common/utils/tfTeam";
+import { idxOfTeam, teamForIdx } from "@common/utils/tfTeam";
 import { Vec, type Vector } from "@common/utils/vector";
 import { randomBytes } from "crypto";
 import { WebSocket } from "uWebSockets.js";
@@ -513,8 +513,8 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
         this._tfMetal = value;
     }
 
-    // tfTeam = teamForIdx(random(0, 3));
-    tfTeam: TFTeamObj = TFTeam.FFA;
+    tfTeam = teamForIdx(random(0, 3));
+    // tfTeam: TFTeamObj = TFTeam.FFA;
 
     forcedHitEffect?: 0 | 1 | 2;
 

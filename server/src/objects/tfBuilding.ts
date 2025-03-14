@@ -17,7 +17,8 @@ import { Vec, type Vector } from "@common/utils/vector";
 import { Game } from "../game";
 import { ThrowableItem } from "../inventory/throwableItem";
 import { BaseGameObject, type DamageParams, type GameObject } from "./gameObject";
-import type { Player } from "./player";
+import { type Player } from "./player";
+import { areFriendlyPlayers } from "@common/utils/tfTeam";
 import { DamageSources } from "@common/packets/killPacket";
 
 export interface TFBuildingSvData {
@@ -303,15 +304,7 @@ class TFTeleporterEntrance extends TFTeleporter<TFBuildingType.TeleEntrance> {
     private _isValidTeleportTarget(player: Player): boolean {
         return !player.dead
             && !player.disconnected
-            && (
-                (
-                    this.game.teamMode
-                        ? this.owner.teamID === player.teamID
-                        : this.owner === player
-                ) || (
-                    this.tfTeam === player.tfTeam
-                )
-            )
+            && areFriendlyPlayers(this.owner, player)
             && this.hitbox.collidesWith(player.hitbox)
             && Vec.squaredLength(player.movementVector) <= TFTeleporterConstants.sqSpeedCap;
     }
@@ -349,12 +342,10 @@ class TFTeleporterEntrance extends TFTeleporter<TFBuildingType.TeleEntrance> {
                             for (const player of this.game.grid.intersectsHitbox(target.hitbox)) {
                                 // ignore this object if
                                 if (
-                                    !player.isPlayer                                           // it's not a player
-                                    || player === target                                       // it's the guy who just tele'd
-                                    || player.dead                                             // they're dead
-                                    || player.tfTeam === target.tfTeam                         // they're on our team
-                                    || (this.game.teamMode && player.teamID === target.teamID) // they're on our… other… team
-                                    || !player.hitbox.collidesWith(target.hitbox)              // the hitboxes aren't intersecting
+                                    !player.isPlayer                              // it's not a player
+                                    || player.dead                                // they're dead
+                                    || areFriendlyPlayers(player, target)         // they're friendly
+                                    || !player.hitbox.collidesWith(target.hitbox) // the hitboxes aren't intersecting
                                 ) continue;
 
                                 // telefrag
@@ -453,8 +444,10 @@ class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
     ) {
         super(definition, game, owner, level, position, rotation, layer);
 
-        this.ammo = this.levelData.capacity;
-        this.rockets = this.levelData.rockets?.capacity ?? 0;
+        // this.ammo = this.levelData.capacity;
+        this.ammo = Infinity;
+        // this.rockets = this.levelData.rockets?.capacity ?? 0;
+        this.rockets = Infinity;
     }
 
     startWrangle(): void {
@@ -535,17 +528,7 @@ class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
             (
                 cand => (cand.isPlayer || cand.isTFBuilding)
                     && !cand.dead
-                    && cand !== this.owner
-                    && cand !== this
-                    && (
-                        (
-                            this.game.teamMode
-                                ? this.owner.teamID !== (cand.isPlayer ? cand : cand.owner).teamID
-                                : this.owner !== cand
-                        ) && (
-                            this.tfTeam !== cand.tfTeam
-                        )
-                    )
+                    && !areFriendlyPlayers(this.owner, cand.isPlayer ? cand : cand.owner)
             ) as (cand: GameObject) => cand is Player | TFBuilding
         ).map(
             cand => [cand, Geometry.distanceSquared(cand.position, this.position)] as const
@@ -566,7 +549,7 @@ class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
                         || object.isBuilding                                               // a building
                         || (
                             object.isTFBuilding                                            // a tf building
-                            && object.tfTeam === this.tfTeam                               // which is friendly
+                            && areFriendlyPlayers(this.owner, object.owner)                // which is friendly
                             && object !== this                                             // but not us
                         )
                     )
@@ -1082,15 +1065,7 @@ class TFDispenser extends TFBuilding<TFBuildingType.Dispenser> {
             (
                 cand => cand.isPlayer
                     && !cand.dead
-                    && (
-                        (
-                            this.game.teamMode
-                                ? this.owner.teamID === cand.teamID
-                                : this.owner === cand
-                        ) || (
-                            this.tfTeam === cand.tfTeam
-                        )
-                    )
+                    && areFriendlyPlayers(this.owner, cand)
             ) as (cand: GameObject) => cand is Player
         ).filter(
             // filter targets by those which are in-range
@@ -1109,8 +1084,7 @@ class TFDispenser extends TFBuilding<TFBuildingType.Dispenser> {
                         || object.isBuilding                                               // a building
                         || (
                             object.isTFBuilding                                            // a tf building
-                            && object.tfTeam === this.tfTeam                               // which is friendly
-                            && object !== this                                             // but not us
+                            && !areFriendlyPlayers(this.owner, object.owner)               // which isn't friendly
                         )
                     )
                     && adjacentOrEqualLayer(this.layer, object.layer)                      // is on an adjacent or equal layer
