@@ -31,3 +31,38 @@ export function idxOfTeam(team: TFTeams | TFTeamObj): number {
 export function teamForIdx(idx: number): TFTeamObj {
     return values[idx];
 }
+
+/**
+ * Determines if two teams are "friendly" with each other. For most combos, this comes down
+ * to testing for equality—however, team `FFA` is friendly with no one. Friendship for TFTeams
+ * is symmetric, and transitive
+ * @param teamA The first team
+ * @param teamB The second team
+ * @returns Whether the two teams are "friendly" with each other
+ */
+export function areFriendlyTeams(teamA: TFTeamObj, teamB: TFTeamObj): boolean {
+    return teamA === TFTeam.FFA
+        ? false
+        : teamA === teamB;
+}
+
+/**
+ * Whether two players are "friends". Friends cannot deal damage to one another. Friendship for players
+ * is symmetric, reflexive, and transitive. Two players are considered friends if they are the same entity,
+ * the their TFTeams are friends, or if their are part of the same {@link Team squad} (when not in solos)
+ *
+ * It's assumed that the two players are from the same game (that is, `playerA.game === playerB.game`)
+ * @param playerA The first player
+ * @param playerB The second player
+ */
+export function areFriendlyPlayers<
+    MinimallyPlayerLike extends {
+        tfTeam: TFTeamObj
+        teamID?: number
+        game: { teamMode: boolean }
+    }
+>(playerA: MinimallyPlayerLike, playerB: MinimallyPlayerLike): boolean {
+    return playerA === playerB
+        || areFriendlyTeams(playerA.tfTeam, playerB.tfTeam)
+        || (playerA.game.teamMode && playerA.teamID === playerB.teamID);
+}

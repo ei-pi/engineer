@@ -26,6 +26,7 @@ import { pickRandomInArray, randomPointInsideCircle, randomRotation } from "@com
 import { SuroiByteStream } from "@common/utils/suroiByteStream";
 import { Vec, type Vector } from "@common/utils/vector";
 
+import { TFTeam, type TFTeams } from "@common/utils/tfTeam";
 import type { WebSocket } from "uWebSockets.js";
 import type { MapWithParams } from "./config";
 import { Config } from "./config";
@@ -128,7 +129,7 @@ export class Game implements GameData {
     private _nextTeamID = -1;
     get nextTeamID(): number { return ++this._nextTeamID; }
 
-    readonly customTeams: globalThis.Map<string, Team> = new globalThis.Map<string, Team>();
+    readonly customTeams: Map<string, Team> = new Map<string, Team>();
 
     readonly explosions: Explosion[] = [];
     readonly emotes: Emote[] = [];
@@ -623,6 +624,7 @@ export class Game implements GameData {
                     || team.players.length >= (this.teamSize as number) // team is full
                 ) {
                     this.teams.add(team = new Team(this.nextTeamID, autoFill));
+                    team.tfTeam = TFTeam[pickRandomInArray(Object.keys(TFTeam)) as TFTeams];
                     this.customTeams.set(teamID, team);
                 }
             } else {
@@ -636,6 +638,7 @@ export class Game implements GameData {
                     team = pickRandomInArray(vacantTeams);
                 } else {
                     this.teams.add(team = new Team(this.nextTeamID));
+                    team.tfTeam = TFTeam[pickRandomInArray(Object.keys(TFTeam)) as TFTeams];
                 }
             }
         }

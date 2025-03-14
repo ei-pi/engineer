@@ -1,18 +1,21 @@
 import type { TeamSize } from "@common/constants";
 import type { CustomTeamPlayerInfo } from "@common/typings";
 import { CustomTeamMessages, type CustomTeamMessage } from "@common/typings";
+import { removeFrom } from "@common/utils/misc";
 import { random } from "@common/utils/random";
+import { TFTeam, type TFTeamObj } from "@common/utils/tfTeam";
 import type { WebSocket } from "uWebSockets.js";
 import type { MapWithParams } from "./config";
 import { findGame } from "./gameManager";
 import type { Player } from "./objects/player";
-import { removeFrom } from "@common/utils/misc";
 
 export class Team {
     readonly id: number;
 
     private readonly _players: Player[] = [];
     get players(): readonly Player[] { return this._players; }
+
+    tfTeam: TFTeamObj = TFTeam.FFA;
 
     readonly _indexMapping = new Map<Player, number>();
 
@@ -27,6 +30,7 @@ export class Team {
 
     addPlayer(player: Player): void {
         player.colorIndex = this.getNextAvailableColorIndex();
+        player.tfTeam = this.tfTeam;
         this._indexMapping.set(player, this._players.push(player) - 1);
         this.setDirty();
     }

@@ -13,7 +13,8 @@ import { Vec } from "@common/utils/vector";
 import { ReloadAction } from "../inventory/action";
 import type { GunItem } from "../inventory/gunItem";
 import type { DamageParams } from "../objects/gameObject";
-import type { Player } from "../objects/player";
+import { type Player } from "../objects/player";
+import { areFriendlyPlayers } from "@common/utils/tfTeam";
 import { TFBuilding, type TFBuildingForType } from "../objects/tfBuilding";
 import { GamePlugin } from "../pluginManager";
 import { TFScNrgBall } from "./tf/scNrgBall";
@@ -341,7 +342,15 @@ export class TFDriver extends GamePlugin {
                 || typeof source === "number"
             ) return;
 
-            if ("tfTeam" in source && source.tfTeam === tfBuilding.tfTeam) {
+            if (
+                "tfTeam" in source
+                && areFriendlyPlayers(
+                    source.isTFBuilding
+                        ? source.owner
+                        : source,
+                    tfBuilding.owner
+                )
+            ) {
                 ev.cancel();
             }
 
