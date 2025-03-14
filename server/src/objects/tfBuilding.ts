@@ -3,6 +3,7 @@ import { Throwables } from "@common/definitions/items/throwables";
 import { StatusFXIds } from "@common/definitions/statusFX";
 import { TFBuildings, tfSentryBullet, type TFBuildingDataMap, type TFBuildingDefinitionSpecific, type TFBuildingLevelData } from "@common/definitions/tf/tfBuildings";
 import { TFBuildingType, TFConstants, TFDispenserConstants, TFSentryAnimation, TFSentryConstants, TFSentryState, TFTeleporterConstants, TFTeleporterState } from "@common/definitions/tf/tfConstants";
+import { DamageSources } from "@common/packets/killPacket";
 import type { Orientation } from "@common/typings";
 import { CircleHitbox, RectangleHitbox, type Hitbox } from "@common/utils/hitbox";
 import { adjacentOrEqualLayer } from "@common/utils/layer";
@@ -12,14 +13,12 @@ import { Queue, type Mutable, type Rest, type Timeout } from "@common/utils/misc
 import { ItemType } from "@common/utils/objectDefinitions";
 import type { FullData } from "@common/utils/objectsSerializations";
 import { randomFloat } from "@common/utils/random";
-import { idxOfTeam, type TFTeamObj } from "@common/utils/tfTeam";
+import { areFriendlyPlayers, idxOfTeam, type TFTeamObj } from "@common/utils/tfTeam";
 import { Vec, type Vector } from "@common/utils/vector";
 import { Game } from "../game";
 import { ThrowableItem } from "../inventory/throwableItem";
 import { BaseGameObject, type DamageParams, type GameObject } from "./gameObject";
 import { type Player } from "./player";
-import { areFriendlyPlayers } from "@common/utils/tfTeam";
-import { DamageSources } from "@common/packets/killPacket";
 
 export interface TFBuildingSvData {
     [TFBuildingType.TeleEntrance]: {

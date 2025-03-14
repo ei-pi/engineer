@@ -29,12 +29,11 @@ import { UpdatePacket, type PlayerData, type UpdateDataCommon } from "@common/pa
 import { PlayerModifiers } from "@common/typings";
 import { CircleHitbox, RectangleHitbox, type Hitbox } from "@common/utils/hitbox";
 import { adjacentOrEqualLayer, isVisibleFromLayer } from "@common/utils/layer";
-import { Logger } from "@common/utils/logging";
 import { Angle, Collision, Geometry, Numeric } from "@common/utils/math";
 import { type Mutable, type SDeepMutable, type Timeout } from "@common/utils/misc";
 import { DefinitionType, ItemType, type EventModifiers, type ExtendedWearerAttributes, type ReferenceTo, type ReifiableDef, type WearerAttributes } from "@common/utils/objectDefinitions";
 import { type FullData } from "@common/utils/objectsSerializations";
-import { pickRandomInArray, random, randomFloat, randomPointInsideCircle, randomRotation, weightedRandom } from "@common/utils/random";
+import { pickRandomInArray, random, randomPointInsideCircle, weightedRandom } from "@common/utils/random";
 import { SuroiByteStream } from "@common/utils/suroiByteStream";
 import { FloorNames, FloorTypes } from "@common/utils/terrain";
 import { idxOfTeam, teamForIdx } from "@common/utils/tfTeam";
@@ -647,67 +646,67 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
 
         this.dirty.weapons = true;
 
-        const clampVector = <V extends Vector>(vector: V): V => {
-            vector.x = Numeric.clamp(vector.x, 0, this.game.map.width);
-            vector.y = Numeric.clamp(vector.y, 0, this.game.map.height);
-            return vector;
-        };
+        // const clampVector = <V extends Vector>(vector: V): V => {
+        //     vector.x = Numeric.clamp(vector.x, 0, this.game.map.width);
+        //     vector.y = Numeric.clamp(vector.y, 0, this.game.map.height);
+        //     return vector;
+        // };
 
-        {
-            const level = random(0, 2);
-            const teleEntrance = TFBuildings.fromString(TFBuildingType.TeleEntrance).levels[level].hitbox;
-            const entrance = this.game.map.getRandomPosition(
-                teleEntrance,
-                {
-                    getPosition: () => clampVector(Vec.add(this.position, Vec.fromPolar(randomRotation(), randomFloat(0, 25)))),
-                    collidableObjects: {
-                        [ObjectCategory.Obstacle]: true,
-                        [ObjectCategory.TFBuilding]: true,
-                        [ObjectCategory.Building]: false
-                    },
-                    layer: this.layer,
-                    ignoreClearings: true
-                }
-            );
+        // {
+        //     const level = random(0, 2);
+        //     const teleEntrance = TFBuildings.fromString(TFBuildingType.TeleEntrance).levels[level].hitbox;
+        //     const entrance = this.game.map.getRandomPosition(
+        //         teleEntrance,
+        //         {
+        //             getPosition: () => clampVector(Vec.add(this.position, Vec.fromPolar(randomRotation(), randomFloat(0, 25)))),
+        //             collidableObjects: {
+        //                 [ObjectCategory.Obstacle]: true,
+        //                 [ObjectCategory.TFBuilding]: true,
+        //                 [ObjectCategory.Building]: false
+        //             },
+        //             layer: this.layer,
+        //             ignoreClearings: true
+        //         }
+        //     );
 
-            if (entrance === undefined) {
-                Logger.error("Couldn't spawn tele entrance :<");
-            } else {
-                const teleExit = TFBuildings.fromString(TFBuildingType.TeleExit).levels[level].hitbox;
-                const exit = this.game.map.getRandomPosition(
-                    teleExit,
-                    {
-                        getPosition: () => clampVector(Vec.add(this.position, Vec.fromPolar(randomRotation(), randomFloat(0, 25)))),
-                        collides: pos => teleEntrance.transform(entrance).collidesWith(teleExit.transform(pos)),
-                        collidableObjects: {
-                            [ObjectCategory.Obstacle]: true,
-                            [ObjectCategory.TFBuilding]: true,
-                            [ObjectCategory.Building]: false
-                        },
-                        layer: this.layer,
-                        ignoreClearings: true
-                    }
-                );
+        //     if (entrance === undefined) {
+        //         Logger.error("Couldn't spawn tele entrance :<");
+        //     } else {
+        //         const teleExit = TFBuildings.fromString(TFBuildingType.TeleExit).levels[level].hitbox;
+        //         const exit = this.game.map.getRandomPosition(
+        //             teleExit,
+        //             {
+        //                 getPosition: () => clampVector(Vec.add(this.position, Vec.fromPolar(randomRotation(), randomFloat(0, 25)))),
+        //                 collides: pos => teleEntrance.transform(entrance).collidesWith(teleExit.transform(pos)),
+        //                 collidableObjects: {
+        //                     [ObjectCategory.Obstacle]: true,
+        //                     [ObjectCategory.TFBuilding]: true,
+        //                     [ObjectCategory.Building]: false
+        //                 },
+        //                 layer: this.layer,
+        //                 ignoreClearings: true
+        //             }
+        //         );
 
-                if (exit === undefined) {
-                    Logger.error("Couldn't spawn tele exit :<");
-                } else {
-                    this.build(
-                        TFBuildingType.TeleEntrance,
-                        entrance,
-                        randomRotation(),
-                        level
-                    );
+        //         if (exit === undefined) {
+        //             Logger.error("Couldn't spawn tele exit :<");
+        //         } else {
+        //             this.build(
+        //                 TFBuildingType.TeleEntrance,
+        //                 entrance,
+        //                 randomRotation(),
+        //                 level
+        //             );
 
-                    this.build(
-                        TFBuildingType.TeleExit,
-                        exit,
-                        randomRotation(),
-                        level
-                    );
-                }
-            }
-        }
+        //             this.build(
+        //                 TFBuildingType.TeleExit,
+        //                 exit,
+        //                 randomRotation(),
+        //                 level
+        //             );
+        //         }
+        //     }
+        // }
 
         // {
         //     const level = random(0, 2);
@@ -1177,6 +1176,9 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
     update(): void {
         const dt = this.game.dt;
 
+        this.tfDoBleedTick = false;
+        this.forcedHitEffect = undefined;
+
         // Calculate movement
         let movement: Vector;
 
@@ -1331,7 +1333,7 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
                                         ? StatusFXData[StatusFXIds.TFMiniCritBoosted].damageMod
                                         : 1
                                 ),
-                                source: source?.owner,
+                                source: DamageSources.TFBleeding,
                                 weaponUsed: source,
                                 noEffects: true
                             });
@@ -1343,7 +1345,9 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
 
                         const { source, start, duration, lastUpdate } = this.tfAfterburn;
                         if (now > start + duration) {
+                            this.tfAfterburn = undefined;
                             this.statusFx.removeItem(StatusFXIds.TFOnFire);
+                            this.setPartialDirty();
                             continue lp;
                         }
 
@@ -1356,7 +1360,7 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
                                     ? StatusFXData[StatusFXIds.TFMiniCritBoosted].damageMod
                                     : 1
                             ),
-                            source: source?.owner,
+                            source: DamageSources.TFAfterburn,
                             weaponUsed: source,
                             noEffects: true
                         });
@@ -1364,13 +1368,17 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
                     }
                 }
 
-                this.statusFx.setItem(StatusFXIds.TFBleeding, this.tfBleedSources.size !== 0);
-                this.statusFx.setItem(StatusFXIds.TFOnFire, this.tfAfterburn !== undefined);
-                // ! evil ends here
+                if (this.tfDoBleedTick ||= doBleedTick) {
+                    this.setPartialDirty();
+                }
+            }
 
-                this.tfDoBleedTick ||= doBleedTick;
+            this.statusFx.setItem(StatusFXIds.TFBleeding, this.tfBleedSources.size !== 0);
+            this.statusFx.setItem(StatusFXIds.TFOnFire, this.tfAfterburn !== undefined);
+            if (this.dirty.statusFx) {
                 this.setPartialDirty();
             }
+            // ! evil ends here
         }
 
         // Recoil
@@ -2067,8 +2075,6 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
         }
         this._animation.dirty = false;
         this._action.dirty = false;
-        this.tfDoBleedTick = false;
-        this.forcedHitEffect = undefined;
     }
 
     hasPerk(perk: PerkIds | PerkDefinition): boolean {
@@ -2314,7 +2320,8 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
      */
     piercingDamage(params: DamageParams & { readonly noEffects?: boolean }): void {
         const { source, weaponUsed } = params;
-        let { amount } = params;
+        let amount = params.amount;
+
         if (
             this.invulnerable
             || (
@@ -2331,7 +2338,7 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
             return this.heal(-amount);
         }
 
-        amount = this._clampDamageAmount(amount);
+        (params as Mutable<DamageParams>).amount = this._clampDamageAmount(params.amount);
 
         if (
             this.game.pluginManager.emit("player_will_piercing_damaged", {
@@ -2339,6 +2346,8 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
                 params
             }) !== undefined
         ) return;
+
+        amount = this._clampDamageAmount(params.amount);
 
         this.canDespawn = false;
 
@@ -2647,12 +2656,33 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
             || source === DamageSources.BleedOut
             || source === DamageSources.FinallyKilled
             || source === DamageSources.TFTelefrag
+            || source === DamageSources.TFBleeding
+            || source === DamageSources.TFAfterburn
         ) {
             packet.damageSource = source;
-            const tfTelefragger = params.tfTelefragger;
-            if (tfTelefragger !== undefined) {
-                packet.attackerId = tfTelefragger.id;
-                ++tfTelefragger.kills;
+            if (source === DamageSources.TFTelefrag) {
+                const tfTelefragger = params.tfTelefragger;
+                if (tfTelefragger !== undefined) {
+                    packet.attackerId = tfTelefragger.id;
+                    ++tfTelefragger.kills;
+                } // else { <invalid state> }
+            } else if (
+                source === DamageSources.TFBleeding
+                || source === DamageSources.TFAfterburn
+            ) {
+                const weaponUsed = params.weaponUsed;
+                if (weaponUsed !== undefined) {
+                    packet.weaponUsed = weaponUsed.definition;
+                    let attacker: GameObject;
+                    if (weaponUsed instanceof InventoryItemBase || weaponUsed instanceof TFBuilding) {
+                        attacker = weaponUsed.owner;
+                        packet.kills = ++attacker.kills;
+                    } else {
+                        attacker = weaponUsed.source;
+                    }
+
+                    packet.attackerId = attacker.id;
+                } // else { <invalid state> }
             }
 
             if (downedBy !== undefined) {

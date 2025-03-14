@@ -1,10 +1,6 @@
 import { Angle } from "../../utils/math";
 
-// https://developer.valvesoftware.com/wiki/Team_Fortress_2/Mapper%27s_Reference
-// TF2 player bounding boxes are 49 hammer units wide
-// suroi players have a diameter of 4.5 units
-export const HAMMER_UNIT_TO_SUROI_UNIT = 4.5 / 49;
-export const hammerUnits = (n: number): number => n * HAMMER_UNIT_TO_SUROI_UNIT;
+export const hammerUnits = (n: number): number => n * TFConstants.hammerUnitsToSuroiUnit;
 
 export const TFConstants = {
     /**

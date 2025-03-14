@@ -1,6 +1,7 @@
 import { AnimationType } from "@common/constants";
 import { Ammos } from "@common/definitions/items/ammos";
 import { Guns } from "@common/definitions/items/guns";
+import { Melees } from "@common/definitions/items/melees";
 import { StatusFXIds, type TFDamageConds } from "@common/definitions/statusFX";
 import { tfSentryRocket } from "@common/definitions/tf/tfBuildings";
 import { TFBuildingType, TFConstants, TFSentryConstants } from "@common/definitions/tf/tfConstants";
@@ -9,12 +10,12 @@ import { PacketType } from "@common/packets/packet";
 import { Logger } from "@common/utils/logging";
 import { Numeric } from "@common/utils/math";
 import type { Mutable } from "@common/utils/misc";
+import { areFriendlyPlayers } from "@common/utils/tfTeam";
 import { Vec } from "@common/utils/vector";
 import { ReloadAction } from "../inventory/action";
 import type { GunItem } from "../inventory/gunItem";
 import type { DamageParams } from "../objects/gameObject";
 import { type Player } from "../objects/player";
-import { areFriendlyPlayers } from "@common/utils/tfTeam";
 import { TFBuilding, type TFBuildingForType } from "../objects/tfBuilding";
 import { GamePlugin } from "../pluginManager";
 import { TFScNrgBall } from "./tf/scNrgBall";
@@ -38,6 +39,9 @@ export class TFDriver extends GamePlugin {
         if (!Guns.hasString(wranglerId)) { Logger.warn("Couldn't find Wrangler item"); }
         if (!Guns.hasString(shortCircuitId)) { Logger.warn("Couldn't find Short Circuit item"); }
         if (!Guns.hasString(flareGunId)) { Logger.warn("Couldn't find Flare Gun item"); }
+
+        const southernHospitalityId = "southern_hospitality";
+        if (!Melees.hasString(southernHospitalityId)) { Logger.warn("Couldn't find Southern Hospitality item"); }
 
         const specialAmmoId = "__special__";
         if (!Ammos.hasString(specialAmmoId)) { Logger.warn("Couldn't find __special__ ammo"); }
@@ -423,6 +427,15 @@ export class TFDriver extends GamePlugin {
                     }
                     break;
                 }
+            }
+        });
+
+        this.on("player_will_piercing_damaged", ({ player, params }) => {
+            if (
+                player.inventory.checkIfWeaponExists(southernHospitalityId)
+                && params.source === DamageSources.TFAfterburn
+            ) {
+                (params as Mutable<DamageParams>).amount *= TFConstants.southernHospitalityFireDmgMult;
             }
         });
 
