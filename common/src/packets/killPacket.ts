@@ -3,6 +3,7 @@ import { Guns, type GunDefinition } from "../definitions/items/guns";
 import { Melees, type MeleeDefinition } from "../definitions/items/melees";
 import { Throwables, type ThrowableDefinition } from "../definitions/items/throwables";
 import { TFBuildings, type TFBuildingDefinition } from "../definitions/tf/tfBuildings";
+import { ObjectDefinitions } from "../utils/objectDefinitions";
 import { DataSplitTypes, Packet, PacketType } from "./packet";
 
 export enum DamageSources {
@@ -15,7 +16,9 @@ export enum DamageSources {
     Airdrop,
     BleedOut,
     FinallyKilled,
-    TFTelefrag
+    TFTelefrag,
+    TFBleeding,
+    TFAfterburn
 }
 
 export interface KillData {
@@ -31,6 +34,14 @@ export interface KillData {
     readonly downed: boolean
     readonly killed: boolean
 }
+
+const killSources = new ObjectDefinitions([
+    ...Guns,
+    ...Melees,
+    ...Throwables,
+    ...Explosions,
+    ...TFBuildings
+]);
 
 export const KillPacket = new Packet<KillData>(PacketType.Kill, {
     serialize(strm, data) {
@@ -85,22 +96,17 @@ export const KillPacket = new Packet<KillData>(PacketType.Kill, {
             strm.writeUint8(data.kills ?? 0);
         }
 
-        switch (data.damageSource) {
-            case DamageSources.Gun:
-                Guns.writeToStream(strm, data.weaponUsed as GunDefinition);
-                break;
-            case DamageSources.Melee:
-                Melees.writeToStream(strm, data.weaponUsed as MeleeDefinition);
-                break;
-            case DamageSources.Throwable:
-                Throwables.writeToStream(strm, data.weaponUsed as ThrowableDefinition);
-                break;
-            case DamageSources.Explosion:
-                Explosions.writeToStream(strm, data.weaponUsed as ExplosionDefinition);
-                break;
-            case DamageSources.TFBuilding:
-                TFBuildings.writeToStream(strm, data.weaponUsed as TFBuildingDefinition);
-                break;
+        if (
+            data.damageSource === DamageSources.Gun
+            || data.damageSource === DamageSources.Melee
+            || data.damageSource === DamageSources.Throwable
+            || data.damageSource === DamageSources.Explosion
+            || data.damageSource === DamageSources.TFBuilding
+            || data.damageSource === DamageSources.TFBleeding
+            || data.damageSource === DamageSources.TFAfterburn
+        ) {
+            // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+            killSources.writeToStream(strm, data.weaponUsed!);
         }
 
         if (
@@ -147,22 +153,16 @@ export const KillPacket = new Packet<KillData>(PacketType.Kill, {
             data.kills = stream.readUint8();
         }
 
-        switch (data.damageSource) {
-            case DamageSources.Gun:
-                data.weaponUsed = Guns.readFromStream(stream);
-                break;
-            case DamageSources.Melee:
-                data.weaponUsed = Melees.readFromStream(stream);
-                break;
-            case DamageSources.Throwable:
-                data.weaponUsed = Throwables.readFromStream(stream);
-                break;
-            case DamageSources.Explosion:
-                data.weaponUsed = Explosions.readFromStream(stream);
-                break;
-            case DamageSources.TFBuilding:
-                data.weaponUsed = TFBuildings.readFromStream(stream);
-                break;
+        if (
+            data.damageSource === DamageSources.Gun
+            || data.damageSource === DamageSources.Melee
+            || data.damageSource === DamageSources.Throwable
+            || data.damageSource === DamageSources.Explosion
+            || data.damageSource === DamageSources.TFBuilding
+            || data.damageSource === DamageSources.TFBleeding
+            || data.damageSource === DamageSources.TFAfterburn
+        ) {
+            data.weaponUsed = killSources.readFromStream(stream);
         }
 
         if (

@@ -1311,7 +1311,9 @@ class UIManagerClass {
                     case DamageSources.Melee:
                     case DamageSources.Throwable:
                     case DamageSources.Explosion:
-                    case DamageSources.TFBuilding: {
+                    case DamageSources.TFBuilding:
+                    case DamageSources.TFBleeding:
+                    case DamageSources.TFAfterburn: {
                         let event: TranslationKeys | undefined;
                         const suicide = attackerId === undefined;
                         if (!suicide) {
@@ -1392,6 +1394,9 @@ class UIManagerClass {
                 const bleedOutIcon = html`<img class="kill-icon" src="./img/misc/bleed_out.svg" alt="Bleed out">`;
                 const finallyKilledIcon = html`<img class="kill-icon" src="./img/misc/finally_killed.svg" alt="Finally killed">`;
 
+                const tfBleedSuffix = html`<img class="kill-icon" src="./img/misc/tf_bleed_suffix_killfeed.svg" alt="Bleed">`;
+                const tfAfterburnSuffix = html`<img class="kill-icon" src="./img/misc/tf_afterburn_suffix_killfeed.svg" alt="Afterburn">`;
+
                 const killstreakText = hasKillstreak
                     ? html`
                     <span style="font-size: 80%">(${killstreak}
@@ -1418,7 +1423,36 @@ class UIManagerClass {
                         break;
                 }
                 const altText = weaponUsed ? weaponUsed.name : iconName;
-                const weaponText = html`<img class="kill-icon" src="./img/killfeed/${iconName}_killfeed.svg" alt="${altText}">`;
+
+                let overridFrame = false;
+
+                if (damageSource === DamageSources.TFBleeding) {
+                    const customFrame = (weaponUsed as WeaponDefinition)?.tfBleedKfFrame;
+                    if (customFrame !== undefined) {
+                        overridFrame = true;
+                        iconName = customFrame;
+                    }
+                }
+
+                if (damageSource === DamageSources.TFAfterburn) {
+                    const customFrame = (weaponUsed as WeaponDefinition)?.tfAfterburnKfFrame;
+                    if (customFrame !== undefined) {
+                        overridFrame = true;
+                        iconName = customFrame;
+                    }
+                }
+
+                let weaponText = html`<img class="kill-icon" src="./img/killfeed/${iconName}_killfeed.svg" alt="${altText}">`;
+
+                if (!overridFrame) {
+                    if (damageSource === DamageSources.TFBleeding) {
+                        weaponText += tfBleedSuffix;
+                    }
+
+                    if (damageSource === DamageSources.TFAfterburn) {
+                        weaponText += tfAfterburnSuffix;
+                    }
+                }
 
                 let body = "";
                 switch (damageSource) {
@@ -1427,12 +1461,10 @@ class UIManagerClass {
                     case DamageSources.Throwable:
                     case DamageSources.Explosion:
                     case DamageSources.TFBuilding:
+                    case DamageSources.TFBleeding:
+                    case DamageSources.TFAfterburn:
                     case DamageSources.TFTelefrag: {
-                        if (downed && killed) {
-                            body = `${skullIcon} ${attackerText} ${killstreakText} ${weaponText} ${victimText}`;
-                        } else {
-                            body = `${attackerText} ${killstreakText} ${weaponText} ${victimText}`;
-                        }
+                        body = `${downed && killed ? `${skullIcon} ` : ""}${attackerText} ${killstreakText} ${weaponText} ${victimText}`;
                         break;
                     }
                     case DamageSources.Gas:
@@ -1513,6 +1545,8 @@ class UIManagerClass {
                 case DamageSources.Explosion:
                 case DamageSources.TFBuilding:
                 case DamageSources.TFTelefrag:
+                case DamageSources.TFBleeding:
+                case DamageSources.TFAfterburn:
                     messageInner = attackerId !== undefined
                         ? getTranslatedString("kf_kl_killed", { player: attackerText })
                         : getTranslatedString("kf_kl_suicide");
@@ -1554,7 +1588,9 @@ class UIManagerClass {
             case DamageSources.Melee:
             case DamageSources.Throwable:
             case DamageSources.Explosion:
-            case DamageSources.TFBuilding: {
+            case DamageSources.TFBuilding:
+            case DamageSources.TFBleeding:
+            case DamageSources.TFAfterburn: {
                 const suicide = attackerId === undefined;
                 let event: TranslationKeys | undefined;
                 if (activeId === victimId) {

@@ -69,6 +69,8 @@ export interface MeleeDefinition extends InventoryItemDefinition {
             readonly pointB: Vector
         }
     }
+
+    readonly tfIsWrench?: boolean
 }
 
 export const DEFAULT_HAND_RIGGING = Object.freeze({
@@ -1039,5 +1041,270 @@ export const Melees = new InventoryItemDefinitions<MeleeDefinition>([
                 }
             }
         ]
+    },
+
+    // #region tf weapons
+    {
+        idString: "wrench",
+        name: "Wrench",
+        defType: DefinitionType.Melee,
+        itemType: ItemType.Melee,
+        tier: Tier.C,
+        damage: 65,
+        swingSound: "heavy_swing",
+        tfIsWrench: true,
+        tfMetalSensitive: true,
+        speedMultiplier: 1,
+        obstacleMultiplier: 1.5,
+        radius: 2,
+        offset: Vec.create(4.25, 0),
+        cooldown: 800,
+        hitDelay: 200,
+        fists: {
+            animationDuration: 200,
+            left: Vec.create(47, -38),
+            right: Vec.create(50, 35)
+        },
+        image: {
+            angle: -40,
+            position: Vec.create(55, -2),
+            lootScale: 0.9
+        },
+        animation: [
+            // this animation is not very good, but the system is not very permissive!
+            // can't flip the wrench, image & fists aren't guaranteed to be in their starting positions at the end, etc…
+            {
+                duration: 250,
+                fists: {
+                    left: Vec.create(38, -35),
+                    right: Vec.create(55, 45)
+                },
+                image: {
+                    angle: 15,
+                    position: Vec.create(90, 28)
+                }
+            },
+            {
+                duration: 350,
+                fists: {
+                    left: Vec.create(47, -38),
+                    right: Vec.create(50, 35)
+                },
+                image: {
+                    angle: -40,
+                    position: Vec.create(55, -2)
+                }
+            }
+        ]
+    },
+    {
+        idString: "wrench_aus",
+        name: "Wrench",
+        defType: DefinitionType.Melee,
+        itemType: ItemType.Melee,
+        tier: Tier.A,
+        damage: 65,
+        swingSound: "heavy_swing",
+        tfIsWrench: true,
+        tfMetalSensitive: true,
+        speedMultiplier: 1,
+        obstacleMultiplier: 1.5,
+        radius: 2,
+        offset: Vec.create(4.25, 0),
+        cooldown: 800,
+        hitDelay: 200,
+        killfeedFrame: "wrench",
+        killstreak: true,
+        fists: {
+            animationDuration: 200,
+            left: Vec.create(47, -38),
+            right: Vec.create(50, 35)
+        },
+        image: {
+            angle: -40,
+            position: Vec.create(55, -2),
+            lootScale: 0.9
+        },
+        animation: [
+            {
+                duration: 250,
+                fists: {
+                    left: Vec.create(38, -35),
+                    right: Vec.create(55, 45)
+                },
+                image: {
+                    angle: 15,
+                    position: Vec.create(90, 28)
+                }
+            },
+            {
+                duration: 350,
+                fists: {
+                    left: Vec.create(47, -38),
+                    right: Vec.create(50, 35)
+                },
+                image: {
+                    angle: -40,
+                    position: Vec.create(55, -2)
+                }
+            }
+        ]
+    },
+    {
+        idString: "jag",
+        name: "Jag",
+        defType: DefinitionType.Melee,
+        itemType: ItemType.Melee,
+        tier: Tier.C,
+        damage: 48.75,
+        swingSound: "heavy_swing",
+        tfIsWrench: true,
+        tfMetalSensitive: true,
+        speedMultiplier: 1,
+        obstacleMultiplier: 1.5,
+        radius: 2,
+        offset: Vec.create(4.25, 0),
+        cooldown: 680,
+        hitDelay: 200,
+        fists: {
+            animationDuration: 200,
+            left: Vec.create(53, -38),
+            right: Vec.create(50, 35)
+        },
+        image: {
+            angle: -40,
+            position: Vec.create(60, -2),
+            lootScale: 0.85
+        },
+        animation: [
+            {
+                duration: 250,
+                fists: {
+                    left: Vec.create(38, -35),
+                    right: Vec.create(55, 45)
+                },
+                image: {
+                    angle: 15,
+                    position: Vec.create(95, 30)
+                }
+            },
+            {
+                duration: 350,
+                fists: {
+                    left: Vec.create(53, -38),
+                    right: Vec.create(50, 35)
+                },
+                image: {
+                    angle: -40,
+                    position: Vec.create(60, -2)
+                }
+            }
+        ]
+    },
+    {
+        idString: "southern_hospitality",
+        name: "Southern Hospitality",
+        defType: DefinitionType.Melee,
+        itemType: ItemType.Melee,
+        tier: Tier.B,
+        damage: 65,
+        tfInflictBleed: 5e3,
+        swingSound: "heavy_swing",
+        tfBleedKfFrame: "southern_hospitality_bleed",
+        tfIsWrench: true,
+        tfMetalSensitive: true,
+        speedMultiplier: 1,
+        obstacleMultiplier: 1.5,
+        radius: 2,
+        offset: Vec.create(4.25, 0),
+        cooldown: 800,
+        hitDelay: 200,
+        fists: {
+            animationDuration: 200,
+            left: Vec.create(55, -38),
+            right: Vec.create(58, 35)
+        },
+        image: {
+            angle: -35,
+            position: Vec.create(60, 8),
+            lootScale: 0.95
+        },
+        animation: [
+            {
+                duration: 250,
+                fists: {
+                    left: Vec.create(43, -35),
+                    right: Vec.create(55, 45)
+                },
+                image: {
+                    angle: 15,
+                    position: Vec.create(77, 30)
+                }
+            },
+            {
+                duration: 350,
+                fists: {
+                    left: Vec.create(55, -38),
+                    right: Vec.create(58, 35)
+                },
+                image: {
+                    angle: -35,
+                    position: Vec.create(60, 8)
+                }
+            }
+        ]
+    },
+    {
+        idString: "eureka_effect",
+        name: "Eureka Effect",
+        defType: DefinitionType.Melee,
+        itemType: ItemType.Melee,
+        tier: Tier.C,
+        damage: 65,
+        swingSound: "heavy_swing",
+        tfIsWrench: true,
+        tfMetalSensitive: true,
+        tfTeamSensitive: true,
+        speedMultiplier: 1,
+        obstacleMultiplier: 1.5,
+        radius: 2,
+        offset: Vec.create(4.25, 0),
+        cooldown: 800,
+        hitDelay: 200,
+        fists: {
+            animationDuration: 200,
+            left: Vec.create(55, -38),
+            right: Vec.create(43, 35)
+        },
+        image: {
+            angle: -15,
+            position: Vec.create(58, -4),
+            lootScale: 0.8
+        },
+        animation: [
+            {
+                duration: 250,
+                fists: {
+                    left: Vec.create(43, -35),
+                    right: Vec.create(55, 45)
+                },
+                image: {
+                    angle: 45,
+                    position: Vec.create(100, 32)
+                }
+            },
+            {
+                duration: 350,
+                fists: {
+                    left: Vec.create(55, -38),
+                    right: Vec.create(43, 35)
+                },
+                image: {
+                    angle: -15,
+                    position: Vec.create(58, -4)
+                }
+            }
+        ]
     }
+    // #endregion
 ]);
