@@ -138,6 +138,19 @@ export class MeleeItem extends InventoryItemBase.derive(ItemType.Melee) {
                 }
             }
 
+            if (numTargets > 0 && definition.onHitExplosion !== undefined) {
+                owner.game.addExplosion(
+                    definition.onHitExplosion,
+                    position,
+                    owner,
+                    owner.layer,
+                    {
+                        weapon: this,
+                        tfAttributes: owner.statusFx.asDamageConds()
+                    }
+                );
+            }
+
             if (definition.fireMode === FireMode.Auto || owner.isMobile) {
                 clearTimeout(this._autoUseTimeoutID);
                 this._autoUseTimeoutID = setTimeout(

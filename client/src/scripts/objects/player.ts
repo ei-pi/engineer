@@ -1212,6 +1212,8 @@ export class Player extends GameObject.derive(ObjectCategory.Player) {
     }
 
     updateWeapon(isNew = false): void {
+        this.anims.weapon?.kill();
+
         if (this.downed) {
             this.images.weapon.setVisible(false);
             this.images.altWeapon.setVisible(false);
