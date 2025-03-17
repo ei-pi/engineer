@@ -728,5 +728,33 @@ export const Explosions = new ObjectDefinitions<ExplosionDefinition>([
             range: 0
         },
         sound: "tf_sc_nrg_ball_explode"
+    },
+    {
+        idString: "tf_caber_explosion",
+        name: "Ullapool Caber",
+        damage: 75,
+        obstacleMultiplier: 1,
+        radius: {
+            min: 3,
+            max: 9
+        },
+        cameraShake: {
+            duration: 100,
+            intensity: 5
+        },
+        animation: {
+            duration: 1500,
+            tint: 0xA04412,
+            scale: 0.8
+        },
+        killfeedFrame: "ullapool_caber",
+        shrapnelCount: 0,
+        ballistics: {
+            shrapnel: true,
+            damage: 0,
+            obstacleMultiplier: 0,
+            speed: 0,
+            range: 0
+        }
     }
 ]);

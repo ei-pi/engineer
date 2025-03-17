@@ -1,6 +1,7 @@
 import { FireMode } from "../../constants";
-import { DefinitionType, ItemType, type InventoryItemDefinition } from "../../utils/objectDefinitions";
+import { DefinitionType, ItemType, type InventoryItemDefinition, type ReferenceTo } from "../../utils/objectDefinitions";
 import { Vec, type Vector } from "../../utils/vector";
+import type { ExplosionDefinition } from "../explosions";
 import { Tier } from "./guns";
 import { InventoryItemDefinitions } from "./items";
 
@@ -70,6 +71,7 @@ export interface MeleeDefinition extends InventoryItemDefinition {
         }
     }
 
+    readonly onHitExplosion?: ReferenceTo<ExplosionDefinition>
     readonly tfIsWrench?: boolean
 }
 
@@ -1049,7 +1051,7 @@ export const Melees = new InventoryItemDefinitions<MeleeDefinition>([
         name: "Wrench",
         defType: DefinitionType.Melee,
         itemType: ItemType.Melee,
-        tier: Tier.C,
+        tier: Tier.B,
         damage: 65,
         swingSound: "heavy_swing",
         tfIsWrench: true,
@@ -1155,7 +1157,7 @@ export const Melees = new InventoryItemDefinitions<MeleeDefinition>([
         name: "Jag",
         defType: DefinitionType.Melee,
         itemType: ItemType.Melee,
-        tier: Tier.C,
+        tier: Tier.B,
         damage: 48.75,
         swingSound: "heavy_swing",
         tfIsWrench: true,
@@ -1206,7 +1208,7 @@ export const Melees = new InventoryItemDefinitions<MeleeDefinition>([
         name: "Southern Hospitality",
         defType: DefinitionType.Melee,
         itemType: ItemType.Melee,
-        tier: Tier.B,
+        tier: Tier.A,
         damage: 65,
         tfInflictBleed: 5e3,
         swingSound: "heavy_swing",
@@ -1259,7 +1261,7 @@ export const Melees = new InventoryItemDefinitions<MeleeDefinition>([
         name: "Eureka Effect",
         defType: DefinitionType.Melee,
         itemType: ItemType.Melee,
-        tier: Tier.C,
+        tier: Tier.B,
         damage: 65,
         swingSound: "heavy_swing",
         tfIsWrench: true,
@@ -1302,6 +1304,105 @@ export const Melees = new InventoryItemDefinitions<MeleeDefinition>([
                 image: {
                     angle: -15,
                     position: Vec.create(58, -4)
+                }
+            }
+        ]
+    },
+    {
+        idString: "ullapool_caber",
+        name: "Ullapool Caber",
+        defType: DefinitionType.Melee,
+        itemType: ItemType.Melee,
+        tier: Tier.A,
+        damage: 55,
+        swingSound: "heavy_swing",
+        speedMultiplier: 1,
+        obstacleMultiplier: 1,
+        radius: 2,
+        offset: Vec.create(4.25, 0),
+        cooldown: 960,
+        hitDelay: 200,
+        onHitExplosion: "tf_caber_explosion",
+        fists: {
+            animationDuration: 200,
+            left: Vec.create(35, -38),
+            right: Vec.create(43, 35)
+        },
+        image: {
+            angle: -15,
+            position: Vec.create(64, 0),
+            lootScale: 0.8
+        },
+        animation: [
+            {
+                duration: 250,
+                fists: {
+                    left: Vec.create(32, -40),
+                    right: Vec.create(55, 45)
+                },
+                image: {
+                    angle: 45,
+                    position: Vec.create(96, 43)
+                }
+            },
+            {
+                duration: 350,
+                fists: {
+                    left: Vec.create(35, -38),
+                    right: Vec.create(43, 35)
+                },
+                image: {
+                    angle: -15,
+                    position: Vec.create(64, 0)
+                }
+            }
+        ]
+    },
+    {
+        idString: "ullapool_caber_used",
+        name: "Ullapool Caber",
+        defType: DefinitionType.Melee,
+        itemType: ItemType.Melee,
+        tier: Tier.D,
+        damage: 55,
+        swingSound: "heavy_swing",
+        speedMultiplier: 1,
+        obstacleMultiplier: 1,
+        radius: 2,
+        offset: Vec.create(4.25, 0),
+        cooldown: 960,
+        hitDelay: 200,
+        fists: {
+            animationDuration: 200,
+            left: Vec.create(35, -38),
+            right: Vec.create(43, 35)
+        },
+        image: {
+            angle: -15,
+            position: Vec.create(64, 0),
+            lootScale: 0.8
+        },
+        animation: [
+            {
+                duration: 250,
+                fists: {
+                    left: Vec.create(32, -40),
+                    right: Vec.create(55, 45)
+                },
+                image: {
+                    angle: 45,
+                    position: Vec.create(96, 43)
+                }
+            },
+            {
+                duration: 350,
+                fists: {
+                    left: Vec.create(35, -38),
+                    right: Vec.create(43, 35)
+                },
+                image: {
+                    angle: -15,
+                    position: Vec.create(64, 0)
                 }
             }
         ]

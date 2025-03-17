@@ -21,7 +21,7 @@ import { GamePlugin } from "../pluginManager";
 import { TFScNrgBall } from "./tf/scNrgBall";
 
 /**
- * Plugin to teleport a player to a map ping when they send one
+ * Plugin to drive lots of the internal game logic
  */
 export class TFDriver extends GamePlugin {
     protected override initListeners(): void {
@@ -41,7 +41,11 @@ export class TFDriver extends GamePlugin {
         if (!Guns.hasString(flareGunId)) { Logger.warn("Couldn't find Flare Gun item"); }
 
         const southernHospitalityId = "southern_hospitality";
+        const ullapoolCaberId = "ullapool_caber";
+        const ullapoolCaberUsedId = "ullapool_caber_used";
         if (!Melees.hasString(southernHospitalityId)) { Logger.warn("Couldn't find Southern Hospitality item"); }
+        if (!Melees.hasString(ullapoolCaberId)) { Logger.warn("Couldn't find Ullapool Caber item"); }
+        if (!Melees.hasString(ullapoolCaberUsedId)) { Logger.warn("Couldn't find Used Ullapool Caber item"); }
 
         const specialAmmoId = "__special__";
         if (!Ammos.hasString(specialAmmoId)) { Logger.warn("Couldn't find __special__ ammo"); }
@@ -255,7 +259,7 @@ export class TFDriver extends GamePlugin {
 
             if (!isWrangler) {
                 player.inventory.items.setItem(specialAmmoId, Infinity);
-                player.dirty.items = true;
+                player.dirty.items ||= oldVal !== isWrangler;
             }
 
             if (
@@ -382,6 +386,15 @@ export class TFDriver extends GamePlugin {
             source.setPartialDirty();
         });
 
+        this.on("explosion_did_occur", explosion => {
+            if (
+                explosion.weapon?.definition.idString === ullapoolCaberId
+                && explosion.source.isPlayer
+            ) {
+                explosion.source.inventory.replaceWeapon(explosion.source.activeItemIndex, ullapoolCaberUsedId, true);
+            }
+        });
+
         this.on("tf_building_did_destroy", ({ tfBuilding: { definition, kills, owner } }) => {
             if (
                 definition.idString !== TFBuildingType.Sentry
@@ -482,6 +495,7 @@ export class TFDriver extends GamePlugin {
                 }
             }
             // if (player !== (p ??= player)) return;
+            return;
 
             // const level = random(0, 2);
             // const pos = this.game.map.getRandomPosition(
