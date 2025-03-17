@@ -1,24 +1,23 @@
 import type { InventoryMessages, Layer } from "@common/constants";
 import type { BuildingDefinition } from "@common/definitions/buildings";
+import type { EmoteDefinition } from "@common/definitions/emotes";
 import type { LootDefinition } from "@common/definitions/loots";
 import type { PlayerPing } from "@common/definitions/mapPings";
 import type { ObstacleDefinition } from "@common/definitions/obstacles";
 import type { InputData } from "@common/packets/inputPacket";
 import type { JoinData } from "@common/packets/joinPacket";
-import type { PlayerModifiers, Variation } from "@common/typings";
-import type { Orientation } from "@common/typings";
+import type { Orientation, PlayerModifiers, Variation } from "@common/typings";
 import { ExtendedMap } from "@common/utils/misc";
 import type { Vector } from "@common/utils/vector";
 import { Config } from "./config";
 import type { Airdrop, Game } from "./game";
 import type { InventoryItem } from "./inventory/inventory";
 import type { Building } from "./objects/building";
+import type { Explosion } from "./objects/explosion";
 import type { DamageParams } from "./objects/gameObject";
-import type { Loot } from "./objects/loot";
-import type { ItemData } from "./objects/loot";
+import type { ItemData, Loot } from "./objects/loot";
 import type { Obstacle } from "./objects/obstacle";
 import type { Player } from "./objects/player";
-import type { EmoteDefinition } from "@common/definitions/emotes";
 
 interface PlayerDamageEvent extends DamageParams {
     readonly player: Player
@@ -273,6 +272,18 @@ export const Events = {
      * been changed, usually as a result of stat changes
      */
     inv_item_modifiers_changed: makeEvent(),
+
+    /**
+     * Emitted when an {@link Explosion} is about to run its logic
+     * to damage entities. Cancelling this entity will make the explosion
+     * delete itself (and thus deal no damage)
+     */
+    explosion_will_occur: makeEvent(true),
+    /**
+     * Emitted after an {@link Explosion} has occurred. All relevant entities
+     * will have been damaged.
+     */
+    explosion_did_occur: makeEvent(),
 
     /**
      * Emitted at the start of the {@link GameMap.generateObstacle()}
@@ -543,6 +554,9 @@ export interface EventDataMap {
          */
         readonly diff: Readonly<Record<Exclude<keyof PlayerModifiers, "on">, boolean>>
     }
+
+    readonly explosion_will_occur: Explosion
+    readonly explosion_did_occur: Explosion
 
     readonly obstacle_will_generate: {
         readonly type: ObstacleDefinition

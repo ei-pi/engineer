@@ -4,6 +4,7 @@ import { Explosions, type ExplosionDefinition } from "@common/definitions/explos
 import { PerkIds } from "@common/definitions/items/perks";
 import { CircleHitbox } from "@common/utils/hitbox";
 import { Angle, Geometry } from "@common/utils/math";
+import { removeFrom } from "@common/utils/misc";
 import type { ReifiableDef } from "@common/utils/objectDefinitions";
 import { randomRotation } from "@common/utils/random";
 import { Vec, type Vector } from "@common/utils/vector";
@@ -32,6 +33,11 @@ export class Explosion {
 
     explode(): void {
         const definition = this.definition;
+
+        if (this.game.pluginManager.emit("explosion_will_occur", this) !== undefined) {
+            removeFrom(this.game.explosions, this);
+            return;
+        }
 
         // List of all near objects
         const objects = this.game.grid.intersectsHitbox(new CircleHitbox(definition.radius.max * 2, this.position), this.layer);
@@ -144,6 +150,8 @@ export class Explosion {
                 }
             );
         }
+
+        this.game.pluginManager.emit("explosion_did_occur", this);
 
         if (!definition.decal) return;
 
