@@ -12,6 +12,7 @@ import { type MeleeItem } from "../inventory/meleeItem";
 import { type ThrowableItem } from "../inventory/throwableItem";
 import { Decal } from "./decal";
 import { type GameObject } from "./gameObject";
+import { removeFrom } from "../utils/misc";
 
 export class Explosion {
     readonly definition: ExplosionDefinition;
@@ -31,6 +32,11 @@ export class Explosion {
 
     explode(): void {
         const definition = this.definition;
+
+        if (this.game.pluginManager.emit("explosion_will_occur", this) !== undefined) {
+            removeFrom(this.game.explosions, this);
+            return;
+        }
 
         // List of all near objects
         const objects = this.game.grid.intersectsHitbox(new CircleHitbox(definition.radius.max * 2, this.position), this.layer);
@@ -143,6 +149,8 @@ export class Explosion {
                 }
             );
         }
+
+        this.game.pluginManager.emit("explosion_did_occur", this);
 
         if (!definition.decal) return;
 

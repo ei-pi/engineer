@@ -17,6 +17,7 @@ import { Loot, type ItemData } from "./objects/loot";
 import { Obstacle } from "./objects/obstacle";
 import { Player } from "./objects/player";
 import { EmoteDefinition } from "@common/definitions/emotes";
+import type { Explosion } from "./objects/explosion";
 
 interface PlayerDamageEvent extends DamageParams {
     readonly player: Player
@@ -271,6 +272,18 @@ export const Events = {
      * been changed, usually as a result of stat changes
      */
     inv_item_modifiers_changed: makeEvent(),
+
+    /**
+     * Emitted when an {@link Explosion} is about to run its logic
+     * to damage entities. Cancelling this entity will make the explosion
+     * delete itself (and thus deal no damage)
+     */
+    explosion_will_occur: makeEvent(true),
+    /**
+     * Emitted after an {@link Explosion} has occurred. All relevant entities
+     * will have been damaged.
+     */
+    explosion_did_occur: makeEvent(),
 
     /**
      * Emitted at the start of the {@link GameMap.generateObstacle()}
@@ -541,6 +554,9 @@ export interface EventDataMap {
          */
         readonly diff: Readonly<Record<Exclude<keyof PlayerModifiers, "on">, boolean>>
     }
+
+    readonly explosion_will_occur: Explosion
+    readonly explosion_did_occur: Explosion
 
     readonly obstacle_will_generate: {
         readonly type: ObstacleDefinition
