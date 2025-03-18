@@ -165,6 +165,7 @@ export interface InventoryItemDefinition extends ItemDefinition {
         readonly right: Vector
     }
     readonly killfeedFrame?: string
+    readonly altKillfeedFrame?: string
     readonly tfBleedKfFrame?: string
     readonly tfAfterburnKfFrame?: string
     readonly tfTeamSensitive?: boolean

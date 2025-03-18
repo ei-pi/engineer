@@ -31,6 +31,8 @@ export interface KillData {
     readonly weaponUsed?: GunDefinition | MeleeDefinition | ThrowableDefinition | ExplosionDefinition | TFBuildingDefinition
     readonly tfBuildingLevel?: number
     readonly killstreak?: number
+    readonly useAltFrame?: boolean
+    readonly isTFCrit?: boolean
     readonly downed: boolean
     readonly killed: boolean
 }
@@ -53,11 +55,13 @@ export const KillPacket = new Packet<KillData>(PacketType.Kill, {
         /*
             for this message type, kfData has the following format:
 
-            ____ llha vcdk ssss
+            __CA llha vcdk ssss
 
             mnemonic | meaning
             ---------|-----------
                 _    | don't care
+                A    | use alternate killfeed frame
+                C    | is tf critical
                 h    | has tf building level
                 l    | tf building level
                 a    | attackerId present (hasAttackerId)
@@ -79,6 +83,12 @@ export const KillPacket = new Packet<KillData>(PacketType.Kill, {
         if (data.killed) kfData += 16;
         if (hasTFBuildingLevel) {
             kfData += data.tfBuildingLevel << 10;
+        }
+        if (data.useAltFrame) {
+            kfData += 4096;
+        }
+        if (data.isTFCrit) {
+            kfData += 8192;
         }
 
         strm.writeUint16(kfData)
@@ -138,6 +148,8 @@ export const KillPacket = new Packet<KillData>(PacketType.Kill, {
         if (hasTFBuildingLevel) {
             data.tfBuildingLevel = (kfData >> 10) & 0b11;
         }
+        data.useAltFrame = (kfData & 4096) !== 0;
+        data.isTFCrit = (kfData & 8192) !== 0;
 
         if (hasAttackerId) {
             data.attackerId = stream.readObjectId();

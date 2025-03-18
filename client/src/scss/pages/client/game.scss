@@ -525,6 +525,14 @@
                 margin-right: 1px;
                 margin-top: -1px;
 
+                &.tf-critical {
+                    background: radial-gradient(
+                        circle,
+                        #f00a 0%,
+                        #0000 100%
+                    );
+                }
+
                 @media screen and (max-width: variables.$screen_large) {
                     height: 12px;
                 }

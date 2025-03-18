@@ -1264,6 +1264,8 @@ class UIManagerClass {
             weaponUsed,
             tfBuildingLevel,
             killstreak,
+            useAltFrame,
+            isTFCrit,
             downed,
             killed
         } = data;
@@ -1414,11 +1416,29 @@ class UIManagerClass {
                     case DamageSources.TFTelefrag:
                         iconName = "telefrag";
                         break;
-                    case DamageSources.TFBuilding:
-                        iconName = (weaponUsed as TFBuildingDefinition).levels[tfBuildingLevel ?? 0].killfeedFrame ?? `${(weaponUsed as TFBuildingDefinition).idString}_${tfBuildingLevel ?? 0}`;
+                    case DamageSources.TFBuilding: {
+                        const def = weaponUsed as TFBuildingDefinition;
+                        const level = tfBuildingLevel === undefined
+                            ? def.mini ?? def.levels[0]
+                            : def.levels[tfBuildingLevel];
+
+                        iconName = (
+                            useAltFrame
+                                ? level.altKillfeedFrame
+                                : undefined
+                        ) ?? level.killfeedFrame
+                        ?? `${def.idString}_${tfBuildingLevel ?? 0}`;
                         break;
+                    }
                     default:
-                        iconName = (weaponUsed as WeaponDefinition)?.killfeedFrame ?? weaponUsed?.idString ?? "";
+                        iconName = (
+                            useAltFrame
+                                ? (weaponUsed as WeaponDefinition)?.altKillfeedFrame
+                                : undefined
+                        )
+                        ?? (weaponUsed as WeaponDefinition)?.killfeedFrame
+                        ?? weaponUsed?.idString
+                        ?? "";
                         break;
                 }
                 const altText = weaponUsed ? weaponUsed.name : iconName;
@@ -1441,7 +1461,7 @@ class UIManagerClass {
                     }
                 }
 
-                let weaponText = html`<img class="kill-icon" src="./img/killfeed/${iconName}_killfeed.svg" alt="${altText}">`;
+                let weaponText = html`<img class="kill-icon${isTFCrit ? " tf-critical" : ""}" src="./img/killfeed/${iconName}_killfeed.svg" alt="${altText}">`;
 
                 if (!overridFrame) {
                     if (damageSource === DamageSources.TFBleeding) {

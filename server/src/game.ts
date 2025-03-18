@@ -1117,10 +1117,15 @@ export class Game implements GameData {
         rotation: number,
         owner: Player,
         level: number,
+        mini?: boolean,
         layer?: Layer | number
     ): TFBuilding {
         const idString = typeof definition === "string" ? definition : definition.idString;
-        const tfBuilding = TFBuilding.create(idString, this, owner, level, position, rotation, layer);
+
+        const tfBuilding = mini
+            ? TFBuilding.createMini(idString, this, owner, level, position, rotation, layer)
+            : TFBuilding.create(idString, this, owner, level, position, rotation, layer);
+
         this.grid.addObject(tfBuilding);
         return tfBuilding;
     }

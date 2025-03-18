@@ -16,6 +16,7 @@ export interface TFBuildingDataMap {
     }
     [TFBuildingType.Sentry]: {
         state: TFSentryState
+        isMini: boolean
         angle: number
         wrangled: boolean
         animations?: TFSentryAnimation[]
@@ -76,15 +77,19 @@ export type TFBuildingNetData<Type extends TFBuildingType> = {
 
 export type TFBuildingDefinition = TFBuildingDefinitionSpecific<TFBuildingType>;
 
+export type TFBuildingLevelDef<Type extends TFBuildingType> = {
+    readonly hitbox: Hitbox
+    readonly maxHealth: number
+    readonly altKillfeedFrame?: string
+    readonly killfeedFrame?: string
+} & TFBuildingDefMap[Type];
+
 export type TFBuildingDefinitionSpecific<Type extends TFBuildingType> = {
     readonly idString: Type
     readonly name: string
     readonly defType: DefinitionType.TFBuilding
-    readonly levels: ReadonlyArray<{
-        readonly hitbox: Hitbox
-        readonly maxHealth: number
-        readonly killfeedFrame?: string
-    } & TFBuildingDefMap[Type]>
+    readonly levels: ReadonlyArray<TFBuildingLevelDef<Type>>
+    readonly mini?: TFBuildingLevelDef<Type>
     readonly noCollisions?: boolean
     readonly noBulletCollision?: boolean
     readonly zIndex?: ZIndexes
@@ -186,6 +191,16 @@ export const TFBuildings: TFDefinitions = new ObjectDefinitions<TFBuildingDefini
                 laserSpot: Vec.create(-0.747, 3.05)
             }
         ],
+        mini: {
+            hitbox: new CircleHitbox(3.75),
+            killfeedFrame: "mini_sentry",
+            maxHealth: 100,
+            fireDelay: 150,
+            spawnLocation: Vec.create(3.6, -0.375),
+            alternateBarrels: false,
+            capacity: 150,
+            laserSpot: Vec.create(2.263875, 0.9)
+        },
         noCollisions: false,
         zIndex: ZIndexes.ObstaclesLayer1
     },
@@ -252,6 +267,33 @@ export const tfSentryBullet: BulletDefinition = {
 export const tfSentryBulletWrangled: BulletDefinition = {
     ...tfSentryBullet,
     idString: `${tfSentryBullet.idString}_wrangled`,
+    speed: 0.35,
+    range: TFSentryConstants.detectionRadius * 2
+};
+
+export const tfMiniSentryBullet: BulletDefinition = {
+    idString: `${TFBuildingType.Sentry}_mini_bullet`,
+    name: "Sentry Gun",
+    defType: DefinitionType.Bullet,
+    damage: 8,
+    obstacleMultiplier: 1,
+    speed: 0.45,
+    range: TFSentryConstants.detectionRadius,
+    tfTeamSensitive: {
+        color: {
+            saturation: 50,
+            lightness: 80
+        },
+        saturatedColor: {
+            saturation: 100,
+            lightness: 80
+        }
+    }
+};
+
+export const tfMiniSentryBulletWrangled: BulletDefinition = {
+    ...tfMiniSentryBullet,
+    idString: `${tfMiniSentryBullet.idString}_wrangled`,
     speed: 0.35,
     range: TFSentryConstants.detectionRadius * 2
 };

@@ -48,6 +48,7 @@ export interface DamageParams {
         | DamageSources.TFBleeding
         | DamageSources.TFAfterburn
     readonly tfTelefragger?: Player
+    readonly useAltFrame?: boolean
     readonly tfAttributes?: TFDamageConds
     readonly weaponUsed?: GunItem | MeleeItem | ThrowableItem | Explosion | TFBuilding
 }

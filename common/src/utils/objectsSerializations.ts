@@ -956,13 +956,15 @@ export const ObjectSerializations: { [K in ObjectCategory]: ObjectSerialization<
                     strm.writeUint8(specificData.state)
                         .writeRotation2(specificData.angle);
 
+                    const isMini = specificData.isMini;
+
                     const aimPoint = specificData.aimPoint;
                     const hasAimPoint = aimPoint !== undefined;
 
                     const animations = specificData.animations;
                     const hasAnims = animations !== undefined && animations.length > 0;
 
-                    strm.writeBooleanGroup(hasAimPoint, hasAnims, specificData.wrangled);
+                    strm.writeBooleanGroup(isMini, hasAimPoint, hasAnims, specificData.wrangled);
 
                     if (hasAimPoint) {
                         strm.writePosition(aimPoint);
@@ -1055,7 +1057,8 @@ export const ObjectSerializations: { [K in ObjectCategory]: ObjectSerialization<
                     specificData.state = stream.readUint8();
                     specificData.angle = stream.readRotation2();
 
-                    const [hasAimPoint, hasAnimations, wrangled] = stream.readBooleanGroup();
+                    const [isMini, hasAimPoint, hasAnimations, wrangled] = stream.readBooleanGroup();
+                    specificData.isMini = isMini;
                     specificData.wrangled = wrangled;
 
                     if (hasAimPoint) {

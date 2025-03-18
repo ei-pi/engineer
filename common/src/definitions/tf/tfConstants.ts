@@ -183,7 +183,7 @@ export const TFSentryConstants = {
      * The maximum rotational speed (in radians per millisecond) that the
      * sentry can spin (relevant when snapping to a target)
      */
-    maxTurnSpeed: Angle.degreesToRadians(270) / 1e3,
+    maxTurnSpeed: Angle.degreesToRadians(200) / 1e3,
     /**
      * The maximum distance (in game units) at which a sentry can target players automatically
      */
