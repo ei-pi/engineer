@@ -36,7 +36,7 @@ import { Angle, Collision, Geometry, Numeric } from "@common/utils/math";
 import { removeFrom, type Mutable, type SDeepMutable, type Timeout } from "@common/utils/misc";
 import { DefinitionType, ItemType, type EventModifiers, type ExtendedWearerAttributes, type ReferenceTo, type ReifiableDef, type WearerAttributes } from "@common/utils/objectDefinitions";
 import type { FullData } from "@common/utils/objectsSerializations";
-import { pickRandomInArray, random, randomPointInsideCircle, weightedRandom } from "@common/utils/random";
+import { pickRandomInArray, random, randomFloat, randomPointInsideCircle, randomRotation, weightedRandom } from "@common/utils/random";
 import { SuroiByteStream } from "@common/utils/suroiByteStream";
 import { FloorNames, FloorTypes } from "@common/utils/terrain";
 import { idxOfTeam, teamForIdx } from "@common/utils/tfTeam";
@@ -64,6 +64,7 @@ import type { Obstacle } from "./obstacle";
 import type { Projectile } from "./projectile";
 import type { SyncedParticle } from "./syncedParticle";
 import { TFBuilding, type TFBuildingForType } from "./tfBuilding";
+import { Logger } from "@common/utils/logging";
 
 export interface PlayerSocketData {
     player?: Player
@@ -521,7 +522,7 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
     }
 
     tfTeam = teamForIdx(random(0, 3));
-    // tfTeam: TFTeamObj = TFTeam.FFA;
+    // tfTeam: TFTeamObj = TFTeam.RED;
 
     forcedHitEffect?: 0 | 1 | 2;
 
@@ -654,11 +655,11 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
 
         this.dirty.weapons = true;
 
-        // const clampVector = <V extends Vector>(vector: V): V => {
-        //     vector.x = Numeric.clamp(vector.x, 0, this.game.map.width);
-        //     vector.y = Numeric.clamp(vector.y, 0, this.game.map.height);
-        //     return vector;
-        // };
+        const clampVector = <V extends Vector>(vector: V): V => {
+            vector.x = Numeric.clamp(vector.x, 0, this.game.map.width);
+            vector.y = Numeric.clamp(vector.y, 0, this.game.map.height);
+            return vector;
+        };
 
         // {
         //     const level = random(0, 2);
@@ -744,29 +745,33 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
         //     }
         // }
 
-        // const level = random(0, 2);
-        // const pos = this.game.map.getRandomPosition(
-        //     TFBuildings.fromString(TFBuildingType.Dispenser).levels[level].hitbox,
-        //     {
-        //         getPosition: () => Vec.add(this.position, Vec.fromPolar(randomRotation(), randomFloat(0, 10))),
-        //         collidableObjects: {
-        //             [ObjectCategory.Building]: false
-        //         },
-        //         layer: Layer.Basement1,
-        //         ignoreClearings: true
-        //     }
-        // );
+        {
+            const pos = this.game.map.getRandomPosition(
+                // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+                TFBuildings.fromString(TFBuildingType.Sentry).mini!.hitbox,
+                {
+                    getPosition: () => clampVector(Vec.add(this.position, Vec.fromPolar(randomRotation(), randomFloat(0, 25)))),
+                    collidableObjects: {
+                        [ObjectCategory.Obstacle]: true,
+                        [ObjectCategory.TFBuilding]: true,
+                        [ObjectCategory.Building]: false
+                    },
+                    layer: this.layer,
+                    ignoreClearings: true
+                }
+            );
 
-        // if (pos === undefined) {
-        //     Logger.error("Couldn't spawn dispenser :<");
-        // } else {
-        //     this.build(
-        //         TFBuildingType.Dispenser,
-        //         pos,
-        //         0,
-        //         level
-        //     );
-        // }
+            if (pos === undefined) {
+                Logger.error("Couldn't spawn sentry :<");
+            } else {
+                this.build(
+                    TFBuildingType.Sentry,
+                    pos,
+                    randomRotation(),
+                    "mini"
+                );
+            }
+        }
 
         // {
         //     const level = random(0, 2);
@@ -795,6 +800,10 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
         //         );
         //     }
         // }
+
+        // this.inventory.addOrReplaceWeapon(0, "wrangler");
+        // this.inventory.addOrReplaceWeapon(2, "gunslinger");
+        // this.inventory.setActiveWeaponIndex(2);
 
         this.updateAndApplyModifiers();
     }
@@ -1172,7 +1181,7 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
         definition: ReifiableDef<TFBuildingDefinition>,
         position: Vector,
         rotation: number,
-        level: number
+        level: number | "mini"
     ): void {
         definition = TFBuildings.reify(definition);
 
@@ -1183,7 +1192,8 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
                 position,
                 rotation,
                 this,
-                level,
+                level === "mini" ? 0 : level,
+                level === "mini",
                 this.layer
             )
         );
@@ -2299,7 +2309,6 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
     override damage(params: DamageParams): void {
         if (this.invulnerable) return;
 
-        const { source, weaponUsed } = params;
         let { amount } = params;
 
         if (amount < 0) {
@@ -2327,10 +2336,8 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
         }
 
         this.piercingDamage({
-            amount,
-            source,
-            tfAttributes: params.tfAttributes,
-            weaponUsed
+            ...params,
+            amount
         });
     }
 
@@ -2661,6 +2668,8 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
         packet.victimId = this.id;
         packet.downed = wasDowned;
         packet.killed = true;
+        packet.isTFCrit = params.tfAttributes?.tfCrit;
+        packet.useAltFrame = params.useAltFrame;
 
         if (weaponUsed) {
             packet.weaponUsed = weaponUsed.definition;
@@ -2718,7 +2727,7 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
         } else if ((source?.isPlayer || source?.isTFBuilding) && source !== this) {
             const player = source?.isPlayer ? source : source.owner;
 
-            if (source.isTFBuilding) {
+            if (source.isTFBuilding && !source.isMini) {
                 packet.tfBuildingLevel = source.level;
             }
 
@@ -2945,6 +2954,8 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
         packet.victimId = this.id;
         packet.downed = true;
         packet.killed = false;
+        packet.isTFCrit = params.tfAttributes?.tfCrit;
+        packet.useAltFrame = params.useAltFrame;
 
         if (source instanceof Player) {
             this.downedBy = {

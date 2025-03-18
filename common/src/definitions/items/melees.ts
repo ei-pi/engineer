@@ -1406,6 +1406,77 @@ export const Melees = new InventoryItemDefinitions<MeleeDefinition>([
                 }
             }
         ]
+    },
+    {
+        idString: "gunslinger",
+        name: "Gunslinger",
+        defType: DefinitionType.Melee,
+        itemType: ItemType.Melee,
+        tier: Tier.A,
+        damage: 65,
+        swingSound: "heavy_swing",
+        altKillfeedFrame: "gunslinger_combo",
+        tfIsWrench: true,
+        tfMetalSensitive: true,
+        tfTeamSensitive: true,
+        speedMultiplier: 1,
+        obstacleMultiplier: 1.5,
+        radius: 2,
+        offset: Vec.create(4.25, 0),
+        cooldown: 800,
+        hitDelay: 200,
+        fists: {
+            animationDuration: 200,
+            left: Vec.create(38, -35),
+            right: Vec.create(38, 35)
+        },
+        image: {
+            angle: 0,
+            separateWorldImage: true,
+            position: Vec.create(64, 37),
+            zIndex: 5,
+            lootScale: 0.85
+        },
+        animation: [
+            {
+                duration: 100,
+                fists: {
+                    left: Vec.create(38, -35),
+                    right: Vec.create(18, 35)
+                },
+                image: {
+                    angle: 0,
+                    position: Vec.create(44, 37)
+                }
+            },
+            {
+                duration: 150,
+                fists: {
+                    left: Vec.create(38, -35),
+                    right: Vec.create(75, 10)
+                },
+                image: {
+                    angle: -40,
+                    position: Vec.create(95, -4)
+                }
+            },
+            {
+                duration: 350,
+                fists: {
+                    left: Vec.create(38, -35),
+                    right: Vec.create(38, 35)
+                },
+                image: {
+                    angle: 0,
+                    position: Vec.create(64, 37)
+                }
+            }
+        ],
+        wearerAttributes: {
+            passive: {
+                maxHealth: 1.2
+            }
+        }
     }
     // #endregion
 ]);

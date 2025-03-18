@@ -43,9 +43,11 @@ export class TFDriver extends GamePlugin {
         const southernHospitalityId = "southern_hospitality";
         const ullapoolCaberId = "ullapool_caber";
         const ullapoolCaberUsedId = "ullapool_caber_used";
+        const gunslingerId = "gunslinger";
         if (!Melees.hasString(southernHospitalityId)) { Logger.warn("Couldn't find Southern Hospitality item"); }
         if (!Melees.hasString(ullapoolCaberId)) { Logger.warn("Couldn't find Ullapool Caber item"); }
         if (!Melees.hasString(ullapoolCaberUsedId)) { Logger.warn("Couldn't find Used Ullapool Caber item"); }
+        if (!Melees.hasString(gunslingerId)) { Logger.warn("Couldn't find Used Gunslinger item"); }
 
         const specialAmmoId = "__special__";
         if (!Ammos.hasString(specialAmmoId)) { Logger.warn("Couldn't find __special__ ammo"); }
@@ -250,6 +252,11 @@ export class TFDriver extends GamePlugin {
         const wranglerMap = new Map<Player, boolean>();
         const wranglerTimeouts = new Map<Player, NodeJS.Timeout>();
         const wranglerSwitchDelay = Guns.fromStringSafe(wranglerId)?.switchDelay ?? 250;
+
+        const gunslingerStrikeMap = new Map<Player, [number, number]>();
+        //                                           ^^^^^^  ^^^^^^
+        //                                           count   timestamp
+
         this.on("player_input", ({ player }) => {
             if (!wranglerMap.has(player)) wranglerMap.set(player, false);
             const oldVal = wranglerMap.get(player) ?? false;
@@ -295,6 +302,7 @@ export class TFDriver extends GamePlugin {
 
         this.on("player_disconnect", player => {
             wranglerMap.delete(player);
+            gunslingerStrikeMap.delete(player);
             clearTimeout(wranglerTimeouts.get(player));
             wranglerTimeouts.delete(player);
         });
@@ -322,6 +330,8 @@ export class TFDriver extends GamePlugin {
                 toModify.tfBuildingLevel = undefined;
                 toModify.weaponUsed = Guns.fromString(wranglerId);
             }
+
+            gunslingerStrikeMap.delete(player);
 
             if (wranglerMap.get(player) === true) {
                 wranglerMap.delete(player);
@@ -416,6 +426,16 @@ export class TFDriver extends GamePlugin {
                 || source === player
             ) return;
 
+            const markAsCrit = (): void => {
+                (
+                    (
+                        (params as Mutable<DamageParams>).tfAttributes ??= { tfCrit: false, tfMiniCrit: false }
+                    ) as Mutable<TFDamageConds>
+                ).tfCrit = true;
+                player.forcedHitEffect = 2;
+                player.setPartialDirty();
+            };
+
             switch (weaponUsed?.definition.idString) {
                 case widowmakerId: {
                     if (
@@ -431,12 +451,27 @@ export class TFDriver extends GamePlugin {
                 }
                 case flareGunId: {
                     if (player.statusFx.hasItem(StatusFXIds.TFOnFire)) {
-                        (
-                            (
-                                (params as Mutable<DamageParams>).tfAttributes ??= { tfCrit: false, tfMiniCrit: false }
-                            ) as Mutable<TFDamageConds>
-                        ).tfCrit = true;
-                        player.forcedHitEffect = 2;
+                        markAsCrit();
+                    }
+                    break;
+                }
+                case gunslingerId: {
+                    let entry = gunslingerStrikeMap.get(player);
+                    const now = player.game.now;
+                    if (entry === undefined) {
+                        gunslingerStrikeMap.set(player, entry = [0, now]);
+                    } else if (now - entry[1] > TFConstants.gunslingerComboCooldown) {
+                        gunslingerStrikeMap.delete(player);
+                        break;
+                    }
+
+                    ++entry[0];
+                    entry[1] = now;
+
+                    if (entry[0] >= TFConstants.gunslingerComboCount) {
+                        gunslingerStrikeMap.delete(player);
+                        markAsCrit();
+                        (params as Mutable<DamageParams>).useAltFrame = true;
                     }
                     break;
                 }

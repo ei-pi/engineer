@@ -1,7 +1,8 @@
 import { ObjectCategory } from "@common/constants";
+import type { BulletDefinition } from "@common/definitions/bullets";
 import { Throwables } from "@common/definitions/items/throwables";
 import { StatusFXIds } from "@common/definitions/statusFX";
-import { TFBuildings, tfSentryBullet, type TFBuildingDataMap, type TFBuildingDefinitionSpecific, type TFBuildingLevelData } from "@common/definitions/tf/tfBuildings";
+import { TFBuildings, tfMiniSentryBullet, tfMiniSentryBulletWrangled, tfSentryBullet, tfSentryBulletWrangled, tfSentryRocket, tfSentryRocketWrangled, type TFBuildingDataMap, type TFBuildingDefinitionSpecific, type TFBuildingLevelData } from "@common/definitions/tf/tfBuildings";
 import { TFBuildingType, TFConstants, TFDispenserConstants, TFSentryAnimation, TFSentryConstants, TFSentryState, TFTeleporterConstants, TFTeleporterState } from "@common/definitions/tf/tfConstants";
 import { DamageSources } from "@common/packets/killPacket";
 import type { Orientation } from "@common/typings";
@@ -61,12 +62,14 @@ export abstract class TFBuilding<Type extends TFBuildingType = TFBuildingType> e
 
     override readonly hitbox: Hitbox;
 
+    readonly isMini: boolean = false;
+
     specificData: TFBuildingSvData[Type];
 
     health: number;
     readonly tfTeam: TFTeamObj;
 
-    private _level!: number;
+    protected _level!: number;
     get level(): number { return this._level; }
     set level(level: number) {
         this._level = level;
@@ -76,7 +79,7 @@ export abstract class TFBuilding<Type extends TFBuildingType = TFBuildingType> e
         }
     }
 
-    private _levelData!: TFBuildingLevelData<Type>;
+    protected _levelData!: TFBuildingLevelData<Type>;
     get levelData(): TFBuildingLevelData<Type> { return this._levelData; }
 
     kills = 0;
@@ -102,6 +105,25 @@ export abstract class TFBuilding<Type extends TFBuildingType = TFBuildingType> e
             case TFBuildingType.Dispenser: {
                 // @ts-expect-error silly
                 return new TFDispenser(def, ...args);
+            }
+        }
+        throw new Error("Shouldn't get here!");
+    }
+
+    static createMini<Type extends TFBuildingType = TFBuildingType>(
+        type: Type,
+        ...args: Rest<ConstructorParameters<typeof TFBuilding<Type>>>
+    ): TFBuilding<Type> {
+        const def = TFBuildings.reify(type);
+        switch (type) {
+            case TFBuildingType.Sentry: {
+                // @ts-expect-error silly
+                return new TFMiniSentry(def, ...args);
+            }
+            case TFBuildingType.TeleEntrance:
+            case TFBuildingType.TeleExit:
+            case TFBuildingType.Dispenser: {
+                throw new Error(`No known 'mini' variant for building '${def.idString}'; did you forget to create a class for it?`);
             }
         }
         throw new Error("Shouldn't get here!");
@@ -416,7 +438,13 @@ class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
     protected _targetLastSeen?: number;
     protected _transitioningToIdle = false;
 
-    protected _currentAngularSpeed = TFSentryConstants.maxTurnSpeed;
+    protected _currentAngularSpeed: number;
+    protected readonly maxTurnSpeed: number;
+
+    protected readonly bulletDef: BulletDefinition;
+    protected readonly wrangledBulletDef: BulletDefinition;
+    protected readonly rocketDef: BulletDefinition;
+    protected readonly wrangledRocketDef: BulletDefinition;
 
     protected readonly _detectionHitbox = new CircleHitbox(TFSentryConstants.detectionRadius, this.position);
     protected readonly _animationsToPlay: TFSentryAnimation[] = [];
@@ -443,10 +471,18 @@ class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
     ) {
         super(definition, game, owner, level, position, rotation, layer);
 
+        this.maxTurnSpeed = TFSentryConstants.maxTurnSpeed;
+        this._currentAngularSpeed = this.maxTurnSpeed;
+
         // this.ammo = this.levelData.capacity;
-        this.ammo = Infinity;
         // this.rockets = this.levelData.rockets?.capacity ?? 0;
+        this.ammo = Infinity;
         this.rockets = Infinity;
+
+        this.bulletDef = tfSentryBullet;
+        this.wrangledBulletDef = tfSentryBulletWrangled;
+        this.rocketDef = tfSentryRocket;
+        this.wrangledRocketDef = tfSentryRocketWrangled;
     }
 
     startWrangle(): void {
@@ -620,12 +656,12 @@ class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
             case TFSentryState.Idle: {
                 const doLinger = lostTarget || (this.game.now - (this._targetLastSeen ?? -Infinity) <= TFSentryConstants.lingerTime);
 
-                const baseIdle = Numeric.min(TFSentryConstants.maxTurnSpeed, 2 * TFSentryConstants.scanArc / TFSentryConstants.scanTime);
+                const baseIdle = Numeric.min(this.maxTurnSpeed, 2 * TFSentryConstants.scanArc / TFSentryConstants.scanTime);
                 if (!doLinger) {
                     if (this._transitioningToIdle) {
                         this._angleTarget = Math.sign(this.specificData.angle) * TFSentryConstants.scanArc;
                         this._transitioningToIdle = this.specificData.angle !== this._angleTarget;
-                        this._currentAngularSpeed = Numeric.min(TFSentryConstants.maxTurnSpeed, 2 * baseIdle);
+                        this._currentAngularSpeed = Numeric.min(this.maxTurnSpeed, 2 * baseIdle);
                     } else {
                         this._currentAngularSpeed = baseIdle;
                         if (this._reachedAngleTarget) {
@@ -641,7 +677,7 @@ class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
             }
             case TFSentryState.Targeting:
             case TFSentryState.Attacking: {
-                this._currentAngularSpeed = TFSentryConstants.maxTurnSpeed;
+                this._currentAngularSpeed = this.maxTurnSpeed;
 
                 // there are a few inaccuracies here (discrepancy between sentry rotation and axis of fire)
                 // but they're only noticeable when you're right up next to sentry, and at that point, it
@@ -783,7 +819,7 @@ class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
                     this,
                     this,
                     {
-                        idString: `tf_sentry_bullet${wrangled ? "_wrangled" : ""}`,
+                        idString: (wrangled ? this.wrangledBulletDef : this.bulletDef).idString,
                         position: origin,
                         rotation: Math.atan2(_aimPoint.y - origin.y, _aimPoint.x - origin.x) + HALF_PI + (wrangled ? Angle.degreesToRadians(randomFloat(-1, 1)) : 0),
                         layer: this.layer,
@@ -839,7 +875,7 @@ class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
                         this,
                         this,
                         {
-                            idString: `tf_sentry_rocket${wrangled ? "_wrangled" : ""}`,
+                            idString: (wrangled ? this.wrangledRocketDef : this.rocketDef).idString,
                             position: origin,
                             rangeOverride: wrangled
                                 ? Geometry.distance(
@@ -885,11 +921,51 @@ class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
     protected override getSerializationSpecificData(): TFBuildingDataMap[TFBuildingType.Sentry] {
         return {
             state: this.specificData.state,
+            isMini: false,
             angle: this.specificData.angle,
             wrangled: this.isWrangled,
             aimPoint: this._aimPoint,
             angleTarget: this._angleTarget,
             animations: this._animationsToPlay.length !== 0 ? this._animationsToPlay : undefined
+        };
+    }
+}
+
+class TFMiniSentry extends TFSentry {
+    override readonly isMini = true;
+
+    constructor(
+        definition: TFBuildingDefinitionSpecific<TFBuildingType.Sentry>,
+        game: Game,
+        owner: Player,
+        level: number,
+        position: Vector,
+        rotation: number,
+        layer?: number
+    ) {
+        super(definition, game, owner, level, position, rotation, layer);
+        // @ts-expect-error init code
+        this.maxTurnSpeed *= 1.35;
+        this.level = 0;
+
+        // asserted pre-call
+        // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+        this._levelData = definition.mini!;
+
+        // @ts-expect-error init code
+        this.hitbox = this.levelData.hitbox.transform(position);
+        this.health = this.levelData.maxHealth;
+
+        // @ts-expect-error init code
+        this.bulletDef = tfMiniSentryBullet;
+        // @ts-expect-error init code
+        this.wrangledBulletDef = tfMiniSentryBulletWrangled;
+    }
+
+    protected override getSerializationSpecificData(): TFBuildingDataMap[TFBuildingType.Sentry] {
+        return {
+            ...super.getSerializationSpecificData(),
+            isMini: true
         };
     }
 }
