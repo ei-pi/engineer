@@ -1,4 +1,5 @@
 import { AnimationType } from "@common/constants";
+import { Explosions } from "@common/definitions/explosions";
 import { Ammos } from "@common/definitions/items/ammos";
 import { Guns } from "@common/definitions/items/guns";
 import { Melees } from "@common/definitions/items/melees";
@@ -52,6 +53,9 @@ export class TFDriver extends GamePlugin {
         const specialAmmoId = "__special__";
         if (!Ammos.hasString(specialAmmoId)) { Logger.warn("Couldn't find __special__ ammo"); }
 
+        const scExplosionId = "tf_sc_nrg_ball_explosion";
+        if (!Explosions.hasString(scExplosionId)) { Logger.warn("Couldn't find Short Circuit explosion entity"); }
+
         const isFrontierJustice = (str?: string): str is typeof frontierJusticeId | typeof frontierJusticeAusId => {
             return str === frontierJusticeId || str === frontierJusticeAusId;
         };
@@ -67,6 +71,8 @@ export class TFDriver extends GamePlugin {
                 weapon.ammo = bulletCount;
                 player.inventory.items.setItem(specialAmmoId, rocketCount);
                 player.dirty.items = true;
+                player.dirty.weapons = true;
+                player.setPartialDirty();
             }
         };
 
@@ -283,9 +289,11 @@ export class TFDriver extends GamePlugin {
 
             if (isWrangler) {
                 clearTimeout(wranglerTimeouts.get(player));
+                updateSentryAmmoCount(player);
                 wranglerTimeouts.delete(player);
                 wranglerTimeouts.set(
-                    player, setTimeout(() => {
+                    player,
+                    setTimeout(() => {
                         sentry.startWrangle();
                     }, wranglerSwitchDelay)
                 );
@@ -360,40 +368,174 @@ export class TFDriver extends GamePlugin {
                 || typeof source === "number"
             ) return;
 
-            if (
-                "tfTeam" in source
+            const ownersFriendly = "tfTeam" in source
                 && areFriendlyPlayers(
                     source.isTFBuilding
                         ? source.owner
                         : source,
                     tfBuilding.owner
-                )
-            ) {
+                );
+            if (ownersFriendly) {
                 ev.cancel();
             }
 
-            if (!source.isPlayer || weaponUsed?.definition.idString !== rescueRangerId) {
+            const srcIsWrench = weaponUsed?.definition !== undefined && "tfIsWrench" in weaponUsed.definition && weaponUsed.definition.tfIsWrench;
+            if (
+                !source.isPlayer
+                || !ownersFriendly
+                || (weaponUsed?.definition.idString !== rescueRangerId && !srcIsWrench)
+                || source.tfMetal <= 0
+            ) {
                 return;
             }
-
             ev.cancel();
 
-            const canRegen = Numeric.min(tfBuilding.levelData.maxHealth - tfBuilding.health, 60);
-            const spent = Numeric.min(source.tfMetal, canRegen / 4);
-            source.tfMetal -= Math.floor(spent);
-            tfBuilding.health = Numeric.min(
-                tfBuilding.health + spent * 4 * (
-                    tfBuilding.definition.idString === TFBuildingType.Sentry
-                    && (tfBuilding as TFBuildingForType<TFBuildingType.Sentry>).isWrangled
-                        ? TFSentryConstants.wranglerDamageMod
-                        : 1
-                ),
-                tfBuilding.levelData.maxHealth
-            );
+            const deficit = tfBuilding.levelData.maxHealth - tfBuilding.health;
+            const isSentryGun = tfBuilding.definition.idString === TFBuildingType.Sentry;
+            const healWithMetal = (
+                spent: number,
+                hpMetalRatio: number
+            ): void => {
+                takeMetal(Math.floor(spent));
 
-            tfBuilding.setPartialDirty();
-            source.dirty.weapons = true;
-            source.setPartialDirty();
+                let regenerated = spent * hpMetalRatio;
+
+                if (isSentryGun) {
+                    regenerated *= TFSentryConstants.wranglerDamageMod;
+                }
+
+                tfBuilding.health = Numeric.min(
+                    tfBuilding.health + regenerated,
+                    tfBuilding.levelData.maxHealth
+                );
+
+                tfBuilding.setPartialDirty();
+            };
+
+            const takeMetal = (amount: number): void => {
+                source.tfMetal -= Math.floor(amount);
+                source.dirty.tfMetal = true;
+                source.setPartialDirty();
+            };
+
+            if (srcIsWrench) {
+                /*
+                    Metal priority rules:
+                    1. Health
+                    2. Upgrade progress
+                    3. Sentry gun ammo
+                        a. Bullets
+                        b. Rockets
+
+                    Each function has an "effect -> metal" ratio. For example, healing
+                    has a 3:1 ratio, meaning 3 health is restored for every unit of metal spent
+
+                    1. 3 hp/metal
+                    2. 1 progress/metal
+                    3. Sentry gun ammo
+                        a. 1 bullet/metal
+                        b. 1 rocket salvo / 2 metal
+
+                    Each function also has an upper limit on how much metal can be spent on it
+                    in a single swing, termed "max metal per swing", or mmps. For example,
+                    healing has an mmps of 34, meaning that a single swing of the wrench
+                    can only spend up to 34 metal on healing.
+
+                    1. 34
+                    2. 25 (50 during setup time)
+                    3. 56 total
+                        a. 40
+                        b. 16
+
+                    The grand total MMPS is 90 for Level 3 Sentry Guns, 74 for other
+                    Sentry Guns, and 34 for other buildings
+
+                    When hitting a building, we go through the list of functions, taking & applying metal
+                    as appropriate and as possible
+
+                    source: Uncle Dane, "Engineer Rules"
+                    https://www.youtube.com/watch?v=_Y5ywUe8678
+                */
+                let cost = 0;
+                let continueSpending = true;
+
+                const assignCost = (target: number): void => {
+                    cost = target;
+
+                    if (source.tfMetal <= cost) {
+                        cost = source.tfMetal;
+                        continueSpending = false;
+                    }
+                };
+
+                // start with health
+                // heal only if damage has been dealt
+                if (deficit > 0) {
+                    assignCost(
+                        Numeric.min(
+                            TFConstants.mmpsHp,
+                            deficit / TFConstants.hpMetalRatio
+                        )
+                    );
+                    healWithMetal(cost, TFConstants.hpMetalRatio);
+                }
+
+                // now upgrading
+                // if (continueSpending) {
+                //     if (
+                //         !tfBuilding.isMini // can't upgrade mini buildings
+                //         && tfBuilding.level < tfBuilding.definition.levels.length - 1 // or already max level
+                //     ) {
+                //         // TODO upgrade logic
+                //     }
+                // }
+
+                // now Sentry Gun ammo
+                if (isSentryGun && continueSpending) {
+                    const sentry = tfBuilding as TFBuildingForType<TFBuildingType.Sentry>;
+
+                    const bulletsMissing = sentry.levelData.capacity - sentry.ammo;
+                    const rocketsMissing = sentry.levelData.rockets === undefined
+                        ? 0
+                        : (sentry.levelData.rockets.capacity - sentry.rockets);
+
+                    // bullets first
+                    if (bulletsMissing > 0) {
+                        assignCost(
+                            Numeric.min(
+                                TFConstants.mmpsBullets,
+                                bulletsMissing / TFConstants.bulletMetalRatio
+                            )
+                        );
+                        sentry.ammo = Math.ceil(sentry.ammo + cost * TFConstants.bulletMetalRatio);
+                        takeMetal(cost);
+                        updateSentryAmmoCount(sentry.owner);
+                    }
+
+                    if (rocketsMissing > 0 && continueSpending) {
+                        assignCost(
+                            Numeric.min(
+                                TFConstants.mmpsRockets,
+                                rocketsMissing / TFConstants.rocketMetalRatio
+                            )
+                        );
+                        sentry.rockets = Math.ceil(sentry.rockets + cost * TFConstants.rocketMetalRatio);
+                        takeMetal(cost);
+                        updateSentryAmmoCount(sentry.owner);
+                    }
+                }
+            } else {
+                const canRegen = Numeric.min(
+                    deficit,
+                    TFConstants.rescueRangerMaxHpPerBolt
+                );
+                const spent = Numeric.min(
+                    source.tfMetal,
+                    canRegen / TFConstants.rescueRangerHpMetalRatio
+                );
+
+                healWithMetal(spent, TFConstants.rescueRangerHpMetalRatio);
+            }
         });
 
         this.on("explosion_did_occur", explosion => {
@@ -472,6 +614,13 @@ export class TFDriver extends GamePlugin {
                         gunslingerStrikeMap.delete(player);
                         markAsCrit();
                         (params as Mutable<DamageParams>).useAltFrame = true;
+                    }
+                    break;
+                }
+                case scExplosionId:
+                case shortCircuitId: {
+                    if (params.tfAttributes?.tfCrit) {
+                        (params as Mutable<DamageParams>).tfAttributes = { tfMiniCrit: true, tfCrit: false };
                     }
                     break;
                 }

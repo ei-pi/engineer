@@ -474,10 +474,8 @@ class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
         this.maxTurnSpeed = TFSentryConstants.maxTurnSpeed;
         this._currentAngularSpeed = this.maxTurnSpeed;
 
-        // this.ammo = this.levelData.capacity;
-        // this.rockets = this.levelData.rockets?.capacity ?? 0;
-        this.ammo = Infinity;
-        this.rockets = Infinity;
+        this.ammo = this.levelData.capacity;
+        this.rockets = this.levelData.rockets?.capacity ?? 0;
 
         this.bulletDef = tfSentryBullet;
         this.wrangledBulletDef = tfSentryBulletWrangled;

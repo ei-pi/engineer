@@ -30,7 +30,7 @@ import { PlayerModifiers } from "@common/typings";
 import { CircleHitbox, RectangleHitbox, type Hitbox } from "@common/utils/hitbox";
 import { adjacentOrEqualLayer, isVisibleFromLayer } from "@common/utils/layer";
 import { Logger } from "@common/utils/logging";
-import { Angle, Collision, Geometry, Numeric } from "@common/utils/math";
+import { Angle, Collision, Geometry, HALF_PI, Numeric } from "@common/utils/math";
 import { type Mutable, type SDeepMutable, type Timeout } from "@common/utils/misc";
 import { DefinitionType, ItemType, type EventModifiers, type ExtendedWearerAttributes, type ReferenceTo, type ReifiableDef, type WearerAttributes } from "@common/utils/objectDefinitions";
 import { type FullData } from "@common/utils/objectsSerializations";
@@ -709,38 +709,10 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
         //     }
         // }
 
-        // {
-        //     const level = random(0, 2);
-        //     const pos = this.game.map.getRandomPosition(
-        //         TFBuildings.fromString(TFBuildingType.Sentry).levels[level].hitbox,
-        //         {
-        //             getPosition: () => clampVector(Vec.add(this.position, Vec.fromPolar(randomRotation(), randomFloat(0, 25)))),
-        //             collidableObjects: {
-        //                 [ObjectCategory.Obstacle]: true,
-        //                 [ObjectCategory.TFBuilding]: true,
-        //                 [ObjectCategory.Building]: false
-        //             },
-        //             layer: this.layer,
-        //             ignoreClearings: true
-        //         }
-        //     );
-
-        //     if (pos === undefined) {
-        //         Logger.error("Couldn't spawn sentry :<");
-        //     } else {
-        //         this.build(
-        //             TFBuildingType.Sentry,
-        //             pos,
-        //             randomRotation(),
-        //             level
-        //         );
-        //     }
-        // }
-
         {
+            const level = 2;
             const pos = this.game.map.getRandomPosition(
-                // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-                TFBuildings.fromString(TFBuildingType.Sentry).mini!.hitbox,
+                TFBuildings.fromString(TFBuildingType.Sentry).levels[level].hitbox,
                 {
                     getPosition: () => clampVector(Vec.add(this.position, Vec.fromPolar(randomRotation(), randomFloat(0, 25)))),
                     collidableObjects: {
@@ -760,15 +732,15 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
                     TFBuildingType.Sentry,
                     pos,
                     randomRotation(),
-                    "mini"
+                    level
                 );
             }
         }
 
         // {
-        //     const level = random(0, 2);
         //     const pos = this.game.map.getRandomPosition(
-        //         TFBuildings.fromString(TFBuildingType.Dispenser).levels[level].hitbox,
+        //         // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+        //         TFBuildings.fromString(TFBuildingType.Sentry).mini!.hitbox,
         //         {
         //             getPosition: () => clampVector(Vec.add(this.position, Vec.fromPolar(randomRotation(), randomFloat(0, 25)))),
         //             collidableObjects: {
@@ -782,20 +754,49 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
         //     );
 
         //     if (pos === undefined) {
-        //         Logger.error("Couldn't spawn dispenser :<");
+        //         Logger.error("Couldn't spawn sentry :<");
         //     } else {
         //         this.build(
-        //             TFBuildingType.Dispenser,
+        //             TFBuildingType.Sentry,
         //             pos,
-        //             random(0, 3) * HALF_PI,
-        //             level
+        //             randomRotation(),
+        //             "mini"
         //         );
         //     }
         // }
 
-        // this.inventory.addOrReplaceWeapon(0, "wrangler");
-        // this.inventory.addOrReplaceWeapon(2, "gunslinger");
-        // this.inventory.setActiveWeaponIndex(2);
+        {
+            const level = random(0, 2);
+            const pos = this.game.map.getRandomPosition(
+                TFBuildings.fromString(TFBuildingType.Dispenser).levels[level].hitbox,
+                {
+                    getPosition: () => clampVector(Vec.add(this.position, Vec.fromPolar(randomRotation(), randomFloat(0, 25)))),
+                    collidableObjects: {
+                        [ObjectCategory.Obstacle]: true,
+                        [ObjectCategory.TFBuilding]: true,
+                        [ObjectCategory.Building]: false
+                    },
+                    layer: this.layer,
+                    ignoreClearings: true
+                }
+            );
+
+            if (pos === undefined) {
+                Logger.error("Couldn't spawn dispenser :<");
+            } else {
+                this.build(
+                    TFBuildingType.Dispenser,
+                    pos,
+                    random(0, 3) * HALF_PI,
+                    level
+                );
+            }
+        }
+
+        this.inventory.addOrReplaceWeapon(0, "wrangler");
+        this.inventory.addOrReplaceWeapon(1, "widowmaker");
+        this.inventory.addOrReplaceWeapon(2, "wrench");
+        this.inventory.setActiveWeaponIndex(2);
 
         this.updateAndApplyModifiers();
     }
