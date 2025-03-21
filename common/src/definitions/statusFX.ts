@@ -26,7 +26,8 @@ export const enum StatusFXIds {
     TFMiniCritBoosted = "tf_mini_crit_boosted",
     TFMarkedForDeath = "tf_marked_for_death",
     TFBleeding = "tf_bleeding",
-    TFOnFire = "tf_on_fire"
+    TFOnFire = "tf_on_fire",
+    TFSpeedBoost = "tf_speed_boost"
 }
 
 export interface TFDamageConds {
@@ -65,6 +66,12 @@ const statusFxs = [
         defType: DefinitionType.StatusFX,
         damage: 4,
         updateInterval: 500 // ms
+    },
+    {
+        idString: StatusFXIds.TFSpeedBoost,
+        name: "Speed Boost",
+        defType: DefinitionType.StatusFX,
+        speedBoost: 1.4 // multiplier
     }
 ] as const satisfies ReadonlyArray<BaseStatusFXDefinition & Record<string, unknown>>;
 

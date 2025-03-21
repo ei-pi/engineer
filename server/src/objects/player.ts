@@ -29,15 +29,14 @@ import { UpdatePacket, type PlayerData, type UpdateDataCommon } from "@common/pa
 import { PlayerModifiers } from "@common/typings";
 import { CircleHitbox, RectangleHitbox, type Hitbox } from "@common/utils/hitbox";
 import { adjacentOrEqualLayer, isVisibleFromLayer } from "@common/utils/layer";
-import { Logger } from "@common/utils/logging";
-import { Angle, Collision, Geometry, HALF_PI, Numeric } from "@common/utils/math";
+import { Angle, Collision, Geometry, Numeric } from "@common/utils/math";
 import { type Mutable, type SDeepMutable, type Timeout } from "@common/utils/misc";
 import { DefinitionType, ItemType, type EventModifiers, type ExtendedWearerAttributes, type ReferenceTo, type ReifiableDef, type WearerAttributes } from "@common/utils/objectDefinitions";
 import { type FullData } from "@common/utils/objectsSerializations";
-import { pickRandomInArray, random, randomFloat, randomPointInsideCircle, randomRotation, weightedRandom } from "@common/utils/random";
+import { pickRandomInArray, randomPointInsideCircle, weightedRandom } from "@common/utils/random";
 import { SuroiByteStream } from "@common/utils/suroiByteStream";
 import { FloorNames, FloorTypes } from "@common/utils/terrain";
-import { idxOfTeam, teamForIdx } from "@common/utils/tfTeam";
+import { idxOfTeam, TFTeam, type TFTeamObj } from "@common/utils/tfTeam";
 import { Vec, type Vector } from "@common/utils/vector";
 import { randomBytes } from "crypto";
 import { WebSocket } from "uWebSockets.js";
@@ -496,6 +495,8 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
 
     tfAfterburn?: TFDotRecord & { readonly source: InventoryItem };
 
+    tfSpeedBoostExpiration?: number;
+
     tfRevengeCrits = 0;
     tfIsBeingTeleported = false;
 
@@ -513,8 +514,8 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
         this._tfMetal = value;
     }
 
-    tfTeam = teamForIdx(random(0, 3));
-    // tfTeam: TFTeamObj = TFTeam.RED;
+    // tfTeam = teamForIdx(random(0, 3));
+    tfTeam: TFTeamObj = TFTeam.RED;
 
     forcedHitEffect?: 0 | 1 | 2;
 
@@ -647,11 +648,11 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
 
         this.dirty.weapons = true;
 
-        const clampVector = <V extends Vector>(vector: V): V => {
-            vector.x = Numeric.clamp(vector.x, 0, this.game.map.width);
-            vector.y = Numeric.clamp(vector.y, 0, this.game.map.height);
-            return vector;
-        };
+        // const clampVector = <V extends Vector>(vector: V): V => {
+        //     vector.x = Numeric.clamp(vector.x, 0, this.game.map.width);
+        //     vector.y = Numeric.clamp(vector.y, 0, this.game.map.height);
+        //     return vector;
+        // };
 
         // {
         //     const level = random(0, 2);
@@ -709,33 +710,33 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
         //     }
         // }
 
-        {
-            const level = 2;
-            const pos = this.game.map.getRandomPosition(
-                TFBuildings.fromString(TFBuildingType.Sentry).levels[level].hitbox,
-                {
-                    getPosition: () => clampVector(Vec.add(this.position, Vec.fromPolar(randomRotation(), randomFloat(0, 25)))),
-                    collidableObjects: {
-                        [ObjectCategory.Obstacle]: true,
-                        [ObjectCategory.TFBuilding]: true,
-                        [ObjectCategory.Building]: false
-                    },
-                    layer: this.layer,
-                    ignoreClearings: true
-                }
-            );
+        // {
+        //     const level = 2;
+        //     const pos = this.game.map.getRandomPosition(
+        //         TFBuildings.fromString(TFBuildingType.Sentry).levels[level].hitbox,
+        //         {
+        //             getPosition: () => clampVector(Vec.add(this.position, Vec.fromPolar(randomRotation(), randomFloat(0, 25)))),
+        //             collidableObjects: {
+        //                 [ObjectCategory.Obstacle]: true,
+        //                 [ObjectCategory.TFBuilding]: true,
+        //                 [ObjectCategory.Building]: false
+        //             },
+        //             layer: this.layer,
+        //             ignoreClearings: true
+        //         }
+        //     );
 
-            if (pos === undefined) {
-                Logger.error("Couldn't spawn sentry :<");
-            } else {
-                this.build(
-                    TFBuildingType.Sentry,
-                    pos,
-                    randomRotation(),
-                    level
-                );
-            }
-        }
+        //     if (pos === undefined) {
+        //         Logger.error("Couldn't spawn sentry :<");
+        //     } else {
+        //         this.build(
+        //             TFBuildingType.Sentry,
+        //             pos,
+        //             randomRotation(),
+        //             level
+        //         );
+        //     }
+        // }
 
         // {
         //     const pos = this.game.map.getRandomPosition(
@@ -765,38 +766,35 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
         //     }
         // }
 
-        {
-            const level = random(0, 2);
-            const pos = this.game.map.getRandomPosition(
-                TFBuildings.fromString(TFBuildingType.Dispenser).levels[level].hitbox,
-                {
-                    getPosition: () => clampVector(Vec.add(this.position, Vec.fromPolar(randomRotation(), randomFloat(0, 25)))),
-                    collidableObjects: {
-                        [ObjectCategory.Obstacle]: true,
-                        [ObjectCategory.TFBuilding]: true,
-                        [ObjectCategory.Building]: false
-                    },
-                    layer: this.layer,
-                    ignoreClearings: true
-                }
-            );
+        // {
+        //     const level = random(0, 2);
+        //     const pos = this.game.map.getRandomPosition(
+        //         TFBuildings.fromString(TFBuildingType.Dispenser).levels[level].hitbox,
+        //         {
+        //             getPosition: () => clampVector(Vec.add(this.position, Vec.fromPolar(randomRotation(), randomFloat(0, 25)))),
+        //             collidableObjects: {
+        //                 [ObjectCategory.Obstacle]: true,
+        //                 [ObjectCategory.TFBuilding]: true,
+        //                 [ObjectCategory.Building]: false
+        //             },
+        //             layer: this.layer,
+        //             ignoreClearings: true
+        //         }
+        //     );
 
-            if (pos === undefined) {
-                Logger.error("Couldn't spawn dispenser :<");
-            } else {
-                this.build(
-                    TFBuildingType.Dispenser,
-                    pos,
-                    random(0, 3) * HALF_PI,
-                    level
-                );
-            }
-        }
+        //     if (pos === undefined) {
+        //         Logger.error("Couldn't spawn dispenser :<");
+        //     } else {
+        //         this.build(
+        //             TFBuildingType.Dispenser,
+        //             pos,
+        //             random(0, 3) * HALF_PI,
+        //             level
+        //         );
+        //     }
+        // }
 
-        this.inventory.addOrReplaceWeapon(0, "wrangler");
-        this.inventory.addOrReplaceWeapon(1, "widowmaker");
-        this.inventory.addOrReplaceWeapon(2, "wrench");
-        this.inventory.setActiveWeaponIndex(2);
+        this.inventory.addOrReplaceWeapon(2, "disciplinary_action");
 
         this.updateAndApplyModifiers();
     }
@@ -1386,10 +1384,11 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
 
             this.statusFx.setItem(StatusFXIds.TFBleeding, this.tfBleedSources.size !== 0);
             this.statusFx.setItem(StatusFXIds.TFOnFire, this.tfAfterburn !== undefined);
-            if (this.dirty.statusFx) {
-                this.setPartialDirty();
-            }
             // ! evil ends here
+        }
+        this.statusFx.setItem(StatusFXIds.TFSpeedBoost, this.game.now < (this.tfSpeedBoostExpiration ?? -Infinity));
+        if (this.dirty.statusFx) {
+            this.setPartialDirty();
         }
 
         // Recoil
@@ -1433,6 +1432,11 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
             * this.mapPerkOrDefault(
                 PerkIds.Claustrophobic,
                 ({ speedMod }) => isInsideBuilding ? speedMod : 1,
+                1
+            )
+            * this.statusFx.mapOrDefault(
+                StatusFXIds.TFSpeedBoost,
+                ({ speedBoost }) => speedBoost,
                 1
             );
 

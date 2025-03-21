@@ -45,10 +45,12 @@ export class TFDriver extends GamePlugin {
         const ullapoolCaberId = "ullapool_caber";
         const ullapoolCaberUsedId = "ullapool_caber_used";
         const gunslingerId = "gunslinger";
+        const disciplinaryActionId = "disciplinary_action";
         if (!Melees.hasString(southernHospitalityId)) { Logger.warn("Couldn't find Southern Hospitality item"); }
         if (!Melees.hasString(ullapoolCaberId)) { Logger.warn("Couldn't find Ullapool Caber item"); }
         if (!Melees.hasString(ullapoolCaberUsedId)) { Logger.warn("Couldn't find Used Ullapool Caber item"); }
-        if (!Melees.hasString(gunslingerId)) { Logger.warn("Couldn't find Used Gunslinger item"); }
+        if (!Melees.hasString(gunslingerId)) { Logger.warn("Couldn't find Gunslinger item"); }
+        if (!Melees.hasString(disciplinaryActionId)) { Logger.warn("Couldn't find Disciplinary Action item"); }
 
         const specialAmmoId = "__special__";
         if (!Ammos.hasString(specialAmmoId)) { Logger.warn("Couldn't find __special__ ammo"); }
@@ -627,10 +629,35 @@ export class TFDriver extends GamePlugin {
             }
         });
 
-        this.on("player_will_piercing_damaged", ({ player, params }) => {
+        this.on("player_will_piercing_damaged", ({ player, params }, ev) => {
+            const { source, weaponUsed } = params;
+
+            if (
+                typeof source !== "number"
+                && source?.isPlayer
+                && areFriendlyPlayers(source, player)
+                && weaponUsed?.definition.idString === disciplinaryActionId
+            ) {
+                (params as Mutable<DamageParams>).amount = 0;
+                ev.cancel();
+
+                const now = player.game.now;
+
+                player.tfSpeedBoostExpiration = Numeric.max(player.tfSpeedBoostExpiration ?? -Infinity, now + 2e3);
+                source.tfSpeedBoostExpiration = Numeric.max(source.tfSpeedBoostExpiration ?? -Infinity, now + 3e3);
+
+                if (player.statusFx.addItem(StatusFXIds.TFSpeedBoost)) {
+                    player.setPartialDirty();
+                }
+
+                if (source.statusFx.addItem(StatusFXIds.TFSpeedBoost)) {
+                    source.setPartialDirty();
+                }
+            }
+
             if (
                 player.inventory.checkIfWeaponExists(southernHospitalityId)
-                && params.source === DamageSources.TFAfterburn
+                && source === DamageSources.TFAfterburn
             ) {
                 (params as Mutable<DamageParams>).amount *= TFConstants.southernHospitalityFireDmgMult;
             }

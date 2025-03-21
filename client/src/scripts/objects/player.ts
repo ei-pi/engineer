@@ -236,6 +236,30 @@ export class Player extends GameObject.derive(ObjectCategory.Player) {
         });
     }
 
+    tfSpeedBoosted = false;
+
+    protected _tfSbTrailPoints: Vector[] = [];
+    protected _tfSbLastTrailHead = Vec.create(0, 0);
+    protected _tfSbTrailOffsets: Vector[] = [];
+    protected _tfSbTrailLength = 15;
+
+    protected _tfSbTrailTick = 0;
+    protected _tfSpeedBoostEffect?: Graphics;
+    get tfSpeedBoostEffect(): Graphics {
+        if (this._tfSpeedBoostEffect === undefined) {
+            const gphx = new Graphics();
+            gphx.scale = PIXI_SCALE;
+            gphx.moveTo(this.position.x, this.position.y);
+            gphx.strokeStyle = { color: 0xCCCCCC, alpha: 0.3, width: 2 / PIXI_SCALE };
+            gphx.zIndex = getEffectiveZIndex(ZIndexes.Players - 1, this.layer, Game.layer);
+            CameraManager.addObject(gphx);
+
+            this._tfSpeedBoostEffect = gphx;
+        }
+
+        return this._tfSpeedBoostEffect;
+    }
+
     readonly anims: {
         emote?: Tween<Container>
         emoteHide?: Tween<Container>
@@ -416,7 +440,77 @@ export class Player extends GameObject.derive(ObjectCategory.Player) {
         }
     }
 
-    override update(): void { /* bleh */ }
+    _lastUpdate = Date.now();
+    override update(): void {
+        const now = Date.now();
+
+        if (this.tfSpeedBoosted && !this.dead) {
+            const gphx = this.tfSpeedBoostEffect;
+
+            gphx.clear();
+
+            this._tfSbTrailTick += now - this._lastUpdate;
+            const updateTrailLength = this._tfSbTrailTick >= 40;
+            if (updateTrailLength) {
+                this._tfSbTrailTick -= 40;
+
+                if (Vec.equals(this._tfSbLastTrailHead, this.position)) {
+                    this._tfSbTrailLength = Numeric.max(0, this._tfSbTrailLength - 1);
+                } else {
+                    this._tfSbTrailLength = Numeric.min(15, this._tfSbTrailLength + 1);
+                    this._tfSbLastTrailHead = this.position;
+                }
+            }
+
+            const trailPts = this._tfSbTrailPoints;
+            // prevent identical copies of the same point from needlessly taking up space
+            if (!Vec.equals(trailPts[0], this.position)) {
+                trailPts.unshift(this.position);
+            }
+
+            const pointCount = trailPts.length;
+            const maxTrailLength = this._tfSbTrailLength;
+            const trailCount = this._tfSbTrailOffsets.length;
+
+            if (maxTrailLength > 0 && trailCount > 0) {
+                let length = 0;
+                let last = trailPts[0];
+
+                for (let i = 1; i < pointCount; ++i) {
+                    const point = trailPts[i];
+                    length += Geometry.distance(last, point);
+                    if (length > maxTrailLength) {
+                        trailPts.splice(i + 1, Infinity);
+                        break;
+                    }
+
+                    last = point;
+                }
+
+                const splicedLength = trailPts.length;
+                for (
+                    const trail of this._tfSbTrailOffsets.map(
+                        offset => trailPts.map(pt => Vec.add(pt, offset))
+                    )
+                ) {
+                    gphx.moveTo(trail[0].x, trail[0].y);
+                    for (let i = 1; i < splicedLength; ++i) {
+                        const point = trail[i];
+                        gphx.lineTo(point.x, point.y);
+                    }
+                }
+
+                gphx.stroke();
+            }
+            gphx.visible = true;
+        } else if (this._tfSpeedBoostEffect !== undefined) {
+            this._tfSpeedBoostEffect.visible = false;
+            this._tfSbTrailTick = 0;
+            this._tfSbTrailPoints.length = 0;
+            this._tfSbTrailOffsets.length = 0;
+        }
+        this._lastUpdate = now;
+    }
 
     override updateInterpolation(): void {
         this.updateContainerPosition();
@@ -530,6 +624,16 @@ export class Player extends GameObject.derive(ObjectCategory.Player) {
 
             this.tfMiniCritBoosted = ClientStatusFxManager.hasItem(StatusFXIds.TFMiniCritBoosted);
             this.tfCritBoosted = ClientStatusFxManager.hasItem(StatusFXIds.TFCritBoosted);
+            const wasSb = this.tfSpeedBoosted;
+            this.tfSpeedBoosted = ClientStatusFxManager.hasItem(StatusFXIds.TFSpeedBoost);
+
+            if (!wasSb && this.tfSpeedBoosted) {
+                this._tfSbTrailLength = 15;
+                this._tfSbTrailPoints.length = 0;
+                this._tfSbTrailPoints[0] = this.position;
+                this._tfSbTrailOffsets = Array.from({ length: 5 }, () => randomPointInsideCircle(Vec.create(0, 0), GameConstants.player.radius));
+                this._tfSbLastTrailHead = this.position;
+            }
 
             if (this.tfCritBoosted && !this.dead) {
                 this.tfCritParticlesEmitter.active = true;
@@ -716,6 +820,9 @@ export class Player extends GameObject.derive(ObjectCategory.Player) {
 
             const layerChange = this.isActivePlayer && (this.layer !== layer || isNew);
             this.layer = layer;
+            if (this._tfSpeedBoostEffect !== undefined) {
+                this._tfSpeedBoostEffect.zIndex = getEffectiveZIndex(ZIndexes.Players - 1, this.layer, Game.layer);
+            }
             if (layerChange) Game.changeLayer(this.layer);
 
             this.backEquippedMelee = backEquippedMelee;
@@ -809,6 +916,10 @@ export class Player extends GameObject.derive(ObjectCategory.Player) {
 
                 this._tfCritParticlesEmitter?.destroy();
                 this._tfCritParticlesEmitter = undefined;
+                this._tfSpeedBoostEffect?.destroy();
+                this._tfSpeedBoostEffect = undefined;
+                this._tfSbTrailPoints.length = 0;
+                this._tfSbTrailOffsets.length = 0;
                 this._tfFireParticlesEmitter?.destroy();
                 this._tfFireParticlesEmitter = undefined;
             }
@@ -2320,6 +2431,10 @@ export class Player extends GameObject.derive(ObjectCategory.Player) {
         images.backMeleeSprite?.destroy();
 
         this.healingParticlesEmitter.destroy();
+        this._tfSpeedBoostEffect?.destroy();
+        this._tfSpeedBoostEffect = undefined;
+        this._tfSbTrailPoints.length = 0;
+        this._tfSbTrailOffsets.length = 0;
         this._tfCritParticlesEmitter?.destroy();
         this._tfCritParticlesEmitter = undefined;
         this._tfFireParticlesEmitter?.destroy();
