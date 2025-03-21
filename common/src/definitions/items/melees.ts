@@ -1477,6 +1477,55 @@ export const Melees = new InventoryItemDefinitions<MeleeDefinition>([
                 maxHealth: 1.2
             }
         }
+    },
+    {
+        idString: "disciplinary_action",
+        name: "Disciplinary Action",
+        defType: DefinitionType.Melee,
+        itemType: ItemType.Melee,
+        tier: Tier.C,
+        damage: 48.75,
+        swingSound: "whip_swing",
+        speedMultiplier: 1,
+        obstacleMultiplier: 1,
+        radius: 3.4,
+        offset: Vec.create(5.65, 0),
+        cooldown: 800,
+        hitDelay: 200,
+        fists: {
+            animationDuration: 200,
+            left: Vec.create(38, -35),
+            right: Vec.create(50, 32)
+        },
+        image: {
+            angle: -40,
+            position: Vec.create(63, -10),
+            lootScale: 0.8
+        },
+        animation: [
+            {
+                duration: 250,
+                fists: {
+                    left: Vec.create(36, -38),
+                    right: Vec.create(55, 45)
+                },
+                image: {
+                    angle: 25,
+                    position: Vec.create(100, 40)
+                }
+            },
+            {
+                duration: 350,
+                fists: {
+                    left: Vec.create(38, -35),
+                    right: Vec.create(50, 32)
+                },
+                image: {
+                    angle: -40,
+                    position: Vec.create(63, -10)
+                }
+            }
+        ]
     }
     // #endregion
 ]);
