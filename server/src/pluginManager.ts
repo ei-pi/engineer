@@ -1,5 +1,6 @@
 import type { InventoryMessages, Layer } from "@common/constants";
 import type { BuildingDefinition } from "@common/definitions/buildings";
+import type { BulletDefinition } from "@common/definitions/bullets";
 import type { EmoteDefinition } from "@common/definitions/emotes";
 import type { LootDefinition } from "@common/definitions/loots";
 import type { PlayerPing } from "@common/definitions/mapPings";
@@ -8,13 +9,16 @@ import type { InputData } from "@common/packets/inputPacket";
 import type { JoinData } from "@common/packets/joinPacket";
 import type { Orientation, PlayerModifiers, Variation } from "@common/typings";
 import { ExtendedMap } from "@common/utils/misc";
+import type { ReferenceTo } from "@common/utils/objectDefinitions";
 import type { Vector } from "@common/utils/vector";
 import { Config } from "./config";
 import type { Airdrop, Game } from "./game";
+import type { GunItem } from "./inventory/gunItem";
 import type { InventoryItem } from "./inventory/inventory";
 import type { Building } from "./objects/building";
+import type { Bullet, ServerBulletOptions } from "./objects/bullet";
 import type { Explosion } from "./objects/explosion";
-import type { DamageParams } from "./objects/gameObject";
+import type { DamageParams, GameObject } from "./objects/gameObject";
 import type { ItemData, Loot } from "./objects/loot";
 import type { Obstacle } from "./objects/obstacle";
 import type { Player } from "./objects/player";
@@ -391,6 +395,18 @@ export const Events = {
     loot_did_interact: makeEvent(),
 
     /**
+     * Emitted in {@link Game.addBullet()} just before the {@link Bullet} constructor
+     * is invoked. Cancelling this event will cancel bullet creation. Note that bullets
+     * whose range are less than or equal to 0 will not trigger this event.
+     */
+    bullet_will_spawn: makeEvent(true),
+    /**
+     * Emitted in {@link Game.addBullet()} after the bullet has been created. The bullet
+     * object will have already been added to relevant collections.
+     */
+    bullet_did_spawn: makeEvent(),
+
+    /**
      * Emitted at the start of the {@link GameMap.generateBuilding()}
      * method, which is invoked during map generation
      *
@@ -612,6 +628,13 @@ export interface EventDataMap {
         readonly loot: Loot
         readonly player: Player
     }
+
+    readonly bullet_will_spawn: {
+        readonly source: GunItem | Explosion
+        readonly shooter: GameObject
+        readonly options: Omit<ServerBulletOptions, "idString"> & { readonly idString?: ReferenceTo<BulletDefinition> }
+    }
+    readonly bullet_did_spawn: Bullet
 
     readonly building_will_generate: {
         readonly definition: BuildingDefinition
