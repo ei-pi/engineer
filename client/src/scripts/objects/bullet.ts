@@ -4,8 +4,8 @@ import { resolveStairInteraction } from "@common/utils/gameHelpers";
 import type { RectangleHitbox } from "@common/utils/hitbox";
 import { adjacentOrEqualLayer } from "@common/utils/layer";
 import { EaseFunctions, Geometry, Numeric } from "@common/utils/math";
+import { isArray } from "@common/utils/misc";
 import { pickRandomInArray, random, randomFloat, randomPointInsideCircle, randomRotation, randomSign } from "@common/utils/random";
-import { TFTeam } from "@common/utils/tfTeam";
 import { Vec } from "@common/utils/vector";
 import { colord } from "colord";
 import { BloomFilter } from "pixi-filters";
@@ -304,21 +304,28 @@ export class Bullet extends BaseBullet {
             this._lastParticleTrail = Date.now();
         }
 
-        if (this.definition.followTrail) {
+        const followTrail = this.definition.followTrail;
+        if (
+            followTrail !== undefined
+            && Math.random() < (followTrail.chance ?? 1)
+        ) {
             const {
+                frame = "follow_trail",
                 offset = Vec.create(0, 0),
                 jitter,
                 velocity,
                 lifetime,
                 count = 1,
                 alpha,
+                scale,
+                angle,
                 tint
-            } = this.definition.followTrail;
+            } = followTrail;
 
             const trajectory = this.rotation - Math.PI / 2;
 
             const rotatedOffset = Vec.rotate(offset, trajectory);
-            const src = Game.objects.get(this.sourceID);
+            const frames = isArray(frame) ? frame : [frame];
 
             for (let i = 0; i < count; ++i) {
                 const spawnPos = jitter
@@ -329,7 +336,7 @@ export class Bullet extends BaseBullet {
                     : Vec.clone(this.position);
 
                 ParticleManager.spawnParticle({
-                    frames: "follow_trail",
+                    frames: pickRandomInArray(frames),
                     speed: velocity ? Vec.rotate(velocity, trajectory) : Vec.create(0, 0),
                     lifetime,
                     zIndex: ZIndexes.Bullets - 1,
@@ -343,9 +350,20 @@ export class Bullet extends BaseBullet {
                         spawnPos,
                         rotatedOffset
                     ),
-                    scale: 1,
+                    rotation: {
+                        start: trajectory + (angle?.start ?? 0),
+                        end: trajectory + (angle?.end ?? 0),
+                        ease: EaseFunctions[angle?.ease ?? "cubicInOut"]
+                    },
+                    scale: scale === undefined
+                        ? 1
+                        : {
+                            start: scale.start,
+                            end: scale.end,
+                            ease: EaseFunctions[scale.ease ?? "circIn"]
+                        },
                     tint: typeof tint === "object"
-                        ? new Color({ h: (src?.isPlayer ? src.tfTeam : TFTeam.FFA).hue, s: tint.saturation, l: tint.lightness }).toNumber()
+                        ? new Color({ h: this.tfTeam.hue, s: tint.saturation, l: tint.lightness }).toNumber()
                         : tint
                 });
             };

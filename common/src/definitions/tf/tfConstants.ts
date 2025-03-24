@@ -1,6 +1,8 @@
 import { Angle } from "../../utils/math";
 
-export const hammerUnits = (n: number): number => n * TFConstants.hammerUnitsToSuroiUnit;
+// to prevent initialization order fiascos
+const hammerUnitsToSuroiUnit = 4.5 / 49;
+export const hammerUnits = (n: number): number => n * hammerUnitsToSuroiUnit;
 
 export const TFConstants = {
     /**
@@ -9,7 +11,7 @@ export const TFConstants = {
      * This ratio allows one to convert between hammer units and suroi units
      * ({@link https://developer.valvesoftware.com/wiki/Team_Fortress_2/Mapper%27s_Reference Source})
      */
-    hammerUnitsToSuroiUnit: 4.5 / 49,
+    hammerUnitsToSuroiUnit,
     /**
      * The max metal a player can hold
      */
@@ -87,7 +89,24 @@ export const TFConstants = {
     /**
      * The health-to-metal ratio for the Rescue Ranger's bolts
      */
-    rescueRangerHpMetalRatio: 4 / 1
+    rescueRangerHpMetalRatio: 4 / 1,
+
+    /**
+     * The range at which the Crusader's Crossbow's effect is at maximum effectiveness
+     */
+    crusadersCrossbowMaxEffect: hammerUnits(1500),
+    /**
+     * The amount of health restored to friendly players at point blank range
+     */
+    crusadersCrossbowBaseHeal: 75,
+    /**
+     * The amount of health restored to friendly players at or beyond maximum efficiency range
+     */
+    crusadersCrossbowMaxHeal: 150,
+    /**
+     * The amount of damage dealt to enemy players at or beyond maximum efficiency range
+     */
+    crusadersCrossbowMaxDamage: 75
 };
 
 export const enum TFBuildingType {
