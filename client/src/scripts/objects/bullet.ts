@@ -5,7 +5,6 @@ import { adjacentOrEqualLayer, getEffectiveZIndex, isVisibleFromLayer } from "@c
 import { EaseFunctions, Geometry, Numeric, resolveStairInteraction } from "@common/utils/math";
 import { isArray } from "@common/utils/misc";
 import { pickRandomInArray, random, randomFloat, randomPointInsideCircle, randomRotation, randomSign } from "@common/utils/random";
-import { TFTeam } from "@common/utils/tfTeam";
 import { Vec } from "@common/utils/vector";
 import { colord } from "colord";
 import { BloomFilter } from "pixi-filters";

@@ -69,6 +69,8 @@ export abstract class TFBuilding<Type extends TFBuildingType = TFBuildingType> e
     health: number;
     readonly tfTeam: TFTeamObj;
 
+    deathTime?: number;
+
     protected _level!: number;
     get level(): number { return this._level; }
     set level(level: number) {
@@ -154,7 +156,14 @@ export abstract class TFBuilding<Type extends TFBuildingType = TFBuildingType> e
 
     abstract getSpecificData(): TFBuildingSvData[Type];
 
-    update(): void { /* noop */ }
+    update(): void {
+        if (
+            this.dead
+            && this.game.now - (this.deathTime ?? Infinity) > TFConstants.buildingGibFadeTime
+        ) {
+            this.game.removeObject(this);
+        }
+    }
 
     damage(params: DamageParams): void {
         if (
@@ -190,6 +199,7 @@ export abstract class TFBuilding<Type extends TFBuildingType = TFBuildingType> e
         this.dead = true;
         this.collidable = false;
         this.owner.tfBuildings.delete(this.definition.idString);
+        this.deathTime = this.game.now;
         this.setDirty();
     }
 
@@ -338,7 +348,8 @@ class TFTeleporterEntrance extends TFTeleporter<TFBuildingType.TeleEntrance> {
     }
 
     override update(): void {
-        if (this.specificData.state !== TFTeleporterState.Active) { return; }
+        super.update();
+        if (this.specificData.state !== TFTeleporterState.Active || this.dead) { return; }
 
         if (this.specificData.teleportTarget !== undefined) {
             const [target, time] = this.specificData.teleportTarget;
@@ -419,8 +430,6 @@ class TFTeleporterExit extends TFTeleporter<TFBuildingType.TeleExit> {
             hasOther: this.specificData.other !== undefined
         };
     }
-
-    override update(): void { /* noop */ };
 }
 
 class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
@@ -542,6 +551,7 @@ class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
     }
 
     override update(): void {
+        super.update();
         this._animationsToPlay.length = 0;
         if (this.dead || this.specificData.state === TFSentryState.Disabled) return;
 
@@ -1045,7 +1055,7 @@ class TFDispenser extends TFBuilding<TFBuildingType.Dispenser> {
         we have 32 bytes allocated, and there is an ~10 byte overhead from writing other stuff
         this means we hav 22 bytes left for ids, enough for 11 players. naively, we might think
         to send the entire list of targets to the client, but 11 can be surprisingly
-        restrictive (and passing it also destroys the whole server instantly)
+        restrictive (and passing this limit also destroys the whole server instantly)
         we thus have two choices:
 
         a) send a list of additions and removals (basically a diff)
@@ -1055,7 +1065,7 @@ class TFDispenser extends TFBuilding<TFBuildingType.Dispenser> {
         in large waves… but they could. additionally, if a player is added to a dispenser's target
         list, that change is only broadcasted once
 
-        option b is be fool-proof, given enough time; however, every partial serialization would
+        option b is fool-proof, given enough time; however, every partial serialization would
         invoke this procedure, and we also have to manage the backlog
 
         thus, we need a hybrid: send a batched diff.
@@ -1112,6 +1122,7 @@ class TFDispenser extends TFBuilding<TFBuildingType.Dispenser> {
     }
 
     override update(): void {
+        super.update();
         if (!this.specificData.enabled || this.dead) return;
 
         const now = this.game.now;
