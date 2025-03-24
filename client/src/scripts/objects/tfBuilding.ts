@@ -1,7 +1,7 @@
 import { ObjectCategory, ZIndexes } from "@common/constants";
 import { MaterialSounds } from "@common/definitions/obstacles";
 import { TFBuildings, tfSentryBulletWrangled, type TFBuildingDataMap, type TFBuildingDefinitionSpecific, type TFBuildingLevelData, type TFBuildingNetData } from "@common/definitions/tf/tfBuildings";
-import { TFBuildingType, TFDispenserConstants, TFSentryAnimation, TFSentryConstants, TFSentryState, TFTeleporterConstants, TFTeleporterState } from "@common/definitions/tf/tfConstants";
+import { TFBuildingType, TFConstants, TFDispenserConstants, TFSentryAnimation, TFSentryConstants, TFSentryState, TFTeleporterConstants, TFTeleporterState } from "@common/definitions/tf/tfConstants";
 import { RectangleHitbox, type Hitbox } from "@common/utils/hitbox";
 import { Angle, EaseFunctions, Geometry, Numeric, PI } from "@common/utils/math";
 import type { Mutable, Timeout } from "@common/utils/misc";
@@ -36,6 +36,8 @@ export class TFBuilding<Type extends TFBuildingType = TFBuildingType> extends Ga
     levelData!: TFBuildingLevelData<Type>;
     health!: number;
     specificData!: TFBuildingDataMap[Type];
+
+    deathTime?: number;
 
     readonly particleFrames = Array.from(
         { length: 6 },
@@ -126,6 +128,7 @@ export class TFBuilding<Type extends TFBuildingType = TFBuildingType> extends Ga
 
         if (!this.dead && data.dead) {
             this.dead = true;
+            this.deathTime = Date.now();
             this.fire.setVisible(false);
 
             if (!isNew) {
@@ -214,9 +217,19 @@ export class TFBuilding<Type extends TFBuildingType = TFBuildingType> extends Ga
 
     private _nextFireAnimTime = 0;
     override update(): void {
-        if (this.dead) return;
-
         const now = Date.now();
+        if (this.dead) {
+            const fadeInterp = (now - (this.deathTime ?? Infinity)) / TFConstants.buildingGibFadeTime;
+            const startFade = 0.9;
+            if (fadeInterp > startFade) {
+                this.container.alpha = Numeric.remap(fadeInterp, 0.9, 1, 1, 0);
+            } else if (fadeInterp >= 1) {
+                this.container.alpha = 1;
+                this.container.visible = false;
+            }
+            return;
+        }
+
         if (this.fire.visible && now > this._nextFireAnimTime) {
             this.fire
                 .setFrame(pickRandomInArray(this.fireFrames))
@@ -1826,6 +1839,7 @@ class TFDispenser extends TFBuilding<TFBuildingType.Dispenser> {
     }
 
     override destroy(): void {
+        super.destroy();
         for (const segment of this.indicatorSegments ?? []) {
             segment.destroy();
         }

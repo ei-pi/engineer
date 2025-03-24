@@ -106,7 +106,12 @@ export const TFConstants = {
     /**
      * The amount of damage dealt to enemy players at or beyond maximum efficiency range
      */
-    crusadersCrossbowMaxDamage: 75
+    crusadersCrossbowMaxDamage: 75,
+
+    /**
+     * The time it takes for building gibs to despawn
+     */
+    buildingGibFadeTime: 20e3
 };
 
 export const enum TFBuildingType {
