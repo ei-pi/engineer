@@ -2,7 +2,6 @@ import { type Layer } from "@common/constants";
 import { Guns } from "@common/definitions/items/guns";
 import { Throwables } from "@common/definitions/items/throwables";
 import { CircleHitbox } from "@common/utils/hitbox";
-import { Logger } from "@common/utils/logging";
 import { Angle, Geometry } from "@common/utils/math";
 import { randomFloat } from "@common/utils/random";
 import { Vec, type Vector } from "@common/utils/vector";
@@ -10,16 +9,11 @@ import type { Game } from "../../game";
 import type { GameObject } from "../../objects/gameObject";
 import { Player } from "../../objects/player";
 import { Projectile, type ProjectileParams } from "../../objects/projectile";
-
-const shortCircuitProjectile = "tf_short_circuit_nrg_ball";
-const shortCircuitId = "short_circuit";
-
-if (!Throwables.hasString(shortCircuitProjectile)) { Logger.warn("Couldn't find Short Circuit energy ball"); }
-if (!Guns.hasString(shortCircuitId)) { Logger.warn("Couldn't find Short Circuit item"); }
+import { shortCircuitId, shortCircuitProjectile } from "./tfUtils";
 
 const scItem = Guns.fromString(shortCircuitId);
-
 const scNrgBall = Throwables.fromString(shortCircuitProjectile);
+
 const damageHitboxBase = new CircleHitbox(9.18);
 
 const scDamageTick = 500; // ms

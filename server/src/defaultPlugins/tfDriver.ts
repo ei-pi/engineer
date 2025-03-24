@@ -1,14 +1,10 @@
 import { AnimationType } from "@common/constants";
-import { Explosions } from "@common/definitions/explosions";
-import { Ammos } from "@common/definitions/items/ammos";
 import { Guns } from "@common/definitions/items/guns";
-import { Melees } from "@common/definitions/items/melees";
 import { StatusFXIds, type TFDamageConds } from "@common/definitions/statusFX";
 import { tfSentryRocket } from "@common/definitions/tf/tfBuildings";
 import { TFBuildingType, TFConstants, TFSentryConstants } from "@common/definitions/tf/tfConstants";
 import { DamageSources, type KillData } from "@common/packets/killPacket";
 import { PacketType } from "@common/packets/packet";
-import { Logger } from "@common/utils/logging";
 import { Numeric } from "@common/utils/math";
 import type { Mutable } from "@common/utils/misc";
 import { areFriendlyPlayers } from "@common/utils/tfTeam";
@@ -19,49 +15,15 @@ import type { DamageParams } from "../objects/gameObject";
 import { type Player } from "../objects/player";
 import { TFBuilding, type TFBuildingForType } from "../objects/tfBuilding";
 import { GamePlugin } from "../pluginManager";
+import { TFCrossbowSyringe } from "./tf/crossbowSyringe";
 import { TFScNrgBall } from "./tf/scNrgBall";
+import { disciplinaryActionId, flareGunId, gunslingerId, isFrontierJustice, rescueRangerId, scExplosionId, shortCircuitId, southernHospitalityId, specialAmmoId, ullapoolCaberId, ullapoolCaberUsedId, widowmakerId, wranglerId } from "./tf/tfUtils";
 
 /**
  * Plugin to drive lots of the internal game logic
  */
 export class TFDriver extends GamePlugin {
     protected override initListeners(): void {
-        const frontierJusticeId = "frontier_justice";
-        const frontierJusticeAusId = "frontier_justice_aus";
-        const widowmakerId = "widowmaker";
-        const rescueRangerId = "rescue_ranger";
-        const wranglerId = "wrangler";
-        const shortCircuitId = "short_circuit";
-        const flareGunId = "flare_gun";
-        if (!Guns.hasString(frontierJusticeId)) { Logger.warn("Couldn't find Frontier Justice item"); }
-        if (!Guns.hasString(frontierJusticeAusId)) { Logger.warn("Couldn't find Australium Frontier Justice item"); }
-        if (!Guns.hasString(widowmakerId)) { Logger.warn("Couldn't find Widowmaker item"); }
-        if (!Guns.hasString(rescueRangerId)) { Logger.warn("Couldn't find Rescue Ranger item"); }
-        if (!Guns.hasString(wranglerId)) { Logger.warn("Couldn't find Wrangler item"); }
-        if (!Guns.hasString(shortCircuitId)) { Logger.warn("Couldn't find Short Circuit item"); }
-        if (!Guns.hasString(flareGunId)) { Logger.warn("Couldn't find Flare Gun item"); }
-
-        const southernHospitalityId = "southern_hospitality";
-        const ullapoolCaberId = "ullapool_caber";
-        const ullapoolCaberUsedId = "ullapool_caber_used";
-        const gunslingerId = "gunslinger";
-        const disciplinaryActionId = "disciplinary_action";
-        if (!Melees.hasString(southernHospitalityId)) { Logger.warn("Couldn't find Southern Hospitality item"); }
-        if (!Melees.hasString(ullapoolCaberId)) { Logger.warn("Couldn't find Ullapool Caber item"); }
-        if (!Melees.hasString(ullapoolCaberUsedId)) { Logger.warn("Couldn't find Used Ullapool Caber item"); }
-        if (!Melees.hasString(gunslingerId)) { Logger.warn("Couldn't find Gunslinger item"); }
-        if (!Melees.hasString(disciplinaryActionId)) { Logger.warn("Couldn't find Disciplinary Action item"); }
-
-        const specialAmmoId = "__special__";
-        if (!Ammos.hasString(specialAmmoId)) { Logger.warn("Couldn't find __special__ ammo"); }
-
-        const scExplosionId = "tf_sc_nrg_ball_explosion";
-        if (!Explosions.hasString(scExplosionId)) { Logger.warn("Couldn't find Short Circuit explosion entity"); }
-
-        const isFrontierJustice = (str?: string): str is typeof frontierJusticeId | typeof frontierJusticeAusId => {
-            return str === frontierJusticeId || str === frontierJusticeAusId;
-        };
-
         const updateSentryAmmoCount = (player: Player): void => {
             const sentry = player.tfBuildings.get(TFBuildingType.Sentry);
             const bulletCount = sentry?.ammo ?? 0;
@@ -87,6 +49,10 @@ export class TFDriver extends GamePlugin {
                 updateSentryAmmoCount(player);
                 return;
             }
+        });
+
+        this.on("bullet_did_spawn", bullet => {
+            Object.setPrototypeOf(bullet, TFCrossbowSyringe.prototype);
         });
 
         this.on("inv_item_use", (item, ev) => {
@@ -635,23 +601,30 @@ export class TFDriver extends GamePlugin {
             if (
                 typeof source !== "number"
                 && source?.isPlayer
-                && areFriendlyPlayers(source, player)
-                && weaponUsed?.definition.idString === disciplinaryActionId
             ) {
-                (params as Mutable<DamageParams>).amount = 0;
-                ev.cancel();
+                switch (weaponUsed?.definition.idString) {
+                    case disciplinaryActionId: {
+                        if (!areFriendlyPlayers(source, player)) {
+                            break;
+                        }
 
-                const now = player.game.now;
+                        (params as Mutable<DamageParams>).amount = 0;
+                        ev.cancel();
 
-                player.tfSpeedBoostExpiration = Numeric.max(player.tfSpeedBoostExpiration ?? -Infinity, now + 2e3);
-                source.tfSpeedBoostExpiration = Numeric.max(source.tfSpeedBoostExpiration ?? -Infinity, now + 3e3);
+                        const now = player.game.now;
 
-                if (player.statusFx.addItem(StatusFXIds.TFSpeedBoost)) {
-                    player.setPartialDirty();
-                }
+                        player.tfSpeedBoostExpiration = Numeric.max(player.tfSpeedBoostExpiration ?? -Infinity, now + 2e3);
+                        source.tfSpeedBoostExpiration = Numeric.max(source.tfSpeedBoostExpiration ?? -Infinity, now + 3e3);
 
-                if (source.statusFx.addItem(StatusFXIds.TFSpeedBoost)) {
-                    source.setPartialDirty();
+                        if (player.statusFx.addItem(StatusFXIds.TFSpeedBoost)) {
+                            player.setPartialDirty();
+                        }
+
+                        if (source.statusFx.addItem(StatusFXIds.TFSpeedBoost)) {
+                            source.setPartialDirty();
+                        }
+                        break;
+                    }
                 }
             }
 
@@ -660,6 +633,24 @@ export class TFDriver extends GamePlugin {
                 && source === DamageSources.TFAfterburn
             ) {
                 (params as Mutable<DamageParams>).amount *= TFConstants.southernHospitalityFireDmgMult;
+            }
+
+            if (params.amount < 0) {
+                // base game makes it so that negative damage is ignored and doesn't heal
+                // this is a patch for that
+                // (to be clear though, disallowing negative damage is okay in the base game
+                // since a lot of code doesn't make sense for negative values, regardless of
+                // if you interpret negative damage as healing or not—for example, updating
+                // damage taken, updating weapon stats, etc)
+
+                player.health -= params.amount;
+
+                // we'll skip out on emitting player_did_piercing_damaged because users of
+                // that event would probably (reasonably) expect all values to be strictly positive
+
+                player.updateAndApplyModifiers();
+
+                ev.cancel();
             }
         });
 

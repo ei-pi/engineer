@@ -3431,6 +3431,11 @@ export const Guns = new InventoryItemDefinitions<GunDefinition>(([
                 jitter: 0.5,
                 count: 3,
                 lifetime: 800,
+                scale: {
+                    start: 1,
+                    end: 1.4,
+                    ease: "cubicOut"
+                },
                 alpha: {
                     start: 0.6,
                     end: 0
@@ -3438,6 +3443,77 @@ export const Guns = new InventoryItemDefinitions<GunDefinition>(([
                 tint: {
                     saturation: 5,
                     lightness: 40
+                }
+            }
+        }
+    },
+    {
+        idString: "crusaders_crossbow",
+        name: "Crusader's Crossbow",
+        defType: DefinitionType.Gun,
+        itemType: ItemType.Gun,
+        speedMultiplier: 0.92,
+        tier: Tier.C,
+        ammoType: "needle",
+        ammoSpawnAmount: 40,
+        fireDelay: 240,
+        switchDelay: 250,
+        recoilMultiplier: 0.8,
+        recoilDuration: 90,
+        fireMode: FireMode.Auto,
+        shotSpread: 0.75,
+        moveSpread: 1.5,
+        tfTeamSensitive: true,
+        noMuzzleFlash: true,
+        length: 6.3,
+        fists: {
+            left: Vec.create(85, -3),
+            right: Vec.create(40, 0),
+            rightZIndex: 4,
+            animationDuration: 100
+        },
+        image: { position: Vec.create(80, 0) },
+        casingParticles: [{
+            position: Vec.create(3.5, 0.5),
+            on: "reload",
+            velocity: {
+                y: {
+                    min: -6,
+                    max: 15
+                }
+            }
+        }],
+        capacity: 1,
+        extendedCapacity: 1,
+        reloadTime: 1.5,
+        ballistics: {
+            damage: 38,
+            tracer: {
+                image: "syringe"
+            },
+            noReflect: true,
+            tfTeamSensitive: "static",
+            obstacleMultiplier: 1,
+            speed: 0.2,
+            range: 180,
+            followTrail: {
+                frame: "tf_heal_particle",
+                offset: Vec.create(-2, 0),
+                jitter: 1,
+                count: 1,
+                chance: 0.3,
+                lifetime: 500,
+                angle: {
+                    start: 0,
+                    end: 0
+                },
+                alpha: {
+                    start: 0.4,
+                    end: 0
+                },
+                tint: {
+                    saturation: 100,
+                    lightness: 60
                 }
             }
         }

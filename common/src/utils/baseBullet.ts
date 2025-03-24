@@ -88,11 +88,23 @@ export type BaseBulletDefinition = {
     }
 
     readonly followTrail?: {
+        readonly frame?: string | readonly string[]
         readonly offset?: Vector
         readonly jitter?: number
         readonly velocity?: Vector
         readonly count?: number
+        readonly chance?: number
         readonly lifetime: number
+        readonly angle?: {
+            readonly start: number
+            readonly end: number
+            readonly ease?: keyof typeof EaseFunctions
+        }
+        readonly scale?: {
+            readonly start: number
+            readonly end: number
+            readonly ease?: keyof typeof EaseFunctions
+        }
         readonly alpha: {
             readonly start: number
             readonly end: number
