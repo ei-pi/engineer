@@ -975,7 +975,14 @@ export class Game implements GameData {
             range = Numeric.clamp(options.rangeOverride, 0, range);
         }
 
-        if (range <= 0) return;
+        if (
+            range <= 0
+            || this.pluginManager.emit("bullet_will_spawn", {
+                source,
+                shooter,
+                options
+            }) !== undefined
+        ) return;
 
         const bullet = new Bullet(
             this,
@@ -989,6 +996,8 @@ export class Game implements GameData {
 
         this.bullets.add(bullet);
         this.newBullets.push(bullet);
+
+        this.pluginManager.emit("bullet_did_spawn", bullet);
 
         return bullet;
     }
