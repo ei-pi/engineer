@@ -1,10 +1,10 @@
-<svg width="172" height="172" viewBox="0 0 172 172" fill="none" xmlns="http://www.w3.org/2000/svg">
-<path fill-rule="evenodd" clip-rule="evenodd" d="M86.3184 171.654C133.482 171.654 171.715 133.421 171.715 86.2577C171.715 39.0944 133.482 0.861084 86.3184 0.861084C39.1543 0.861084 0.921875 39.0944 0.921875 86.2577C0.921875 133.421 39.1543 171.654 86.3184 171.654ZM86.3184 163.113C128.764 163.113 163.174 128.704 163.174 86.2577C163.174 43.8116 128.764 9.40222 86.3184 9.40222C43.873 9.40222 9.46289 43.8116 9.46289 86.2577C9.46289 128.704 43.873 163.113 86.3184 163.113Z" fill="url(#paint0_radial_3961_15)"/>
+<svg width="172" height="171" viewBox="0 0 172 171" fill="none" xmlns="http://www.w3.org/2000/svg">
+<path fill-rule="evenodd" clip-rule="evenodd" d="M85.9219 170.789C133.086 170.789 171.318 132.556 171.318 85.3927C171.318 38.2294 133.086 -0.00390625 85.9219 -0.00390625C38.7578 -0.00390625 0.525391 38.2294 0.525391 85.3927C0.525391 132.556 38.7578 170.789 85.9219 170.789ZM85.9219 162.248C128.367 162.248 162.777 127.839 162.777 85.3927C162.777 42.9466 128.367 8.53723 85.9219 8.53723C43.4766 8.53723 9.06641 42.9466 9.06641 85.3927C9.06641 127.839 43.4766 162.248 85.9219 162.248Z" fill="url(#paint0_radial_2431_902)"/>
 <defs>
-<radialGradient id="paint0_radial_3961_15" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(86.3185 86.2577) rotate(90) scale(85.3966)">
-<stop offset="0.9" stop-color="#0080FF" stop-opacity="0"/>
-<stop offset="0.95" stop-color="#0080FF" stop-opacity="0.75"/>
-<stop offset="1" stop-color="#0080FF" stop-opacity="0"/>
+<radialGradient id="paint0_radial_2431_902" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(85.922 85.3927) rotate(90) scale(85.3966)">
+<stop offset="0.9" stop-color="#0055FF" stop-opacity="0"/>
+<stop offset="0.95" stop-color="#0055FF" stop-opacity="0.75"/>
+<stop offset="1" stop-color="#0055FF" stop-opacity="0"/>
 </radialGradient>
 </defs>
 </svg>

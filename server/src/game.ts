@@ -8,7 +8,7 @@ import { ModeDefinition, Modes } from "@common/definitions/modes";
 import { Obstacles, type ObstacleDefinition } from "@common/definitions/obstacles";
 import type { TFDamageConds } from "@common/definitions/statusFX";
 import { SyncedParticles, type SyncedParticleDefinition } from "@common/definitions/syncedParticles";
-import { type TFBuildingDefinition } from "@common/definitions/tf/tfBuildings";
+import { TFBuildings, type TFBuildingDefinitionSpecific } from "@common/definitions/tf/tfBuildings";
 import { type JoinData } from "@common/packets/joinPacket";
 import { JoinedPacket } from "@common/packets/joinedPacket";
 import { PacketDataIn, PacketType } from "@common/packets/packet";
@@ -25,6 +25,7 @@ import { Vec, type Vector } from "@common/utils/vector";
 
 import { PerkData, PerkIds, Perks } from "@common/definitions/items/perks";
 import { ModeName } from "@common/definitions/modes";
+import type { TFBuildingType } from "@common/definitions/tf/tfConstants";
 import { TFTeam, type TFTeams } from "@common/utils/tfTeam";
 import type { WebSocket } from "uWebSockets.js";
 import { Config, MapWithParams, SpawnMode } from "./config";
@@ -45,7 +46,7 @@ import { Parachute } from "./objects/parachute";
 import { Player, type PlayerSocketData } from "./objects/player";
 import { Projectile, ProjectileParams } from "./objects/projectile";
 import { SyncedParticle } from "./objects/syncedParticle";
-import { TFBuilding } from "./objects/tfBuilding";
+import { TFBuilding, type TFBuildingForType } from "./objects/tfBuilding";
 import { PluginManager } from "./pluginManager";
 import { Team } from "./team";
 import { Grid } from "./utils/grid";
@@ -1111,22 +1112,40 @@ export class Game implements GameData {
         }
     }
 
-    addTFBuilding(
-        definition: ReifiableDef<TFBuildingDefinition>,
+    addTFBuilding<Type extends TFBuildingType = TFBuildingType>(
+        definition: ReifiableDef<TFBuildingDefinitionSpecific<Type>>,
         position: Vector,
         rotation: number,
         owner: Player,
         level: number,
         mini?: boolean,
         layer?: Layer | number
-    ): TFBuilding {
-        const idString = typeof definition === "string" ? definition : definition.idString;
+    ): TFBuildingForType<Type> | undefined {
+        definition = TFBuildings.reify<TFBuildingDefinitionSpecific<Type>>(definition);
+
+        if (
+            this.pluginManager.emit(
+                "tf_building_will_create",
+                {
+                    definition,
+                    position,
+                    rotation,
+                    owner,
+                    level,
+                    mini: mini ?? false,
+                    layer
+                }
+            ) !== undefined
+        ) return;
 
         const tfBuilding = mini
-            ? TFBuilding.createMini(idString, this, owner, level, position, rotation, layer)
-            : TFBuilding.create(idString, this, owner, level, position, rotation, layer);
+            ? TFBuilding.createMini(definition, this, owner, level, position, rotation, layer)
+            : TFBuilding.create(definition, this, owner, level, position, rotation, layer);
 
         this.grid.addObject(tfBuilding);
+
+        this.pluginManager.emit("tf_building_did_create", tfBuilding);
+
         return tfBuilding;
     }
 

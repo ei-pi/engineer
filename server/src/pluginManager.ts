@@ -23,6 +23,7 @@ import { Loot, type ItemData } from "./objects/loot";
 import { Obstacle } from "./objects/obstacle";
 import { Player } from "./objects/player";
 import type { TFBuilding } from "./objects/tfBuilding";
+import type { TFBuildingDefinition } from "@common/definitions/tf/tfBuildings";
 
 interface PlayerDamageEvent {
     readonly player: Player
@@ -537,17 +538,28 @@ export const Events = {
 
     // #region TF events
     /**
+     * Emitted when a TF building is about to be created. Cancelling this event prevents
+     * the building from being created
+     */
+    tf_building_will_create: makeEvent(true),
+    /**
+     * Emitted after a TF building has been created. At this stage, it will begin its
+     * construction animation. The building will have been added to the game's grid, but not
+     * to the owning player's building map.
+     */
+    tf_building_did_create: makeEvent(),
+    /**
      * Emitted analogously to when {@link Events.obstacle_will_damage} is emitted
      */
     tf_building_will_damage: makeEvent(true),
     /**
      * Emitted analogously to when {@link Events.obstacle_did_damage} is emitted
      */
-    tf_building_did_damage: makeEvent(true),
+    tf_building_did_damage: makeEvent(),
     /**
      * Emitted analogously to when {@link Events.obstacle_did_destroy} is emitted
      */
-    tf_building_did_destroy: makeEvent(true)
+    tf_building_did_destroy: makeEvent()
     // #endregion
 };
 
@@ -753,6 +765,16 @@ export interface EventDataMap {
     readonly game_tick: Game
     readonly game_end: Game
 
+    readonly tf_building_will_create: {
+        readonly definition: TFBuildingDefinition
+        readonly position: Vector
+        readonly rotation: number
+        readonly owner: Player
+        readonly level: number
+        readonly mini: boolean
+        readonly layer?: Layer | number
+    }
+    readonly tf_building_did_create: TFBuilding
     readonly tf_building_will_damage: TFBuildingDamageEvent
     readonly tf_building_did_damage: TFBuildingDamageEvent
     readonly tf_building_did_destroy: TFBuildingDamageEvent

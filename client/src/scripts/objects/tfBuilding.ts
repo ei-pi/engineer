@@ -301,8 +301,18 @@ export class TFBuilding<Type extends TFBuildingType = TFBuildingType> extends Ga
 }
 
 abstract class TFTeleporter<TeleType extends TFBuildingType.TeleEntrance | TFBuildingType.TeleExit> extends TFBuilding<TeleType> {
-    static readonly tfTeleRingCount = 4;
-    static readonly tfRingAnimTime = 500;
+    static readonly tfTeleRingCounts = [3, 4, 5];
+    static readonly tfRingAnimTimes = [800, 500, 400];
+    static readonly tfComponentAlphas = [0.6, 0.8, 1];
+    static readonly tfFlickerChance = [0.04, 0.02, 0.01];
+    static readonly tfFlickerIntensity = [0.75, 0.9, 0.95];
+
+    tfTeleRingCount = 4;
+    tfRingAnimTime = 500;
+    tfComponentAlpha = 0.9;
+    tfFlickerChance = 0.03;
+    tfFlickerIntensity = 0.9;
+
     static readonly tfFadeoutAnimTime = 700;
     static readonly tfRingAnimFctrIn = 1 - 1 / TFTeleporterConstants.teleportedAnimTme;
     static readonly tfRingAnimFctrOut = 1 + 1 / TFTeleporterConstants.teleportedAnimTme;
@@ -356,14 +366,14 @@ abstract class TFTeleporter<TeleType extends TFBuildingType.TeleEntrance | TFBui
             }
             case TFTeleporterState.Active: {
                 const opacityMul = Numeric.min(
-                    (Date.now() - this.changeTime) / TFTeleporter.tfRingAnimTime,
+                    (Date.now() - this.changeTime) / this.tfRingAnimTime,
                     1
-                );
+                ) * this.tfComponentAlpha;
 
                 glow.setVisible(true)
                     .setAlpha(
-                        (Math.random() > 0.99 ? 0.9 : 1)
-                        * (1.5 + opacityMul) / 2.5
+                        (Math.random() < this.tfFlickerChance ? this.tfFlickerIntensity : 1)
+                        * (1.5 + (opacityMul * this.tfComponentAlpha)) / 2.5
                     );
 
                 if (this.definition.idString === TFBuildingType.TeleEntrance) {
@@ -373,11 +383,11 @@ abstract class TFTeleporter<TeleType extends TFBuildingType.TeleEntrance | TFBui
                         .setAlpha(opacityMul);
                 }
 
-                for (let i = 0; i < TFTeleporter.tfTeleRingCount; i++) {
+                for (let i = 0; i < this.tfTeleRingCount; i++) {
                     const ring = rings[i];
 
-                    const j = i + (Date.now() % TFTeleporter.tfRingAnimTime) / TFTeleporter.tfRingAnimTime;
-                    const ratio = j / TFTeleporter.tfTeleRingCount;
+                    const j = i + (Date.now() % this.tfRingAnimTime) / this.tfRingAnimTime;
+                    const ratio = j / this.tfTeleRingCount;
 
                     ring.setScale(out ? 1 + ratio : 2 - ratio)
                         .setAlpha(opacityMul * (out ? (1 - ratio) ** 2 : ratio ** 2))
@@ -386,6 +396,10 @@ abstract class TFTeleporter<TeleType extends TFBuildingType.TeleEntrance | TFBui
                 break;
             }
             case TFTeleporterState.Activating: {
+                for (const ring of this.rings) {
+                    ring.setVisible(false);
+                }
+
                 activate
                     .setVisible(true)
                     .setAlpha(
@@ -411,9 +425,9 @@ abstract class TFTeleporter<TeleType extends TFBuildingType.TeleEntrance | TFBui
                 const wobble = 3;
                 const alpha = interp + Math.sin(wobble * Math.PI * interp) / wobble;
 
-                for (let i = 0; i < TFTeleporter.tfTeleRingCount; i++) {
+                for (let i = 0; i < this.tfTeleRingCount; i++) {
                     const ring = rings[i];
-                    const ratio = i / TFTeleporter.tfTeleRingCount;
+                    const ratio = i / this.tfTeleRingCount;
 
                     ring.setScale(out ? 1 + ratio : 2 - ratio)
                         .setVisible(true)
@@ -436,11 +450,11 @@ abstract class TFTeleporter<TeleType extends TFBuildingType.TeleEntrance | TFBui
                 const alpha = 1 - (delta / TFTeleporterConstants.teleportedAnimTme);
                 glow.setVisible(true).setAlpha(alpha);
 
-                for (let i = 0; i < TFTeleporter.tfTeleRingCount; i++) {
+                for (let i = 0; i < this.tfTeleRingCount; i++) {
                     const ring = rings[i];
 
                     if (isNew) {
-                        const ratio = i / TFTeleporter.tfTeleRingCount;
+                        const ratio = i / this.tfTeleRingCount;
                         ring.setScale(out ? 1 + ratio : 2 - ratio);
                     }
 
@@ -482,16 +496,42 @@ abstract class TFTeleporter<TeleType extends TFBuildingType.TeleEntrance | TFBui
     }
 
     override updateFromData(data: TFBuildingNetData<TeleType>, isNew: boolean): void {
+        const oldLevel = this.level;
         super.updateFromData(data, isNew);
 
         if (this.dead) {
             this.image.setFrame(this.withTeamName("tf_tele_residue"));
         }
 
+        const makeRingSprite = (): SuroiSprite => new SuroiSprite(this.withTeamName("tf_tele_ring")).setVisible(false);
         if (isNew) {
             this.glow = new SuroiSprite(this.withTeamName("tf_tele_glow")).setVisible(false);
             this.activate = new SuroiSprite(this.withTeamName("tf_tele_activate")).setAlpha(0);
-            this.rings = Array.from({ length: TFTeleporter.tfTeleRingCount }, () => new SuroiSprite(this.withTeamName("tf_tele_ring")).setVisible(false));
+            this.rings = Array.from({ length: this.tfTeleRingCount }, makeRingSprite);
+        }
+
+        if (this.level !== oldLevel || isNew) {
+            this.tfTeleRingCount = TFTeleporter.tfTeleRingCounts[this.level];
+            this.tfRingAnimTime = TFTeleporter.tfRingAnimTimes[this.level];
+            this.tfComponentAlpha = TFTeleporter.tfComponentAlphas[this.level];
+            this.tfFlickerChance = TFTeleporter.tfFlickerChance[this.level];
+            this.tfFlickerIntensity = TFTeleporter.tfFlickerIntensity[this.level];
+
+            const l = this.rings.length;
+
+            if (l > this.tfTeleRingCount) {
+                const diff = l - this.tfTeleRingCount;
+                for (const removed of this.rings.splice(-diff, diff)) {
+                    removed.destroy();
+                }
+            } else if (l < this.tfTeleRingCount) {
+                const diff = this.tfTeleRingCount - l;
+                for (let i = 0; i < diff; ++i) {
+                    const spr = makeRingSprite();
+                    this.rings.push(spr);
+                    this.container.addChild(spr);
+                }
+            }
         }
     }
 
@@ -646,7 +686,7 @@ class TFTeleporterExit extends TFTeleporter<TFBuildingType.TeleExit> {
 }
 
 class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
-    private readonly _adapter!: TFSentryCommonAdapter;
+    private _adapter!: TFSentryCommonAdapter;
 
     state = TFSentryState.Idle;
     changeTime = 0;
@@ -668,6 +708,7 @@ class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
     }
 
     override updateFromData(data: TFBuildingNetData<TFBuildingType.Sentry>, isNew: boolean): void {
+        const oldLevel = this.level;
         super.updateFromData(data, isNew);
 
         const isMini = data.specificData.isMini;
@@ -691,24 +732,24 @@ class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
                 ));
         }
 
-        if (isNew) {
+        if (isNew || this.level !== oldLevel) {
+            if (!isNew) {
+                this._adapter?.destroy();
+            }
+
             if (isMini) {
-                // @ts-expect-error init code
                 this._adapter = new TFSentryMiniAdapter(this);
             } else {
                 switch (this.level) {
                     case 0: {
-                        // @ts-expect-error init code
                         this._adapter = new TFSentrySingleAdapter(this);
                         break;
                     }
                     case 1: {
-                        // @ts-expect-error init code
                         this._adapter = new TFSentryGatlingAdapter(this);
                         break;
                     }
                     case 2: {
-                        // @ts-expect-error init code
                         this._adapter = new TFSentryRocketAdapter(this);
                         break;
                     }

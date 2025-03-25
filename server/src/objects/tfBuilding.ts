@@ -11,7 +11,7 @@ import { adjacentOrEqualLayer } from "@common/utils/layer";
 import { Logger } from "@common/utils/logging";
 import { Angle, Geometry, HALF_PI, Numeric, τ } from "@common/utils/math";
 import { Queue, type Mutable, type Rest, type Timeout } from "@common/utils/misc";
-import { ItemType } from "@common/utils/objectDefinitions";
+import { ItemType, type ReifiableDef } from "@common/utils/objectDefinitions";
 import type { FullData } from "@common/utils/objectsSerializations";
 import { randomFloat } from "@common/utils/random";
 import { areFriendlyPlayers, idxOfTeam, type TFTeamObj } from "@common/utils/tfTeam";
@@ -59,8 +59,9 @@ export abstract class TFBuilding<Type extends TFBuildingType = TFBuildingType> e
     collidable = true;
 
     override readonly type = ObjectCategory.TFBuilding;
+    readonly tag: Type;
 
-    override readonly hitbox: Hitbox;
+    override hitbox: Hitbox;
 
     readonly isMini: boolean = false;
 
@@ -71,15 +72,23 @@ export abstract class TFBuilding<Type extends TFBuildingType = TFBuildingType> e
 
     deathTime?: number;
 
+    upgradeTarget = Infinity;
+    upgradeProgress = 0;
+
+    upgradeStart?: number;
+    get upgrading(): boolean { return this.upgradeStart !== undefined; }
+
     protected _level!: number;
     get level(): number { return this._level; }
     set level(level: number) {
         this._level = level;
         this._levelData = this.definition.levels[level];
         if (this.levelData === undefined) {
-            throw new RangeError(`Level ${level} '${this.definition.idString}' doesn't exist`);
+            throw new RangeError(`Level ${level} '${this.tag}' doesn't exist`);
         }
     }
+
+    readonly maxLevel: number;
 
     protected _levelData!: TFBuildingLevelData<Type>;
     get levelData(): TFBuildingLevelData<Type> { return this._levelData; }
@@ -87,11 +96,11 @@ export abstract class TFBuilding<Type extends TFBuildingType = TFBuildingType> e
     kills = 0;
 
     static create<Type extends TFBuildingType = TFBuildingType>(
-        type: Type,
+        type: ReifiableDef<TFBuildingDefinitionSpecific<Type>>,
         ...args: Rest<ConstructorParameters<typeof TFBuilding<Type>>>
-    ): TFBuilding<Type> {
+    ): TFBuildingForType<Type> {
         const def = TFBuildings.reify(type);
-        switch (type) {
+        switch (def.idString) {
             case TFBuildingType.TeleEntrance: {
                 // @ts-expect-error silly
                 return new TFTeleporterEntrance(def, ...args);
@@ -113,11 +122,11 @@ export abstract class TFBuilding<Type extends TFBuildingType = TFBuildingType> e
     }
 
     static createMini<Type extends TFBuildingType = TFBuildingType>(
-        type: Type,
+        type: ReifiableDef<TFBuildingDefinitionSpecific<Type>>,
         ...args: Rest<ConstructorParameters<typeof TFBuilding<Type>>>
-    ): TFBuilding<Type> {
+    ): TFBuildingForType<Type> {
         const def = TFBuildings.reify(type);
-        switch (type) {
+        switch (def.idString) {
             case TFBuildingType.Sentry: {
                 // @ts-expect-error silly
                 return new TFMiniSentry(def, ...args);
@@ -142,6 +151,8 @@ export abstract class TFBuilding<Type extends TFBuildingType = TFBuildingType> e
     ) {
         super(game, position);
 
+        this.tag = this.definition.idString;
+
         this.layer = layer ?? 0;
         this.level = level;
 
@@ -151,15 +162,79 @@ export abstract class TFBuilding<Type extends TFBuildingType = TFBuildingType> e
         this.hitbox = this.levelData.hitbox.transform(position);
         this.health = this.levelData.maxHealth;
 
+        this.maxLevel = definition.levels.length - 1;
+        if (this._level < this.maxLevel) {
+            this.upgradeTarget = definition.levels[this._level + 1].upgradeCost;
+        }
+
         this.specificData = this.getSpecificData();
     }
 
     abstract getSpecificData(): TFBuildingSvData[Type];
 
+    protected _endLevelChangeTimeout?: Timeout;
+
+    /**
+     * Takes care of upgrading this building, calling {@link _startLevelChange()} and scheduling a call to {@link _endLevelChange}
+     */
+    doUpgrade(): void {
+        if (this.dead) return;
+
+        if (this._level === this.maxLevel) {
+            Logger.warn(`Tried to upgrade a building '${this.definition.idString}' which is already at max level! (${this.maxLevel})`);
+            return;
+        }
+
+        this.upgradeStart = this.game.now;
+        ++this.level;
+        this.health = this.levelData.maxHealth;
+        this.hitbox = this.levelData.hitbox.transform(this.position);
+        this.upgradeTarget = this._level < this.maxLevel
+            ? this.definition.levels[this._level + 1].upgradeCost
+            : Infinity;
+        this.upgradeProgress = 0;
+
+        this._startLevelChange();
+        this._endLevelChangeTimeout = this.game.addTimeout(() => {
+            this._endLevelChange();
+            this._endLevelChangeTimeout = undefined;
+            this.upgradeStart = undefined;
+        }, TFConstants.upgradeAnimTime);
+
+        this.setPartialDirty();
+    }
+
+    /**
+     * Method called by {@link doUpgrade()} which is responsible for initiating the
+     * upgrade process. This is followed by a delay (regulated by {@linkcode TFConstants.upgradeAnimTime}),
+     * after which {@link _endLevelChange()} will be called.
+     *
+     * Usually, the division of logic between this method and the other is not important; however,
+     * implementors should be aware that {@link _endLevelChange()} will be called even
+     * if the building dies during the upgrade process. This is done to allow subclasses to perform
+     * appropriate cleanup, but means that implementors must correctly check for it.
+     */
+    protected abstract _startLevelChange(): void;
+
+    /**
+     * Method called when the building has finished upgrading. By this point, both {@link doUpgrade()}
+     * and {@link _startLevelChange()} should have been called in the past. This method is meant to
+     * perform any "activation" logic that should run after the building has finished its upgrade
+     * animation and is ready to function.
+     *
+     * Implementors should be aware that {@link _endLevelChange()} will be called even
+     * if the building dies during the upgrade process. This is done to allow subclasses to perform
+     * appropriate cleanup, but means that implementors must correctly check for it.
+     *
+     * By default, this method does nothing.
+     */
+    protected _endLevelChange(): void { /* see doc comment */ }
+
     update(): void {
+        const now = this.game.now;
         if (
             this.dead
-            && this.game.now - (this.deathTime ?? Infinity) > TFConstants.buildingGibFadeTime
+            && now - (this.deathTime ?? Infinity) > TFConstants.buildingGibFadeTime
         ) {
             this.game.removeObject(this);
         }
@@ -228,6 +303,18 @@ abstract class TFTeleporter<
 > extends TFBuilding<TeleType> {
     override readonly collidable = false;
 
+    protected _reducedCost = false;
+    get reducedCost(): boolean { return this._reducedCost; }
+    set reducedCost(value: boolean) {
+        if (this._reducedCost === value) return;
+
+        this._reducedCost = value;
+
+        if (this._level < this.maxLevel) {
+            this.upgradeTarget = this.definition.levels[this._level + 1].upgradeCost * (this.reducedCost ? TFConstants.eurekaEffectTeleporterCostMult : 1);
+        }
+    }
+
     constructor(
         definition: TFBuildingDefinitionSpecific<TeleType>,
         game: Game,
@@ -240,7 +327,7 @@ abstract class TFTeleporter<
         super(definition, game, owner, level, position, rotation, layer);
 
         const other = this.owner.tfBuildings.get(
-            this.definition.idString === TFBuildingType.TeleEntrance
+            this.tag === TFBuildingType.TeleEntrance
                 ? TFBuildingType.TeleExit
                 : TFBuildingType.TeleEntrance
         ) as TFTeleporterEntrance;
@@ -313,6 +400,37 @@ abstract class TFTeleporter<
         }, delay);
     }
 
+    override doUpgrade(): void {
+        super.doUpgrade();
+
+        if (this._reducedCost) {
+            this.upgradeTarget *= TFConstants.eurekaEffectTeleporterCostMult;
+        }
+    }
+
+    _upgradeAnimTimeout?: Timeout;
+
+    protected _startLevelChange(): void {
+        this.setState(TFTeleporterState.Activating);
+
+        const other = this.specificData.other;
+        if (other !== undefined) {
+            if (other?.level !== this._level) {
+                other.doUpgrade();
+            }
+
+            this.markAsActiveIn(TFTeleporterConstants.activationTime);
+        } else {
+            this._upgradeAnimTimeout = this.game.addTimeout(
+                () => {
+                    this._upgradeAnimTimeout = undefined;
+                    this.setState(TFTeleporterState.Inactive);
+                },
+                TFTeleporterConstants.activationTime
+            );
+        }
+    }
+
     override die(): void {
         super.die();
 
@@ -320,6 +438,17 @@ abstract class TFTeleporter<
         if (other !== undefined) {
             other.setDirty();
             other._markActiveTimeout?.kill();
+            other._markActiveTimeout = undefined;
+            if (other instanceof TFTeleporterEntrance) {
+                other._doTeleportTimeout?.kill();
+                other._doTeleportTimeout = undefined;
+
+                other._startRechargeTimeout?.kill();
+                other._startRechargeTimeout = undefined;
+
+                other._upgradeAnimTimeout?.kill();
+                other._upgradeAnimTimeout = undefined;
+            }
             other.specificData.state = TFTeleporterState.Inactive;
             other.specificData.other = undefined;
             other.level = 0;
@@ -347,9 +476,38 @@ class TFTeleporterEntrance extends TFTeleporter<TFBuildingType.TeleEntrance> {
         };
     }
 
+    _doTeleportTimeout?: Timeout;
+    _startRechargeTimeout?: Timeout;
+
+    protected override _startLevelChange(): void {
+        this._doTeleportTimeout?.kill();
+        this._doTeleportTimeout = undefined;
+
+        this._markActiveTimeout?.kill();
+        this._markActiveTimeout = undefined;
+
+        this._startRechargeTimeout?.kill();
+        this._startRechargeTimeout = undefined;
+
+        this._upgradeAnimTimeout?.kill();
+        this._upgradeAnimTimeout = undefined;
+
+        const teleportTarget = this.specificData.teleportTarget;
+        if (teleportTarget !== undefined) {
+            teleportTarget[0].tfIsBeingTeleported = false;
+        }
+        this.specificData.teleportTarget = undefined;
+
+        super._startLevelChange();
+    }
+
     override update(): void {
         super.update();
-        if (this.specificData.state !== TFTeleporterState.Active || this.dead) { return; }
+        if (
+            this.specificData.state !== TFTeleporterState.Active
+            || this.dead
+            || this.upgrading
+        ) { return; }
 
         if (this.specificData.teleportTarget !== undefined) {
             const [target, time] = this.specificData.teleportTarget;
@@ -361,8 +519,14 @@ class TFTeleporterEntrance extends TFTeleporter<TFBuildingType.TeleEntrance> {
 
                     this.setState(TFTeleporterState.Teleporting);
 
-                    this.game.addTimeout(
+                    if (this._doTeleportTimeout !== undefined) {
+                        Logger.warn(`Somehow, a teleport timeout was already present; possible state corruption. (id: ${this.id})`);
+                        this._doTeleportTimeout.kill();
+                    }
+
+                    this._doTeleportTimeout = this.game.addTimeout(
                         () => {
+                            this._doTeleportTimeout = undefined;
                             this.specificData.teleportTarget = undefined;
                             target.position = Vec.clone(other.position);
                             target.rotation = other.rotation;
@@ -392,11 +556,17 @@ class TFTeleporterEntrance extends TFTeleporter<TFBuildingType.TeleEntrance> {
                             this.game.grid.updateObject(target);
                             this.setState(TFTeleporterState.Teleported);
 
-                            this.game.addTimeout(
+                            if (this._startRechargeTimeout !== undefined) {
+                                Logger.warn(`Somehow, a 'start recharge' timeout was already present; possible state corruption. (id: ${this.id})`);
+                                this._startRechargeTimeout.kill();
+                            }
+                            this._startRechargeTimeout = this.game.addTimeout(
                                 () => {
+                                    this._startRechargeTimeout = undefined;
                                     this.setState(TFTeleporterState.Recharging);
                                     this.markAsActiveIn(this.levelData.rechargeTime);
-                                }, TFTeleporterConstants.teleportedAnimTme
+                                },
+                                TFTeleporterConstants.teleportedAnimTme
                             );
                         },
                         TFTeleporterConstants.teleportDelay
@@ -438,8 +608,8 @@ class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
 
     protected _aimPoint?: Vector;
     protected _target?: readonly [Player | TFBuilding, number];
-    //                          ^^^^^^^^^^^^^^^^^^^  ^^^^^^
-    //                        target obj              sq. dist.
+    //                            ^^^^^^^^^^^^^^^^^^^  ^^^^^^
+    //                          target obj              sq. dist.
 
     protected _angleTarget = 0;
     protected _reachedAngleTarget = false;
@@ -550,10 +720,30 @@ class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
         if (!this.doWranglerAttack) this.specificData.state = TFSentryState.Idle;
     }
 
+    protected override _startLevelChange(): void {
+        this.specificData.state = TFSentryState.Idle;
+        this.specificData.aimPoint = undefined;
+        this.specificData.target = undefined;
+
+        this.doWranglerAttack = false;
+        this.doWranglerAttackAlt = false;
+        this.ammo = this.levelData.capacity;
+        this.rockets = this.levelData.rockets?.capacity ?? 0;
+
+        this._lastFire = -1;
+        this._lastRocketFire = -1;
+        this._aimPoint = undefined;
+        this._target = undefined;
+    }
+
     override update(): void {
         super.update();
         this._animationsToPlay.length = 0;
-        if (this.dead || this.specificData.state === TFSentryState.Disabled) return;
+        if (
+            this.dead
+            || this.specificData.state === TFSentryState.Disabled
+            || this.upgrading
+        ) return;
 
         // if someone can come up with a smarter thing
         // to make it not always dirty, feel free to do so
@@ -617,12 +807,12 @@ class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
             // if both buildings, prioritize sentries
             if (candA.isTFBuilding && candB.isTFBuilding) {
                 if (
-                    candA.definition.idString === TFBuildingType.Sentry
-                    && candB.definition.idString !== TFBuildingType.Sentry
+                    candA.tag === TFBuildingType.Sentry
+                    && candB.tag !== TFBuildingType.Sentry
                 ) return -Infinity;
                 if (
-                    candA.definition.idString !== TFBuildingType.Sentry
-                    && candB.definition.idString === TFBuildingType.Sentry
+                    candA.tag !== TFBuildingType.Sentry
+                    && candB.tag === TFBuildingType.Sentry
                 ) return Infinity;
             }
 
@@ -960,7 +1150,6 @@ class TFMiniSentry extends TFSentry {
         // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
         this._levelData = definition.mini!;
 
-        // @ts-expect-error init code
         this.hitbox = this.levelData.hitbox.transform(position);
         this.health = this.levelData.maxHealth;
 
@@ -991,6 +1180,14 @@ class TFDispenserChangelogManager {
 
     add(player: Player): void { this.set(player, true); }
     remove(player: Player): void { this.set(player, false); }
+
+    clear(): void {
+        while (this.queue.has()) {
+            this.queue.dequeue();
+        }
+
+        this.map.clear();
+    }
 
     set(player: Player, value: boolean): void {
         let record = this.map.get(player);
@@ -1114,16 +1311,33 @@ class TFDispenser extends TFBuilding<TFBuildingType.Dispenser> {
             const width = prototype.max.x - prototype.min.x;
             const height = prototype.max.y - prototype.min.y;
 
-            // @ts-expect-error init code
             this.hitbox = RectangleHitbox.fromRect(height, width, this.position);
             this.game.grid.updateObject(this);
             // swapping the width and height <=> rotating by 90°
         }
     }
 
+    protected override _startLevelChange(): void {
+        this.targets.length = 0;
+        this.changeManager.clear();
+        this.lastUpdate = -1;
+        this.discretePropInterval = 0;
+        this.metalRegenInterval = 0;
+    }
+
+    protected override _endLevelChange(): void {
+        this.lastUpdate = -1;
+        this.discretePropInterval = 0;
+        this.metalRegenInterval = 0;
+    }
+
     override update(): void {
         super.update();
-        if (!this.specificData.enabled || this.dead) return;
+        if (
+            !this.specificData.enabled
+            || this.dead
+            || this.upgrading
+        ) return;
 
         const now = this.game.now;
         const _dt = now - this.lastUpdate;

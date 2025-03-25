@@ -82,6 +82,9 @@ export type TFBuildingLevelDef<Type extends TFBuildingType> = {
     readonly maxHealth: number
     readonly altKillfeedFrame?: string
     readonly killfeedFrame?: string
+    readonly upgradeCost: number
+    // cost to upgrade from prev. to this level
+    // for level 0, this is the construction cost
 } & TFBuildingDefMap[Type];
 
 export type TFBuildingDefinitionSpecific<Type extends TFBuildingType> = {
@@ -116,17 +119,20 @@ export const TFBuildings: TFDefinitions = new ObjectDefinitions<TFBuildingDefini
             {
                 hitbox: new CircleHitbox(4),
                 maxHealth: 150,
-                rechargeTime: 10e3
+                rechargeTime: 10e3,
+                upgradeCost: 50
             },
             {
                 hitbox: new CircleHitbox(4),
                 maxHealth: 180,
-                rechargeTime: 5e3
+                rechargeTime: 5e3,
+                upgradeCost: 200
             },
             {
                 hitbox: new CircleHitbox(4),
                 maxHealth: 216,
-                rechargeTime: 3e3
+                rechargeTime: 3e3,
+                upgradeCost: 200
             }
         ],
         noCollisions: true,
@@ -139,15 +145,18 @@ export const TFBuildings: TFDefinitions = new ObjectDefinitions<TFBuildingDefini
         levels: [
             {
                 hitbox: new CircleHitbox(4),
-                maxHealth: 150
+                maxHealth: 150,
+                upgradeCost: 50
             },
             {
                 hitbox: new CircleHitbox(4),
-                maxHealth: 180
+                maxHealth: 180,
+                upgradeCost: 200
             },
             {
                 hitbox: new CircleHitbox(4),
-                maxHealth: 216
+                maxHealth: 216,
+                upgradeCost: 200
             }
         ],
         noCollisions: true,
@@ -165,7 +174,8 @@ export const TFBuildings: TFDefinitions = new ObjectDefinitions<TFBuildingDefini
                 spawnLocation: Vec.create(4.8, -0.5),
                 alternateBarrels: false,
                 capacity: 150,
-                laserSpot: Vec.create(3.0185, 1.2)
+                laserSpot: Vec.create(3.0185, 1.2),
+                upgradeCost: 130
             },
             {
                 hitbox: new CircleHitbox(6),
@@ -174,7 +184,8 @@ export const TFBuildings: TFDefinitions = new ObjectDefinitions<TFBuildingDefini
                 spawnLocation: Vec.create(8.25, -3.638),
                 alternateBarrels: true,
                 capacity: 200,
-                laserSpot: Vec.create(-2.2, -1.03)
+                laserSpot: Vec.create(-2.2, -1.03),
+                upgradeCost: 200
             },
             {
                 hitbox: new CircleHitbox(6.5),
@@ -188,7 +199,8 @@ export const TFBuildings: TFDefinitions = new ObjectDefinitions<TFBuildingDefini
                     fireDelay: 3060,
                     capacity: 20
                 },
-                laserSpot: Vec.create(-0.747, 3.05)
+                laserSpot: Vec.create(-0.747, 3.05),
+                upgradeCost: 200
             }
         ],
         mini: {
@@ -199,7 +211,8 @@ export const TFBuildings: TFDefinitions = new ObjectDefinitions<TFBuildingDefini
             spawnLocation: Vec.create(3.6, -0.375),
             alternateBarrels: false,
             capacity: 150,
-            laserSpot: Vec.create(2.263875, 0.9)
+            laserSpot: Vec.create(2.263875, 0.9),
+            upgradeCost: 100
         },
         noCollisions: false,
         zIndex: ZIndexes.ObstaclesLayer1
@@ -218,7 +231,8 @@ export const TFBuildings: TFDefinitions = new ObjectDefinitions<TFBuildingDefini
                 ammoRegen: 0.2,
                 grenadeRegen: 0.05,
                 metalRegen: 40,
-                fireRegenDecrease: 1
+                fireRegenDecrease: 1,
+                upgradeCost: 100
             },
             {
                 hitbox: RectangleHitbox.fromRect(7, 8),
@@ -228,7 +242,8 @@ export const TFBuildings: TFDefinitions = new ObjectDefinitions<TFBuildingDefini
                 ammoRegen: 0.3,
                 grenadeRegen: 0.1,
                 metalRegen: 50,
-                fireRegenDecrease: 1
+                fireRegenDecrease: 1,
+                upgradeCost: 200
             },
             {
                 hitbox: RectangleHitbox.fromRect(7, 8),
@@ -238,7 +253,8 @@ export const TFBuildings: TFDefinitions = new ObjectDefinitions<TFBuildingDefini
                 ammoRegen: 0.4,
                 grenadeRegen: 0.15,
                 metalRegen: 60,
-                fireRegenDecrease: 0.5
+                fireRegenDecrease: 0.5,
+                upgradeCost: 200
             }
         ]
     }

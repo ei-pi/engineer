@@ -17,6 +17,10 @@ export const TFConstants = {
      */
     maxMetal: 200,
     /**
+     * Time for an upgrade animation to play
+     */
+    upgradeAnimTime: 1e3,
+    /**
      * Cost of firing the Short Circuit's primary fire
      */
     shortCircuitTaserCost: 5,
@@ -29,6 +33,11 @@ export const TFConstants = {
      * user has the Southern Hospitality *in their inventory* (and not just equipped)
      */
     southernHospitalityFireDmgMult: 1.2,
+    /**
+     * A number by which the upgrade & construction cost of Teleporters will be multiplied when
+     * built using the Eureka Effect
+     */
+    eurekaEffectTeleporterCostMult: 0.5,
     /**
      * A sequence of successful hits of this length will have its last hit
      * rewarded as a crit
