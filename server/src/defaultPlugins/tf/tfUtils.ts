@@ -23,7 +23,9 @@ export const shortCircuitId = verifyIdExists("short_circuit", Guns, "Short Circu
 export const flareGunId = verifyIdExists("flare_gun", Guns, "Flare Gun");
 export const crusadersCrossbowId = verifyIdExists("crusaders_crossbow", Guns, "Crusader's Crossbow");
 
+export const jagId = verifyIdExists("jag", Melees, "Jag");
 export const southernHospitalityId = verifyIdExists("southern_hospitality", Melees, "Southern Hospitality");
+export const eurekaEffectId = verifyIdExists("eureka_effect", Melees, "Eureka Effect");
 export const ullapoolCaberId = verifyIdExists("ullapool_caber", Melees, "Ullapool Caber");
 export const ullapoolCaberUsedId = verifyIdExists("ullapool_caber_used", Melees, "Used Ullapool Caber");
 export const gunslingerId = verifyIdExists("gunslinger", Melees, "Gunslinger");

@@ -17,7 +17,7 @@ import type { PlayerPing } from "@common/definitions/mapPings";
 import { Obstacles, type ObstacleDefinition } from "@common/definitions/obstacles";
 import { StatusFXData, StatusFXIds } from "@common/definitions/statusFX";
 import type { SyncedParticleDefinition } from "@common/definitions/syncedParticles";
-import { TFBuildings, type TFBuildingDefinition } from "@common/definitions/tf/tfBuildings";
+import { TFBuildings, type TFBuildingDefinitionSpecific } from "@common/definitions/tf/tfBuildings";
 import { TFBuildingType, TFConstants } from "@common/definitions/tf/tfConstants";
 import type { DebugPacket } from "@common/packets/debugPacket";
 import type { TeammateGameOverData } from "@common/packets/gameOverPacket";
@@ -720,7 +720,7 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
         }
 
         {
-            const level = 2;
+            const level = random(0, 2);
             const pos = this.game.map.getRandomPosition(
                 TFBuildings.fromString(TFBuildingType.Sentry).levels[level].hitbox,
                 {
@@ -1169,32 +1169,36 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
             "get" | "set"
         > {
             get<K extends TFBuildingType>(key: K): TFBuildingForType<K> | undefined
-            set<K extends TFBuildingType>(key: K, value: TFBuilding<K> | undefined): this
+            set<K extends TFBuildingType>(key: K, value: TFBuildingForType<K> | undefined): this
         };
 
         return new Map<TFBuildingType, TFBuilding | undefined>() as Map;
     })();
 
-    build(
-        definition: ReifiableDef<TFBuildingDefinition>,
+    build<Type extends TFBuildingType>(
+        definition: ReifiableDef<TFBuildingDefinitionSpecific<Type>>,
         position: Vector,
         rotation: number,
         level: number | "mini"
-    ): void {
-        definition = TFBuildings.reify(definition);
+    ): TFBuildingForType<Type> | undefined {
+        definition = TFBuildings.reify<TFBuildingDefinitionSpecific<Type>>(definition);
+
+        const tfb = this.game.addTFBuilding(
+            definition,
+            position,
+            rotation,
+            this,
+            level === "mini" ? 0 : level,
+            level === "mini",
+            this.layer
+        );
 
         this.tfBuildings.set(
             definition.idString,
-            this.game.addTFBuilding(
-                definition,
-                position,
-                rotation,
-                this,
-                level === "mini" ? 0 : level,
-                level === "mini",
-                this.layer
-            )
+            tfb
         );
+
+        return tfb;
     }
 
     update(): void {
@@ -1833,7 +1837,7 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
                     game.grid.pool.getCategory(ObjectCategory.TFBuilding)
                 )
             ) {
-                switch (tfb.definition.idString) {
+                switch (tfb.tag) {
                     case TFBuildingType.Sentry: {
                         // always send wrangled sentry guns to everyone because we need the laser
                         // to be visible from anywhere
