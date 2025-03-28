@@ -121,8 +121,14 @@ export const KillPacket = new Packet<KillData>(PacketType.Kill, {
 
         if (
             data.weaponUsed !== undefined
-            && "killstreak" in data.weaponUsed
-            && data.weaponUsed.killstreak
+            && (
+                (
+                    "killstreak" in data.weaponUsed
+                    && data.weaponUsed.killstreak
+                ) || (
+                    !data.downed && !data.killed
+                )
+            )
         ) {
             strm.writeUint8(data.killstreak ?? 0);
         }
@@ -178,9 +184,15 @@ export const KillPacket = new Packet<KillData>(PacketType.Kill, {
         }
 
         if (
-            data.weaponUsed
-            && "killstreak" in data.weaponUsed
-            && data.weaponUsed.killstreak
+            data.weaponUsed !== undefined
+            && (
+                (
+                    "killstreak" in data.weaponUsed
+                    && data.weaponUsed.killstreak
+                ) || (
+                    !data.downed && !data.killed
+                )
+            )
         ) {
             data.killstreak = stream.readUint8();
         }

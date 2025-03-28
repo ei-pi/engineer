@@ -1,4 +1,4 @@
-import { AnimationType, FireMode } from "@common/constants";
+import { AnimationType, FireMode, GameConstants } from "@common/constants";
 import { type MeleeDefinition } from "@common/definitions/items/melees";
 import { PerkIds } from "@common/definitions/items/perks";
 import { CircleHitbox } from "@common/utils/hitbox";
@@ -16,6 +16,10 @@ import { InventoryItemBase } from "./inventoryItem";
  */
 export class MeleeItem extends InventoryItemBase.derive(ItemType.Melee) {
     private _autoUseTimeoutID?: NodeJS.Timeout;
+
+    readonly hitRecords = new Map<Player, [number, number]>();
+    //                                     ^^^^^^  ^^^^^^
+    //                     last hit timestamp         count
 
     /**
      * Constructs a new melee weapon
@@ -104,24 +108,44 @@ export class MeleeItem extends InventoryItemBase.derive(ItemType.Melee) {
 
                 for (let i = 0; i < targetLimit; i++) {
                     const closestObject = damagedObjects[i];
+                    const { isObstacle, isTFBuilding, isProjectile, isPlayer } = closestObject;
                     let multiplier = 1;
 
                     multiplier *= this.owner.mapPerkOrDefault(PerkIds.Berserker, ({ damageMod }) => damageMod, 1);
                     multiplier *= this.owner.mapPerkOrDefault(PerkIds.Lycanthropy, ({ damageMod }) => damageMod, 1);
                     multiplier *= this.owner.mapPerkOrDefault(PerkIds.Infected, ({ damageMod }) => damageMod, 1);
 
-                    if (closestObject.isObstacle || closestObject.isTFBuilding) {
-                        multiplier *= definition.piercingMultiplier !== undefined && (closestObject.isTFBuilding || closestObject.definition.impenetrable)
+                    if (isObstacle || isTFBuilding) {
+                        multiplier *= definition.piercingMultiplier !== undefined && (isTFBuilding || closestObject.definition.impenetrable)
                             ? definition.piercingMultiplier
                             : definition.obstacleMultiplier;
 
-                        if (closestObject.isObstacle && closestObject.definition.material === "ice") {
+                        if (isObstacle && closestObject.definition.material === "ice") {
                             multiplier *= definition.iceMultiplier ?? 0.01;
                         }
                     }
 
-                    if (closestObject.isProjectile) {
+                    if (isProjectile) {
                         multiplier *= definition.obstacleMultiplier;
+                    }
+
+                    const notDead = !closestObject.dead;
+
+                    if (isPlayer && notDead) {
+                        const record = this.hitRecords.get(closestObject);
+                        const now = this.owner.game.now;
+
+                        if (record === undefined) {
+                            this.hitRecords.set(closestObject, [now, 1]);
+                        } else {
+                            if (now - record[0] > GameConstants.player.noisyMeleeFadeTime) {
+                                record[1] = 1;
+                            } else {
+                                ++record[1];
+                            }
+
+                            record[0] = now;
+                        }
                     }
 
                     closestObject.damage({
@@ -131,7 +155,7 @@ export class MeleeItem extends InventoryItemBase.derive(ItemType.Melee) {
                         weaponUsed: this
                     });
 
-                    if (closestObject.isObstacle && !closestObject.dead) {
+                    if (isObstacle && notDead) {
                         closestObject.interact(this.owner);
                     }
                 }
@@ -201,5 +225,9 @@ export class MeleeItem extends InventoryItemBase.derive(ItemType.Melee) {
             this.definition.cooldown,
             () => this._useItemNoDelayCheck(true)
         );
+    }
+
+    override destroy(): void {
+        this.hitRecords.clear();
     }
 }

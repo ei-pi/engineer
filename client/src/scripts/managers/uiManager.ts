@@ -1158,9 +1158,19 @@ class UIManagerClass {
     }
 
     private _killMessageTimeoutID?: number;
+    private readonly _fadeOutMap = new Map<JQuery<HTMLDivElement>, number>();
 
-    private _addKillFeedMessage(text: string, classes: string[]): void {
-        const killFeedItem = $<HTMLDivElement>('<div class="kill-feed-item">');
+    private _addKillFeedMessage(text: string, classes: string[], killFeedItem?: JQuery<HTMLDivElement>): JQuery<HTMLDivElement> {
+        let isNew = true;
+        if (killFeedItem === undefined) {
+            killFeedItem = $<HTMLDivElement>('<div class="kill-feed-item">');
+        } else {
+            isNew = false;
+            killFeedItem.html("");
+            killFeedItem.removeClass();
+            killFeedItem.addClass("kill-feed-item");
+            killFeedItem.remove();
+        }
 
         killFeedItem.html(text);
         killFeedItem.addClass(classes);
@@ -1169,30 +1179,33 @@ class UIManagerClass {
 
         this.ui.killFeed.prepend(killFeedItem);
 
-        killFeedItem.css("opacity", 0);
+        if (isNew) {
+            killFeedItem.css("opacity", 0);
 
-        others.forEach(otherKillFeedItem => {
-            const newPosition = otherKillFeedItem.element.getBoundingClientRect();
-            if (newPosition.y === otherKillFeedItem.position.y) return;
+            others.forEach(otherKillFeedItem => {
+                const newPosition = otherKillFeedItem.element.getBoundingClientRect();
+                if (newPosition.y === otherKillFeedItem.position.y) return;
 
-            otherKillFeedItem.element.animate([
-                { transform: `translateY(${otherKillFeedItem.position.y - newPosition.y}px)` },
-                { transform: "translateY(0px)" }
+                otherKillFeedItem.element.animate([
+                    { transform: `translateY(${otherKillFeedItem.position.y - newPosition.y}px)` },
+                    { transform: "translateY(0px)" }
+                ], {
+                    duration: 300,
+                    iterations: 1,
+                    easing: "ease-in"
+                });
+            });
+
+            killFeedItem.css("opacity", "");
+            killFeedItem.get(0)?.animate([
+                { opacity: 0 },
+                { opacity: 1 }
             ], {
                 duration: 300,
                 iterations: 1,
                 easing: "ease-in"
             });
-        });
-        killFeedItem.css("opacity", "");
-        killFeedItem.get(0)?.animate([
-            { opacity: 0 },
-            { opacity: 1 }
-        ], {
-            duration: 300,
-            iterations: 1,
-            easing: "ease-in"
-        });
+        }
 
         if (!UI_DEBUG_MODE) {
             let iterationCount = 0;
@@ -1201,34 +1214,51 @@ class UIManagerClass {
                     console.warn("1000 iterations of removing killfeed entries; possible infinite loop");
                 }
 
-                this.ui.killFeed.children()
+                const rm = this.ui.killFeed.children<HTMLDivElement>()
                     .last()
                     .remove();
+
+                this._fadeOutMap.delete(rm);
+                for (const [key, ele] of this._noisyMessageMap) {
+                    if (ele === rm) {
+                        this._noisyMessageMap.delete(key);
+                        break;
+                    }
+                }
             }
         }
 
-        setTimeout(() => {
-            const removeAnimation = killFeedItem.get(0)?.animate([
-                {
-                    opacity: 1,
-                    transform: "translateX(0%)"
-                },
-                {
-                    opacity: 0,
-                    transform: "translateY(100%)"
-                }
-            ], {
-                duration: 300,
-                fill: "backwards",
-                easing: "ease-out"
-            });
+        if (!isNew) {
+            clearTimeout(this._fadeOutMap.get(killFeedItem));
+        }
 
-            if (!removeAnimation) return;
+        this._fadeOutMap.set(
+            killFeedItem,
+            window.setTimeout(() => {
+                const removeAnimation = killFeedItem.get(0)?.animate([
+                    {
+                        opacity: 1,
+                        transform: "translateX(0%)"
+                    },
+                    {
+                        opacity: 0,
+                        transform: "translateY(100%)"
+                    }
+                ], {
+                    duration: 300,
+                    fill: "backwards",
+                    easing: "ease-out"
+                });
 
-            removeAnimation.onfinish = () => {
-                killFeedItem.remove();
-            };
-        }, 7000);
+                if (removeAnimation === undefined) return;
+
+                removeAnimation.onfinish = () => {
+                    killFeedItem.remove();
+                };
+            }, 7000)
+        );
+
+        return killFeedItem;
     }
 
     private _getKillFeedElements(): Array<{
@@ -1250,6 +1280,11 @@ class UIManagerClass {
         const { name, badge } = this.getPlayerData(id);
         return `${name}${badge ? html`<img class="badge-icon" src="./img/game/shared/badges/${badge.idString}.svg" alt="${badge.name} badge">` : ""}`;
     }
+
+    private readonly _noisyMessageMap = new Map<`${number} ${number | undefined} ${(KillData["weaponUsed"] & {})["idString"] | undefined}`, JQuery<HTMLDivElement>>();
+    //                                           ^^^^^^     ^^^^^^^^^^^^^^^^^^    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    //                                        victimId                |                                weapon used
+    //                                                            attackerId
 
     processKillPacket(data: KillData): void {
         let messageText: string | undefined;
@@ -1281,6 +1316,10 @@ class UIManagerClass {
         )
             ? getTranslatedString("kf_impact_of")
             : "";
+        const noisy = weaponPresent
+            && "itemType" in weaponUsed
+            && weaponUsed.itemType === ItemType.Melee
+            && weaponUsed.noisy;
         let weaponName: string | undefined;
         const weapon = weaponPresent ? `${grenadeImpactKill}${(weaponName = getTranslatedString(weaponUsed.idString as TranslationKeys)) === weaponUsed.idString ? weaponUsed.name : weaponName}` : "";
 
@@ -1322,7 +1361,8 @@ class UIManagerClass {
                                 if (killed) event = "kf_finished_off";
                                 else event = "kf_knocked";
                             } else {
-                                event = "kf_killed";
+                                if (killed) event = "kf_killed";
+                                else event = "kf_struck";
                             }
 
                             feedMessage = getTranslatedString("kf_message", {
@@ -1384,9 +1424,11 @@ class UIManagerClass {
 
                 const icon = killed
                     ? html`<img class="kill-icon" src="./img/misc/skull_icon.svg" alt="Skull">`
-                    : html`<img class="kill-icon" src="./img/misc/downed.svg" alt="Downed">`;
+                    : downed
+                        ? html`<img class="kill-icon" src="./img/misc/downed.svg" alt="Downed">`
+                        : "";
 
-                messageText = `${hasKillstreak ? killstreak : ""}${icon}${feedMessage}`;
+                messageText = `${hasKillstreak ? killed ? killstreak : `(${killstreak}x)` : ""}${icon}${feedMessage}`;
                 break;
             }
             case "icon": {
@@ -1399,10 +1441,12 @@ class UIManagerClass {
                 const tfAfterburnSuffix = html`<img class="kill-icon" src="./img/misc/tf_afterburn_suffix_killfeed.svg" alt="Afterburn">`;
 
                 const killstreakText = hasKillstreak
-                    ? html`
-                    <span style="font-size: 80%">(${killstreak}
-                        <img class="kill-icon" src="./img/misc/skull_icon.svg" alt="Skull" height=12>)
-                    </span>`
+                    ? killed
+                        ? html`
+                            <span style="font-size: 80%">(${killstreak}
+                                <img class="kill-icon" src="./img/misc/skull_icon.svg" alt="Skull" height=12>)
+                            </span>`
+                        : html`<span style="font-size: 80%">(${killstreak}x)</span>`
                     : "";
 
                 let iconName = "";
@@ -1434,6 +1478,11 @@ class UIManagerClass {
                         iconName = (
                             useAltFrame
                                 ? (weaponUsed as WeaponDefinition)?.altKillfeedFrame
+                                : undefined
+                        )
+                        ?? (
+                            noisy && !killed
+                                ? weaponUsed.noisyKillfeedFrame
                                 : undefined
                         )
                         ?? (weaponUsed as WeaponDefinition)?.killfeedFrame
@@ -1549,7 +1598,21 @@ class UIManagerClass {
             classes.push("no-spaces");
         }
 
-        if (messageText) this._addKillFeedMessage(messageText, classes);
+        if (messageText) {
+            let target: JQuery<HTMLDivElement> | undefined;
+
+            const key = `${victimId} ${attackerId} ${weaponUsed?.idString}` as const;
+
+            if (noisy) {
+                target = this._noisyMessageMap.get(key);
+            }
+
+            const entry = this._addKillFeedMessage(messageText, classes, target);
+
+            if (noisy && target === undefined) {
+                this._noisyMessageMap.set(key, entry);
+            }
+        }
 
         //
         // Kill leader stuff
@@ -1598,177 +1661,179 @@ class UIManagerClass {
         // Kill modal
         //
 
-        let modalMessage = "";
+        if (killed || downed) {
+            let modalMessage = "";
 
-        victimText = `<span class="kill-msg-player-name">${victimText}</span>`;
+            victimText = `<span class="kill-msg-player-name">${victimText}</span>`;
 
-        switch (damageSource) {
-            case DamageSources.Gun:
-            case DamageSources.Melee:
-            case DamageSources.Throwable:
-            case DamageSources.Explosion:
-            case DamageSources.TFBuilding:
-            case DamageSources.TFBleeding:
-            case DamageSources.TFAfterburn: {
-                const suicide = attackerId === undefined;
-                let event: TranslationKeys | undefined;
-                if (activeId === victimId) {
-                    if (!suicide) {
-                        if (downed) {
-                            if (killed) event = "km_finished_off_you";
-                            else event = "km_knocked_you";
-                        } else {
-                            event = "km_killed_you";
-                        }
-                        modalMessage = getTranslatedString("kf_message", {
-                            player: attackerText,
-                            event: getTranslatedString(event),
-                            victim: "",
-                            with: weapon && getTranslatedString("with"),
-                            weapon
-                        });
-                    } else {
-                        modalMessage = getTranslatedString("kf_message", {
-                            player: getTranslatedString("you"),
-                            event: downed
-                                ? getTranslatedString(killed ? "km_suicide_finished_off" : "km_suicide_down")
-                                : getTranslatedString("kf_suicide_kill", { player: "" }),
-                            victim: "",
-                            with: weapon && getTranslatedString("with"),
-                            weapon
-                        });
-                    }
-                } else if (activeId === attackerId || activeId === creditedId || victimOnThisTeam) {
-                    if (!suicide) {
-                        if (downed) {
-                            if (killed) event = "kf_finished_off";
-                            else event = "kf_knocked";
-                        } else {
-                            event = "kf_killed";
-                        }
-                        modalMessage = getTranslatedString("kf_message", {
-                            player: activeId === attackerId ? getTranslatedString("you") : attackerText,
-                            event: getTranslatedString(event),
-                            victim: victimText,
-                            with: weapon && getTranslatedString("with"),
-                            weapon
-                        });
-                    } else {
-                        if (downed) {
-                            if (killed) event = "kf_suicide_finished_off";
-                            else event = "kf_suicide_down";
-                        } else {
-                            event = "kf_suicide_kill";
-                        }
-
-                        // Turkish and Estonian special condition ('i shouldn't appear in these messages)
-                        modalMessage = getTranslatedString(`kf_message${(language === "tr" || language === "et") ? "_grammar" : ""}` as TranslationKeys, {
-                            player: victimText,
-                            event: event ? getTranslatedString(event) : "",
-                            victim: "",
-                            with: weapon && getTranslatedString("with"),
-                            weapon
-                        });
-                    }
-                }
-                break;
-            }
-            case DamageSources.TFTelefrag: {
-                let attacker: string | undefined;
-                let player: string | undefined;
-                if (activeId === victimId) {
-                    attacker = attackerText;
-                    player = getTranslatedString("you");
-                } else if (activeId === attackerId || activeId === creditedId || victimOnThisTeam) {
-                    attacker = getTranslatedString("you");
-                    player = victimText;
-                }
-
-                if (player && attacker) {
-                    modalMessage = getTranslatedString(
-                        `kf_tf_telefrag_${killed ? "kill" : "down"}`,
-                        { player: attacker, victim: player }
-                    );
-                }
-                break;
-            }
-            case DamageSources.Gas:
-                if (activeId === victimId) {
-                    modalMessage = getTranslatedString(`km_gas_${killed ? "kill" : "down"}_you`);
-                } else if (activeId === creditedId || victimOnThisTeam) {
-                    modalMessage = getTranslatedString(`kf_gas_${killed ? "kill" : "down"}`, { player: victimText });
-                }
-                break;
-            case DamageSources.Airdrop:
-                if (activeId === victimId) {
-                    modalMessage = getTranslatedString(`km_airdrop_${killed ? "kill" : "down"}_you`);
-                } else if (activeId === creditedId || victimOnThisTeam) {
-                    modalMessage = getTranslatedString(`kf_airdrop_${killed ? "kill" : "down"}`, { player: victimText });
-                }
-                break;
-            case DamageSources.BleedOut: {
-                let player: string | undefined;
-                if (activeId === victimId) player = getTranslatedString("you");
-                else if (activeId === creditedId || victimOnThisTeam) player = victimText;
-
-                if (player) modalMessage = getTranslatedString(`kf_bleed_out_${killed ? "kill" : "down"}`, { player });
-                break;
-            }
-            case DamageSources.FinallyKilled: {
-                let player: string | undefined;
-                if (activeId === victimId) player = getTranslatedString("you");
-                else if (activeId === creditedId || victimOnThisTeam) player = victimText;
-
-                if (player) {
+            switch (damageSource) {
+                case DamageSources.Gun:
+                case DamageSources.Melee:
+                case DamageSources.Throwable:
+                case DamageSources.Explosion:
+                case DamageSources.TFBuilding:
+                case DamageSources.TFBleeding:
+                case DamageSources.TFAfterburn: {
+                    const suicide = attackerId === undefined;
                     let event: TranslationKeys | undefined;
-                    if (creditedId === victimId) {
-                        event = "kf_finally_ended_themselves";
-                    } else if (creditedId !== undefined) {
-                        event = "kf_finally_killed";
-                    } else {
-                        event = "kf_finally_died";
+                    if (activeId === victimId) {
+                        if (!suicide) {
+                            if (downed) {
+                                if (killed) event = "km_finished_off_you";
+                                else event = "km_knocked_you";
+                            } else {
+                                event = "km_killed_you";
+                            }
+                            modalMessage = getTranslatedString("kf_message", {
+                                player: attackerText,
+                                event: getTranslatedString(event),
+                                victim: "",
+                                with: weapon && getTranslatedString("with"),
+                                weapon
+                            });
+                        } else {
+                            modalMessage = getTranslatedString("kf_message", {
+                                player: getTranslatedString("you"),
+                                event: downed
+                                    ? getTranslatedString(killed ? "km_suicide_finished_off" : "km_suicide_down")
+                                    : getTranslatedString("kf_suicide_kill", { player: "" }),
+                                victim: "",
+                                with: weapon && getTranslatedString("with"),
+                                weapon
+                            });
+                        }
+                    } else if (activeId === attackerId || activeId === creditedId || victimOnThisTeam) {
+                        if (!suicide) {
+                            if (downed) {
+                                if (killed) event = "kf_finished_off";
+                                else event = "kf_knocked";
+                            } else {
+                                event = "kf_killed";
+                            }
+                            modalMessage = getTranslatedString("kf_message", {
+                                player: activeId === attackerId ? getTranslatedString("you") : attackerText,
+                                event: getTranslatedString(event),
+                                victim: victimText,
+                                with: weapon && getTranslatedString("with"),
+                                weapon
+                            });
+                        } else {
+                            if (downed) {
+                                if (killed) event = "kf_suicide_finished_off";
+                                else event = "kf_suicide_down";
+                            } else {
+                                event = "kf_suicide_kill";
+                            }
+
+                            // Turkish and Estonian special condition ('i shouldn't appear in these messages)
+                            modalMessage = getTranslatedString(`kf_message${(language === "tr" || language === "et") ? "_grammar" : ""}` as TranslationKeys, {
+                                player: victimText,
+                                event: event ? getTranslatedString(event) : "",
+                                victim: "",
+                                with: weapon && getTranslatedString("with"),
+                                weapon
+                            });
+                        }
                     }
-                    modalMessage = getTranslatedString(event, { player });
+                    break;
                 }
-                break;
+                case DamageSources.TFTelefrag: {
+                    let attacker: string | undefined;
+                    let player: string | undefined;
+                    if (activeId === victimId) {
+                        attacker = attackerText;
+                        player = getTranslatedString("you");
+                    } else if (activeId === attackerId || activeId === creditedId || victimOnThisTeam) {
+                        attacker = getTranslatedString("you");
+                        player = victimText;
+                    }
+
+                    if (player && attacker) {
+                        modalMessage = getTranslatedString(
+                            `kf_tf_telefrag_${killed ? "kill" : "down"}`,
+                            { player: attacker, victim: player }
+                        );
+                    }
+                    break;
+                }
+                case DamageSources.Gas:
+                    if (activeId === victimId) {
+                        modalMessage = getTranslatedString(`km_gas_${killed ? "kill" : "down"}_you`);
+                    } else if (activeId === creditedId || victimOnThisTeam) {
+                        modalMessage = getTranslatedString(`kf_gas_${killed ? "kill" : "down"}`, { player: victimText });
+                    }
+                    break;
+                case DamageSources.Airdrop:
+                    if (activeId === victimId) {
+                        modalMessage = getTranslatedString(`km_airdrop_${killed ? "kill" : "down"}_you`);
+                    } else if (activeId === creditedId || victimOnThisTeam) {
+                        modalMessage = getTranslatedString(`kf_airdrop_${killed ? "kill" : "down"}`, { player: victimText });
+                    }
+                    break;
+                case DamageSources.BleedOut: {
+                    let player: string | undefined;
+                    if (activeId === victimId) player = getTranslatedString("you");
+                    else if (activeId === creditedId || victimOnThisTeam) player = victimText;
+
+                    if (player) modalMessage = getTranslatedString(`kf_bleed_out_${killed ? "kill" : "down"}`, { player });
+                    break;
+                }
+                case DamageSources.FinallyKilled: {
+                    let player: string | undefined;
+                    if (activeId === victimId) player = getTranslatedString("you");
+                    else if (activeId === creditedId || victimOnThisTeam) player = victimText;
+
+                    if (player) {
+                        let event: TranslationKeys | undefined;
+                        if (creditedId === victimId) {
+                            event = "kf_finally_ended_themselves";
+                        } else if (creditedId !== undefined) {
+                            event = "kf_finally_killed";
+                        } else {
+                            event = "kf_finally_died";
+                        }
+                        modalMessage = getTranslatedString(event, { player });
+                    }
+                    break;
+                }
             }
+
+            // don't show modal if no message
+            if (!modalMessage) return;
+
+            // special case for languages like hungarian and greek
+            if (getTranslatedString("you") === "") {
+                // Remove useless spaces at start (from blank "you")
+                modalMessage = modalMessage.trimStart();
+
+                modalMessage = modalMessage.charAt(0).toUpperCase() + modalMessage.slice(1);
+            }
+
+            if (
+                killed
+                && kills !== undefined
+                && gotKillCredit
+            ) {
+                this.ui.killMsgHeader.text(getTranslatedString("msg_kills", { kills: kills.toString() }));
+                this.ui.killMsgCounter.text(kills);
+                if (killstreak) modalMessage += ` (streak: ${killstreak})`;
+            } else {
+                // Do not show kills counter in the down message.
+                this.ui.killMsgHeader.text("");
+            }
+
+            this.ui.killMsgContainer.html(modalMessage);
+
+            this.ui.killMsgModal.fadeIn(350, () => {
+                // clear the previous fade out timeout so it won't fade away too
+                // fast if the player makes more than one kill in a short time span
+                clearTimeout(this._killMessageTimeoutID);
+
+                this._killMessageTimeoutID = window.setTimeout(() => {
+                    this.ui.killMsgModal.fadeOut(350);
+                }, 3000);
+            });
         }
-
-        // don't show modal if no message
-        if (!modalMessage) return;
-
-        // special case for languages like hungarian and greek
-        if (getTranslatedString("you") === "") {
-            // Remove useless spaces at start (from blank "you")
-            modalMessage = modalMessage.trimStart();
-
-            modalMessage = modalMessage.charAt(0).toUpperCase() + modalMessage.slice(1);
-        }
-
-        if (
-            killed
-            && kills !== undefined
-            && gotKillCredit
-        ) {
-            this.ui.killMsgHeader.text(getTranslatedString("msg_kills", { kills: kills.toString() }));
-            this.ui.killMsgCounter.text(kills);
-            if (killstreak) modalMessage += ` (streak: ${killstreak})`;
-        } else {
-            // Do not show kills counter in the down message.
-            this.ui.killMsgHeader.text("");
-        }
-
-        this.ui.killMsgContainer.html(modalMessage);
-
-        this.ui.killMsgModal.fadeIn(350, () => {
-            // clear the previous fade out timeout so it won't fade away too
-            // fast if the player makes more than one kill in a short time span
-            clearTimeout(this._killMessageTimeoutID);
-
-            this._killMessageTimeoutID = window.setTimeout(() => {
-                this.ui.killMsgModal.fadeOut(350);
-            }, 3000);
-        });
     }
 
     killLeaderCache: UpdateDataCommon["killLeader"] | undefined;
