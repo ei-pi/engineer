@@ -1,7 +1,7 @@
 import { ObjectCategory, ZIndexes } from "@common/constants";
 import { MaterialSounds } from "@common/definitions/obstacles";
 import { TFBuildings, tfSentryBulletWrangled, type TFBuildingDataMap, type TFBuildingDefinitionSpecific, type TFBuildingLevelData, type TFBuildingNetData } from "@common/definitions/tf/tfBuildings";
-import { TFBuildingType, TFConstants, TFDispenserConstants, TFSentryAnimation, TFSentryConstants, TFSentryState, TFTeleporterConstants, TFTeleporterState } from "@common/definitions/tf/tfConstants";
+import { TFBuildingType, TFConstants, TFDispenserConstants, TFSentryConstants, TFSentryState, TFTeleporterConstants, TFTeleporterState } from "@common/definitions/tf/tfConstants";
 import { RectangleHitbox, type Hitbox } from "@common/utils/hitbox";
 import { getEffectiveZIndex } from "@common/utils/layer";
 import { Angle, EaseFunctions, Geometry, Numeric, PI } from "@common/utils/math";
@@ -9,19 +9,18 @@ import type { Mutable, Timeout } from "@common/utils/misc";
 import { pickRandomInArray, random, randomBoolean, randomFloat, randomPointInsideCircle, randomRotation, randomSign } from "@common/utils/random";
 import { teamForIdx, type TFTeamObj } from "@common/utils/tfTeam";
 import { Vec, type Vector } from "@common/utils/vector";
-import { Color, Container, Graphics } from "pixi.js";
+import { Color, Graphics } from "pixi.js";
 import { Game } from "../game";
-import { CameraManager } from "../managers/cameraManager";
 import { ParticleManager, type ParticleOptions } from "../managers/particleManager";
 import { SoundManager, type GameSound } from "../managers/soundManager";
 import { HITBOX_COLORS, PIXI_SCALE } from "../utils/constants";
 import { DebugRenderer } from "../utils/debugRenderer";
 import { SuroiSprite, toPixiCoords } from "../utils/pixi";
-import type { Tween } from "../utils/tween";
 import { explosion } from "./explosion";
 import { GameObject } from "./gameObject";
+import { TFSentryGatlingAdapter, TFSentryGatlingToRocketAdapter, TFSentryMiniAdapter, TFSentryRocketAdapter, TFSentrySingleAdapter, TFSentrySingleToGatlingAdapter, type TFSentryCommonAdapter } from "./tfSentryAdapters";
 
-function withTeamName(name: string, tfTeam: TFTeamObj): string {
+export function withTeamName(name: string, tfTeam: TFTeamObj): string {
     return `${name}_${tfTeam.imgSuffix}`;
 }
 
@@ -51,6 +50,9 @@ export class TFBuilding<Type extends TFBuildingType = TFBuildingType> extends Ga
 
     hitSound?: GameSound;
     tfTeam!: TFTeamObj;
+
+    upgradeStart?: number;
+    get upgrading(): boolean { return this.upgradeStart !== undefined; }
 
     constructor(id: number, data: TFBuildingNetData<Type>) {
         super(id);
@@ -118,6 +120,13 @@ export class TFBuilding<Type extends TFBuildingType = TFBuildingType> extends Ga
 
         if (data.definition !== this.definition) {
             console.warn(`TF Building id ${this.id} received a definition change request (${this.definition.idString} -> ${data.definition.idString})`);
+        }
+
+        const upgrading = data.upgradeProgress !== undefined;
+        if (upgrading !== this.upgrading) {
+            this.upgradeStart = upgrading
+                ? Date.now() - data.upgradeProgress * TFConstants.upgradeAnimTime
+                : undefined;
         }
 
         if (this.level !== data.level) {
@@ -685,7 +694,7 @@ class TFTeleporterExit extends TFTeleporter<TFBuildingType.TeleExit> {
     }
 }
 
-class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
+export class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
     private _adapter!: TFSentryCommonAdapter;
 
     state = TFSentryState.Idle;
@@ -709,6 +718,8 @@ class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
 
     override updateFromData(data: TFBuildingNetData<TFBuildingType.Sentry>, isNew: boolean): void {
         const oldLevel = this.level;
+        const oldUpgradeStatus = this.upgrading;
+        const wasWrangled = this.specificData?.isWrangled ?? false;
         super.updateFromData(data, isNew);
 
         const isMini = data.specificData.isMini;
@@ -723,7 +734,7 @@ class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
                 ));
 
             this._adapter?.onDeath();
-        } else {
+        } else if (!this.upgrading) {
             this.image
                 .setFrame(this.withTeamName(
                     isMini
@@ -732,25 +743,35 @@ class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
                 ));
         }
 
-        if (isNew || this.level !== oldLevel) {
-            if (!isNew) {
-                this._adapter?.destroy();
-            }
+        if (
+            isNew
+            || this.level !== oldLevel
+            || this.upgrading !== oldUpgradeStatus
+        ) {
+            const oldAdapter: TFSentryCommonAdapter | undefined = this._adapter;
 
             if (isMini) {
-                this._adapter = new TFSentryMiniAdapter(this);
+                this._adapter = new TFSentryMiniAdapter(this, oldAdapter, true);
             } else {
                 switch (this.level) {
                     case 0: {
-                        this._adapter = new TFSentrySingleAdapter(this);
+                        this._adapter = new TFSentrySingleAdapter(this, oldAdapter, true);
                         break;
                     }
                     case 1: {
-                        this._adapter = new TFSentryGatlingAdapter(this);
+                        if (this.upgradeStart !== undefined) {
+                            this._adapter = new TFSentrySingleToGatlingAdapter(this, oldAdapter, true);
+                        } else {
+                            this._adapter = new TFSentryGatlingAdapter(this, oldAdapter, true);
+                        }
                         break;
                     }
                     case 2: {
-                        this._adapter = new TFSentryRocketAdapter(this);
+                        if (this.upgradeStart !== undefined) {
+                            this._adapter = new TFSentryGatlingToRocketAdapter(this, oldAdapter, true);
+                        } else {
+                            this._adapter = new TFSentryRocketAdapter(this, oldAdapter, true);
+                        }
                         break;
                     }
                     default: {
@@ -759,6 +780,12 @@ class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
                 }
             }
 
+            if (oldAdapter?.delayedWranglerLaser) {
+                oldAdapter.delayedWranglerLaser = false;
+                this._adapter.wranglerLaser.visible = true;
+                this._adapter.wranglerSpot.visible = true;
+            }
+            oldAdapter?.destroy();
             this._adapter.updateZIndex(this.doOverlay());
             this._adapter.bodyContainer.addChild(this.fire);
         }
@@ -766,34 +793,18 @@ class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
         const adapter = this._adapter;
         adapter.bodyContainer.rotation = this.specificData.angle + this.container.rotation;
         this.fire.setRotation(-adapter.bodyContainer.rotation);
-        this.specificData.wrangled = data.specificData.wrangled;
+        const isWrangled = this.specificData.isWrangled;
 
-        adapter.wranglerShield.visible = this.specificData.wrangled;
-        adapter.wranglerShield.alpha = 1;
-        adapter.wranglerShieldFadeOut?.kill();
-        adapter.wranglerShieldFadeOut = undefined;
-        adapter.wranglerLaser.visible = this.specificData.wrangled;
-        adapter.wranglerSpot.visible = this.specificData.wrangled;
-        if (this.specificData.aimPoint) {
-            const laserOrigin = Vec.add(this.position, Vec.rotate(this.levelData.laserSpot, this.specificData.angle + this.rotation));
-            const aimPoint = this.specificData.aimPoint;
+        if (!this.specificData.activeWranglerShield) {
+            adapter.killWranglerFX();
+        }
 
-            adapter.wranglerLaser.scale.x = Geometry.distance(
-                laserOrigin,
-                aimPoint
-            ) * PIXI_SCALE / 100;
-
-            adapter.wranglerLaser.rotation = Math.atan2(aimPoint.y - laserOrigin.y, aimPoint.x - laserOrigin.x) - this.specificData.angle - this.rotation;
-
-            adapter.wranglerSpot.setVPos(
-                Vec.scale(
-                    Vec.rotate(
-                        Vec.sub(aimPoint, this.position),
-                        -this.specificData.angle - this.rotation
-                    ),
-                    PIXI_SCALE
-                )
-            );
+        if (isWrangled !== wasWrangled) {
+            if (isWrangled) {
+                adapter.startWrangle();
+            } else {
+                adapter.endWrangle();
+            }
         }
 
         if (this.state !== data.specificData.state) {
@@ -828,7 +839,7 @@ class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
 
         if (this.dead) return;
 
-        const range = this.specificData.wrangled
+        const range = this.specificData.activeWranglerShield
             ? tfSentryBulletWrangled.range
             : TFSentryConstants.detectionRadius;
 
@@ -855,685 +866,6 @@ class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
         super.destroy();
 
         this._adapter.destroy();
-    }
-}
-
-abstract class TFSentryCommonAdapter {
-    bodyContainer = new Container();
-    body: SuroiSprite;
-    wranglerShield: SuroiSprite;
-    wranglerLaser: SuroiSprite;
-    wranglerSpot: SuroiSprite;
-
-    abstract bodyRestPosition: Vector;
-
-    def: TFBuildingLevelData<TFBuildingType.Sentry>;
-
-    constructor(
-        readonly owner: TFSentry
-    ) {
-        this.def = owner.specificData.isMini
-            // validated on sentry creation
-            // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-            ? owner.definition.mini!
-            : owner.levelData;
-
-        this.body = new SuroiSprite(
-            withTeamName(`tf_sentry_${this.owner.level}_body`, this.owner.tfTeam)
-        ).setZIndex(2);
-
-        this.wranglerShield = new SuroiSprite(
-            withTeamName("tf_wrangler_shield", this.owner.tfTeam)
-        ).setZIndex(5).setVisible(false);
-
-        this.wranglerLaser = new SuroiSprite(
-            withTeamName("tf_wrangler_laser", this.owner.tfTeam)
-        ).setAnchor(Vec.create(0, 0.5))
-            .setVPos(Vec.scale(this.def.laserSpot, PIXI_SCALE))
-            .setZIndex(3)
-            .setVisible(false);
-
-        this.wranglerSpot = new SuroiSprite(
-            withTeamName("tf_wrangler_spot", this.owner.tfTeam)
-        ).setZIndex(3).setVisible(false);
-
-        this.bodyContainer.addChild(this.body, this.wranglerShield, this.wranglerLaser, this.wranglerSpot);
-        this.bodyContainer.position.copyFrom(this.owner.container.position);
-        CameraManager.addObject(this.bodyContainer);
-        if (this.owner.dead) {
-            this.bodyContainer.visible = false;
-        }
-    }
-
-    disabled = false;
-    wranglerShieldFadeOut?: Tween<SuroiSprite>;
-    update(): void {
-        if (this.owner.state === TFSentryState.Disabled) {
-            this.disable();
-
-            if (this.owner.specificData.wrangled) {
-                this.wranglerShieldFadeOut = Game.addTween({
-                    target: this.wranglerShield,
-                    to: { alpha: 0 },
-                    ease: EaseFunctions.circIn,
-                    duration: TFSentryConstants.wranglerDisableTime,
-                    onComplete: () => {
-                        this.wranglerShieldFadeOut = undefined;
-                        this.wranglerShield.alpha = 1;
-                        this.wranglerShield.visible = false;
-                    }
-                });
-                this.wranglerLaser.visible = false;
-                this.wranglerSpot.visible = false;
-            }
-        } else if (this.disabled) {
-            this.enable();
-        }
-    }
-
-    disable(): void {
-        this.disabled = true;
-        this.body.setFrame(
-            withTeamName(`tf_sentry_${this.owner.level}_disabled`, this.owner.tfTeam)
-        );
-    }
-
-    enable(): void {
-        this.disabled = false;
-        this.body.setFrame(
-            withTeamName(`tf_sentry_${this.owner.level}_body`, this.owner.tfTeam)
-        ).setPivot(this.bodyRestPosition);
-    }
-
-    playAnimation(anim: TFSentryAnimation): void {
-        switch (anim) {
-            case TFSentryAnimation.Firing:
-            case TFSentryAnimation.DryFiring:
-            case TFSentryAnimation.FiringAlt:
-            case TFSentryAnimation.DryFiringAlt: {
-                const isDry = anim === TFSentryAnimation.DryFiring || anim === TFSentryAnimation.DryFiringAlt;
-                const isAlt = anim === TFSentryAnimation.FiringAlt || anim === TFSentryAnimation.DryFiringAlt;
-
-                this.playFiringAnimation(isDry, isAlt);
-                break;
-            }
-            case TFSentryAnimation.RocketFire:
-            case TFSentryAnimation.DryRocketFire: {
-                this.playRocketAnimation(anim === TFSentryAnimation.DryRocketFire);
-            }
-        }
-    }
-
-    protected abstract playFiringAnimation(isDry: boolean, isAlt: boolean): void;
-    protected abstract playRocketAnimation(isDry: boolean): void;
-
-    onDeath(): void {
-        this.bodyContainer.visible = false;
-    }
-
-    updateZIndex(doOverlay: boolean): void {
-        this.bodyContainer.zIndex = getEffectiveZIndex(
-            doOverlay
-                ? ZIndexes.ObstaclesLayer1
-                : ZIndexes.ObstaclesLayer3,
-            this.owner.layer,
-            Game.layer
-        );
-    }
-
-    abstract updateDebugGraphics(): void;
-
-    destroy(): void {
-        this.wranglerShieldFadeOut?.kill();
-        this.wranglerShieldFadeOut = undefined;
-        this.bodyContainer.destroy();
-        this.body.destroy();
-        this.wranglerShield.destroy();
-        this.wranglerLaser.destroy();
-        this.wranglerSpot.destroy();
-    }
-}
-
-class TFSentrySingleAdapter extends TFSentryCommonAdapter {
-    barrel: SuroiSprite;
-    muzzleFlash: SuroiSprite;
-
-    override bodyRestPosition = Vec.create(44.61, 0);
-
-    readonly anims: {
-        muzzleFlash?: Tween<SuroiSprite>
-        muzzleRecoil?: Tween<SuroiSprite>
-    } = {};
-
-    constructor(
-        owner: TFSentry
-    ) {
-        super(owner);
-
-        this.owner.image.setPos(-13.98, 0);
-        this.body.setPivot(this.bodyRestPosition);
-
-        this.barrel = new SuroiSprite(withTeamName(`tf_sentry_${this.owner.level}_barrel`, this.owner.tfTeam)).setPivot(Vec.create(-78.01, 12.32)).setZIndex(1);
-        this.muzzleFlash = new SuroiSprite("tf_sentry_flash_0").setVisible(false).setAnchor(Vec.create(0, 0.5)).setZIndex(3);
-
-        this.bodyContainer.addChild(this.barrel, this.muzzleFlash);
-    }
-
-    override disable(): void {
-        super.disable();
-        this.barrel.setVisible(false);
-        this.body.setPivot(Vec.create(39.14, 0));
-    }
-
-    override enable(): void {
-        super.enable();
-        this.barrel.setVisible(true);
-    }
-
-    protected playFiringAnimation(isDry: boolean, isAlt: boolean): void {
-        if (isAlt) {
-            console.warn("Alt fire animation dispatched to Single adapter");
-        }
-
-        const recoilAmount = 5;
-        const sentry = this.owner;
-        const duration = (this.def.fireDelay * (this.owner.specificData.wrangled ? TFSentryConstants.wranglerFireSpeedMult : 1)) / 2;
-        const start = Date.now();
-
-        if (isDry) {
-            sentry.playSound(
-                "gun_click",
-                {
-                    falloff: 0.9,
-                    maxRange: 300
-                }
-            );
-        } else {
-            const muzzleFlash = this.muzzleFlash;
-            muzzleFlash.setFrame("tf_sentry_flash_0");
-
-            const initial = this.def.spawnLocation.x * PIXI_SCALE;
-            muzzleFlash.x = initial;
-            muzzleFlash.y = (isAlt ? -1 : 1) * this.def.spawnLocation.y * PIXI_SCALE;
-            muzzleFlash.setVisible(true).setAlpha(1);
-            muzzleFlash.scale = Vec.create(
-                randomFloat(0.75, 1.25),
-                randomFloat(0.5, 1.5) * (randomBoolean() ? 1 : -1)
-            );
-
-            this.anims.muzzleFlash?.kill();
-            this.anims.muzzleFlash = Game.addTween({
-                target: muzzleFlash,
-                to: { x: initial - recoilAmount, alpha: 0 },
-                yoyo: true,
-                duration: duration * 2,
-                onUpdate: () => {
-                    if (Date.now() - start >= duration) {
-                        muzzleFlash.setFrame("tf_sentry_flash_1");
-                    }
-                },
-                onComplete: () => {
-                    muzzleFlash.setVisible(false);
-                    muzzleFlash.x = initial;
-                }
-            });
-        }
-
-        this.anims.muzzleRecoil?.kill();
-        const barrel = this.barrel;
-        const initial = barrel.x = 0;
-        this.anims.muzzleRecoil = Game.addTween({
-            target: barrel,
-            to: { x: initial - recoilAmount },
-            duration,
-            yoyo: true,
-            onComplete: () => {
-                barrel.x = initial;
-                this.anims.muzzleRecoil = undefined;
-            }
-        });
-    }
-
-    override onDeath(): void {
-        super.onDeath();
-
-        this.owner.image.setPos(-16.07, 1.23);
-    }
-
-    protected override playRocketAnimation(isDry: boolean): void {
-        console.error("Rocket animation called on Single adapter");
-    }
-
-    override updateDebugGraphics(): void {
-        const sentry = this.owner;
-        if (sentry.specificData.aimPoint !== undefined) {
-            DebugRenderer.addCircle(0.3, sentry.specificData.aimPoint)
-                .addLine(
-                    Vec.add(
-                        sentry.position,
-                        Vec.rotate(this.def.spawnLocation, sentry.specificData.angle + sentry.rotation)
-                    ),
-                    sentry.specificData.aimPoint
-                );
-        }
-    }
-
-    override destroy(): void {
-        super.destroy();
-
-        this.barrel.destroy();
-        this.muzzleFlash.destroy();
-
-        this.anims.muzzleRecoil?.kill();
-        this.anims.muzzleFlash?.kill();
-        this.anims.muzzleRecoil = undefined;
-        this.anims.muzzleFlash = undefined;
-    }
-}
-
-class TFSentryMiniAdapter extends TFSentrySingleAdapter {
-    alarm: SuroiSprite;
-    creationTime = Date.now();
-
-    constructor(
-        owner: TFSentry
-    ) {
-        super(owner);
-
-        this.alarm = new SuroiSprite(withTeamName("tf_mini_sentry_siren", this.owner.tfTeam)).setPos(-68.84, 0).setZIndex(2);
-        this.bodyContainer.addChild(this.alarm);
-
-        this.owner.image.setPos(-13.98 * 0.75, 0);
-        {
-            const { x, y } = this.owner.fire.position;
-            this.owner.fire.setPos(0.75 * x, 0.75 * y);
-        }
-
-        this.bodyRestPosition = Vec.create(44.61 * 0.75, 0);
-
-        this.body
-            .setFrame(withTeamName("tf_mini_sentry_body", this.owner.tfTeam))
-            .setPivot(this.bodyRestPosition);
-
-        this.wranglerShield.scale = 0.75;
-
-        this.barrel.setFrame(withTeamName("tf_mini_sentry_barrel", this.owner.tfTeam)).setPivot(Vec.create(-78.01 * 0.75, 12.32 * 0.75));
-        this.muzzleFlash.setFrame("tf_sentry_flash_0").setScale(0.75);
-    }
-
-    override update(): void {
-        super.update();
-
-        this.alarm.setRotation(0.005 * (Date.now() - this.creationTime));
-    }
-
-    override disable(): void {
-        super.disable();
-        this.body
-            .setFrame(
-                withTeamName("tf_mini_sentry_body_disabled", this.owner.tfTeam)
-            )
-            .setPivot(Vec.create(31.77, 0));
-        this.alarm.visible = false;
-    }
-
-    override enable(): void {
-        super.enable();
-        this.body
-            .setFrame(
-                withTeamName("tf_mini_sentry_body", this.owner.tfTeam)
-            );
-        this.alarm.visible = true;
-    }
-
-    override destroy(): void {
-        super.destroy();
-
-        this.alarm.destroy();
-    }
-}
-
-class TFSentryGatlingAdapter extends TFSentryCommonAdapter {
-    barrelLhs: SuroiSprite;
-    barrelRhs: SuroiSprite;
-    beltLhs: SuroiSprite;
-    beltRhs: SuroiSprite;
-    muzzleFlashLhs: SuroiSprite;
-    muzzleFlashRhs: SuroiSprite;
-
-    override bodyRestPosition = Vec.create(66.45, 0);
-
-    readonly anims: {
-        muzzleFlashLhs?: Tween<SuroiSprite>
-        muzzleFlashRhs?: Tween<SuroiSprite>
-        cycleLhs?: Timeout
-        cycleRhs?: Timeout
-    } = {};
-
-    constructor(
-        owner: TFSentry
-    ) {
-        super(owner);
-
-        this.owner.image.setPos(-13.85, 0);
-        this.body.setPivot(this.bodyRestPosition);
-
-        const barrel = (sign: 1 | -1): SuroiSprite => {
-            return new SuroiSprite(withTeamName("tf_sentry_gatling_0", this.owner.tfTeam)).setPivot(Vec.create(-98.99, sign * 72.76)).setZIndex(1);
-        };
-
-        const belt = (sign: 1 | -1): SuroiSprite => {
-            return new SuroiSprite(withTeamName("tf_sentry_belt_0", this.owner.tfTeam)).setScale(1, sign).setPivot(Vec.create(5.96, 110.4)).setZIndex(3);
-        };
-
-        const flash = (): SuroiSprite => {
-            return new SuroiSprite("tf_sentry_flash_0").setVisible(false).setAnchor(Vec.create(0, 0.5)).setZIndex(3);
-        };
-
-        this.barrelLhs = barrel(1);
-        this.barrelRhs = barrel(-1);
-        this.beltLhs = belt(1);
-        this.beltRhs = belt(-1);
-        this.muzzleFlashLhs = flash();
-        this.muzzleFlashRhs = flash();
-
-        this.bodyContainer.addChild(
-            this.barrelLhs, this.beltLhs, this.muzzleFlashLhs,
-            this.barrelRhs, this.beltRhs, this.muzzleFlashRhs
-        );
-    }
-
-    override disable(): void {
-        super.disable();
-        this.barrelLhs.setVisible(false);
-        this.barrelRhs.setVisible(false);
-        this.beltLhs.setVisible(false);
-        this.beltRhs.setVisible(false);
-        this.body.setPivot(Vec.create(14.16, 0));
-    }
-
-    override enable(): void {
-        super.enable();
-        this.barrelLhs.setVisible(true);
-        this.barrelRhs.setVisible(true);
-        this.beltLhs.setVisible(true);
-        this.beltRhs.setVisible(true);
-    }
-
-    protected playFiringAnimation(isDry: boolean, isAlt: boolean): void {
-        const sentry = this.owner;
-        const duration = this.def.fireDelay * (this.owner.specificData.wrangled ? TFSentryConstants.wranglerFireSpeedMult : 1);
-        const start = Date.now();
-
-        if (isDry) {
-            sentry.playSound(
-                "gun_click",
-                {
-                    falloff: 0.9,
-                    maxRange: 300
-                }
-            );
-        } else {
-            const muzzleFlash = isAlt ? this.muzzleFlashLhs : this.muzzleFlashRhs;
-            muzzleFlash.setFrame("tf_sentry_flash_0");
-
-            const initial = this.def.spawnLocation.x * PIXI_SCALE;
-            muzzleFlash.x = initial;
-            muzzleFlash.y = (isAlt ? -1 : 1) * this.def.spawnLocation.y * PIXI_SCALE;
-            muzzleFlash.setVisible(true).setAlpha(1);
-            muzzleFlash.scale = Vec.create(
-                randomFloat(0.75, 1.25),
-                randomFloat(0.5, 1.5) * (randomBoolean() ? 1 : -1)
-            );
-
-            (isAlt ? this.anims.muzzleFlashLhs : this.anims.muzzleFlashRhs)?.kill();
-            this.anims[isAlt ? "muzzleFlashLhs" : "muzzleFlashRhs"] = Game.addTween({
-                target: muzzleFlash,
-                to: { alpha: 0 },
-                yoyo: true,
-                duration: duration * 2,
-                onUpdate: () => {
-                    if (Date.now() - start >= duration) {
-                        muzzleFlash.setFrame("tf_sentry_flash_1");
-                    }
-                },
-                onComplete: () => {
-                    muzzleFlash.setVisible(false);
-                }
-            });
-        }
-
-        const barrel = isAlt ? this.barrelLhs : this.barrelRhs;
-        const belt = isAlt ? this.beltLhs : this.beltRhs;
-        barrel.setFrame(withTeamName("tf_sentry_gatling_0", this.owner.tfTeam));
-        belt.setFrame(withTeamName("tf_sentry_belt_0", this.owner.tfTeam));
-
-        (isAlt ? this.anims.cycleLhs : this.anims.cycleRhs)?.kill();
-        this.anims[isAlt ? "cycleLhs" : "cycleRhs"] = Game.addTimeout(() => {
-            barrel.setFrame(withTeamName("tf_sentry_gatling_1", this.owner.tfTeam));
-            belt.setFrame(withTeamName("tf_sentry_belt_1", this.owner.tfTeam));
-        }, duration);
-    }
-
-    override onDeath(): void {
-        super.onDeath();
-
-        this.owner.image.setPos(9.99, -19.8);
-    }
-
-    protected override playRocketAnimation(isDry: boolean): void {
-        console.error("Rocket animation called on Gatling adapter");
-    }
-
-    override updateDebugGraphics(): void {
-        const sentry = this.owner;
-
-        if (sentry.specificData.aimPoint !== undefined) {
-            const spawnLocationLhs = Vec.clone(this.def.spawnLocation);
-            const spawnLocationRhs: Vector = { x: spawnLocationLhs.x, y: -spawnLocationLhs.y };
-
-            DebugRenderer.addCircle(0.3, sentry.specificData.aimPoint)
-                .addLine(
-                    Vec.add(
-                        sentry.position,
-                        Vec.rotate(spawnLocationLhs, sentry.specificData.angle + sentry.rotation)
-                    ),
-                    sentry.specificData.aimPoint
-                )
-                .addLine(
-                    Vec.add(
-                        sentry.position,
-                        Vec.rotate(spawnLocationRhs, sentry.specificData.angle + sentry.rotation)
-                    ),
-                    sentry.specificData.aimPoint
-                );
-        }
-    }
-
-    override destroy(): void {
-        super.destroy();
-
-        this.barrelLhs.destroy();
-        this.barrelRhs.destroy();
-        this.beltLhs.destroy();
-        this.beltRhs.destroy();
-        this.muzzleFlashLhs.destroy();
-        this.muzzleFlashRhs.destroy();
-
-        this.anims.muzzleFlashLhs?.kill();
-        this.anims.muzzleFlashRhs?.kill();
-        this.anims.muzzleFlashLhs = undefined;
-        this.anims.muzzleFlashRhs = undefined;
-        this.anims.cycleLhs?.kill();
-        this.anims.cycleRhs?.kill();
-        this.anims.cycleLhs = undefined;
-        this.anims.cycleRhs = undefined;
-    }
-}
-
-const enum TFSentryRocketLauncherFrames {
-    Idle = "tf_sentry_2_rocket_launcher",
-    Empty = "tf_sentry_2_rocket_launcher_empty",
-    Reload = "tf_sentry_2_rocket_launcher_reload"
-}
-
-const reloadFrames = 8;
-const pivots: readonly number[] & { readonly length: typeof reloadFrames } = [
-    83.2,
-    90.5,
-    95.2,
-    101.13,
-    101.13,
-    95.2,
-    90.5,
-    83.2
-];
-
-class TFSentryRocketAdapter extends TFSentryGatlingAdapter {
-    rocketLauncher: SuroiSprite;
-    rocketReloadAnim?: Tween<object>;
-
-    constructor(
-        owner: TFSentry
-    ) {
-        super(owner);
-
-        this.owner.image.setPos(-29.51, 0);
-        this.bodyRestPosition = Vec.create(55.57, 0);
-        this.body.setPivot(this.bodyRestPosition);
-
-        this.rocketLauncher = new SuroiSprite(
-            withTeamName(TFSentryRocketLauncherFrames.Idle, this.owner.tfTeam)
-        ).setPivot(Vec.create(73.96, 0)).setZIndex(4);
-
-        this.bodyContainer.addChild(this.rocketLauncher);
-    }
-
-    override disable(): void {
-        super.disable();
-        this.rocketLauncher.setVisible(false);
-        this.body.setPivot(Vec.create(-0.03, 0));
-    }
-
-    override enable(): void {
-        super.enable();
-        this.rocketLauncher.setVisible(true);
-    }
-
-    override onDeath(): void {
-        super.onDeath();
-
-        this.owner.image.setPos(-53.74, 4.77);
-    }
-
-    protected override playRocketAnimation(isDry: boolean): void {
-        const sentry = this.owner;
-        const rockets = this.def.rockets;
-
-        if (rockets === undefined) {
-            console.error("Tried to play rocket anim. for sentry without rockets");
-            return;
-        }
-
-        this.rocketLauncher.setFrame(
-            withTeamName(TFSentryRocketLauncherFrames.Empty, sentry.tfTeam)
-        ).setPivot(Vec.create(78.35, 0));
-
-        if (!isDry) {
-            const doBackblast = (sign: 1 | -1): void => {
-                ParticleManager.spawnParticles(
-                    5,
-                    () => ({
-                        frames: "small_gas",
-                        lifetime: randomFloat(500, 1000),
-                        position: Vec.add(
-                            sentry.position,
-                            Vec.rotate(
-                                Vec.create(-7, sign * rockets.location.y),
-                                sentry.specificData.angle + sentry.container.rotation
-                            )
-                        ),
-                        speed: Vec.rotate(
-                            Vec.create(-randomFloat(1, 16), randomFloat(-2, 2)),
-                            sentry.specificData.angle + sentry.container.rotation
-                        ),
-                        zIndex: ZIndexes.ObstaclesLayer4,
-                        scale: {
-                            start: 0.2,
-                            end: 0
-                        },
-                        alpha: {
-                            start: 0.3,
-                            end: 0
-                        },
-                        tint: 0x606060
-                    })
-                );
-            };
-
-            doBackblast(1);
-            doBackblast(-1);
-        }
-
-        const start = Date.now();
-        const duration = (rockets?.fireDelay ?? 3e3) * (this.owner.specificData.wrangled ? TFSentryConstants.wranglerRocketFireSpeedMult : 1) * 0.8;
-        const refX = this.rocketLauncher.x;
-        let frame = -1;
-
-        this.rocketReloadAnim?.kill();
-        this.rocketReloadAnim = Game.addTween({
-            target: {},
-            to: {},
-            duration,
-            onUpdate: () => {
-                const i = (Date.now() - start) / duration;
-                const interp = Math.floor(((i - 0.1) / 0.9) * (reloadFrames + 1)) - 1;
-
-                if (i < 0.1) {
-                    this.rocketLauncher.x = refX - 20 * (1 - ((i / 0.05) - 1) ** 2);
-                    return;
-                } else {
-                    this.rocketLauncher.x = refX;
-                    if (isDry) {
-                        this.rocketReloadAnim?.kill();
-                        return;
-                    }
-                }
-
-                if (interp === frame) return;
-                frame = interp;
-
-                if (interp === reloadFrames) {
-                    this.rocketLauncher.setFrame(
-                        withTeamName(TFSentryRocketLauncherFrames.Idle, sentry.tfTeam)
-                    );
-                    return;
-                }
-
-                this.rocketLauncher
-                    .setFrame(
-                        withTeamName(
-                            `${TFSentryRocketLauncherFrames.Reload}_${frame}`,
-                            sentry.tfTeam
-                        )
-                    )
-                    .setPivot(Vec.create(pivots[frame], 0));
-            },
-            onComplete: () => {
-                this.rocketReloadAnim = undefined;
-                this.rocketLauncher.setFrame(
-                    withTeamName(TFSentryRocketLauncherFrames.Idle, sentry.tfTeam)
-                ).setPivot(Vec.create(73.96, 0));
-            }
-        });
-    }
-
-    override destroy(): void {
-        super.destroy();
-
-        this.rocketLauncher.destroy();
-        this.rocketReloadAnim?.kill();
-        this.rocketReloadAnim = undefined;
     }
 }
 
@@ -1760,7 +1092,7 @@ class TFDispenser extends TFBuilding<TFBuildingType.Dispenser> {
                 p2x: number, p2y: number, // control point 2
                 p3x: number, p3y: number, // end point
                 interp: number            // interp factor
-            // eslint-disable-next-line @typescript-eslint/explicit-function-return-type
+                // eslint-disable-next-line @typescript-eslint/explicit-function-return-type
             ) => {
                 // first-order lerps between the 4 points
                 const i_01x = lerp(p0x, p1x, interp);

@@ -19,7 +19,7 @@ export const TFConstants = {
     /**
      * Time for an upgrade animation to play
      */
-    upgradeAnimTime: 1e3,
+    upgradeAnimTime: (5 / 3) * 1e3,
     /**
      * Cost of firing the Short Circuit's primary fire
      */
@@ -202,7 +202,7 @@ export const TFSentryConstants = {
      * When idling, how long (in ms) does is take the sentry to go from
      * one end of its idle rotation to the other end
      */
-    scanTime: 2000,
+    scanTime: 2e3,
     /**
      * The maximum deviation from 0° the sentry will turn to while idling & scanning
      */

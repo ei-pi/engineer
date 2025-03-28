@@ -179,6 +179,10 @@ export abstract class TFBuilding<Type extends TFBuildingType = TFBuildingType> e
      */
     doUpgrade(): void {
         if (this.dead) return;
+        if (this.upgrading) {
+            Logger.warn(`Building '${this.definition.idString}' is already upgrading; did you accidentally call this method twice? (ignoring extra call)`);
+            return;
+        }
 
         if (this._level === this.maxLevel) {
             Logger.warn(`Tried to upgrade a building '${this.definition.idString}' which is already at max level! (${this.maxLevel})`);
@@ -199,6 +203,7 @@ export abstract class TFBuilding<Type extends TFBuildingType = TFBuildingType> e
             this._endLevelChange();
             this._endLevelChangeTimeout = undefined;
             this.upgradeStart = undefined;
+            this.setPartialDirty();
         }, TFConstants.upgradeAnimTime);
 
         this.setPartialDirty();
@@ -232,6 +237,8 @@ export abstract class TFBuilding<Type extends TFBuildingType = TFBuildingType> e
 
     update(): void {
         const now = this.game.now;
+        if (this.upgrading) { this.setPartialDirty(); }
+
         if (
             this.dead
             && now - (this.deathTime ?? Infinity) > TFConstants.buildingGibFadeTime
@@ -287,6 +294,9 @@ export abstract class TFBuilding<Type extends TFBuildingType = TFBuildingType> e
             health: this.health / this.levelData.maxHealth,
             dead: this.dead,
             level: this.level,
+            upgradeProgress: this.upgradeStart !== undefined
+                ? (this.game.now - this.upgradeStart) / TFConstants.upgradeAnimTime
+                : undefined,
             specificData: serializationData,
             full: {
                 position: this.position,
@@ -635,6 +645,7 @@ class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
     ammo: number;
     rockets: number;
 
+    activeWranglerShield = false;
     isWrangled = false;
     doWranglerAttack = false;
     doWranglerAttackAlt = false;
@@ -663,21 +674,25 @@ class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
     }
 
     startWrangle(): void {
+        this.activeWranglerShield = true;
         this.isWrangled = true;
         this.specificData.state = TFSentryState.Idle;
         this._wranglerRebootTimer?.kill();
+        this._wranglerRebootTimer = undefined;
     }
 
     private _wranglerRebootTimer?: Timeout;
     endWrangle(): void {
-        this._wranglerRebootTimer?.kill();
-
+        this.isWrangled = false;
         this.specificData.state = TFSentryState.Disabled;
         this.setPartialDirty();
+
+        if (this._wranglerRebootTimer !== undefined) return;
         this._wranglerRebootTimer = this.game.addTimeout(() => {
             if (this.dead) return;
 
-            this.isWrangled = false;
+            this.activeWranglerShield = false;
+            this._wranglerRebootTimer = undefined;
             this.specificData.state = TFSentryState.Idle;
         }, TFSentryConstants.wranglerDisableTime);
     }
@@ -736,6 +751,12 @@ class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
         this._target = undefined;
     }
 
+    protected override _endLevelChange(): void {
+        this.specificData.state = this._wranglerRebootTimer !== undefined
+            ? TFSentryState.Disabled
+            : TFSentryState.Idle;
+    }
+
     override update(): void {
         super.update();
         this._animationsToPlay.length = 0;
@@ -749,7 +770,7 @@ class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
         // to make it not always dirty, feel free to do so
         this.setPartialDirty();
 
-        if (this.isWrangled) {
+        if (this.activeWranglerShield) {
             this._doWranglerUpdate();
             return;
         }
@@ -819,6 +840,22 @@ class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
             // same type -> sort by distance
             return distA - distB;
         });
+
+        const minDist = targets[0]?.[1];
+        if (minDist !== undefined) {
+            // do a second pass for if we have lots of targets that are at a similarly distance to the closest one
+            // in such a scenario, we'll prioritize the one which is closer to our line of fire, so that we can
+            // shoot at something
+            targets.sort(([candA, distA], [candB, distB]) => {
+                const closeToMinA = Numeric.equals(minDist, distA, 50);
+                const closeToMinB = Numeric.equals(minDist, distB, 50);
+
+                if (!closeToMinA || !closeToMinB) return 0;
+
+                // same distance -> sort by closest to crosshair
+                return Math.abs(this.specificData.angle - Angle.betweenPoints(candA.position, this.position)) - Math.abs(this.specificData.angle - Angle.betweenPoints(candB.position, this.position));
+            });
+        }
 
         let lostTarget = false;
         if (targets.length === 0) {
@@ -944,7 +981,7 @@ class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
     }
 
     override damage(params: DamageParams): void {
-        if (this.isWrangled) (params as Mutable<DamageParams>).amount *= TFSentryConstants.wranglerDamageMod;
+        if (this.activeWranglerShield) (params as Mutable<DamageParams>).amount *= TFSentryConstants.wranglerDamageMod;
         super.damage(params);
     }
 
@@ -964,6 +1001,8 @@ class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
         if (this.levelData.rockets !== undefined) {
             this._doRocketAttack(wrangled);
         }
+
+        this.game.pluginManager.emit("tf_sentry_did_fire", this);
     }
 
     /**
@@ -984,10 +1023,6 @@ class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
                 outOfAmmo = true;
             }
 
-            if (this.levelData.alternateBarrels) {
-                this._useAlt = !this._useAlt;
-            }
-
             this._animationsToPlay.push(
                 outOfAmmo
                     ? this._useAlt
@@ -1002,6 +1037,10 @@ class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
 
             if (this._useAlt) {
                 spawnLocation.y *= -1;
+            }
+
+            if (this.levelData.alternateBarrels) {
+                this._useAlt = !this._useAlt;
             }
 
             const origin = Vec.add(
@@ -1121,7 +1160,8 @@ class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
             state: this.specificData.state,
             isMini: false,
             angle: this.specificData.angle,
-            wrangled: this.isWrangled,
+            activeWranglerShield: this.activeWranglerShield,
+            isWrangled: this.isWrangled,
             aimPoint: this._aimPoint,
             angleTarget: this._angleTarget,
             animations: this._animationsToPlay.length !== 0 ? this._animationsToPlay : undefined

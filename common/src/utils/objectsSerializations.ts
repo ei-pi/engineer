@@ -928,9 +928,13 @@ export const ObjectSerializations: { [K in ObjectCategory]: ObjectSerialization<
     },
     [ObjectCategory.TFBuilding]: {
         serializePartial(strm, data) {
-            strm.writeUint8(data.level | (data.dead ? 128 : 0));
+            const upgrading = data.upgradeProgress !== undefined;
+            strm.writeUint8(data.level | (upgrading ? 64 : 0) | (data.dead ? 128 : 0));
             TFBuildings.writeToStream(strm, data.definition);
             strm.writeFloat(data.health, 0, 1, 2);
+            if (upgrading) {
+                strm.writeFloat(data.upgradeProgress, 0, 1, 2);
+            }
 
             switch (data.definition.idString) {
                 case TFBuildingType.TeleEntrance: {
@@ -956,15 +960,19 @@ export const ObjectSerializations: { [K in ObjectCategory]: ObjectSerialization<
                     strm.writeUint8(specificData.state)
                         .writeRotation2(specificData.angle);
 
-                    const isMini = specificData.isMini;
-
                     const aimPoint = specificData.aimPoint;
                     const hasAimPoint = aimPoint !== undefined;
 
                     const animations = specificData.animations;
                     const hasAnims = animations !== undefined && animations.length > 0;
 
-                    strm.writeBooleanGroup(isMini, hasAimPoint, hasAnims, specificData.wrangled);
+                    strm.writeBooleanGroup(
+                        specificData.isMini,
+                        hasAimPoint,
+                        hasAnims,
+                        specificData.activeWranglerShield,
+                        specificData.isWrangled
+                    );
 
                     if (hasAimPoint) {
                         strm.writePosition(aimPoint);
@@ -1025,13 +1033,15 @@ export const ObjectSerializations: { [K in ObjectCategory]: ObjectSerialization<
             }
         },
         deserializePartial(stream) {
-            const lvlAndDead = stream.readUint8();
-            const dead = (lvlAndDead & 128) !== 0;
+            const metaInfo = stream.readUint8();
+            const dead = (metaInfo & 128) !== 0;
+            const upgrading = (metaInfo & 64) !== 0;
             const partial = {
                 definition: TFBuildings.readFromStream(stream),
                 health: stream.readFloat(0, 1, 2),
-                level: lvlAndDead & 127,
+                level: metaInfo & 63,
                 dead,
+                upgradeProgress: upgrading ? stream.readFloat(0, 1, 2) : undefined,
                 specificData: {}
             } as TFBuildingNetData<TFBuildingType>;
 
@@ -1057,9 +1067,10 @@ export const ObjectSerializations: { [K in ObjectCategory]: ObjectSerialization<
                     specificData.state = stream.readUint8();
                     specificData.angle = stream.readRotation2();
 
-                    const [isMini, hasAimPoint, hasAnimations, wrangled] = stream.readBooleanGroup();
+                    const [isMini, hasAimPoint, hasAnimations, activeShield, wrangled] = stream.readBooleanGroup();
                     specificData.isMini = isMini;
-                    specificData.wrangled = wrangled;
+                    specificData.activeWranglerShield = activeShield;
+                    specificData.isWrangled = wrangled;
 
                     if (hasAimPoint) {
                         specificData.aimPoint = stream.readPosition();

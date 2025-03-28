@@ -32,7 +32,7 @@ if (Cluster.isPrimary && require.main === module) {
     process.on("exit", exit);
     process.on("SIGINT", exit);
     process.on("SIGTERM", exit);
-    process.on("SIGUSR2", exit);
+    // process.on("SIGUSR2", exit);
 
     setInterval(() => {
         const memoryUsage = process.memoryUsage().rss;

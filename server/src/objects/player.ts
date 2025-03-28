@@ -37,7 +37,7 @@ import { type FullData } from "@common/utils/objectsSerializations";
 import { pickRandomInArray, random, randomFloat, randomPointInsideCircle, randomRotation, weightedRandom } from "@common/utils/random";
 import { SuroiByteStream } from "@common/utils/suroiByteStream";
 import { FloorNames, FloorTypes } from "@common/utils/terrain";
-import { idxOfTeam, teamForIdx } from "@common/utils/tfTeam";
+import { idxOfTeam, TFTeam, type TFTeamObj } from "@common/utils/tfTeam";
 import { Vec, type Vector } from "@common/utils/vector";
 import { randomBytes } from "crypto";
 import { WebSocket } from "uWebSockets.js";
@@ -515,8 +515,8 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
         this._tfMetal = value;
     }
 
-    tfTeam = teamForIdx(random(0, 3));
-    // tfTeam: TFTeamObj = TFTeam.RED;
+    // tfTeam = teamForIdx(random(0, 3));
+    tfTeam: TFTeamObj = TFTeam.RED;
 
     forcedHitEffect?: 0 | 1 | 2;
 
@@ -712,7 +712,7 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
         }
 
         {
-            const level = random(0, 2);
+            const level = 0;
             const pos = this.game.map.getRandomPosition(
                 TFBuildings.fromString(TFBuildingType.Sentry).levels[level].hitbox,
                 {
@@ -794,6 +794,10 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
                 );
             }
         }
+
+        this.inventory.addOrReplaceWeapon(0, "widowmaker");
+        this.inventory.addOrReplaceWeapon(1, "wrangler");
+        this.inventory.addOrReplaceWeapon(2, "jag");
 
         this.updateAndApplyModifiers();
     }
@@ -1823,7 +1827,7 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
                     case TFBuildingType.Sentry: {
                         // always send wrangled sentry guns to everyone because we need the laser
                         // to be visible from anywhere
-                        if ((tfb as TFBuildingForType<TFBuildingType.Sentry>).isWrangled) {
+                        if ((tfb as TFBuildingForType<TFBuildingType.Sentry>).activeWranglerShield) {
                             newVisibleObjects.add(tfb);
                         }
                         break;
