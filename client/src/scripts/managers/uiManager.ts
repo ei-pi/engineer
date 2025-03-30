@@ -1298,6 +1298,7 @@ class UIManagerClass {
             damageSource,
             weaponUsed,
             tfBuildingLevel,
+            tfBuildingTarget,
             killstreak,
             useAltFrame,
             isTFCrit,
@@ -1346,6 +1347,10 @@ class UIManagerClass {
                     victimText = victimText.replace("<span>", "<span style=\"display:contents;\">");
                 }
 
+                if (tfBuildingTarget !== undefined) {
+                    victimText = `${tfBuildingTarget.name} (${victimText})`;
+                }
+
                 switch (damageSource) {
                     case DamageSources.Gun:
                     case DamageSources.Melee:
@@ -1357,7 +1362,9 @@ class UIManagerClass {
                         let event: TranslationKeys | undefined;
                         const suicide = attackerId === undefined;
                         if (!suicide) {
-                            if (downed) {
+                            if (tfBuildingTarget !== undefined) {
+                                event = "kf_destroyed";
+                            } else if (downed) {
                                 if (killed) event = "kf_finished_off";
                                 else event = "kf_knocked";
                             } else {
@@ -1373,7 +1380,9 @@ class UIManagerClass {
                                 weapon
                             });
                         } else {
-                            if (downed) {
+                            if (tfBuildingTarget !== undefined) {
+                                event = "kf_destroyed";
+                            } else if (downed) {
                                 if (killed) event = "kf_suicide_finished_off";
                                 else event = "kf_suicide_down";
                             } else {
@@ -1522,6 +1531,10 @@ class UIManagerClass {
                     }
                 }
 
+                if (tfBuildingTarget !== undefined) {
+                    victimText = `${tfBuildingTarget.name} (${victimText})`;
+                }
+
                 let body = "";
                 switch (damageSource) {
                     case DamageSources.Gun:
@@ -1661,7 +1674,7 @@ class UIManagerClass {
         // Kill modal
         //
 
-        if (killed || downed) {
+        if ((killed || downed) && tfBuildingTarget === undefined) {
             let modalMessage = "";
 
             victimText = `<span class="kill-msg-player-name">${victimText}</span>`;

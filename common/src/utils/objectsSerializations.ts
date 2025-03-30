@@ -47,6 +47,8 @@ export interface ObjectsNetData extends BaseObjectsNetData {
         })
         readonly statusFx?: StatusFxCollection
         readonly tfDoBleedTick: boolean
+        readonly forceRotation?: boolean
+        readonly tfDoTeleportFx: boolean
         readonly doHitEffect?: 0 | 1 | 2
         readonly full?: {
             readonly layer: Layer
@@ -209,13 +211,13 @@ export const ObjectSerializations: { [K in ObjectCategory]: ObjectSerialization<
     // Player serialization
     //
     [ObjectCategory.Player]: {
-        serializePartial(strm, { position, rotation, statusFx, tfDoBleedTick, doHitEffect, animation, action }): void {
+        serializePartial(strm, { position, rotation, statusFx, tfDoBleedTick, forceRotation, tfDoTeleportFx, doHitEffect, animation, action }): void {
             strm.writePosition(position)
                 .writeRotation2(rotation);
 
             const hasStatusFx = statusFx !== undefined;
             const hasHitEffect = doHitEffect !== undefined;
-            strm.writeBooleanGroup(hasStatusFx, tfDoBleedTick, hasHitEffect);
+            strm.writeBooleanGroup(hasStatusFx, tfDoBleedTick, hasHitEffect, tfDoTeleportFx, forceRotation);
             if (hasStatusFx) {
                 let bitfield = statusFx.asBitfield();
 
@@ -325,10 +327,12 @@ export const ObjectSerializations: { [K in ObjectCategory]: ObjectSerialization<
             const data: Mutable<ObjectsNetData[ObjectCategory.Player]> = {
                 position: stream.readPosition(),
                 rotation: stream.readRotation2(),
-                tfDoBleedTick: false
+                tfDoBleedTick: false,
+                tfDoTeleportFx: false,
+                forceRotation: false
             };
 
-            const [hasStatusFx, tfDoBleedTick, doHitEffect] = stream.readBooleanGroup();
+            const [hasStatusFx, tfDoBleedTick, doHitEffect, tfDoTeleportFx, forceRotation] = stream.readBooleanGroup();
             if (hasStatusFx) {
                 const bytes = Math.ceil(StatusFXs.definitions.length / 8);
 
@@ -349,6 +353,8 @@ export const ObjectSerializations: { [K in ObjectCategory]: ObjectSerialization<
             }
 
             data.tfDoBleedTick = tfDoBleedTick;
+            data.tfDoTeleportFx = tfDoTeleportFx;
+            data.forceRotation = forceRotation;
 
             // see serialization comment
             const actAnim = stream.readUint8();

@@ -4,7 +4,7 @@ import { TFBuildings, tfSentryBulletWrangled, type TFBuildingDataMap, type TFBui
 import { TFBuildingType, TFConstants, TFDispenserConstants, TFSentryConstants, TFSentryState, TFTeleporterConstants, TFTeleporterState } from "@common/definitions/tf/tfConstants";
 import { RectangleHitbox, type Hitbox } from "@common/utils/hitbox";
 import { getEffectiveZIndex } from "@common/utils/layer";
-import { Angle, EaseFunctions, Geometry, Numeric, PI } from "@common/utils/math";
+import { Angle, EaseFunctions, Geometry, Numeric, PI, π } from "@common/utils/math";
 import type { Mutable, Timeout } from "@common/utils/misc";
 import { pickRandomInArray, random, randomBoolean, randomFloat, randomPointInsideCircle, randomRotation, randomSign } from "@common/utils/random";
 import { teamForIdx, type TFTeamObj } from "@common/utils/tfTeam";
@@ -683,6 +683,45 @@ class TFTeleporterExit extends TFTeleporter<TFBuildingType.TeleExit> {
                         zIndex: ZIndexes.ObstaclesLayer1
                     });
                 }
+
+                const origin = this.position;
+                ParticleManager.spawnParticles(
+                    20,
+                    () => {
+                        const angle = randomRotation();
+                        const distFactor = Math.random();
+                        const distStart = Numeric.lerp(3.5, 6.5, distFactor);
+                        const deviation = randomFloat(2, 4) * π;
+
+                        return {
+                            frames: "follow_trail",
+                            position: Vec.add(origin, Vec.fromPolar(angle, distStart)),
+                            zIndex: ZIndexes.Players + 1,
+                            lifetime: 3e3,
+                            tint: new Color({ h: this.tfTeam.hue, s: random(70, 90), l: random(50, 80) }).toNumber(),
+                            layer: this.layer,
+                            onUpdate: (part, interp) => {
+                                part.position = Vec.add(
+                                    origin,
+                                    Vec.fromPolar(
+                                        angle + deviation * (interp ** 0.5),
+                                        Numeric.lerp(1, 1.5, interp) * distStart
+                                    )
+                                );
+                            },
+                            speed: Vec.create(0, 0),
+                            alpha: {
+                                start: 1,
+                                end: 0,
+                                ease: EaseFunctions.circOut
+                            },
+                            scale: {
+                                start: Numeric.lerp(0.9, 0.4, distFactor),
+                                end: Numeric.lerp(0.5, 0.2, distFactor)
+                            }
+                        };
+                    }
+                );
             }
         }
         this.state = data.specificData.state;
@@ -724,6 +763,11 @@ export class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
 
         const isMini = data.specificData.isMini;
         this.container.scale = isMini ? 0.75 : 1;
+
+        if (isMini) {
+            // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+            this.levelData = this.definition.mini!;
+        }
 
         if (this.dead) {
             this.image

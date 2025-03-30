@@ -243,7 +243,10 @@ export abstract class TFSentryCommonAdapter {
         const owner = this.owner;
         if (this.wranglerTargetSpot === undefined) return;
 
-        const laserOrigin = Vec.add(owner.position, Vec.rotate(owner.levelData.laserSpot, owner.specificData.angle + owner.rotation));
+        const laserOrigin = Vec.add(
+            owner.position,
+            Vec.rotate(owner.levelData.laserSpot, owner.specificData.angle + owner.rotation)
+        );
         const aimPoint = this.wranglerTargetSpot;
 
         this.wranglerLaser.scale.x = Geometry.distance(
@@ -251,7 +254,10 @@ export abstract class TFSentryCommonAdapter {
             aimPoint
         ) * PIXI_SCALE / 100;
 
-        this.wranglerLaser.rotation = Math.atan2(aimPoint.y - laserOrigin.y, aimPoint.x - laserOrigin.x) - this.owner.specificData.angle - this.owner.rotation;
+        this.wranglerLaser.rotation = Math.atan2(
+            aimPoint.y - laserOrigin.y,
+            aimPoint.x - laserOrigin.x
+        ) - this.owner.specificData.angle - this.owner.rotation;
 
         this.wranglerSpot.setVPos(
             Vec.scale(
