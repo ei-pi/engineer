@@ -9,12 +9,15 @@ export class DeathMarker extends BaseGameObject.derive(ObjectCategory.DeathMarke
     override readonly partialAllocBytes = 12;
     override readonly hitbox: RectangleHitbox;
 
-    readonly player: Player;
+    static readonly fadeTime = 20e3;
+
     isNew = true;
 
-    constructor(player: Player, layer: number) {
+    constructor(
+        readonly player: Player,
+        layer: number
+    ) {
         super(player.game, player.position);
-        this.player = player;
         this.layer = layer;
         this.hitbox = RectangleHitbox.fromRect(5, 5, player.position);
 
@@ -22,6 +25,8 @@ export class DeathMarker extends BaseGameObject.derive(ObjectCategory.DeathMarke
             this.isNew = false;
             this.setPartialDirty();
         }, 100);
+
+        this.game.addTimeout(() => { this.game.removeObject(this); }, DeathMarker.fadeTime);
     }
 
     override get data(): FullData<ObjectCategory.DeathMarker> {
