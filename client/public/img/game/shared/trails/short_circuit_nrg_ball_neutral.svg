@@ -1,14 +1,14 @@
-<svg width="391" height="392" viewBox="0 0 391 392" fill="none" xmlns="http://www.w3.org/2000/svg">
-<circle cx="195.583" cy="196.168" r="195.418" fill="url(#paint0_radial_2286_626)"/>
-<circle cx="195.583" cy="196.172" r="138.818" fill="url(#paint1_radial_2286_626)"/>
+<svg width="197" height="196" viewBox="0 0 197 196" fill="none" xmlns="http://www.w3.org/2000/svg">
+<circle cx="98.583" cy="98.0136" r="97.709" fill="url(#paint0_radial_2286_626)"/>
+<circle cx="98.583" cy="98.0146" r="69.4091" fill="url(#paint1_radial_2286_626)"/>
 <defs>
-<radialGradient id="paint0_radial_2286_626" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(195.583 196.168) rotate(90) scale(195.418)">
+<radialGradient id="paint0_radial_2286_626" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(98.583 98.0136) rotate(90) scale(97.709)">
 <stop stop-color="#FEFEE7" stop-opacity="0.1"/>
 <stop offset="0.85" stop-color="#F2F20D" stop-opacity="0.1"/>
 <stop offset="0.9" stop-color="#F4F425" stop-opacity="0.5"/>
 <stop offset="1" stop-color="#F5F53D" stop-opacity="0"/>
 </radialGradient>
-<radialGradient id="paint1_radial_2286_626" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(195.583 196.172) rotate(90) scale(138.818)">
+<radialGradient id="paint1_radial_2286_626" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(98.583 98.0146) rotate(90) scale(69.4091)">
 <stop stop-color="#FEFEE7" stop-opacity="0.95"/>
 <stop offset="0.35" stop-color="#FCFCCF" stop-opacity="0.8"/>
 <stop offset="0.7" stop-color="#F9F986" stop-opacity="0.3"/>

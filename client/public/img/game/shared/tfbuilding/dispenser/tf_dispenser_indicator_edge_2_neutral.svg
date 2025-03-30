@@ -1,7 +1,7 @@
-<svg width="36" height="20" viewBox="0 0 36 20" fill="none" xmlns="http://www.w3.org/2000/svg">
-<path d="M2.88867 3.93359V15.7656C2.88867 16.3179 3.33639 16.7656 3.88867 16.7656H33.144V2.93359H3.88867C3.33639 2.93359 2.88867 3.38131 2.88867 3.93359Z" fill="url(#paint0_radial_2372_4163)" stroke="#191915" stroke-width="5.6"/>
+<svg width="20" height="37" viewBox="0 0 20 37" fill="none" xmlns="http://www.w3.org/2000/svg">
+<path d="M15.7959 3.48438H3.96387C3.41158 3.48438 2.96387 3.93209 2.96387 4.48438V33.7397H16.7959V4.48438C16.7959 3.93209 16.3482 3.48438 15.7959 3.48438Z" fill="url(#paint0_radial_2957_5691)" stroke="#191915" stroke-width="5.6"/>
 <defs>
-<radialGradient id="paint0_radial_2372_4163" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(18.0164 9.84961) rotate(90) scale(6.91602 15.1277)">
+<radialGradient id="paint0_radial_2957_5691" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(9.87988 18.6121) rotate(180) scale(6.91602 15.1277)">
 <stop stop-color="#E5E54C"/>
 <stop offset="1" stop-color="#989816"/>
 </radialGradient>

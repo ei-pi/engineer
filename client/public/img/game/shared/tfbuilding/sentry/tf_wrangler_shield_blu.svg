@@ -1,8 +1,8 @@
-<svg width="397" height="398" viewBox="0 0 397 398" fill="none" xmlns="http://www.w3.org/2000/svg">
-<circle cx="198.458" cy="199.197" r="192.677" fill="url(#paint0_radial_2245_618)"/>
-<circle cx="198.458" cy="199.197" r="195.477" stroke="#0080FF" stroke-opacity="0.5" stroke-width="5.6"/>
+<svg width="133" height="133" viewBox="0 0 133 133" fill="none" xmlns="http://www.w3.org/2000/svg">
+<circle cx="66.1046" cy="66.1593" r="64.2257" fill="url(#paint0_radial_2245_618)"/>
+<circle cx="66.1046" cy="66.1593" r="65.1591" stroke="#0080FF" stroke-opacity="0.5" stroke-width="1.86667"/>
 <defs>
-<radialGradient id="paint0_radial_2245_618" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(198.458 199.197) rotate(90) scale(192.677)">
+<radialGradient id="paint0_radial_2245_618" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(66.1046 66.1593) rotate(90) scale(64.2257)">
 <stop stop-color="#0080FF" stop-opacity="0.8"/>
 <stop offset="0.55" stop-color="#0080FF" stop-opacity="0.4"/>
 <stop offset="1" stop-color="#0080FF" stop-opacity="0.3"/>

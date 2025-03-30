@@ -18,11 +18,22 @@ import { DebugRenderer } from "../utils/debugRenderer";
 import { SuroiSprite, toPixiCoords } from "../utils/pixi";
 import { explosion } from "./explosion";
 import { GameObject } from "./gameObject";
-import { TFSentryGatlingAdapter, TFSentryGatlingToRocketAdapter, TFSentryMiniAdapter, TFSentryRocketAdapter, TFSentrySingleAdapter, TFSentrySingleToGatlingAdapter, type TFSentryCommonAdapter } from "./tfSentryAdapters";
+import type { TFBuildingAnimator } from "./tf/tfAnimator";
+import { TFDispenserConstructor, TFDispenserUpgrader_01, TFDispenserUpgrader_12 } from "./tf/tfDispenserUpgrader";
+import { TFSentryGatlingAdapter, TFSentryMiniAdapter, TFSentryRocketAdapter, TFSentrySingleAdapter, type TFSentryCommonAdapter } from "./tf/tfSentryAdapters";
+import { TFSentryConstructor, TFSentryGatlingToRocketAdapter, TFSentrySingleToGatlingAdapter, TFSentryUpgradeAnimator } from "./tf/tfSentryAnimators";
+import { TFTeleporterConstructor } from "./tf/tfTeleporterAnimator";
 
 export function withTeamName(name: string, tfTeam: TFTeamObj): string {
     return `${name}_${tfTeam.imgSuffix}`;
 }
+
+export type TFBuildingForType<Type extends TFBuildingType> = {
+    [TFBuildingType.TeleEntrance]: TFTeleporterEntrance
+    [TFBuildingType.TeleExit]: TFTeleporterExit
+    [TFBuildingType.Sentry]: TFSentry
+    [TFBuildingType.Dispenser]: TFDispenser
+}[Type];
 
 export class TFBuilding<Type extends TFBuildingType = TFBuildingType> extends GameObject.derive(ObjectCategory.TFBuilding) {
     readonly image: SuroiSprite;
@@ -53,6 +64,9 @@ export class TFBuilding<Type extends TFBuildingType = TFBuildingType> extends Ga
 
     upgradeStart?: number;
     get upgrading(): boolean { return this.upgradeStart !== undefined; }
+    get constructing(): boolean { return this.upgrading && this.level === 0; }
+
+    lastUpgradeUpdate?: [time: number, progress: number, length: number];
 
     constructor(id: number, data: TFBuildingNetData<Type>) {
         super(id);
@@ -122,11 +136,18 @@ export class TFBuilding<Type extends TFBuildingType = TFBuildingType> extends Ga
             console.warn(`TF Building id ${this.id} received a definition change request (${this.definition.idString} -> ${data.definition.idString})`);
         }
 
-        const upgrading = data.upgradeProgress !== undefined;
-        if (upgrading !== this.upgrading) {
-            this.upgradeStart = upgrading
-                ? Date.now() - data.upgradeProgress * TFConstants.upgradeAnimTime
-                : undefined;
+        const upgradeProgress = data.upgradeProgress;
+        const upgrading = upgradeProgress !== undefined;
+        const constructing = data.level === 0;
+
+        if (upgrading) {
+            const length = constructing ? this.definition.constructionTime : TFConstants.upgradeAnimTime;
+
+            this.upgradeStart = Date.now() - upgradeProgress * length;
+            this.lastUpgradeUpdate = [Date.now(), upgradeProgress, length];
+        } else {
+            this.upgradeStart = undefined;
+            this.lastUpgradeUpdate = undefined;
         }
 
         if (this.level !== data.level) {
@@ -218,7 +239,12 @@ export class TFBuilding<Type extends TFBuildingType = TFBuildingType> extends Ga
 
         this.health = data.health * this.levelData.maxHealth;
 
-        if (data.health < 0.5 && !this.fire.visible && !this.dead) {
+        if (
+            data.health < 0.5
+            && !this.fire.visible
+            && !this.dead
+            && !(this.upgrading && this.level === 0) // initial construction
+        ) {
             this.fire.setFrame(this.fireFrames[0]).setVisible(true).setZIndex(10);
             this._nextFireAnimTime = 0;
         }
@@ -267,7 +293,7 @@ export class TFBuilding<Type extends TFBuildingType = TFBuildingType> extends Ga
         if (!DEBUG_CLIENT) return;
 
         DebugRenderer.addHitbox(this.hitbox,
-            /* definition.noCollisions ||  */this.dead
+            this.definition.noCollisions || this.dead
                 ? HITBOX_COLORS.obstacleNoCollision
                 : HITBOX_COLORS.obstacle,
             undefined
@@ -309,7 +335,7 @@ export class TFBuilding<Type extends TFBuildingType = TFBuildingType> extends Ga
     }
 }
 
-abstract class TFTeleporter<TeleType extends TFBuildingType.TeleEntrance | TFBuildingType.TeleExit> extends TFBuilding<TeleType> {
+export abstract class TFTeleporter<TeleType extends TFBuildingType.TeleEntrance | TFBuildingType.TeleExit> extends TFBuilding<TeleType> {
     static readonly tfTeleRingCounts = [3, 4, 5];
     static readonly tfRingAnimTimes = [800, 500, 400];
     static readonly tfComponentAlphas = [0.6, 0.8, 1];
@@ -333,6 +359,8 @@ abstract class TFTeleporter<TeleType extends TFBuildingType.TeleEntrance | TFBui
     rings!: SuroiSprite[];
 
     isNew = true; // ! assignment ignored because of prototype manip hack
+
+    animator?: TFTeleporterConstructor<TeleType>;
 
     protected override onInit(): void {
         this.isNew = true;
@@ -506,10 +534,13 @@ abstract class TFTeleporter<TeleType extends TFBuildingType.TeleEntrance | TFBui
 
     override updateFromData(data: TFBuildingNetData<TeleType>, isNew: boolean): void {
         const oldLevel = this.level;
+        const oldUpgradeStatus = this.upgrading;
         super.updateFromData(data, isNew);
 
         if (this.dead) {
-            this.image.setFrame(this.withTeamName("tf_tele_residue"));
+            this.image
+                .setVisible(true)
+                .setFrame(this.withTeamName("tf_tele_residue"));
         }
 
         const makeRingSprite = (): SuroiSprite => new SuroiSprite(this.withTeamName("tf_tele_ring")).setVisible(false);
@@ -519,7 +550,10 @@ abstract class TFTeleporter<TeleType extends TFBuildingType.TeleEntrance | TFBui
             this.rings = Array.from({ length: this.tfTeleRingCount }, makeRingSprite);
         }
 
-        if (this.level !== oldLevel || isNew) {
+        if (
+            isNew
+            || this.level !== oldLevel
+        ) {
             this.tfTeleRingCount = TFTeleporter.tfTeleRingCounts[this.level];
             this.tfRingAnimTime = TFTeleporter.tfRingAnimTimes[this.level];
             this.tfComponentAlpha = TFTeleporter.tfComponentAlphas[this.level];
@@ -542,11 +576,24 @@ abstract class TFTeleporter<TeleType extends TFBuildingType.TeleEntrance | TFBui
                 }
             }
         }
+
+        if (this.upgrading !== oldUpgradeStatus || this.level !== oldLevel) {
+            const oldAnimator = this.animator;
+            this.animator = this.constructing
+                ? new TFTeleporterConstructor(this, oldAnimator, true)
+                : undefined;
+            oldAnimator?.destroy();
+        }
+
+        if (this.lastUpgradeUpdate !== undefined && this.animator instanceof TFTeleporterConstructor) {
+            this.animator.lastUpgradeUpdate = this.lastUpgradeUpdate;
+        }
     }
 
     override destroy(): void {
         super.destroy();
 
+        this.animator?.destroy();
         this.glow.destroy();
         this.activate.destroy();
         for (const ring of this.rings) {
@@ -577,28 +624,31 @@ class TFTeleporterEntrance extends TFTeleporter<TFBuildingType.TeleEntrance> {
 
         const otherPos = this.specificData.otherPos;
         const hasOther = otherPos !== undefined;
-        if (!this.dead) {
-            this.image.setFrame(this.withTeamName(hasOther ? "tf_tele_active" : "tf_tele_inactive"));
+        if (!this.constructing) {
+            if (!this.dead) {
+                this.image.setFrame(this.withTeamName(hasOther ? "tf_tele_active" : "tf_tele_inactive"));
+            }
+
+            if (hasOther) {
+                const updateIndicator = (): void => {
+                    if (otherPos !== undefined) {
+                        const diff = Vec.sub(otherPos, this.position);
+                        this.indicator.rotation = Math.atan2(diff.y, diff.x) - this.container.rotation;
+                        this._indicatorUpdateTimeout = undefined;
+                        return;
+                    }
+
+                    this._indicatorUpdateTimeout = Game.addTimeout(updateIndicator, 0);
+                };
+
+                updateIndicator();
+            }
+
+            if (this.state !== data.specificData.state) {
+                this.changeTime = Date.now();
+            }
         }
 
-        if (hasOther) {
-            const updateIndicator = (): void => {
-                if (otherPos !== undefined) {
-                    const diff = Vec.sub(otherPos, this.position);
-                    this.indicator.rotation = Math.atan2(diff.y, diff.x) - this.container.rotation;
-                    this._indicatorUpdateTimeout = undefined;
-                    return;
-                }
-
-                this._indicatorUpdateTimeout = Game.addTimeout(updateIndicator, 0);
-            };
-
-            updateIndicator();
-        }
-
-        if (this.state !== data.specificData.state) {
-            this.changeTime = Date.now();
-        }
         this.state = data.specificData.state;
     }
 
@@ -639,92 +689,102 @@ class TFTeleporterExit extends TFTeleporter<TFBuildingType.TeleExit> {
             );
         }
 
-        if (!this.dead) {
-            this.image.setFrame(this.withTeamName(this.specificData.hasOther ? "tf_tele_active" : "tf_tele_inactive"));
-        }
+        if (!this.constructing) {
+            if (!this.dead) {
+                this.image.setFrame(this.withTeamName(this.specificData.hasOther ? "tf_tele_active" : "tf_tele_inactive"));
+            }
 
-        if (this.state !== data.specificData.state) {
-            this.changeTime = Date.now();
+            if (this.state !== data.specificData.state) {
+                this.changeTime = Date.now();
 
-            if (data.specificData.state === TFTeleporterState.Teleported) {
-                if (Math.random() < tfTeleBreadSpawnChance) {
-                    const trajectory = randomRotation();
-                    const initialAng = randomRotation();
-                    const speed = randomFloat(tfTeleBreadMinSpeed, tfTeleBreadMaxSpeed);
-                    const rotation = randomSign() * randomFloat(0, tfTeleBreadMaxRotation);
-                    const scale = randomFloat(1.5, 2);
-
-                    let didAdjust = false;
-                    ParticleManager.spawnParticle({
-                        frames: TFTeleporterExit.tfBreadFrames,
-                        position: this.position,
-                        lifetime: tfTeleBreadLifetime,
-                        rotation: initialAng,
-                        scale,
-                        speed: Vec.fromPolar(trajectory, speed),
-                        onUpdate(particle, interp) {
-                            const options = particle.options as Mutable<ParticleOptions>;
-                            if (interp <= tfTeleBreadLandTime) {
-                                const movementInterp = Numeric.remap(interp, 0, tfTeleBreadLandTime, 0, 1);
-                                options.speed = Vec.fromPolar(trajectory, speed * (1 - movementInterp ** 0.5));
-                                particle.rotation = initialAng + rotation * movementInterp ** 0.5;
-                                particle.scale = Numeric.lerp(scale, 1, movementInterp ** 0.8);
-                            } else if (!didAdjust) {
-                                didAdjust = true;
-                                options.speed = Vec.create(0, 0);
-                                particle.rotation = initialAng + rotation;
-                                particle.scale = 1;
-                            }
-
-                            if (interp > tfTeleBreadFadeStart) {
-                                particle.alpha = Numeric.remap(interp, tfTeleBreadFadeStart, 1, 1, 0) ** 2;
-                            }
-                        },
-                        zIndex: ZIndexes.ObstaclesLayer1
-                    });
-                }
-
-                const origin = this.position;
-                ParticleManager.spawnParticles(
-                    20,
-                    () => {
-                        const angle = randomRotation();
-                        const distFactor = Math.random();
-                        const distStart = Numeric.lerp(3.5, 6.5, distFactor);
-                        const deviation = randomFloat(2, 4) * π;
-
-                        return {
-                            frames: "follow_trail",
-                            position: Vec.add(origin, Vec.fromPolar(angle, distStart)),
-                            zIndex: ZIndexes.Players + 1,
-                            lifetime: 3e3,
-                            tint: new Color({ h: this.tfTeam.hue, s: random(70, 90), l: random(50, 80) }).toNumber(),
-                            layer: this.layer,
-                            onUpdate: (part, interp) => {
-                                part.position = Vec.add(
-                                    origin,
-                                    Vec.fromPolar(
-                                        angle + deviation * (interp ** 0.5),
-                                        Numeric.lerp(1, 1.5, interp) * distStart
-                                    )
-                                );
-                            },
-                            speed: Vec.create(0, 0),
-                            alpha: {
-                                start: 1,
-                                end: 0,
-                                ease: EaseFunctions.circOut
-                            },
-                            scale: {
-                                start: Numeric.lerp(0.9, 0.4, distFactor),
-                                end: Numeric.lerp(0.5, 0.2, distFactor)
-                            }
-                        };
+                if (data.specificData.state === TFTeleporterState.Teleported) {
+                    if (Math.random() < tfTeleBreadSpawnChance) {
+                        this.spawnTeleporterBread();
                     }
-                );
+
+                    this.spawnExitParticles();
+                }
             }
         }
         this.state = data.specificData.state;
+    }
+
+    spawnExitParticles(): void {
+        const origin = this.position;
+        ParticleManager.spawnParticles(
+            20,
+            () => {
+                const angle = randomRotation();
+                const distFactor = Math.random();
+                const distStart = Numeric.lerp(3.5, 6.5, distFactor);
+                const deviation = randomFloat(2, 4) * π;
+
+                return {
+                    frames: "follow_trail",
+                    position: Vec.add(origin, Vec.fromPolar(angle, distStart)),
+                    zIndex: ZIndexes.Players + 1,
+                    lifetime: 3e3,
+                    tint: new Color({ h: this.tfTeam.hue, s: random(70, 90), l: random(50, 80) }).toNumber(),
+                    layer: this.layer,
+                    onUpdate: (part, interp) => {
+                        part.position = Vec.add(
+                            origin,
+                            Vec.fromPolar(
+                                angle + deviation * (interp ** 0.5),
+                                Numeric.lerp(1, 1.5, interp) * distStart
+                            )
+                        );
+                    },
+                    speed: Vec.create(0, 0),
+                    alpha: {
+                        start: 1,
+                        end: 0,
+                        ease: EaseFunctions.circOut
+                    },
+                    scale: {
+                        start: Numeric.lerp(0.9, 0.4, distFactor),
+                        end: Numeric.lerp(0.5, 0.2, distFactor)
+                    }
+                };
+            }
+        );
+    }
+
+    spawnTeleporterBread(): void {
+        const trajectory = randomRotation();
+        const initialAng = randomRotation();
+        const speed = randomFloat(tfTeleBreadMinSpeed, tfTeleBreadMaxSpeed);
+        const rotation = randomSign() * randomFloat(0, tfTeleBreadMaxRotation);
+        const scale = randomFloat(1.5, 2);
+
+        let didAdjust = false;
+        ParticleManager.spawnParticle({
+            frames: TFTeleporterExit.tfBreadFrames,
+            position: this.position,
+            lifetime: tfTeleBreadLifetime,
+            rotation: initialAng,
+            scale,
+            speed: Vec.fromPolar(trajectory, speed),
+            onUpdate(particle, interp) {
+                const options = particle.options as Mutable<ParticleOptions>;
+                if (interp <= tfTeleBreadLandTime) {
+                    const movementInterp = Numeric.remap(interp, 0, tfTeleBreadLandTime, 0, 1);
+                    options.speed = Vec.fromPolar(trajectory, speed * (1 - movementInterp ** 0.5));
+                    particle.rotation = initialAng + rotation * movementInterp ** 0.5;
+                    particle.scale = Numeric.lerp(scale, 1, movementInterp ** 0.8);
+                } else if (!didAdjust) {
+                    didAdjust = true;
+                    options.speed = Vec.create(0, 0);
+                    particle.rotation = initialAng + rotation;
+                    particle.scale = 1;
+                }
+
+                if (interp > tfTeleBreadFadeStart) {
+                    particle.alpha = Numeric.remap(interp, tfTeleBreadFadeStart, 1, 1, 0) ** 2;
+                }
+            },
+            zIndex: ZIndexes.ObstaclesLayer1
+        });
     }
 
     override update(): void {
@@ -795,15 +855,23 @@ export class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
             const oldAdapter: TFSentryCommonAdapter | undefined = this._adapter;
 
             if (isMini) {
-                this._adapter = new TFSentryMiniAdapter(this, oldAdapter, true);
+                if (this.upgrading) {
+                    this._adapter = new TFSentryConstructor(this, oldAdapter, true, true);
+                } else {
+                    this._adapter = new TFSentryMiniAdapter(this, oldAdapter, true);
+                }
             } else {
                 switch (this.level) {
                     case 0: {
-                        this._adapter = new TFSentrySingleAdapter(this, oldAdapter, true);
+                        if (this.upgrading) {
+                            this._adapter = new TFSentryConstructor(this, oldAdapter, true);
+                        } else {
+                            this._adapter = new TFSentrySingleAdapter(this, oldAdapter, true);
+                        }
                         break;
                     }
                     case 1: {
-                        if (this.upgradeStart !== undefined) {
+                        if (this.upgrading) {
                             this._adapter = new TFSentrySingleToGatlingAdapter(this, oldAdapter, true);
                         } else {
                             this._adapter = new TFSentryGatlingAdapter(this, oldAdapter, true);
@@ -811,7 +879,7 @@ export class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
                         break;
                     }
                     case 2: {
-                        if (this.upgradeStart !== undefined) {
+                        if (this.upgrading) {
                             this._adapter = new TFSentryGatlingToRocketAdapter(this, oldAdapter, true);
                         } else {
                             this._adapter = new TFSentryRocketAdapter(this, oldAdapter, true);
@@ -832,6 +900,10 @@ export class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
             oldAdapter?.destroy();
             this._adapter.updateZIndex(this.doOverlay());
             this._adapter.bodyContainer.addChild(this.fire);
+        }
+
+        if (this.lastUpgradeUpdate !== undefined && this._adapter instanceof TFSentryUpgradeAnimator) {
+            this._adapter.lastUpgradeUpdate = this.lastUpgradeUpdate;
         }
 
         const adapter = this._adapter;
@@ -864,16 +936,9 @@ export class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
     }
 
     override updateZIndex(): void {
-        const doOverlay = this.doOverlay();
-        const zIndex = this.dead
-            ? doOverlay
-                ? ZIndexes.UnderWaterDeadObstacles
-                : ZIndexes.DeadObstacles
-            : this.definition.zIndex ?? ZIndexes.ObstaclesLayer1;
+        super.updateZIndex();
 
-        this.container.zIndex = getEffectiveZIndex(zIndex, this.layer, Game.layer);
-
-        this._adapter?.updateZIndex(doOverlay);
+        this._adapter?.updateZIndex(this.doOverlay());
     }
 
     override updateDebugGraphics(): void {
@@ -921,7 +986,7 @@ const beamAnimDuration = 500;
 const particleSpawnInterval = 300;
 const particleSpawnChance = 0.9;
 
-class TFDispenser extends TFBuilding<TFBuildingType.Dispenser> {
+export class TFDispenser extends TFBuilding<TFBuildingType.Dispenser> {
     indicatorSegments!: SuroiSprite[];
     healBeamGraphicsOuter!: Graphics;
     healBeamGraphicsInner!: Graphics;
@@ -930,6 +995,8 @@ class TFDispenser extends TFBuilding<TFBuildingType.Dispenser> {
     //         object id   started   ended
 
     lastParticleSpawn!: number;
+
+    upgrader?: TFBuildingAnimator<TFBuildingType.Dispenser>;
 
     protected override onInit(): void {
         this.targets = new Map();
@@ -946,6 +1013,8 @@ class TFDispenser extends TFBuilding<TFBuildingType.Dispenser> {
     }
 
     override updateFromData(data: TFBuildingNetData<TFBuildingType.Dispenser>, isNew: boolean): void {
+        const oldLevel = this.level;
+        const oldUpgradeStatus = this.upgrading;
         super.updateFromData(data, isNew);
 
         if (data.full !== undefined) {
@@ -967,6 +1036,7 @@ class TFDispenser extends TFBuilding<TFBuildingType.Dispenser> {
 
         if (this.dead) {
             this.image
+                .setVisible(true)
                 .setFrame(this.withTeamName(`tf_dispenser_${this.level}_residue`));
 
             this.fire.visible = false;
@@ -974,10 +1044,40 @@ class TFDispenser extends TFBuilding<TFBuildingType.Dispenser> {
             for (const segment of this.indicatorSegments ?? []) {
                 segment.visible = false;
             }
+
+            this.upgrader?.destroy();
         } else {
-            this.image
-                .setFrame(this.withTeamName(`tf_dispenser_${this.level}`))
-                .setPos(-5.9, 0);
+            if (
+                isNew
+                || this.level !== oldLevel
+                || this.upgrading !== oldUpgradeStatus
+            ) {
+                this.upgrader?.destroy();
+
+                if (this.upgrading) {
+                    switch (this.level) {
+                        case 0: {
+                            this.upgrader = new TFDispenserConstructor(this);
+                            break;
+                        }
+                        case 1: {
+                            this.upgrader = new TFDispenserUpgrader_01(this);
+                            break;
+                        }
+                        case 2: {
+                            this.upgrader = new TFDispenserUpgrader_12(this);
+                            break;
+                        }
+                        default: {
+                            throw new Error(`No upgrader to Dispenser level ${this.level} exists`);
+                        }
+                    }
+                }
+            }
+
+            if (this.lastUpgradeUpdate !== undefined && this.upgrader !== undefined) {
+                this.upgrader.lastUpgradeUpdate = this.lastUpgradeUpdate;
+            }
 
             if (isNew) {
                 this.indicatorSegments = Array.from(
@@ -986,7 +1086,8 @@ class TFDispenser extends TFBuilding<TFBuildingType.Dispenser> {
                         const sprt = new SuroiSprite();
 
                         sprt.setFrame(this.withTeamName(`tf_dispenser_indicator_${i === 0 || i === iscM1 ? "edge" : "mid"}_0`))
-                            .setPos(segmentWidth * (i - iscM1 / 2), -33.08)
+                            .setPos(33.08, segmentWidth * (i - iscM1 / 2))
+                            .setVisible(!this.upgrading || this.level > 0)
                             .setAngle(i === iscM1 ? 180 : 0);
 
                         return sprt;
@@ -1006,6 +1107,16 @@ class TFDispenser extends TFBuilding<TFBuildingType.Dispenser> {
                     cap: "round",
                     color: new Color({ h: this.tfTeam.hue, s: 80, l: 60, a: 0.5 })
                 };
+            }
+
+            if (!this.upgrading) {
+                this.image
+                    .setFrame(this.withTeamName(`tf_dispenser_${this.level}`))
+                    .setPos(-2.41, -5.9);
+
+                for (const segment of this.indicatorSegments) {
+                    segment.visible = true;
+                }
             }
 
             const indicatorScore = this.specificData.metal * indicatorSegmentCount / TFDispenserConstants.metalMaxCapacity;
@@ -1061,11 +1172,11 @@ class TFDispenser extends TFBuilding<TFBuildingType.Dispenser> {
         gpxi.clear()
             .beginPath();
 
-        const p0x = 3.5;
-        const p0y = 0;
+        const p0x = 0;
+        const p0y = 3.5;
 
-        const p1x = p0x + 5;
-        const p1y = p0y;
+        const p1x = p0x;
+        const p1y = p0y + 5;
 
         const { lerp, max, clamp } = Numeric;
         const { abs, sign } = Math;
@@ -1113,20 +1224,20 @@ class TFDispenser extends TFBuilding<TFBuildingType.Dispenser> {
             const diffY = p3y - p0y;
 
             const p2x = p0x + (
-                diffX > 0
-                    ? max(abs(diffX), 5)
-                    : abs(diffY) < 4
-                        ? 5 - 2.5 * (4 - abs(diffY))
-                        : 5
+                diffY > 0
+                    ? diffX
+                    : (
+                        abs(diffX) < 4
+                            ? -diffY + 2 * (4 - abs(diffX))
+                            : Numeric.max(-diffY, abs(diffX))
+                    ) * (sign(diffX) || 1)
             );
             const p2y = p0y + (
-                diffX > 0
-                    ? diffY
-                    : (
-                        abs(diffY) < 4
-                            ? -diffX + 2 * (4 - abs(diffY))
-                            : Numeric.max(-diffX, abs(diffY))
-                    ) * (sign(diffY) || 1)
+                diffY > 0
+                    ? max(abs(diffY), 5)
+                    : abs(diffX) < 4
+                        ? 5 - 2.5 * (4 - abs(diffX))
+                        : 5
             );
 
             // cubic curve
@@ -1294,6 +1405,7 @@ class TFDispenser extends TFBuilding<TFBuildingType.Dispenser> {
             segment.destroy();
         }
 
+        this.upgrader?.destroy();
         this.targets.clear();
         this.healBeamGraphicsOuter.destroy();
         this.healBeamGraphicsInner.destroy();

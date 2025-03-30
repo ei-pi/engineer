@@ -53,6 +53,7 @@ export type ThrowableDefinition = InventoryItemDefinition & {
         // no relation to the ZIndexes enum
         readonly zIndex: number
         readonly anchor?: Vector
+        readonly scale?: number
     }
     readonly hitboxRadius: number
     readonly impactDamage?: number
@@ -395,7 +396,8 @@ export const Throwables = new InventoryItemDefinitions<ThrowableDefinition>([
         tfTeamSensitive: true,
         image: {
             position: Vec.create(0, 0),
-            zIndex: 5
+            zIndex: 5,
+            scale: 2
         },
         detonation: {
             explosion: "tf_sc_nrg_ball_explosion"

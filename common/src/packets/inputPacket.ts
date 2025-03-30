@@ -9,6 +9,7 @@ import { type ScopeDefinition } from "../definitions/items/scopes";
 import { type ThrowableDefinition } from "../definitions/items/throwables";
 import { Loots } from "../definitions/loots";
 import { MapPings, type MapPingDefinition, type PlayerPing } from "../definitions/mapPings";
+import { TFBuildings, type TFBuildingDefinition } from "../definitions/tf/tfBuildings";
 import { type DeepMutable } from "../utils/misc";
 import { type Vector } from "../utils/vector";
 import { Packet, PacketType } from "./packet";
@@ -27,6 +28,8 @@ export type SimpleInputActions = Exclude<
     | InputActions.LockSlot
     | InputActions.UnlockSlot
     | InputActions.ToggleSlotLock
+    | InputActions.TFStartConstruct
+    | InputActions.TFDestruct
 >;
 
 export type InputAction =
@@ -50,6 +53,10 @@ export type InputAction =
         readonly type: InputActions.MapPing
         readonly ping: PlayerPing
         readonly position: Vector
+    }
+    | {
+        readonly type: InputActions.TFStartConstruct | InputActions.TFDestruct
+        readonly building: TFBuildingDefinition
     }
     | { readonly type: SimpleInputActions };
 
@@ -127,7 +134,7 @@ export const InputPacket = new Packet<InputData>(PacketType.Input, {
 
         stream.writeArray(data.actions, action => {
             if ("slot" in action) {
-                // slot is 2 bits, InputActions is 4
+                // slot is 2 bits, InputActions is 5
                 // move the slot info to the MSB and leave
                 // the enum member as the LSB for compatibility
                 // with the other branch
@@ -156,6 +163,10 @@ export const InputPacket = new Packet<InputData>(PacketType.Input, {
                 case InputActions.MapPing:
                     MapPings.writeToStream(stream, action.ping);
                     stream.writePosition(action.position);
+                    break;
+                case InputActions.TFStartConstruct:
+                case InputActions.TFDestruct:
+                    TFBuildings.writeToStream(stream, action.building);
                     break;
             }
         }, 1);
@@ -203,14 +214,15 @@ export const InputPacket = new Packet<InputData>(PacketType.Input, {
         // Actions
         data.actions = stream.readArray(() => {
             const data = stream.readUint8();
-            // hiMask = 2 msb, type = 4 lsb
-            const [hiMask, type] = [data & 0b1100_0000, (data & 0b0000_1111) as InputActions];
+            // hiMask = 2 msb, type = 5 lsb
+            const [hiMask, type] = [data & 0b1100_0000, (data & 0b0001_1111) as InputActions];
 
             let slot: number | undefined;
             let item: HealingItemDefinition | ScopeDefinition | ArmorDefinition | AmmoDefinition | BackpackDefinition | PerkDefinition | undefined;
             let emote: EmoteDefinition | undefined;
             let position: Vector | undefined;
             let ping: MapPingDefinition | undefined;
+            let building: TFBuildingDefinition | undefined;
 
             switch (type) {
                 case InputActions.EquipItem:
@@ -240,9 +252,13 @@ export const InputPacket = new Packet<InputData>(PacketType.Input, {
                     ping = MapPings.readFromStream(stream);
                     position = stream.readPosition();
                     break;
+                case InputActions.TFStartConstruct:
+                case InputActions.TFDestruct:
+                    building = TFBuildings.readFromStream(stream);
+                    break;
             }
 
-            return { type, item, slot, emote, ping, position } as InputAction;
+            return { type, item, slot, emote, ping, position, building } as InputAction;
         });
     }
 });

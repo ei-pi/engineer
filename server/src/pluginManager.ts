@@ -423,7 +423,7 @@ export const Events = {
      * Emitted when a player is about to interact
      * {@link Loot} object. All checks for validity
      * will have passed (in other words, {@link Loot.canInteract()}
-     * will hav returned `true`); however, the redundancy
+     * will have returned `true`); however, the redundancy
      * check (indicated by the `noPickup` argument) will
      * not have run; if `noPickup` is `true`,
      * {@link Events.loot_did_interact} will not be fired.
@@ -539,6 +539,17 @@ export const Events = {
 
     // #region TF events
     /**
+     * Emitted when a TF building is about to first be constructed. The difference between
+     * this event and {@link Events.tf_building_will_create} is that the latter is called for
+     * any building placement done for a player (ex: other plugins). In a normal gameplay loop,
+     * this event is also emitted before metal is taken, whereas {@link Events.tf_building_will_create}
+     * is emitted after it.
+     *
+     * Cancelling this event prevents the building from being constructed, and makes it cost
+     * no metal. The toolbox item will still be stowed.
+     */
+    tf_building_will_construct: makeEvent(true),
+    /**
      * Emitted when a TF building is about to be created. Cancelling this event prevents
      * the building from being created
      */
@@ -550,6 +561,11 @@ export const Events = {
      */
     tf_building_did_create: makeEvent(),
     /**
+     * Emitted when a TF building has finished its construction animation. Called at the very
+     * start of {@link TFBuilding._onFinishedBuild()}
+     */
+    tf_building_did_finish_construction: makeEvent(),
+    /**
      * Emitted analogously to when {@link Events.obstacle_will_damage} is emitted
      */
     tf_building_will_damage: makeEvent(true),
@@ -560,7 +576,7 @@ export const Events = {
     /**
      * Emitted analogously to when {@link Events.obstacle_did_destroy} is emitted
      */
-    tf_building_did_destroy: makeEvent(),
+    tf_building_will_destroy: makeEvent(),
     /**
      * Emitted when a Sentry fires either a bullet or rocket
      */
@@ -770,19 +786,33 @@ export interface EventDataMap {
     readonly game_tick: Game
     readonly game_end: Game
 
+    readonly tf_building_will_construct: {
+        readonly definition: TFBuildingDefinition
+        readonly owner: Player
+        readonly position: Vector
+        readonly rotation: number
+        readonly mini: boolean
+        readonly layer?: Layer | number
+        readonly projectedCost: number
+    }
     readonly tf_building_will_create: {
         readonly definition: TFBuildingDefinition
         readonly position: Vector
         readonly rotation: number
         readonly owner: Player
-        readonly level: number
+        readonly level?: number
         readonly mini: boolean
         readonly layer?: Layer | number
     }
     readonly tf_building_did_create: TFBuilding
+    readonly tf_building_did_finish_construction: TFBuilding
     readonly tf_building_will_damage: TFBuildingDamageEvent
     readonly tf_building_did_damage: TFBuildingDamageEvent
-    readonly tf_building_did_destroy: TFBuildingDamageEvent
+    readonly tf_building_will_destroy: {
+        readonly tfBuilding: TFBuilding
+        readonly position?: Vector
+        readonly params?: Omit<DamageParams, "amount">
+    }
     readonly tf_sentry_did_fire: TFBuildingForType<TFBuildingType.Sentry>
 }
 

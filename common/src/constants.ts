@@ -263,7 +263,9 @@ export const enum InputActions {
     Emote,
     MapPing,
     Loot,
-    ExplodeC4
+    ExplodeC4,
+    TFStartConstruct,
+    TFDestruct
 }
 
 export const enum SpectateActions {

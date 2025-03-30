@@ -7,10 +7,12 @@ import { DamageSources, type KillData } from "@common/packets/killPacket";
 import { PacketType } from "@common/packets/packet";
 import { Numeric } from "@common/utils/math";
 import type { Mutable } from "@common/utils/misc";
+import { ItemType } from "@common/utils/objectDefinitions";
 import { areFriendlyPlayers } from "@common/utils/tfTeam";
 import { Vec } from "@common/utils/vector";
 import { ReloadAction } from "../inventory/action";
 import type { GunItem } from "../inventory/gunItem";
+import type { Explosion } from "../objects/explosion";
 import type { DamageParams } from "../objects/gameObject";
 import { type Player } from "../objects/player";
 import { TFBuilding, type TFBuildingForType } from "../objects/tfBuilding";
@@ -45,9 +47,28 @@ export class TFDriver extends GamePlugin {
         });
 
         this.on("loot_did_interact", ({ loot, player }) => {
-            if (loot.definition.idString === wranglerId) {
-                updateSentryAmmoCount(player);
-                return;
+            switch (loot.definition.idString) {
+                case wranglerId: {
+                    updateSentryAmmoCount(player);
+                    break;
+                }
+                case gunslingerId: {
+                    // when picking up a Gunslinger, detonate any leveled Sentry
+                    const sentry = player.tfBuildings.get(TFBuildingType.Sentry);
+                    if (sentry !== undefined && !sentry.isMini) {
+                        sentry.die();
+                    }
+                    break;
+                }
+                default: {
+                    // when picking up a wrench, detonate any mini Sentry
+                    if (loot.definition.itemType !== ItemType.Melee || !loot.definition.tfIsWrench) {
+                        return;
+                    }
+                }
+                // yes, this *does* mean that if you drop a wrench/gunslinger, your sentry will not be destroyed
+                // sentry destruction only happens when picking up an incompatible item, it doesn't happen
+                // when dropping a compatible one
             }
         });
 
@@ -106,19 +127,21 @@ export class TFDriver extends GamePlugin {
                 return;
             }
 
-            if (
-                isFrontierJustice(item.definition.idString)
-                && player.tfRevengeCrits > 0
-                && --player.tfRevengeCrits <= 0
-            ) {
-                player.statusFx.removeItem(StatusFXIds.TFCritBoosted);
+            if (isFrontierJustice(item.definition.idString)) {
+                if (player.tfRevengeCrits > 0) {
+                    if (player.tfRevengeCrits === 1) {
+                        this.game.addTimeout(() => player.statusFx.removeItem(StatusFXIds.TFCritBoosted), 0);
+                    }
+
+                    --player.tfRevengeCrits;
+                }
             }
         });
 
         this.on("inv_item_use_alt", (item, ev) => {
             const player = item.owner;
 
-            if (!item.isGun) return;
+            if (!item.isGun || item.owner.tfIsHauling) return;
 
             if (item.definition.idString === wranglerId) {
                 const sentry = player.tfBuildings.get(TFBuildingType.Sentry);
@@ -268,7 +291,9 @@ export class TFDriver extends GamePlugin {
             } else {
                 clearTimeout(wranglerTimeouts.get(player));
                 wranglerTimeouts.delete(player);
-                if (sentry.activeWranglerShield) {
+                if (sentry.constructing) {
+                    sentry.wrangleAfterConstruction(false);
+                } else if (sentry.activeWranglerShield) {
                     sentry.stopWranglerAttacking();
                     sentry.stopWranglerAttackingAlt();
                     sentry.endWrangle();
@@ -322,9 +347,16 @@ export class TFDriver extends GamePlugin {
                 }
             }
 
-            const { source } = params;
+            const { source, weaponUsed } = params;
+
             if (source instanceof TFBuilding) {
                 ++source.kills;
+            } else if (weaponUsed !== undefined) {
+                if (weaponUsed instanceof TFBuilding) {
+                    ++weaponUsed.kills;
+                } else if (!("itemType" in weaponUsed.definition) && (weaponUsed as Explosion).source.isTFBuilding) {
+                    ++((weaponUsed as Explosion).source as TFBuilding).kills;
+                }
             }
         });
 
@@ -358,6 +390,7 @@ export class TFDriver extends GamePlugin {
             target.setPartialDirty();
         };
 
+        const buildingBoostTimeouts = new Map<TFBuilding, Map<Player, NodeJS.Timeout>>();
         this.on("tf_building_will_damage", ({ tfBuilding, params }, ev) => {
             const { source, weaponUsed } = params;
 
@@ -381,11 +414,46 @@ export class TFDriver extends GamePlugin {
                 && "tfIsWrench" in weaponUsed.definition
                 && weaponUsed.definition.tfIsWrench;
 
+            if (source.isPlayer && ownersFriendly && tfBuilding.constructing && srcIsWrench) {
+                let timeouts = buildingBoostTimeouts.get(tfBuilding);
+
+                if (timeouts === undefined) {
+                    timeouts = new Map();
+                    buildingBoostTimeouts.set(tfBuilding, timeouts);
+                }
+
+                clearTimeout(timeouts.get(source));
+                timeouts.set(
+                    source,
+                    setTimeout(
+                        () => { timeouts.delete(source); tfBuilding.constructionBoosts.delete(source.id); },
+                        weaponUsed.definition.cooldown * 2
+                    )
+                );
+
+                switch (weaponUsed.definition.idString) {
+                    case jagId: {
+                        tfBuilding.constructionBoosts.set(source.id, TFConstants.jagConstructionBoost);
+                        break;
+                    }
+                    case eurekaEffectId: {
+                        tfBuilding.constructionBoosts.set(source.id, TFConstants.eurekaEffectConstructionBoost);
+                        break;
+                    }
+                    default: {
+                        tfBuilding.constructionBoosts.set(source.id, TFConstants.wrenchConstructionBoost);
+                        break;
+                    }
+                }
+            }
+
             if (
                 !source.isPlayer
                 || !ownersFriendly
                 || (weaponUsed?.definition.idString !== rescueRangerId && !srcIsWrench)
                 || source.tfMetal <= 0
+                || tfBuilding.constructing
+                || tfBuilding.upgrading
             ) {
                 return;
             }
@@ -581,6 +649,20 @@ export class TFDriver extends GamePlugin {
 
         this.on("tf_sentry_did_fire", tfb => updateSentryAmmoCount(tfb.owner));
 
+        this.on("tf_building_will_construct", params => {
+            const { definition, owner } = params;
+
+            if (
+                (
+                    definition.idString !== TFBuildingType.TeleEntrance
+                    && definition.idString !== TFBuildingType.TeleExit
+                )
+                || !owner.inventory.checkIfWeaponExists(eurekaEffectId)
+            ) return;
+
+            (params as Mutable<typeof params>).projectedCost *= TFConstants.eurekaEffectTeleporterCostMult;
+        });
+
         this.on("tf_building_did_create", tfb => {
             if (
                 (
@@ -602,13 +684,27 @@ export class TFDriver extends GamePlugin {
             }
         });
 
-        this.on("tf_building_did_destroy", ({ tfBuilding: { definition, kills, owner } }) => {
+        this.on("tf_building_did_finish_construction", tfBuilding => {
+            buildingBoostTimeouts.get(tfBuilding)?.clear();
+            buildingBoostTimeouts.delete(tfBuilding);
+
+            if (tfBuilding.tag === TFBuildingType.Sentry) {
+                updateSentryAmmoCount(tfBuilding.owner);
+            }
+        });
+
+        this.on("tf_building_will_destroy", ({ tfBuilding }) => {
+            buildingBoostTimeouts.get(tfBuilding)?.clear();
+            buildingBoostTimeouts.delete(tfBuilding);
+
+            const { definition, kills, owner } = tfBuilding;
+
             if (
                 definition.idString !== TFBuildingType.Sentry
                 || !owner.inventory.weapons.some(item => isFrontierJustice(item?.definition.idString))
             ) return;
 
-            owner.tfRevengeCrits = Math.floor(kills * TFSentryConstants.frontierJusticeCritsPerKill);
+            owner.tfRevengeCrits += Math.floor(kills * TFSentryConstants.frontierJusticeCritsPerKill);
             owner.dirty.statusFx = true;
             owner.setPartialDirty();
         });
@@ -757,64 +853,6 @@ export class TFDriver extends GamePlugin {
                 source.tfMetal = Numeric.clamp(Math.ceil(source.tfMetal + amount), 0, TFConstants.maxMetal);
                 return;
             }
-        });
-
-        // let p: Player | undefined;
-        let i = 0;
-        this.on("player_did_emote", ({ player }) => {
-            player.statusFx.removeItem(StatusFXIds.TFCritBoosted);
-            player.statusFx.removeItem(StatusFXIds.TFMiniCritBoosted);
-            player.statusFx.removeItem(StatusFXIds.TFMarkedForDeath);
-
-            switch (i = (i + 1) % 5) {
-                case 0: {
-                    return;
-                }
-                case 1: {
-                    player.statusFx.addItem(StatusFXIds.TFCritBoosted);
-                    break;
-                }
-                case 2: {
-                    player.statusFx.addItem(StatusFXIds.TFMiniCritBoosted);
-                    break;
-                }
-                case 3: {
-                    player.statusFx.addItem(StatusFXIds.TFMarkedForDeath);
-                    break;
-                }
-            }
-            // if (player !== (p ??= player)) return;
-            return;
-
-            // const level = random(0, 2);
-            // const pos = this.game.map.getRandomPosition(
-            //     TFBuildings.fromString(TFBuildingType.Sentry).levels[level].hitbox,
-            //     {
-            //         getPosition: () => {
-            //             return Vec.add(
-            //                 player.position,
-            //                 Vec.fromPolar(player.rotation, player.distanceToMouse)
-            //             );
-            //         },
-            //         spawnMode: MapObjectSpawnMode.GrassAndSand,
-            //         collidableObjects: {
-            //             [ObjectCategory.Building]: false
-            //         },
-            //         layer: player.layer,
-            //         ignoreClearings: true
-            //     }
-            // );
-
-            // if (pos === undefined) {
-            //     Logger.error("Couldn't spawn sentry :<");
-            // } else {
-            //     player.build(
-            //         TFBuildingType.Sentry,
-            //         pos,
-            //         randomRotation(),
-            //         level
-            //     );
-            // }
         });
     }
 }

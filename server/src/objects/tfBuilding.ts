@@ -61,7 +61,23 @@ export abstract class TFBuilding<Type extends TFBuildingType = TFBuildingType> e
     override readonly type = ObjectCategory.TFBuilding;
     readonly tag: Type;
 
-    override hitbox: Hitbox;
+    protected _hitbox: Hitbox;
+    get hitbox(): Hitbox { return this._hitbox; }
+    set hitbox(hitbox: Hitbox) {
+        if (this._hitbox === hitbox) return;
+
+        this._hitbox = hitbox;
+
+        // this is mildly bad! so try not to change hitboxes too often…
+        // (should only happen on level changes & construction)
+        // there's also only a basic self-assignability test, because Hitbox
+        // has no comparison operation…
+        // so if that's important, do the equality check before calling this setter
+
+        for (const obj of this.game.grid.intersectsHitbox(hitbox, this.layer)) {
+            if (obj.isLoot) obj.forceUpdate = true;
+        }
+    }
 
     readonly isMini: boolean = false;
 
@@ -75,6 +91,12 @@ export abstract class TFBuilding<Type extends TFBuildingType = TFBuildingType> e
     upgradeTarget = Infinity;
     upgradeProgress = 0;
 
+    startHealth = 1;
+    constructing = true;
+    constructionProgress = 0;
+    readonly constructionBoosts = new Map<number, number>();
+    readonly constructionTimeTarget: number;
+
     upgradeStart?: number;
     get upgrading(): boolean { return this.upgradeStart !== undefined; }
 
@@ -86,6 +108,10 @@ export abstract class TFBuilding<Type extends TFBuildingType = TFBuildingType> e
         if (this.levelData === undefined) {
             throw new RangeError(`Level ${level} '${this.tag}' doesn't exist`);
         }
+
+        this.upgradeTarget = this._level < this.maxLevel
+            ? this.definition.levels[this._level + 1].upgradeCost
+            : Infinity;
     }
 
     readonly maxLevel: number;
@@ -144,36 +170,52 @@ export abstract class TFBuilding<Type extends TFBuildingType = TFBuildingType> e
         readonly definition: TFBuildingDefinitionSpecific<Type>,
         readonly game: Game,
         readonly owner: Player,
-        level: number,
         position: Vector,
         rotation: number,
+        level?: number,
         layer?: number
     ) {
         super(game, position);
 
         this.tag = this.definition.idString;
+        this.lastUpdate = this.game.now;
 
         this.layer = layer ?? 0;
-        this.level = level;
+        this.constructionTimeTarget = definition.constructionTime;
 
         this.tfTeam = this.owner.tfTeam;
         this.rotation = rotation;
 
-        this.hitbox = this.levelData.hitbox.transform(position);
-        this.health = this.levelData.maxHealth;
-
         this.maxLevel = definition.levels.length - 1;
-        if (this._level < this.maxLevel) {
-            this.upgradeTarget = definition.levels[this._level + 1].upgradeCost;
+
+        this.health = this.startHealth;
+        if (level === undefined) {
+            this._doInitialConstruct();
+        } else {
+            this.level = level;
+            this.health = this.levelData.maxHealth;
+            this.constructing = false;
+            this.upgradeProgress = 0;
         }
+        this._hitbox = this.levelData.hitbox.transform(position);
 
         this.specificData = this.getSpecificData();
+    }
+
+    protected _doInitialConstruct(): void {
+        this.upgradeStart = this.game.now;
+        this.constructing = true;
+        this.level = 0;
+        this.upgradeProgress = 0;
+        this.health = 1;
+        this.hitbox = this.levelData.hitbox.transform(this.position);
+
+        this.setPartialDirty();
     }
 
     abstract getSpecificData(): TFBuildingSvData[Type];
 
     protected _endLevelChangeTimeout?: Timeout;
-
     /**
      * Takes care of upgrading this building, calling {@link _startLevelChange()} and scheduling a call to {@link _endLevelChange}
      */
@@ -235,9 +277,44 @@ export abstract class TFBuilding<Type extends TFBuildingType = TFBuildingType> e
      */
     protected _endLevelChange(): void { /* see doc comment */ }
 
+    /**
+     * A method that will be called when this building finishes constructing
+     */
+    protected _onFinishedBuild(): void {
+        this.game.pluginManager.emit("tf_building_did_finish_construction", this);
+
+        this.constructing = false;
+        this.constructionBoosts.clear();
+        this.upgradeStart = undefined;
+        this.health = Numeric.min(this.levelData.maxHealth, this.health);
+    }
+
+    lastUpdate: number;
     update(): void {
         const now = this.game.now;
-        if (this.upgrading) { this.setPartialDirty(); }
+        const dt = now - this.lastUpdate;
+
+        if (this.upgrading) {
+            if (this.constructing) {
+                const boostedDt = dt * (
+                    1 + [...this.constructionBoosts.values()].reduce(
+                        (acc, val) => acc + val,
+                        (this.isMini ? TFConstants.miniBuildingBoost : 0)
+                    )
+                );
+
+                this.constructionProgress += boostedDt;
+                this.health += Numeric.min(
+                    this.levelData.maxHealth,
+                    boostedDt * (this.levelData.maxHealth - this.startHealth) / this.constructionTimeTarget
+                );
+
+                if (this.constructionProgress >= this.constructionTimeTarget) {
+                    this._onFinishedBuild();
+                }
+            }
+            this.setPartialDirty();
+        }
 
         if (
             this.dead
@@ -245,6 +322,8 @@ export abstract class TFBuilding<Type extends TFBuildingType = TFBuildingType> e
         ) {
             this.game.removeObject(this);
         }
+
+        this.lastUpdate = now;
     }
 
     damage(params: DamageParams): void {
@@ -258,6 +337,8 @@ export abstract class TFBuilding<Type extends TFBuildingType = TFBuildingType> e
             return;
         }
 
+        if (this.dead) return;
+
         if ((this.health -= params.amount) < 0) {
             this.die(params);
         }
@@ -267,24 +348,29 @@ export abstract class TFBuilding<Type extends TFBuildingType = TFBuildingType> e
             tfBuilding: this,
             params
         });
-
-        if (this.dead) {
-            this.game.pluginManager.emit("tf_building_did_destroy", {
-                tfBuilding: this,
-                params
-            });
-        }
     }
 
-    die(params: DamageParams): void {
-        const { source, weaponUsed } = params;
+    die(params?: Omit<DamageParams, "amount">): void {
+        if (this.dead) return;
+
+        this.game.pluginManager.emit("tf_building_will_destroy", {
+            tfBuilding: this,
+            params
+        });
 
         this.health = 0;
         this.dead = true;
+        this.upgradeStart = undefined;
+        this.constructing = false;
+        this.constructionBoosts.clear();
         this.collidable = false;
         this.owner.tfBuildings.delete(this.definition.idString);
         this.deathTime = this.game.now;
         this.setDirty();
+
+        if (params === undefined) return;
+
+        const { source, weaponUsed } = params;
 
         const packet = KillPacket.create({
             victimId: this.owner.id,
@@ -333,7 +419,9 @@ export abstract class TFBuilding<Type extends TFBuildingType = TFBuildingType> e
             dead: this.dead,
             level: this.level,
             upgradeProgress: this.upgradeStart !== undefined
-                ? (this.game.now - this.upgradeStart) / TFConstants.upgradeAnimTime
+                ? this.constructing
+                    ? this.constructionProgress / this.constructionTimeTarget
+                    : (this.game.now - this.upgradeStart) / TFConstants.upgradeAnimTime
                 : undefined,
             specificData: serializationData,
             full: {
@@ -349,8 +437,6 @@ export abstract class TFBuilding<Type extends TFBuildingType = TFBuildingType> e
 abstract class TFTeleporter<
     TeleType extends TFBuildingType.TeleEntrance | TFBuildingType.TeleExit = TFBuildingType.TeleEntrance | TFBuildingType.TeleExit
 > extends TFBuilding<TeleType> {
-    override readonly collidable = false;
-
     protected _reducedCost = false;
     get reducedCost(): boolean { return this._reducedCost; }
     set reducedCost(value: boolean) {
@@ -367,12 +453,18 @@ abstract class TFTeleporter<
         definition: TFBuildingDefinitionSpecific<TeleType>,
         game: Game,
         owner: Player,
-        level: number,
         position: Vector,
         rotation: number,
+        level?: number,
         layer?: number
     ) {
-        super(definition, game, owner, level, position, rotation, layer);
+        super(definition, game, owner, position, rotation, level, layer);
+
+        this.collidable = false;
+    }
+
+    protected override _onFinishedBuild(): void {
+        super._onFinishedBuild();
 
         const other = this.owner.tfBuildings.get(
             this.tag === TFBuildingType.TeleEntrance
@@ -380,17 +472,16 @@ abstract class TFTeleporter<
                 : TFBuildingType.TeleEntrance
         ) as TFTeleporterEntrance;
 
-        if (other !== undefined) {
+        if (other !== undefined && !other.constructing) {
             other.specificData.other = this as unknown as TFTeleporterExit;
             this.specificData.other = other;
 
-            if (this.level !== other.level) {
-                Logger.warn(`Mismatched teleporter levels (${this.level} and ${other.level}). Taking highest level.`);
-                this.level = other.level = Numeric.max(this.level, other.level);
+            if (this.level < other.level) {
+                this.doUpgrade();
+            } else {
+                this.setState(TFTeleporterState.Activating);
+                this.markAsActiveIn(TFTeleporterConstants.activationTime);
             }
-
-            this.setState(TFTeleporterState.Activating);
-            this.markAsActiveIn(TFTeleporterConstants.activationTime);
         }
     }
 
@@ -433,6 +524,8 @@ abstract class TFTeleporter<
                 this.specificData.other !== other
                 || this.dead
                 || other.dead
+                || this.upgrading
+                || other.upgrading
                 || other.specificData.other !== this as TFTeleporter
                 || (
                     this.specificData.state !== TFTeleporterState.Activating
@@ -463,7 +556,7 @@ abstract class TFTeleporter<
 
         const other = this.specificData.other;
         if (other !== undefined) {
-            if (other?.level !== this._level) {
+            if (other.level === this._level - 1 && !other.constructing) {
                 other.doUpgrade();
             }
 
@@ -472,14 +565,30 @@ abstract class TFTeleporter<
             this._upgradeAnimTimeout = this.game.addTimeout(
                 () => {
                     this._upgradeAnimTimeout = undefined;
-                    this.setState(TFTeleporterState.Inactive);
+                    if (this.specificData.other === undefined) {
+                        this.setState(TFTeleporterState.Inactive);
+                    } else {
+                        this.markAsActiveIn(0);
+                    }
                 },
                 TFTeleporterConstants.activationTime
             );
         }
     }
 
-    override die(params: DamageParams): void {
+    protected _endLevelChange(): void {
+        super._endLevelChange();
+
+        const other = this.specificData.other;
+        if (other !== undefined) {
+            if (this.level < other.level) {
+                this._markActiveTimeout?.kill();
+                setImmediate(() => this.doUpgrade());
+            }
+        }
+    }
+
+    override die(params?: Omit<DamageParams, "amount">): void {
         super.die(params);
 
         const other = this.specificData.other;
@@ -500,6 +609,7 @@ abstract class TFTeleporter<
             other.specificData.state = TFTeleporterState.Inactive;
             other.specificData.other = undefined;
             other.level = 0;
+            other.upgradeProgress = 0;
             other.health = Numeric.min(other.health, other.levelData.maxHealth);
             this.specificData.other = undefined;
         }
@@ -578,14 +688,15 @@ class TFTeleporterEntrance extends TFTeleporter<TFBuildingType.TeleEntrance> {
                             this.specificData.teleportTarget = undefined;
                             target.position = Vec.clone(other.position);
                             target.rotation = other.rotation;
+                            target.layer = other.layer;
                             target.updateObjects = true;
                             target.tfIsBeingTeleported = false;
                             target.tfDoTeleportFx = true;
                             target.forceRotation = true;
-                            target.setPartialDirty();
+                            target.setDirty();
 
                             // telefragging
-                            for (const player of this.game.grid.intersectsHitbox(target.hitbox)) {
+                            for (const player of this.game.grid.intersectsHitbox(target.hitbox, target.layer)) {
                                 // ignore this object if
                                 if (
                                     !player.isPlayer                              // it's not a player
@@ -694,12 +805,12 @@ class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
         definition: TFBuildingDefinitionSpecific<TFBuildingType.Sentry>,
         game: Game,
         owner: Player,
-        level: number,
         position: Vector,
         rotation: number,
+        level?: number,
         layer?: number
     ) {
-        super(definition, game, owner, level, position, rotation, layer);
+        super(definition, game, owner, position, rotation, level, layer);
 
         this.maxTurnSpeed = TFSentryConstants.maxTurnSpeed;
         this._currentAngularSpeed = this.maxTurnSpeed;
@@ -713,7 +824,25 @@ class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
         this.wrangledRocketDef = tfSentryRocketWrangled;
     }
 
+    protected _onFinishedBuild(): void {
+        super._onFinishedBuild();
+        if (this._wantsToWrangleAfterConstruction) {
+            this.startWrangle();
+        }
+    }
+
+    protected _wantsToWrangleAfterConstruction = false;
+
+    wrangleAfterConstruction(value = true): void {
+        this._wantsToWrangleAfterConstruction = value;
+    }
+
     startWrangle(): void {
+        if (this.constructing) {
+            this.wrangleAfterConstruction(true);
+            return;
+        }
+
         this.activeWranglerShield = true;
         this.isWrangled = true;
         this.specificData.state = TFSentryState.Idle;
@@ -721,8 +850,13 @@ class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
         this._wranglerRebootTimer = undefined;
     }
 
-    private _wranglerRebootTimer?: Timeout;
+    protected _wranglerRebootTimer?: Timeout;
     endWrangle(): void {
+        if (this.constructing) {
+            this.wrangleAfterConstruction(false);
+            return;
+        }
+
         this.isWrangled = false;
         this.specificData.state = TFSentryState.Disabled;
         this.setPartialDirty();
@@ -1178,7 +1312,7 @@ class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
         }
     }
 
-    override die(params: DamageParams): void {
+    override die(params?: Omit<DamageParams, "amount">): void {
         super.die(params);
         this._aimPoint = undefined;
         this._angleTarget = 0;
@@ -1216,14 +1350,15 @@ class TFMiniSentry extends TFSentry {
         definition: TFBuildingDefinitionSpecific<TFBuildingType.Sentry>,
         game: Game,
         owner: Player,
-        level: number,
         position: Vector,
         rotation: number,
+        level?: number,
         layer?: number
     ) {
-        super(definition, game, owner, level, position, rotation, layer);
+        super(definition, game, owner, position, rotation, level, layer);
         // @ts-expect-error init code
         this.maxTurnSpeed *= 1.35;
+        this.health = this.startHealth = 50;
         this.level = 0;
 
         // asserted pre-call
@@ -1231,7 +1366,6 @@ class TFMiniSentry extends TFSentry {
         this._levelData = definition.mini!;
 
         this.hitbox = this.levelData.hitbox.transform(position);
-        this.health = this.levelData.maxHealth;
 
         // @ts-expect-error init code
         this.bulletDef = tfMiniSentryBullet;
@@ -1353,17 +1487,17 @@ class TFDispenser extends TFBuilding<TFBuildingType.Dispenser> {
     */
     readonly changeManager = new TFDispenserChangelogManager();
 
-    lastUpdate = this.game.now;
-    discretePropInterval = 0; // ammo & metal
+    lastDispenserUpdate = this.game.now;
+    nextDiscreteProp = 0; // ammo & metal
     metalRegenInterval = 0;
 
     constructor(
         definition: TFBuildingDefinitionSpecific<TFBuildingType.Dispenser>,
         game: Game,
         owner: Player,
-        level: number,
         position: Vector,
         rotation: number,
+        level?: number,
         layer?: number
     ) {
         // dispensers can only be rotated by 90° increments
@@ -1374,9 +1508,9 @@ class TFDispenser extends TFBuilding<TFBuildingType.Dispenser> {
             definition,
             game,
             owner,
-            level,
             position,
             rotation,
+            level,
             layer
         );
 
@@ -1397,17 +1531,30 @@ class TFDispenser extends TFBuilding<TFBuildingType.Dispenser> {
         }
     }
 
+    protected override _onFinishedBuild(): void {
+        super._onFinishedBuild();
+
+        this.lastDispenserUpdate = this.game.now;
+        this.nextDiscreteProp = this.game.now;
+        this.metalRegenInterval = 0;
+    }
+
     protected override _startLevelChange(): void {
+        for (const target of this.targets) {
+            this.changeManager.remove(target);
+        }
+
         this.targets.length = 0;
-        this.changeManager.clear();
-        this.lastUpdate = -1;
-        this.discretePropInterval = 0;
+        this.targetStartTimes.clear();
+
+        this.lastDispenserUpdate = -1;
+        this.nextDiscreteProp = Infinity;
         this.metalRegenInterval = 0;
     }
 
     protected override _endLevelChange(): void {
-        this.lastUpdate = -1;
-        this.discretePropInterval = 0;
+        this.lastDispenserUpdate = this.game.now;
+        this.nextDiscreteProp = this.game.now;
         this.metalRegenInterval = 0;
     }
 
@@ -1420,34 +1567,19 @@ class TFDispenser extends TFBuilding<TFBuildingType.Dispenser> {
         ) return;
 
         const now = this.game.now;
-        const _dt = now - this.lastUpdate;
+        const _dt = now - this.lastDispenserUpdate;
         const dt = _dt / 1000;
-
-        this.discretePropInterval += _dt;
-        this.metalRegenInterval += _dt;
-        const doDiscreteTick = this.discretePropInterval >= TFDispenserConstants.discretePropInterval;
-        const doMetalRegen = this.metalRegenInterval >= TFDispenserConstants.metalRegenInterval;
-
-        if (doDiscreteTick) {
-            this.discretePropInterval %= TFDispenserConstants.discretePropInterval;
-        }
-
-        if (doMetalRegen) {
-            this.metalRegenInterval %= TFDispenserConstants.metalRegenInterval;
-        }
 
         const targets = [
             ...this.game.grid.intersectsHitbox(this._detectionHitbox, this.layer)
         ].filter(
-            // keep only friendly players
+            // keep only friendly players which are in-range
             (
                 cand => cand.isPlayer
                     && !cand.dead
                     && areFriendlyPlayers(this.owner, cand)
+                    && Geometry.distanceSquared(cand.position, this.position) <= this._sqDetection
             ) as (cand: GameObject) => cand is Player
-        ).filter(
-            // filter targets by those which are in-range
-            cand => Geometry.distanceSquared(cand.position, this.position) <= this._sqDetection
         ).filter(cand => {
             // do a second filtration to remove any targets which we don't have line-of-sight to
 
@@ -1473,6 +1605,24 @@ class TFDispenser extends TFBuilding<TFBuildingType.Dispenser> {
 
             return true;
         });
+
+        const hasTargets = targets.length !== 0;
+
+        this.metalRegenInterval += _dt;
+        const doDiscreteTick = this.nextDiscreteProp <= this.game.now;
+        const doMetalRegen = this.metalRegenInterval >= TFDispenserConstants.metalRegenInterval;
+
+        // this makes it so that if no one is near the dispenser, it will "buffer" its dispensing
+        // of ammo/metal, such that as soon as someone walks in range, they'll get the ammo & metal
+        // if this wasn't here, then getting ammo/metal from a dispenser quickly would depend on you
+        // just happening to be aligned with its timer, which is frustrating and counter-intuitive
+        if (doDiscreteTick && hasTargets) {
+            this.nextDiscreteProp = this.game.now + TFDispenserConstants.discretePropInterval;
+        }
+
+        if (doMetalRegen) {
+            this.metalRegenInterval %= TFDispenserConstants.metalRegenInterval;
+        }
 
         let targetsChanged = this.targets.length !== targets.length;
 
@@ -1596,7 +1746,7 @@ class TFDispenser extends TFBuilding<TFBuildingType.Dispenser> {
             this.targetStartTimes.delete(rm);
         }
 
-        this.lastUpdate = now;
+        this.lastDispenserUpdate = now;
     }
 
     override getSpecificData(): TFBuildingSvData[TFBuildingType.Dispenser] {

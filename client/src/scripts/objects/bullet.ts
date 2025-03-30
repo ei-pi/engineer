@@ -303,6 +303,7 @@ export class Bullet extends BaseBullet {
         const followTrail = this.definition.followTrail;
         if (
             followTrail !== undefined
+            && !this.dead
             && Math.random() < (followTrail.chance ?? 1)
         ) {
             const {

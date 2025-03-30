@@ -50,6 +50,8 @@ export class Loot<Def extends LootDefinition = LootDefinition> extends BaseGameO
     isNew = true;
     velocity = Vec.create(0, 0);
 
+    forceUpdate = false;
+
     get position(): Vector { return this.hitbox.position; }
     set position(pos: Vector) { this.hitbox.position = pos; }
 
@@ -92,7 +94,8 @@ export class Loot<Def extends LootDefinition = LootDefinition> extends BaseGameO
             || Math.abs(this.velocity.y) > 0.001
             || !Vec.equals(this._oldPosition, this.position);
 
-        if (!moving) return;
+        if (!moving && !this.forceUpdate) return;
+        this.forceUpdate = false;
 
         this._oldPosition = Vec.clone(this.position);
 

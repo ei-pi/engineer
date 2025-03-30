@@ -10,6 +10,7 @@ import { Skins } from "@common/definitions/items/skins";
 import { Loots, type WeaponDefinition } from "@common/definitions/loots";
 import { MapPings, type PlayerPing } from "@common/definitions/mapPings";
 import type { TFBuildingDefinition } from "@common/definitions/tf/tfBuildings";
+import { TFConstants } from "@common/definitions/tf/tfConstants";
 import { type GameOverData } from "@common/packets/gameOverPacket";
 import type { KillData } from "@common/packets/killPacket";
 import { DamageSources } from "@common/packets/killPacket";
@@ -52,6 +53,9 @@ class UIManagerClass {
     private maxAdrenaline = GameConstants.player.maxAdrenaline;
     private minAdrenaline = 0;
     private adrenaline = 0;
+
+    private tfMetal = TFConstants.maxMetal;
+    private tfRevengeCrits = 0;
 
     readonly inventory: {
         activeWeaponIndex: number
@@ -296,7 +300,13 @@ class UIManagerClass {
 
         inventoryMsg: $<HTMLSpanElement>("#inventory-message"),
 
-        debugPos: $<HTMLSpanElement>("#coordinates-hud")
+        debugPos: $<HTMLSpanElement>("#coordinates-hud"),
+
+        tfMetalContainer: $<HTMLDivElement>("#tf-metal-container"),
+        tfMetalAmount: $<HTMLSpanElement>("#tf-metal-amount"),
+
+        tfRevengeContainer: $<HTMLDivElement>("#tf-revenge-container"),
+        tfRevengeAmount: $<HTMLSpanElement>("#tf-revenge-amount")
     });
 
     private readonly _weaponSlotCache = new ExtendedMap<
@@ -640,7 +650,11 @@ class UIManagerClass {
             items,
             activeC4s,
             perks,
-            blockEmoting
+            blockEmoting,
+            tfPlacingBuilding,
+            tfPlacementValid,
+            tfMetal,
+            tfRevengeCrits
         } = data;
 
         const sentTime = Game.seqsSent[pingSeq];
@@ -864,6 +878,36 @@ class UIManagerClass {
             this.blockEmoting = blockEmoting;
             this.ui.emoteWheel.css("opacity", this.blockEmoting ? "0.5" : "");
         }
+
+        if (tfMetal !== undefined) {
+            this.tfMetal = tfMetal;
+            this.ui.tfMetalAmount.text(tfMetal);
+        }
+
+        if (tfRevengeCrits !== undefined) {
+            this.tfRevengeCrits = tfRevengeCrits;
+            this.ui.tfRevengeAmount.text(tfRevengeCrits);
+        }
+
+        const activePlayer = Game.activePlayer;
+        if (activePlayer !== undefined) {
+            let updateBlueprint = false;
+            if (tfPlacingBuilding !== undefined) {
+                activePlayer.tfHauling = tfPlacingBuilding.type;
+                activePlayer.tfHaulingMini = tfPlacingBuilding.mini;
+                activePlayer.tfPlacementOrientation = tfPlacingBuilding.orientation;
+                updateBlueprint = true;
+            }
+
+            if (activePlayer.tfIsHauling) {
+                activePlayer.tfPlacementValid = tfPlacementValid;
+                updateBlueprint = true;
+            }
+
+            if (updateBlueprint) {
+                activePlayer.updateTFBlueprint();
+            }
+        }
     }
 
     reportedPlayerIDs = new Map<number, boolean>();
@@ -962,6 +1006,9 @@ class UIManagerClass {
     updateWeaponSlots(): void {
         const inventory = this.inventory;
 
+        let tfMetalSensitive = false;
+        let tfRevengeSensitive = false;
+        let didIdCacheChange = false;
         for (let i = 0, max = GameConstants.player.maxWeapons; i < max; i++) {
             const weapon = inventory.weapons[i];
             const isNew = this._weaponCache[i] === undefined;
@@ -988,10 +1035,14 @@ class UIManagerClass {
 
             const definition = weapon?.definition;
             const idString = definition?.idString;
+            tfMetalSensitive ||= (definition?.tfMetalSensitive ?? false);
+            tfRevengeSensitive ||= (definition?.tfRevengeSensitive ?? false);
+
             if (idString !== cache.idString || isNew) {
+                didIdCacheChange = true;
                 cache.idString = idString;
 
-                if (definition) {
+                if (definition !== undefined) {
                     const isGun = definition.itemType === ItemType.Gun;
                     const color = isGun
                         ? Ammos.fromString(definition.ammoType).characteristicColor
@@ -1071,6 +1122,11 @@ class UIManagerClass {
                 cache.hasAmmo = hasAmmo;
                 ammoCounter.css("color", hasAmmo ? "unset" : "red");
             }
+        }
+
+        if (didIdCacheChange) {
+            this.ui.tfMetalContainer.toggle(tfMetalSensitive);
+            this.ui.tfRevengeContainer.toggle(tfRevengeSensitive);
         }
     }
 
@@ -1631,7 +1687,11 @@ class UIManagerClass {
         // Kill leader stuff
         //
 
-        if (killed && (victimId === this.killLeaderCache?.id || victimId === this.oldKillLeaderId)) {
+        if (
+            killed
+            && tfBuildingTarget === undefined
+            && (victimId === this.killLeaderCache?.id || victimId === this.oldKillLeaderId)
+        ) {
             let messageInner: string;
             switch (damageSource) {
                 case DamageSources.Gun:

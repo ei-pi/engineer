@@ -1,20 +1,20 @@
 import { ZIndexes } from "@common/constants";
 import type { TFBuildingLevelData } from "@common/definitions/tf/tfBuildings";
-import { type TFBuildingType, TFConstants, TFSentryAnimation, TFSentryConstants, TFSentryState } from "@common/definitions/tf/tfConstants";
+import { type TFBuildingType, TFSentryAnimation, TFSentryConstants, TFSentryState } from "@common/definitions/tf/tfConstants";
 import { getEffectiveZIndex } from "@common/utils/layer";
-import { EaseFunctions, Geometry, Numeric, τ } from "@common/utils/math";
+import { EaseFunctions, Geometry, Numeric } from "@common/utils/math";
 import type { Timeout } from "@common/utils/misc";
 import { randomBoolean, randomFloat, randomSign } from "@common/utils/random";
 import { type Vector, Vec } from "@common/utils/vector";
 import { Container } from "pixi.js";
-import { Game } from "../game";
-import { CameraManager } from "../managers/cameraManager";
-import { ParticleManager } from "../managers/particleManager";
-import { PIXI_SCALE } from "../utils/constants";
-import { DebugRenderer } from "../utils/debugRenderer";
-import { SuroiSprite } from "../utils/pixi";
-import type { Tween } from "../utils/tween";
-import { type TFSentry, withTeamName } from "./tfBuilding";
+import { Game } from "../../game";
+import { CameraManager } from "../../managers/cameraManager";
+import { ParticleManager } from "../../managers/particleManager";
+import { PIXI_SCALE } from "../../utils/constants";
+import { DebugRenderer } from "../../utils/debugRenderer";
+import { SuroiSprite } from "../../utils/pixi";
+import type { Tween } from "../../utils/tween";
+import { TFSentry, withTeamName } from "../tfBuilding";
 
 /**
  * An adapter in this context is a class responsible for animating a sentry gun's various functions
@@ -110,6 +110,7 @@ export abstract class TFSentryCommonAdapter {
         this.wranglerShield
             .setFrame(this.withTeamName("tf_wrangler_shield"))
             .setZIndex(5)
+            .setScale(3)
             .setVisible(false);
 
         this.wranglerLaser
@@ -336,8 +337,8 @@ export abstract class TFSentryCommonAdapter {
 }
 
 export class TFSentrySingleAdapter extends TFSentryCommonAdapter {
-    barrel!: SuroiSprite;
-    muzzleFlash!: SuroiSprite;
+    barrel: SuroiSprite;
+    muzzleFlash: SuroiSprite;
 
     override bodyRestPosition = Vec.create(44.61, 0);
 
@@ -356,7 +357,9 @@ export class TFSentrySingleAdapter extends TFSentryCommonAdapter {
         super(owner, ancestor, takeOwnership);
 
         this.owner.image.setPos(-13.98, 0);
-        this.body.setPivot(this.bodyRestPosition);
+        this.body
+            .setVisible(true)
+            .setPivot(this.bodyRestPosition);
 
         if (takeOwnership && ancestor instanceof TFSentrySingleAdapter) {
             ancestor.ownsSingleResources = false;
@@ -495,433 +498,6 @@ export class TFSentrySingleAdapter extends TFSentryCommonAdapter {
     }
 }
 
-const sgCapFrameCount = 12;
-const sgHousingFrames = 5;
-const sgWiringPivots = [
-    Vec.create(33.09, 13.24),
-    Vec.create(68.89, -3.46),
-    Vec.create(70.01, -3.46)
-];
-const sgBottomBeltXPivots = [
-    20.81,
-    39.01
-];
-
-export class TFSentrySingleToGatlingAdapter extends TFSentryCommonAdapter {
-    barrel: SuroiSprite;
-    backBody: SuroiSprite;
-    cap: SuroiSprite;
-
-    housingLhs: SuroiSprite;
-    housingRhs: SuroiSprite;
-
-    barrelLhs: SuroiSprite;
-    barrelRhs: SuroiSprite;
-
-    beltLhs: SuroiSprite;
-    beltRhs: SuroiSprite;
-
-    bottomBelt: SuroiSprite;
-
-    wiring: SuroiSprite;
-
-    protected ownsTransitoryResources = true;
-
-    override bodyRestPosition = Vec.create(14.08, 0);
-    readonly startTime: number;
-
-    constructor(
-        owner: TFSentry,
-        ancestor?: TFSentryCommonAdapter,
-        takeOwnership?: boolean
-    ) {
-        super(owner, ancestor, takeOwnership);
-
-        this.startTime = owner.upgradeStart ?? Date.now();
-        if (owner.upgradeStart === undefined) {
-            console.warn("Created a 'single -> gatling' adapter for a Sentry whose 'upgradeStart' field is undefined");
-        }
-
-        this.owner.image.setPos(-13.98, 0);
-        this.body
-            .setFrame(this.withTeamName("tf_sentry_ua_support_1_0"))
-            .setPivot(this.bodyRestPosition)
-            .setZIndex(-2);
-
-        if (takeOwnership && ancestor instanceof TFSentrySingleToGatlingAdapter) {
-            ancestor.ownsTransitoryResources = false;
-
-            this.backBody = ancestor.backBody;
-            this.cap = ancestor.cap;
-            this.barrel = ancestor.barrel;
-            this.housingLhs = ancestor.housingLhs;
-            this.housingRhs = ancestor.housingRhs;
-            this.wiring = ancestor.wiring;
-            this.bottomBelt = ancestor.bottomBelt;
-
-            this.barrelLhs = ancestor.barrelLhs;
-            this.barrelRhs = ancestor.barrelRhs;
-            this.beltLhs = ancestor.beltLhs;
-            this.beltRhs = ancestor.beltRhs;
-        } else {
-            this.barrel = new SuroiSprite();
-            this.wiring = new SuroiSprite();
-            this.bottomBelt = new SuroiSprite();
-            this.backBody = new SuroiSprite();
-            this.cap = new SuroiSprite();
-            this.housingLhs = new SuroiSprite();
-            this.housingRhs = new SuroiSprite();
-
-            this.barrelLhs = new SuroiSprite();
-            this.barrelRhs = new SuroiSprite();
-            this.beltLhs = new SuroiSprite();
-            this.beltRhs = new SuroiSprite();
-        }
-
-        this.backBody
-            .setFrame(this.withTeamName("tf_sentry_ua_body_1_0"))
-            .setPivot(Vec.create(87.09, 0))
-            .setZIndex(1);
-        this.cap
-            .setFrame(this.withTeamName("tf_sentry_ua_cap_0"))
-            .setPivot(Vec.create(91.82, 0))
-            .setZIndex(3)
-            .setVisible(false);
-        this.barrel
-            .setFrame(this.withTeamName("tf_sentry_0_barrel"))
-            .setPivot(Vec.create(-78.01, 12.32))
-            .setZIndex(1);
-
-        // used as the initial unified housing, then swapped to become the top half of the split
-        this.housingLhs
-            .setFrame(this.withTeamName("tf_sentry_ua_housing_1"))
-            .setPivot(Vec.create(-17.89, 0))
-            .setZIndex(2);
-
-        this.housingRhs
-            .setFrame(this.withTeamName("tf_sentry_ua_housing_half_1_0"))
-            .setScale(1, -1)
-            .setPivot(Vec.create(-17.89, 32.48))
-            .setVisible(false)
-            .setZIndex(2);
-
-        this.wiring
-            .setFrame("tf_sentry_ua_wires_1_0")
-            .setPivot(Vec.create(33.09, 0))
-            .setZIndex(2)
-            .setVisible(false);
-
-        this.bottomBelt
-            .setFrame(this.withTeamName("tf_sentry_ua_belt_1_0"))
-            .setPivot(Vec.create(20.81, 0))
-            .setZIndex(-2)
-            .setVisible(false);
-
-        const barrel = (sprt: SuroiSprite, sign: 1 | -1): void => {
-            sprt.setFrame(this.withTeamName("tf_sentry_gatling_0"))
-                .setAnchor(Vec.create(0, 0.5))
-                .setPivot(Vec.create(52.575, sign * 70.76))
-                .setZIndex(-1)
-                .setVisible(false);
-        };
-
-        const belt = (sprt: SuroiSprite, sign: 1 | -1): void => {
-            sprt.setFrame(this.withTeamName("tf_sentry_belt_0"))
-                .setScale(1, sign)
-                .setAnchor(Vec.create(24.19 / 40.99, 1))
-                .setVPos(Vec.create(-1.27, -sign * 79.08))
-                .setZIndex(3)
-                .setVisible(false);
-        };
-
-        barrel(this.barrelLhs, 1);
-        barrel(this.barrelRhs, -1);
-
-        belt(this.beltLhs, 1);
-        belt(this.beltRhs, -1);
-
-        this.bodyContainer.addChild(
-            this.barrel,
-            this.backBody,
-            this.cap,
-            this.housingLhs,
-            this.housingRhs,
-            this.barrelLhs,
-            this.barrelRhs,
-            this.wiring,
-            this.beltLhs,
-            this.beltRhs,
-            this.bottomBelt
-        );
-        Game.pixi.ticker.add(this._animTicker);
-    }
-
-    override disable(): void {
-        this.disabled = true;
-    }
-
-    override enable(): void {
-        this.disabled = false;
-    }
-
-    protected override playFiringAnimation(isDry: boolean, isAlt: boolean): void {
-        console.error("Firing animation called on 'single -> gatling' adapter");
-    }
-
-    protected override playRocketAnimation(isDry: boolean): void {
-        console.error("Rocket firing animation called on 'single -> gatling' adapter");
-    }
-
-    // animation progress variables to make sure we only do stuff once
-    protected _retractBarrel = true;
-    protected _changeBase = true;
-    protected _changeBaseFinal = true;
-    protected _ejectCap = true;
-    protected _deleteCap = true;
-    protected _doWiring = true;
-    protected _finishWiring = true;
-    protected _splitHousing = true;
-    protected _finishSplit = true;
-    protected _startBarrelExtendLhs = true;
-    protected _startBarrelExtendRhs = true;
-    protected _finishBarrelExtendLhs = true;
-    protected _finishBarrelExtendRhs = true;
-    protected _startSmallBelt = true;
-    protected _finishSmallBelt = true;
-    protected _startBottomBelt = true;
-    protected _finishBottomBelt = true;
-
-    // TFSentryCommonAdapter#update() is called whenever TFSentry#updateFromData() is called
-    // normally, this is every tick, since sentries always send some animation data
-    // however, when upgrading, they exceptionally don't
-    // thus, we use this method and hook it to the pixi ticker
-    protected readonly _animTicker = (): void => {
-        const interp = (Date.now() - this.startTime) / TFConstants.upgradeAnimTime;
-        if (interp > 1) {
-            Game.pixi.ticker.remove(this._animTicker);
-            return;
-        }
-
-        if (interp < 0.1) {
-            this.barrel.position.x = Numeric.remap(interp, 0, 0.1, 0, -35.28);
-        } else if (this._retractBarrel) {
-            this._retractBarrel = false;
-            this.barrel.destroy();
-        }
-
-        if (interp >= 0.15) {
-            if (this._ejectCap) {
-                this._ejectCap = false;
-                this.cap.visible = true;
-                this.backBody
-                    .setFrame(this.withTeamName("tf_sentry_ua_body_1_1"))
-                    .pivot.x = 82.76;
-            }
-        }
-
-        if (interp >= 0.2) {
-            if (interp < 0.3) {
-                if (this._changeBase) {
-                    this._changeBase = false;
-                    this.owner
-                        .image
-                        .setFrame(this.withTeamName("tf_sentry_ua_base_1"));
-                }
-            } else if (interp >= 0.3) {
-                if (this._changeBaseFinal) {
-                    this._changeBaseFinal = false;
-                    this.owner
-                        .image
-                        .setFrame(this.withTeamName("tf_sentry_1_base"));
-                }
-            }
-
-            if (interp < 0.35) {
-                const capInterp = Numeric.remap(interp, 0.2, 0.35, 0, 1);
-                this.cap.position.x = EaseFunctions.circOut(capInterp) * -160;
-                this.cap
-                    .setFrame(
-                        this.withTeamName(`tf_sentry_ua_cap_${~~(EaseFunctions.cubicOut(capInterp) * (1.5 * sgCapFrameCount + 1)) % sgCapFrameCount}`)
-                    )
-                    .setScale(
-                        Numeric.lerp(1, 0.8, EaseFunctions.circOut(capInterp))
-                    );
-
-                this.backBody.pivot.x = Numeric.lerp(82.76, 102.16, capInterp);
-            } else {
-                if (this._doWiring) {
-                    this._doWiring = false;
-                    this.wiring.visible = true;
-                }
-
-                if (this._deleteCap) {
-                    this._deleteCap = true;
-                    this.backBody.pivot.x = 102.16;
-                    this.cap.destroy();
-                }
-
-                if (interp < 0.5) {
-                    const frameIndex = ~~Numeric.remap(interp, 0.35, 0.5, 0, sgWiringPivots.length);
-                    this.wiring
-                        .setFrame(`tf_sentry_ua_wires_1_${frameIndex}`)
-                        .setPivot(sgWiringPivots[frameIndex]);
-                } else if (this._finishWiring) {
-                    this._finishWiring = false;
-                    const last = sgWiringPivots.length - 1;
-                    this.wiring
-                        .setFrame(`tf_sentry_ua_wires_1_${last}`)
-                        .setPivot(sgWiringPivots[last]);
-                }
-            }
-        }
-
-        if (interp >= 0.25) {
-            if (this._splitHousing) {
-                this._splitHousing = false;
-
-                this.housingLhs
-                    .setFrame(this.withTeamName("tf_sentry_ua_housing_half_1_0"))
-                    .setPivot(Vec.create(-17.89, 32.48));
-                this.housingRhs.setVisible(true);
-            }
-
-            if (interp < 0.4) {
-                const splitInterp = Numeric.remap(interp, 0.25, 0.4, 0, 1);
-                const targetX = Numeric.lerp(-17.89, 19, EaseFunctions.cubicIn(splitInterp));
-                const targetY = Numeric.lerp(32.48, 70.76, splitInterp);
-
-                this.housingLhs.pivot.x = this.housingRhs.pivot.x = targetX;
-                this.housingLhs.pivot.y = this.housingRhs.pivot.y = targetY;
-
-                const frame = this.withTeamName(`tf_sentry_ua_housing_half_1_${~~(splitInterp * sgHousingFrames)}`);
-                this.housingLhs.setFrame(frame);
-                this.housingRhs.setFrame(frame);
-            } else if (this._finishSplit) {
-                this._finishSplit = false;
-
-                this.body.setFrame(this.withTeamName("tf_sentry_ua_support_1_1"));
-                this.housingLhs.pivot.x = this.housingRhs.pivot.x = 19;
-                this.housingLhs.pivot.y = this.housingRhs.pivot.y = 70.76;
-                const frame = this.withTeamName(`tf_sentry_ua_housing_half_1_${sgHousingFrames - 1}`);
-                this.housingLhs.setFrame(frame);
-                this.housingRhs.setFrame(frame);
-            }
-        }
-
-        if (interp >= 0.5) {
-            if (this._startBarrelExtendLhs) {
-                this._startBarrelExtendLhs = false;
-
-                this.barrelLhs
-                    .setVisible(true)
-                    .setScale(88.64 / 125.85, 1);
-            }
-
-            if (interp < 0.7) {
-                // mostly straight line that has a bump for 0.9 ≤ x ≤ 1
-                // passes through (0, 0) and (1, 1)
-                const customInterp = (n: number): number => n - 0.75 * Math.sin(τ * (n - 1)) * Math.exp(-40 * (n - 1) ** 2);
-
-                if (interp < 0.65) {
-                    const extensionInterpLeft = Numeric.remap(interp, 0.5, 0.65, 0, 1);
-                    const scaleLeft = Numeric.lerp(88.64 / 125.85, 1, customInterp(extensionInterpLeft));
-                    const positionLeft = Numeric.lerp(52.575, -33.065, EaseFunctions.quadraticOut(extensionInterpLeft));
-
-                    this.barrelLhs.scale.x = scaleLeft;
-                    this.barrelLhs.pivot.x = positionLeft;
-                } else if (this._finishBarrelExtendLhs) {
-                    this._finishBarrelExtendLhs = true;
-                    this.barrelLhs.scale.x = 1;
-                    this.barrelLhs.pivot.x = -33.065;
-                }
-
-                if (interp >= 0.55) {
-                    if (this._startBarrelExtendRhs) {
-                        this._startBarrelExtendRhs = false;
-                        this.barrelRhs
-                            .setVisible(true)
-                            .setScale(88.64 / 125.85, 1);
-                    }
-
-                    const extensionInterpRight = Numeric.remap(interp, 0.55, 0.7, 0, 1);
-                    const scaleRight = Numeric.lerp(88.64 / 125.85, 1, customInterp(extensionInterpRight));
-                    const positionRight = Numeric.lerp(52.575, -33.065, EaseFunctions.quadraticOut(extensionInterpRight));
-
-                    this.barrelRhs.scale.x = scaleRight;
-                    this.barrelRhs.pivot.x = positionRight;
-                }
-            } else if (interp < 0.8) {
-                if (this._finishBarrelExtendRhs) {
-                    this._finishBarrelExtendRhs = true;
-                    this.barrelRhs.scale.x = 1;
-                    this.barrelRhs.pivot.x = -33.065;
-                }
-
-                if (this._startSmallBelt) {
-                    this._startSmallBelt = true;
-                    this.beltLhs.visible = this.beltRhs.visible = true;
-                    this.beltLhs.scale.y = this.beltRhs.scale.y = 0;
-                }
-
-                this.beltRhs.scale.y = -(this.beltLhs.scale.y = Numeric.remap(interp, 0.7, 0.8, 0, 1));
-            } else if (interp < 0.95) {
-                if (this._finishSmallBelt) {
-                    this._finishSmallBelt = true;
-                    this.beltRhs.scale.y = -(this.beltLhs.scale.y = 1);
-                }
-
-                if (this._startBottomBelt) {
-                    this._startBottomBelt = true;
-                    this.bottomBelt.visible = true;
-                }
-
-                const frameIndex = ~~Numeric.remap(interp, 0.8, 0.95, 0, sgBottomBeltXPivots.length);
-                this.bottomBelt.setFrame(this.withTeamName(`tf_sentry_ua_belt_1_${frameIndex}`));
-                this.bottomBelt.pivot.x = sgBottomBeltXPivots[frameIndex];
-            } else {
-                if (this._finishBottomBelt) {
-                    this._finishBottomBelt = true;
-                    const last = sgBottomBeltXPivots.length - 1;
-                    this.bottomBelt.setFrame(this.withTeamName(
-                        `tf_sentry_ua_belt_1_${last}`
-                    ));
-                    this.bottomBelt.pivot.x = sgBottomBeltXPivots[last];
-                }
-            }
-        }
-    };
-
-    override updateDebugGraphics(): void {
-        const sentry = this.owner;
-        if (sentry.specificData.aimPoint !== undefined) {
-            DebugRenderer.addCircle(0.3, sentry.specificData.aimPoint)
-                .addLine(
-                    Vec.add(
-                        sentry.position,
-                        Vec.rotate(this.def.spawnLocation, sentry.specificData.angle + sentry.rotation)
-                    ),
-                    sentry.specificData.aimPoint
-                );
-        }
-    }
-
-    override destroy(): void {
-        super.destroy();
-        Game.pixi.ticker.remove(this._animTicker);
-
-        if (!this.ownsTransitoryResources) return;
-
-        this.barrelLhs.destroy();
-        this.barrelRhs.destroy();
-        this.housingLhs.destroy();
-        this.housingRhs.destroy();
-        this.backBody.destroy();
-        this.cap.destroy();
-        this.barrel.destroy();
-        this.wiring.destroy();
-    }
-}
-
 export class TFSentryMiniAdapter extends TFSentrySingleAdapter {
     alarm: SuroiSprite;
     creationTime = Date.now();
@@ -962,7 +538,7 @@ export class TFSentryMiniAdapter extends TFSentrySingleAdapter {
             .setFrame(this.withTeamName("tf_mini_sentry_body"))
             .setPivot(this.bodyRestPosition);
 
-        this.wranglerShield.scale = 0.75;
+        this.wranglerShield.scale = 2.25;
 
         this.barrel
             .setFrame(this.withTeamName("tf_mini_sentry_barrel"))
@@ -1032,7 +608,9 @@ export class TFSentryGatlingAdapter extends TFSentryCommonAdapter {
         super(owner, ancestor, takeOwnership);
 
         this.owner.image.setPos(-13.85, 0);
-        this.body.setPivot(this.bodyRestPosition);
+        this.body
+            .setVisible(true)
+            .setPivot(this.bodyRestPosition);
 
         if (takeOwnership && ancestor instanceof TFSentryGatlingAdapter) {
             ancestor.ownsGatlingResources = false;
@@ -1214,239 +792,14 @@ export class TFSentryGatlingAdapter extends TFSentryCommonAdapter {
     }
 }
 
-const grBaseFrames = 4;
-const grBasePos = [-3.02, -7.71, -11.03, -20.4, -29.51];
-const grChassisFrames = 5;
-const grChassisPos = [81.84, 80.62, 78.63, 66.47, 64.51];
-const grWirePos = [70.07, 76.42, 84.74, 93.09, 95.98];
-
-export class TFSentryGatlingToRocketAdapter extends TFSentryCommonAdapter {
-    protected ownsTransitoryResources = true;
-
-    override bodyRestPosition = Vec.create(3.43, 0);
-
-    chassis: SuroiSprite;
-    lowerBody: SuroiSprite;
-    wires: SuroiSprite;
-    rocketLauncher: SuroiSprite;
-
-    readonly startTime: number;
-
-    constructor(
-        owner: TFSentry,
-        ancestor?: TFSentryCommonAdapter,
-        takeOwnership?: boolean
-    ) {
-        super(owner, ancestor, takeOwnership);
-
-        this.startTime = owner.upgradeStart ?? Date.now();
-        if (owner.upgradeStart === undefined) {
-            console.warn("Created a 'gatling -> rocket' adapter for a Sentry whose 'upgradeStart' field is undefined");
-        }
-
-        this.owner.image.setPos(-13.85, 0);
-        this.body
-            .setFrame(this.withTeamName("tf_sentry_ua_body_2_0"))
-            .setPivot(this.bodyRestPosition)
-            .setZIndex(1);
-
-        if (takeOwnership && ancestor instanceof TFSentryGatlingToRocketAdapter) {
-            ancestor.ownsTransitoryResources = false;
-            this.chassis = ancestor.chassis;
-            this.lowerBody = ancestor.lowerBody;
-            this.wires = ancestor.wires;
-            this.rocketLauncher = ancestor.rocketLauncher;
-        } else {
-            this.chassis = new SuroiSprite();
-            this.lowerBody = new SuroiSprite();
-            this.wires = new SuroiSprite();
-            this.rocketLauncher = new SuroiSprite();
-        }
-
-        this.chassis
-            .setFrame(this.withTeamName("tf_sentry_ua_chassis_2_0"))
-            .setVisible(false)
-            .setPivot(Vec.create(grChassisPos[0], 0))
-            .setZIndex(0);
-
-        this.lowerBody
-            .setFrame(this.withTeamName("tf_sentry_ua_body_lower_2"))
-            .setVisible(false)
-            .setPivot(Vec.create(31.32, 0))
-            .setZIndex(-2);
-
-        this.wires
-            .setFrame("tf_sentry_ua_wires_2_0")
-            .setVisible(false)
-            .setPivot(Vec.create(grWirePos[0], 0))
-            .setZIndex(2);
-
-        this.rocketLauncher
-            .setFrame(this.withTeamName("tf_sentry_2_rocket_launcher_reload_4"))
-            .setVisible(false)
-            .setPivot(Vec.create(101.13, 0))
-            .setZIndex(2);
-
-        this.bodyContainer.addChild(
-            this.chassis,
-            this.lowerBody,
-            this.wires,
-            this.rocketLauncher
-        );
-
-        Game.pixi.ticker.add(this._animTicker);
-    }
-
-    override disable(): void {
-        this.disabled = true;
-    }
-
-    override enable(): void {
-        this.disabled = false;
-    }
-
-    protected override playFiringAnimation(isDry: boolean, isAlt: boolean): void {
-        console.error("Firing animation called on 'gatling -> rocket' adapter");
-    }
-
-    protected override playRocketAnimation(isDry: boolean): void {
-        console.error("Rocket firing animation called on 'gatling -> rocket' adapter");
-    }
-
-    protected _changeBaseFinal = true;
-    protected _tiltBodyDown = true;
-    protected _resetBody = true;
-    protected _finishChassisTilt = true;
-
-    protected readonly _animTicker = (): void => {
-        const interp = (Date.now() - this.startTime) / TFConstants.upgradeAnimTime;
-        if (interp > 1) {
-            Game.pixi.ticker.remove(this._animTicker);
-            return;
-        }
-
-        if (interp < 0.4) {
-            const frameIdx = Math.round(Numeric.remap(interp, 0, 0.4, -1, grBaseFrames));
-
-            if (frameIdx >= 0) {
-                let frame = `tf_sentry_ua_base_2_${frameIdx}`;
-                if (frameIdx === grBaseFrames) {
-                    frame = "tf_sentry_2_base";
-                }
-
-                if (frameIdx >= 1 && this._tiltBodyDown) {
-                    this._tiltBodyDown = false;
-                    this.body
-                        .setFrame(this.withTeamName("tf_sentry_1_disabled"))
-                        .pivot.x = 6.48;
-                }
-
-                this.owner
-                    .image
-                    .setFrame(this.withTeamName(frame))
-                    .position.x = grBasePos[frameIdx];
-            }
-        } else if (this._changeBaseFinal) {
-            this._changeBaseFinal = false;
-            this.owner
-                .image
-                .setFrame(this.withTeamName("tf_sentry_2_base"))
-                .position.x = -29.51;
-        }
-
-        if (interp > 0.45) {
-            if (this._resetBody) {
-                this._resetBody = false;
-
-                this.body
-                    .setFrame(this.withTeamName("tf_sentry_ua_body_2_1"))
-                    .pivot.x = -44.02;
-
-                this.chassis.visible = true;
-                this.wires.visible = true;
-                this.lowerBody.visible = true;
-            }
-
-            if (interp < 0.55) {
-                const frameIdx = Math.round(Numeric.remap(interp, 0.45, 0.55, 0, grChassisFrames - 1));
-
-                this.chassis
-                    .setFrame(this.withTeamName(`tf_sentry_ua_chassis_2_${frameIdx}`))
-                    .pivot.x = grChassisPos[frameIdx];
-
-                this.wires
-                    .setFrame(`tf_sentry_ua_wires_2_${frameIdx}`)
-                    .pivot.x = grWirePos[frameIdx];
-
-                if (frameIdx === grChassisFrames - 1) {
-                    this.rocketLauncher.visible = true;
-                }
-            } else {
-                if (interp < 0.9) {
-                    const frameIdx = Math.round(Numeric.lerp(4, reloadFrames, Numeric.remap(interp, 0.55, 0.9, 0, 1) ** 2));
-
-                    if (frameIdx === reloadFrames) {
-                        this.rocketLauncher
-                            .setFrame(this.withTeamName(TFSentryRocketLauncherFrames.Idle))
-                            .pivot.x = 73.96;
-                    } else {
-                        this.rocketLauncher
-                            .setFrame(
-                                this.withTeamName(`${TFSentryRocketLauncherFrames.Reload}_${frameIdx}`)
-                            )
-                            .pivot.x = pivots[frameIdx];
-                    }
-                }
-            }
-        }
-    };
-
-    override updateDebugGraphics(): void {
-        const sentry = this.owner;
-
-        if (sentry.specificData.aimPoint !== undefined) {
-            const spawnLocationLhs = Vec.clone(this.def.spawnLocation);
-            const spawnLocationRhs: Vector = { x: spawnLocationLhs.x, y: -spawnLocationLhs.y };
-
-            DebugRenderer.addCircle(0.3, sentry.specificData.aimPoint)
-                .addLine(
-                    Vec.add(
-                        sentry.position,
-                        Vec.rotate(spawnLocationLhs, sentry.specificData.angle + sentry.rotation)
-                    ),
-                    sentry.specificData.aimPoint
-                )
-                .addLine(
-                    Vec.add(
-                        sentry.position,
-                        Vec.rotate(spawnLocationRhs, sentry.specificData.angle + sentry.rotation)
-                    ),
-                    sentry.specificData.aimPoint
-                );
-        }
-    }
-
-    override destroy(): void {
-        super.destroy();
-        Game.pixi.ticker.remove(this._animTicker);
-
-        if (!this.ownsTransitoryResources) return;
-
-        this.chassis.destroy();
-        this.lowerBody.destroy();
-        this.wires.destroy();
-        this.rocketLauncher.destroy();
-    }
-}
-
-const enum TFSentryRocketLauncherFrames {
+export const enum TFSentryRocketLauncherFrames {
     Idle = "tf_sentry_2_rocket_launcher",
     Empty = "tf_sentry_2_rocket_launcher_empty",
     Reload = "tf_sentry_2_rocket_launcher_reload"
 }
 
-const reloadFrames = 8;
-const pivots: readonly number[] & { readonly length: typeof reloadFrames } = [
+export const reloadFrames = 8;
+export const pivots: readonly number[] & { readonly length: typeof reloadFrames } = [
     83.2,
     90.5,
     95.2,
@@ -1472,7 +825,9 @@ export class TFSentryRocketAdapter extends TFSentryGatlingAdapter {
 
         this.owner.image.setPos(-29.51, 0);
         this.bodyRestPosition = Vec.create(55.57, 0);
-        this.body.setPivot(this.bodyRestPosition);
+        this.body
+            .setVisible(true)
+            .setPivot(this.bodyRestPosition);
 
         if (takeOwnership && ancestor instanceof TFSentryRocketAdapter) {
             ancestor.ownsRocketResources = false;
@@ -1570,7 +925,7 @@ export class TFSentryRocketAdapter extends TFSentryGatlingAdapter {
             duration,
             onUpdate: () => {
                 const i = (Date.now() - start) / duration;
-                const interp = Math.floor(((i - 0.1) / 0.9) * (reloadFrames + 1)) - 1;
+                const interp = ~~Numeric.remap(i, 0.1, 1, 0, reloadFrames);
 
                 if (i < 0.1) {
                     this.rocketLauncher.x = refX - 20 * (1 - ((i / 0.05) - 1) ** 2);
@@ -1588,7 +943,7 @@ export class TFSentryRocketAdapter extends TFSentryGatlingAdapter {
 
                 if (interp === reloadFrames) {
                     this.rocketLauncher.setFrame(
-                        this.withTeamName(`${TFSentryRocketLauncherFrames.Reload}_${frame}`)
+                        this.withTeamName(TFSentryRocketLauncherFrames.Idle)
                     );
                     return;
                 }

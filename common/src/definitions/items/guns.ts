@@ -3013,6 +3013,7 @@ export const Guns = new InventoryItemDefinitions<GunDefinition>(([
         capacity: 3,
         extendedCapacity: 5,
         reloadTime: 0.58,
+        tfRevengeSensitive: true,
         image: { position: Vec.create(90, -4.2) },
         fists: {
             left: Vec.create(123, -3),
@@ -3060,6 +3061,7 @@ export const Guns = new InventoryItemDefinitions<GunDefinition>(([
         capacity: 3,
         extendedCapacity: 5,
         reloadTime: 0.58,
+        tfRevengeSensitive: true,
         image: { position: Vec.create(90, -4.2) },
         fists: {
             left: Vec.create(123, -3),
@@ -3111,6 +3113,7 @@ export const Guns = new InventoryItemDefinitions<GunDefinition>(([
         moveSpread: 3,
         shotsPerReload: 1,
         noMuzzleFlash: true,
+        tfMetalSensitive: true,
         image: { position: Vec.create(90, 0) },
         gasParticles: undefined,
         tfTeamSensitive: true,
@@ -3162,6 +3165,7 @@ export const Guns = new InventoryItemDefinitions<GunDefinition>(([
         capacity: 0,
         reloadTime: 0,
         tfMetalSensitive: true,
+        tfMetalAsAmmo: true,
         image: { position: Vec.create(84, 0) },
         fists: {
             left: Vec.create(112, -8),
@@ -3349,6 +3353,7 @@ export const Guns = new InventoryItemDefinitions<GunDefinition>(([
         recoilMultiplier: 0.92,
         recoilDuration: 0,
         tfMetalSensitive: true,
+        tfMetalAsAmmo: true,
         fireMode: FireMode.Auto,
         shotSpread: 0,
         moveSpread: 0,

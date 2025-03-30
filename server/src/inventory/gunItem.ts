@@ -75,6 +75,7 @@ export class GunItem extends InventoryItemBase.derive(ItemType.Gun) {
 
         if (
             (!skipAttackCheck && !owner.attacking)
+            || owner.tfIsHauling
             || owner.dead
             || owner.downed
             || owner.disconnected
@@ -434,6 +435,7 @@ export class GunItem extends InventoryItemBase.derive(ItemType.Gun) {
             definition.infiniteAmmo
             || this.ammo >= (this.owner.hasPerk(PerkIds.ExtendedMags) ? definition.extendedCapacity ?? definition.capacity : definition.capacity)
             || (!owner.inventory.items.hasItem(definition.ammoType) && !this.owner.hasPerk(PerkIds.InfiniteAmmo))
+            || owner.tfIsHauling
             || owner.action !== undefined
             || owner.activeItem !== this
             || (!skipFireDelayCheck && owner.game.now - this.lastUse < definition.fireDelay)

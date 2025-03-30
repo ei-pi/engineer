@@ -11,10 +11,13 @@ import { Skins, type SkinDefinition } from "@common/definitions/items/skins";
 import { Loots, type WeaponDefinition } from "@common/definitions/loots";
 import { MaterialSounds, type ObstacleDefinition } from "@common/definitions/obstacles";
 import { StatusFXIds } from "@common/definitions/statusFX";
+import type { TFBuildingDefinition } from "@common/definitions/tf/tfBuildings";
+import { TFBuildingType, TFConstants, TFDispenserConstants, TFSentryConstants } from "@common/definitions/tf/tfConstants";
 import { SpectatePacket } from "@common/packets/spectatePacket";
+import type { Orientation } from "@common/typings";
 import { CircleHitbox } from "@common/utils/hitbox";
 import { adjacentOrEqualLayer, getEffectiveZIndex } from "@common/utils/layer";
-import { Angle, EaseFunctions, Geometry, Numeric } from "@common/utils/math";
+import { Angle, EaseFunctions, Geometry, HALF_PI, Numeric } from "@common/utils/math";
 import { type Timeout } from "@common/utils/misc";
 import { ItemType, type ReferenceTo } from "@common/utils/objectDefinitions";
 import { type ObjectsNetData } from "@common/utils/objectsSerializations";
@@ -44,7 +47,7 @@ import { GameObject } from "./gameObject";
 import { Loot } from "./loot";
 import { Obstacle } from "./obstacle";
 import type { Projectile } from "./projectile";
-import type { TFBuilding } from "./tfBuilding";
+import { withTeamName, type TFBuilding } from "./tfBuilding";
 
 const tfCritEffectColors: Record<string, number> = {};
 const tfMiniCritEffectColors: Record<string, number> = {};
@@ -119,6 +122,9 @@ export class Player extends GameObject.derive(ObjectCategory.Player) {
         readonly rightFist: SuroiSprite
         readonly leftLeg?: SuroiSprite
         readonly rightLeg?: SuroiSprite
+        tfBlueprint?: SuroiSprite
+        tfPlacementHelper?: SuroiSprite
+        tfWireframe?: SuroiSprite
         readonly backpack: SuroiSprite
         readonly helmet: SuroiSprite
         readonly weapon: SuroiSprite
@@ -386,6 +392,12 @@ export class Player extends GameObject.derive(ObjectCategory.Player) {
 
     tfTeam: TFTeamObj = TFTeam.FFA;
 
+    tfIsHauling = false;
+    tfHauling?: TFBuildingDefinition;
+    tfHaulingMini?: boolean;
+    tfPlacementOrientation: Orientation = 0;
+    tfPlacementValid?: boolean;
+
     constructor(id: number, data: ObjectsNetData[ObjectCategory.Player]) {
         super(id);
 
@@ -523,6 +535,16 @@ export class Player extends GameObject.derive(ObjectCategory.Player) {
             this.emote.container.position = Vec.addComponent(this.container.position, 0, -175);
             this.tfMarkedForDeathEffect.container.position = Vec.addComponent(this.container.position, 0, -80);
             this.disguiseContainer.position = this.container.position;
+
+            this.images.tfPlacementHelper?.setVPos(
+                Vec.scale(
+                    Vec.add(
+                        this.position,
+                        Vec.fromPolar(this.rotation, TFConstants.placementOffset)
+                    ),
+                    PIXI_SCALE
+                )
+            );
 
             if (this.teammateName) {
                 this.teammateName.container.position = Vec.addComponent(this.container.position, 0, 95);
@@ -880,6 +902,16 @@ export class Player extends GameObject.derive(ObjectCategory.Player) {
             this.disguiseContainer.position.copyFrom(toPixiCoords(this.position));
             this.emote.container.position.copyFrom(Vec.add(toPixiCoords(this.position), Vec.create(0, -175)));
             this.teammateName?.container.position.copyFrom(Vec.add(toPixiCoords(this.position), Vec.create(0, 95)));
+
+            this.images.tfPlacementHelper?.setVPos(
+                Vec.scale(
+                    Vec.add(
+                        this.position,
+                        Vec.fromPolar(this.rotation, TFConstants.placementOffset)
+                    ),
+                    PIXI_SCALE
+                )
+            );
         }
 
         if (data.animation !== undefined) {
@@ -907,7 +939,8 @@ export class Player extends GameObject.derive(ObjectCategory.Player) {
                     activeDisguise,
                     infected,
                     backEquippedMelee,
-                    tfTeamIdx
+                    tfTeamIdx,
+                    tfIsHauling
                 }
             } = data;
 
@@ -977,6 +1010,14 @@ export class Player extends GameObject.derive(ObjectCategory.Player) {
                 this.updateFistsPosition(false);
                 this.updateWeapon(isNew);
                 this.updateEquipment();
+            }
+
+            if (this.tfIsHauling !== tfIsHauling) {
+                this.tfIsHauling = tfIsHauling;
+
+                this.updateFistsPosition(!isNew);
+                this.updateWeapon(isNew);
+                this.updateTFBlueprint();
             }
 
             if (this.beingRevived !== beingRevived) {
@@ -1202,6 +1243,13 @@ export class Player extends GameObject.derive(ObjectCategory.Player) {
             // @ts-expect-error 'item' not existing is okay
             this.action = action;
         }
+
+        if (isNew && this.isActivePlayer) {
+            Game.addTimeout(() => { // right now, we're not actually in the ObjectPool yet, so Game.activePlayer is undefined
+                UIManager.clearWeaponCache();
+                UIManager.updateWeaponSlots();
+            });
+        }
     }
 
     override updateDebugGraphics(): void {
@@ -1228,57 +1276,72 @@ export class Player extends GameObject.derive(ObjectCategory.Player) {
             DebugRenderer.addLine(start, lineEnd, HITBOX_COLORS.playerWeapon, alpha);
         };
 
-        switch (this.activeItem.itemType) {
-            case ItemType.Gun: {
-                const offset = this.activeItem.bulletOffset ?? 0;
+        const tfHaulTarget = this.tfHauling;
 
-                const start = Vec.add(this.position,
-                    Vec.scale(
-                        Vec.rotate(Vec.create(0, offset), this.rotation),
-                        this.sizeMod
-                    ));
+        if (tfHaulTarget !== undefined && this.tfIsHauling) {
+            DebugRenderer.addHitbox(
+                (this.tfHaulingMini
+                    // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+                    ? tfHaulTarget.mini!
+                    : tfHaulTarget
+                ).clearance.transform(
+                    Vec.add(this.position, Vec.fromPolar(this.rotation, TFConstants.placementOffset))
+                ),
+                HITBOX_COLORS.playerWeapon
+            );
+        } else {
+            switch (this.activeItem.itemType) {
+                case ItemType.Gun: {
+                    const offset = this.activeItem.bulletOffset ?? 0;
 
-                DebugRenderer.addRay(
-                    start,
-                    this.rotation,
-                    this.activeItem.length,
-                    HITBOX_COLORS.playerWeapon,
-                    alpha
-                );
-                break;
-            }
-            case ItemType.Melee: {
-                DebugRenderer.addCircle(
-                    this.activeItem.radius * this.sizeMod,
-                    Vec.add(
-                        this.position,
+                    const start = Vec.add(this.position,
                         Vec.scale(
-                            Vec.rotate(this.activeItem.offset, this.rotation),
+                            Vec.rotate(Vec.create(0, offset), this.rotation),
                             this.sizeMod
-                        )
-                    ),
-                    HITBOX_COLORS.playerWeapon,
-                    alpha
-                );
-                if (this.activeItem.reflectiveSurface) {
-                    renderMeleeReflectionSurface(this.activeItem.reflectiveSurface);
-                }
+                        ));
 
-                if (this.activeItem.image?.pivot) {
+                    DebugRenderer.addRay(
+                        start,
+                        this.rotation,
+                        this.activeItem.length,
+                        HITBOX_COLORS.playerWeapon,
+                        alpha
+                    );
+                    break;
+                }
+                case ItemType.Melee: {
                     DebugRenderer.addCircle(
-                        this.sizeMod,
+                        this.activeItem.radius * this.sizeMod,
                         Vec.add(
                             this.position,
                             Vec.scale(
-                                Vec.rotate(this.activeItem.image.pivot, this.rotation),
+                                Vec.rotate(this.activeItem.offset, this.rotation),
                                 this.sizeMod
                             )
                         ),
-                        HITBOX_COLORS.pivot,
+                        HITBOX_COLORS.playerWeapon,
                         alpha
                     );
+                    if (this.activeItem.reflectiveSurface) {
+                        renderMeleeReflectionSurface(this.activeItem.reflectiveSurface);
+                    }
+
+                    if (this.activeItem.image?.pivot) {
+                        DebugRenderer.addCircle(
+                            this.sizeMod,
+                            Vec.add(
+                                this.position,
+                                Vec.scale(
+                                    Vec.rotate(this.activeItem.image.pivot, this.rotation),
+                                    this.sizeMod
+                                )
+                            ),
+                            HITBOX_COLORS.pivot,
+                            alpha
+                        );
+                    }
+                    break;
                 }
-                break;
             }
         }
 
@@ -1385,6 +1448,39 @@ export class Player extends GameObject.derive(ObjectCategory.Player) {
             return;
         }
 
+        if (this.tfIsHauling) {
+            const { left, right } = TFConstants.toolboxConstructionRigging.fists;
+            this.anims.leftFist?.kill();
+            this.anims.rightFist?.kill();
+            this.anims.leftFist = undefined;
+            this.anims.rightFist = undefined;
+
+            if (anim) {
+                this.anims.leftFist = Game.addTween({
+                    target: this.images.leftFist,
+                    to: { x: left.x, y: left.y },
+                    duration: 150,
+                    onComplete: () => {
+                        this.anims.leftFist = undefined;
+                    }
+                });
+
+                this.anims.rightFist = Game.addTween({
+                    target: this.images.rightFist,
+                    to: { x: right.x, y: right.y },
+                    duration: 150,
+                    onComplete: () => {
+                        this.anims.rightFist = undefined;
+                    }
+                });
+            } else {
+                this.images.leftFist.setVPos(left);
+                this.images.rightFist.setVPos(right);
+            }
+
+            return;
+        }
+
         type FistsRef = (SingleGunNarrowing | Exclude<WeaponDefinition, GunDefinition>)["fists"] & object;
         const fists: FistsRef = this.activeItemDefinition.fists ?? DEFAULT_HAND_RIGGING;
 
@@ -1430,7 +1526,7 @@ export class Player extends GameObject.derive(ObjectCategory.Player) {
         }
     }
 
-    updateWeapon(isNew = false): void {
+    updateWeapon(isNew = false, onlyResetRigging = false): void {
         this.anims.weapon?.kill();
 
         if (this.downed) {
@@ -1440,6 +1536,27 @@ export class Player extends GameObject.derive(ObjectCategory.Player) {
             this.images.leftFist.setZIndex(-1);
             this.images.rightFist.setZIndex(-1);
             this.container.sortChildren();
+            return;
+        }
+
+        if (this.tfIsHauling) {
+            const rigging = TFConstants.toolboxConstructionRigging.image;
+
+            this.anims.weapon?.kill();
+            this.anims.weapon = undefined;
+
+            this.images.rightFist.setZIndex(4);
+            this.images.leftFist.setZIndex(1);
+            this.images.weapon.setZIndex(2);
+            this.images.body.setZIndex(3);
+
+            this.images.weapon
+                .setFrame(withTeamName("tf_toolbox", this.tfTeam))
+                .setAngle(rigging.angle)
+                .setVPos(rigging.position)
+                .setPivot(Vec.create(0, 0))
+                .setVisible(true);
+            this.images.altWeapon.setVisible(false);
             return;
         }
 
@@ -1481,7 +1598,7 @@ export class Player extends GameObject.derive(ObjectCategory.Player) {
             this.images.altWeapon.setPos(pX, pY - offset);
         }
 
-        if (this.activeItem !== this._oldItem) {
+        if (this.activeItem !== this._oldItem && !onlyResetRigging) {
             this.anims.muzzleFlashFade?.kill();
             this.anims.muzzleFlashRecoil?.kill();
             this.images.muzzleFlash.alpha = 0;
@@ -1532,6 +1649,88 @@ export class Player extends GameObject.derive(ObjectCategory.Player) {
 
         this.images.waterOverlay.setZIndex(this.images.body.zIndex + 1);
         this.container.sortChildren();
+    }
+
+    updateTFBlueprint(): void {
+        if (!this.isActivePlayer) return;
+
+        if (this.tfIsHauling) {
+            if (this.images.tfBlueprint === undefined) {
+                this.images.tfBlueprint = new SuroiSprite();
+                this.images.tfBlueprint
+                    .setPos(TFConstants.placementOffset * PIXI_SCALE, 0);
+                this.container.addChild(this.images.tfBlueprint);
+            }
+
+            if (this.images.tfWireframe === undefined) {
+                this.images.tfWireframe = new SuroiSprite();
+                this.images.tfWireframe
+                    .setPos(TFConstants.placementOffset * PIXI_SCALE, 0);
+                this.container.addChild(this.images.tfWireframe);
+            }
+
+            const building = this.tfHauling?.idString.replace("tf_", "");
+            const miniPostfix = this.tfHaulingMini ? "_mini" : "";
+            const name = building !== undefined ? `${building}${miniPostfix}` : undefined;
+
+            this.images.tfBlueprint
+                .setFrame(`tf_blueprint_${name}`)
+                .setVisible(true)
+                .setRotation(this.tfPlacementOrientation * HALF_PI);
+
+            this.images.tfWireframe
+                .setFrame(this.tfPlacementValid && name !== undefined ? `tf_wireframe_${name}` : "tf_wireframe_invalid")
+                .setVisible(true)
+                .setRotation(this.tfPlacementOrientation * HALF_PI);
+
+            const initPlacementHelper = (): void => {
+                if (this.images.tfPlacementHelper !== undefined) return;
+
+                this.images.tfPlacementHelper = new SuroiSprite();
+                this.images.tfPlacementHelper
+                    .setZIndex(999)
+                    .setVPos(
+                        Vec.scale(
+                            Vec.add(
+                                this.position,
+                                Vec.fromPolar(this.rotation, TFConstants.placementOffset)
+                            ),
+                            PIXI_SCALE
+                        )
+                    );
+                CameraManager.addObject(this.images.tfPlacementHelper);
+            };
+
+            switch (this.tfHauling?.idString) {
+                case TFBuildingType.Sentry: {
+                    initPlacementHelper();
+                    this.images.tfPlacementHelper
+                        ?.setVisible(true)
+                        .setScale(8)
+                        .setFrame(withTeamName("tf_range_bubble", this.tfTeam));
+                    break;
+                }
+                case TFBuildingType.Dispenser: {
+                    initPlacementHelper();
+                    this.images.tfPlacementHelper
+                        ?.setVisible(true)
+                        .setScale(8 * TFDispenserConstants.dispenserRange / TFSentryConstants.detectionRadius)
+                        .setFrame(withTeamName("tf_range_bubble", this.tfTeam));
+                    break;
+                }
+                default:
+                case undefined:
+                case TFBuildingType.TeleEntrance:
+                case TFBuildingType.TeleExit: {
+                    this.images.tfPlacementHelper?.setVisible(false);
+                    break;
+                }
+            }
+        } else {
+            this.images.tfBlueprint?.setVisible(false);
+            this.images.tfWireframe?.setVisible(false);
+            this.images.tfPlacementHelper?.setVisible(false);
+        }
     }
 
     updateEquipment(): void {
@@ -1735,7 +1934,7 @@ export class Player extends GameObject.derive(ObjectCategory.Player) {
                         const duration = frame.duration;
 
                         const timeout = this.addTimeout(() => {
-                            if (this.activeItem !== currentWeapon) {
+                            if (this.activeItem !== currentWeapon || this.tfIsHauling) {
                                 for (const t of frameSchedules) {
                                     t.kill();
                                 }
@@ -1776,7 +1975,7 @@ export class Player extends GameObject.derive(ObjectCategory.Player) {
 
                                             // last anim to finish
                                             if (This.anims.leftFist === undefined && This.anims.weapon === undefined) {
-                                                This.updateWeapon();
+                                                This.updateWeapon(false, true);
                                             }
                                         } else {
                                             This.images.rightFist.setVPos(frame.fists.right);
@@ -1803,7 +2002,7 @@ export class Player extends GameObject.derive(ObjectCategory.Player) {
 
                                             // last anim to finish
                                             if (This.anims.leftFist === undefined && This.anims.rightFist === undefined) {
-                                                This.updateWeapon();
+                                                This.updateWeapon(false, true);
                                             }
                                         } else {
                                             This.images.weapon.setVPos(position);
@@ -2492,6 +2691,9 @@ export class Player extends GameObject.derive(ObjectCategory.Player) {
         images.rightFist.destroy();
         images.leftLeg?.destroy();
         images.rightLeg?.destroy();
+        images.tfBlueprint?.destroy();
+        images.tfPlacementHelper?.destroy();
+        images.tfWireframe?.destroy();
         images.backpack.destroy();
         images.helmet.destroy();
         images.weapon.destroy();

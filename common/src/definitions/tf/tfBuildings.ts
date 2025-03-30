@@ -93,8 +93,12 @@ export type TFBuildingDefinitionSpecific<Type extends TFBuildingType> = {
     readonly idString: Type
     readonly name: string
     readonly defType: DefinitionType.TFBuilding
+    readonly constructionTime: number
+    readonly clearance: CircleHitbox
     readonly levels: ReadonlyArray<TFBuildingLevelDef<Type>>
-    readonly mini?: TFBuildingLevelDef<Type>
+    readonly mini?: TFBuildingLevelDef<Type> & {
+        readonly clearance: CircleHitbox
+    }
     readonly noCollisions?: boolean
     readonly noBulletCollision?: boolean
     readonly zIndex?: ZIndexes
@@ -117,6 +121,8 @@ export const TFBuildings: TFDefinitions = new ObjectDefinitions<TFBuildingDefini
         idString: TFBuildingType.TeleEntrance,
         name: "Teleporter Entrance",
         defType: DefinitionType.TFBuilding,
+        constructionTime: 21e3,
+        clearance: new CircleHitbox(5),
         levels: [
             {
                 hitbox: new CircleHitbox(4),
@@ -144,6 +150,8 @@ export const TFBuildings: TFDefinitions = new ObjectDefinitions<TFBuildingDefini
         idString: TFBuildingType.TeleExit,
         name: "Teleporter Exit",
         defType: DefinitionType.TFBuilding,
+        constructionTime: 21e3,
+        clearance: new CircleHitbox(5),
         levels: [
             {
                 hitbox: new CircleHitbox(4),
@@ -168,6 +176,8 @@ export const TFBuildings: TFDefinitions = new ObjectDefinitions<TFBuildingDefini
         idString: TFBuildingType.Sentry,
         name: "Sentry Gun",
         defType: DefinitionType.TFBuilding,
+        constructionTime: 10.5e3,
+        clearance: new CircleHitbox(7),
         levels: [
             {
                 hitbox: new CircleHitbox(5),
@@ -207,6 +217,7 @@ export const TFBuildings: TFDefinitions = new ObjectDefinitions<TFBuildingDefini
         ],
         mini: {
             hitbox: new CircleHitbox(3.75),
+            clearance: new CircleHitbox(4),
             killfeedFrame: "mini_sentry",
             maxHealth: 100,
             fireDelay: 150,
@@ -224,6 +235,8 @@ export const TFBuildings: TFDefinitions = new ObjectDefinitions<TFBuildingDefini
         name: "Dispenser",
         defType: DefinitionType.TFBuilding,
         zIndex: ZIndexes.ObstaclesLayer2,
+        constructionTime: 21e3,
+        clearance: new CircleHitbox(4),
         levels: [
             {
                 hitbox: RectangleHitbox.fromRect(7, 7),
@@ -237,7 +250,7 @@ export const TFBuildings: TFDefinitions = new ObjectDefinitions<TFBuildingDefini
                 upgradeCost: 100
             },
             {
-                hitbox: RectangleHitbox.fromRect(7, 8),
+                hitbox: RectangleHitbox.fromRect(8, 7),
                 maxHealth: 180,
                 hpRegen: 15,
                 adrenRegen: 3,
@@ -248,7 +261,7 @@ export const TFBuildings: TFDefinitions = new ObjectDefinitions<TFBuildingDefini
                 upgradeCost: 200
             },
             {
-                hitbox: RectangleHitbox.fromRect(7, 8),
+                hitbox: RectangleHitbox.fromRect(8, 7),
                 maxHealth: 216,
                 hpRegen: 20,
                 adrenRegen: 4,
@@ -267,7 +280,7 @@ export const tfSentryBullet: BulletDefinition = {
     name: "Sentry Gun",
     defType: DefinitionType.Bullet,
     damage: 16,
-    obstacleMultiplier: 1,
+    obstacleMultiplier: 1.25,
     speed: 0.45,
     range: TFSentryConstants.detectionRadius,
     tfTeamSensitive: {
@@ -294,7 +307,7 @@ export const tfMiniSentryBullet: BulletDefinition = {
     name: "Sentry Gun",
     defType: DefinitionType.Bullet,
     damage: 8,
-    obstacleMultiplier: 1,
+    obstacleMultiplier: 1.25,
     speed: 0.45,
     range: TFSentryConstants.detectionRadius,
     tfTeamSensitive: {
@@ -321,7 +334,7 @@ export const tfSentryRocket: BulletDefinition = {
     name: "Sentry Gun",
     defType: DefinitionType.Bullet,
     damage: 20,
-    obstacleMultiplier: 1,
+    obstacleMultiplier: 1.5,
     speed: 0.1,
     range: 150,
     onHitExplosion: "tf_sentry_rocket_explosion",
