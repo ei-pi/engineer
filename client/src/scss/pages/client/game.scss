@@ -1748,6 +1748,25 @@
     }
 }
 
+.tf-metal-diff {
+    position: absolute;
+    z-index: 1003;
+    font-size: 20px;
+
+    &.diff-positive {
+        color: hsl(120, 70%, 50%)
+    }
+
+    // wha?
+    &.diff-neutral {
+        color: hsl(60, 70%, 50%)
+    }
+
+    &.diff-negative {
+        color: hsl(0, 70%, 50%)
+    }
+}
+
 #tf-revenge-container {
     bottom: 55px;
 

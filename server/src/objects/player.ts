@@ -869,8 +869,8 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
         // }
 
         // if (fst) {
-        // this.inventory.addOrReplaceWeapon(0, "rescue_ranger");
-        // this.inventory.addOrReplaceWeapon(1, "wrangler");
+        this.giveGun("rescue_ranger");
+        this.giveGun("frontier_justice_aus");
         this.inventory.addOrReplaceWeapon(2, "jag");
 
         //     this.inventory.items.setItem("gauze", Infinity);

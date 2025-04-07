@@ -7,7 +7,7 @@ import { getEffectiveZIndex } from "@common/utils/layer";
 import { Angle, EaseFunctions, Geometry, Numeric, PI, π } from "@common/utils/math";
 import type { Mutable, Timeout } from "@common/utils/misc";
 import { pickRandomInArray, random, randomBoolean, randomFloat, randomPointInsideCircle, randomRotation, randomSign } from "@common/utils/random";
-import { teamForIdx, type TFTeamObj } from "@common/utils/tfTeam";
+import { teamForIdx, TFTeam, type TFTeamObj } from "@common/utils/tfTeam";
 import { Vec, type Vector } from "@common/utils/vector";
 import { Color, Graphics } from "pixi.js";
 import { Game } from "../game";
@@ -1110,9 +1110,15 @@ export class TFDispenser extends TFBuilding<TFBuildingType.Dispenser> {
             }
 
             if (!this.upgrading) {
+                const alignX = {
+                    [TFTeam.RED.imgSuffix]: -2.41,
+                    [TFTeam.BLU.imgSuffix]: -0.73,
+                    [TFTeam.NEUTRAL.imgSuffix]: 1.32
+                };
+
                 this.image
                     .setFrame(this.withTeamName(`tf_dispenser_${this.level}`))
-                    .setPos(-2.41, -5.9);
+                    .setPos(alignX[this.tfTeam.imgSuffix], -5.9);
 
                 for (const segment of this.indicatorSegments) {
                     segment.visible = true;

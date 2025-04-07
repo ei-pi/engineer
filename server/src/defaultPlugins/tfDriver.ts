@@ -361,9 +361,7 @@ export class TFDriver extends GamePlugin {
         });
 
         const takeMetal = (target: Player, amount: number): void => {
-            target.tfMetal -= Math.floor(amount);
-            target.dirty.tfMetal = true;
-            target.setPartialDirty();
+            target.tfMetal -= Math.ceil(amount);
         };
 
         const healWithMetal = (
@@ -371,7 +369,7 @@ export class TFDriver extends GamePlugin {
             spent: number,
             hpMetalRatio: number
         ): void => {
-            takeMetal(target.owner, Math.floor(spent));
+            takeMetal(target.owner, Math.ceil(spent));
 
             let regenerated = spent * hpMetalRatio;
 
@@ -608,6 +606,8 @@ export class TFDriver extends GamePlugin {
                         ? 0
                         : (sentry.levelData.rockets.capacity - sentry.rockets);
 
+                    const efficiency = sentry.activeWranglerShield ? TFSentryConstants.wranglerDamageMod : 1;
+
                     // bullets first
                     if (bulletsMissing > 0) {
                         assignCost(
@@ -616,7 +616,7 @@ export class TFDriver extends GamePlugin {
                                 bulletsMissing / TFConstants.bulletMetalRatio
                             )
                         );
-                        sentry.ammo = Math.ceil(sentry.ammo + cost * TFConstants.bulletMetalRatio);
+                        sentry.ammo = Math.ceil(sentry.ammo + cost * TFConstants.bulletMetalRatio * efficiency);
                         takeFromOwner(cost);
                         updateSentryAmmoCount(sentry.owner);
                     }
@@ -628,7 +628,8 @@ export class TFDriver extends GamePlugin {
                                 rocketsMissing / TFConstants.rocketMetalRatio
                             )
                         );
-                        sentry.rockets = Math.ceil(sentry.rockets + cost * TFConstants.rocketMetalRatio);
+
+                        sentry.rockets = Math.ceil(sentry.rockets + cost * TFConstants.rocketMetalRatio * efficiency);
                         takeFromOwner(cost);
                         updateSentryAmmoCount(sentry.owner);
                     }

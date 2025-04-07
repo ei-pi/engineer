@@ -10,14 +10,13 @@ import { Skins } from "@common/definitions/items/skins";
 import { Loots, type WeaponDefinition } from "@common/definitions/loots";
 import { MapPings, type PlayerPing } from "@common/definitions/mapPings";
 import type { TFBuildingDefinition } from "@common/definitions/tf/tfBuildings";
-import { TFConstants } from "@common/definitions/tf/tfConstants";
 import { type GameOverData } from "@common/packets/gameOverPacket";
 import type { KillData } from "@common/packets/killPacket";
 import { DamageSources } from "@common/packets/killPacket";
 import type { ReportData } from "@common/packets/reportPacket";
 import { type PlayerData, type UpdateDataCommon } from "@common/packets/updatePacket";
 import { Numeric } from "@common/utils/math";
-import { ExtendedMap } from "@common/utils/misc";
+import { ExtendedMap, Queue } from "@common/utils/misc";
 import { DefinitionType, ItemType, ItemVisibility, type ReferenceTo } from "@common/utils/objectDefinitions";
 import { Vec, type Vector } from "@common/utils/vector";
 import $ from "jquery";
@@ -54,8 +53,7 @@ class UIManagerClass {
     private minAdrenaline = 0;
     private adrenaline = 0;
 
-    private tfMetal = TFConstants.maxMetal;
-    private tfRevengeCrits = 0;
+    private tfMetal = 0;
 
     readonly inventory: {
         activeWeaponIndex: number
@@ -880,12 +878,13 @@ class UIManagerClass {
         }
 
         if (tfMetal !== undefined) {
+            this._animateTFMetalDiff(tfMetal - this.tfMetal);
+
             this.tfMetal = tfMetal;
             this.ui.tfMetalAmount.text(tfMetal);
         }
 
         if (tfRevengeCrits !== undefined) {
-            this.tfRevengeCrits = tfRevengeCrits;
             this.ui.tfRevengeAmount.text(tfRevengeCrits);
         }
 
@@ -1211,6 +1210,53 @@ class UIManagerClass {
         (
             this._scopeSlotCache[this.inventory.scope.idString] ??= $(`#${this.inventory.scope.idString}-slot`)
         ).addClass("active");
+    }
+
+    // queue of expired diffs that we can recycle
+    private readonly _tfMetalDiffCache = new Queue<JQuery<HTMLDivElement>>();
+    private _animateTFMetalDiff(diff: number): void {
+        const { top: containerTop, left: containerLeft } = this.ui.tfMetalContainer.position();
+        const { top: counterTop, left: counterLeft } = this.ui.tfMetalAmount.position();
+
+        const left = containerLeft + counterLeft;
+        const top = containerTop + counterTop - 30;
+
+        const stringifyDiff = (n: number): string => {
+            n = Math.sign(n) * safeRound(Math.abs(n));
+            return n > 0 ? `+${n}` : `${n}`;
+        };
+
+        const diffClass = `diff-${({ [-1]: "negative", [0]: "neutral", [1]: "positive" })[Math.sign(diff) as -1 | 0 | 1]}`;
+
+        let trgt: JQuery<HTMLDivElement>;
+        const _tfMetalDiffCache = this._tfMetalDiffCache;
+        if (_tfMetalDiffCache.has()) {
+            trgt = _tfMetalDiffCache.dequeue();
+        } else {
+            trgt = $("<div><span></span></div>");
+        }
+
+        trgt.text(stringifyDiff(diff))
+            .removeClass()
+            .addClass(["tf-metal-diff", diffClass])
+            .css({ left, top })
+            .animate(
+                {
+                    top: top - 100
+                },
+                1e3,
+                function() {
+                    this.remove();
+                    _tfMetalDiffCache.enqueue(trgt);
+                }
+            )
+            .appendTo(this.ui.gameUi);
+    }
+
+    clearTFMetalDiffCache(): void {
+        while (this._tfMetalDiffCache.has()) {
+            this._tfMetalDiffCache.dequeue();
+        }
     }
 
     private _killMessageTimeoutID?: number;
