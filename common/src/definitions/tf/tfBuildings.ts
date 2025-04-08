@@ -68,12 +68,14 @@ export type TFBuildingNetData<Type extends TFBuildingType> = {
     // max: 63
     readonly level: number
     readonly upgradeProgress?: number // decimal
+    readonly upgradeTarget?: number // for redeploying buildings; what level are we going towards?
     readonly specificData: TFBuildingDataMap[Type]
     readonly full?: {
         readonly position: Vector
         readonly rotation: number
         readonly layer: Layer
         readonly tfTeamIdx: number
+        readonly ownerId: number
     }
 };
 

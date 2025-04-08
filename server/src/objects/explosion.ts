@@ -110,7 +110,7 @@ export class Explosion {
                     if (isPlayer || isObstacle || isTFBuilding || isBuilding) {
                         object.damage({
                             amount: this.damageMod * definition.damage
-                                * ((isObstacle || isTFBuilding) ? definition.obstacleMultiplier : 1)
+                                * (isObstacle ? definition.obstacleMultiplier : 1)
                                 * (isPlayer ? object.mapPerkOrDefault(PerkIds.LowProfile, ({ explosionMod }) => explosionMod, 1) : 1)
                                 * ((dist > min) ? (max - dist) / (max - min) : 1),
 

@@ -41,6 +41,7 @@ type BaseGunDefinition = InventoryItemDefinition & {
     readonly bulletCount?: number
     readonly length: number
     readonly shootOnRelease?: boolean
+    readonly noFlechettes?: boolean
     readonly summonAirdrop?: boolean
 
     readonly fists: {
@@ -3114,6 +3115,7 @@ export const Guns = new InventoryItemDefinitions<GunDefinition>(([
         shotsPerReload: 1,
         noMuzzleFlash: true,
         tfMetalSensitive: true,
+        noFlechettes: true,
         image: { position: Vec.create(90, 0) },
         gasParticles: undefined,
         tfTeamSensitive: true,
@@ -3127,7 +3129,7 @@ export const Guns = new InventoryItemDefinitions<GunDefinition>(([
             damage: 60,
             obstacleMultiplier: 1,
             tfTeamSensitive: "static",
-            speed: 0.15,
+            speed: 0.22,
             range: 100,
             tracer: {
                 image: "repair_claw",
@@ -3228,8 +3230,8 @@ export const Guns = new InventoryItemDefinitions<GunDefinition>(([
         },
         ballistics: {
             damage: 72,
-            obstacleMultiplier: 1,
-            speed: 0.1,
+            obstacleMultiplier: 0.2,
+            speed: 0.11,
             range: 90,
             tfTeamSensitive: {
                 color: { saturation: 100, lightness: 50 },
@@ -3318,6 +3320,7 @@ export const Guns = new InventoryItemDefinitions<GunDefinition>(([
         shotSpread: 0,
         moveSpread: 0,
         length: 4.8,
+        noFlechettes: true,
         fists: {
             left: Vec.create(63, -2),
             right: Vec.create(67, 2),
@@ -3358,6 +3361,7 @@ export const Guns = new InventoryItemDefinitions<GunDefinition>(([
         shotSpread: 0,
         moveSpread: 0,
         length: 6.1,
+        noFlechettes: true,
         fists: {
             left: Vec.create(40, -15),
             right: Vec.create(42, 0),
@@ -3399,6 +3403,7 @@ export const Guns = new InventoryItemDefinitions<GunDefinition>(([
         shotSpread: 1,
         moveSpread: 2,
         tfTeamSensitive: true,
+        noFlechettes: true,
         length: 5.8,
         fists: {
             left: Vec.create(90, -3),
@@ -3470,6 +3475,7 @@ export const Guns = new InventoryItemDefinitions<GunDefinition>(([
         moveSpread: 1.5,
         tfTeamSensitive: true,
         noMuzzleFlash: true,
+        noFlechettes: true,
         length: 6.3,
         fists: {
             left: Vec.create(85, -3),

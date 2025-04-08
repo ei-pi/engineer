@@ -159,7 +159,7 @@ export class Bullet extends BaseBullet {
                 records.push({
                     object,
                     tfAttributes: this.tfAttributes,
-                    damage: damageMod * damageAmount * ((isObstacle || isTFBuilding) ? (this.modifiers?.dtc ?? 1) * definition.obstacleMultiplier : 1),
+                    damage: damageMod * damageAmount * (isObstacle ? (this.modifiers?.dtc ?? 1) * definition.obstacleMultiplier : 1),
                     weapon: this.sourceGun,
                     source: this.shooter,
                     position: this.position

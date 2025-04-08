@@ -8,7 +8,7 @@ import { Loots } from "@common/definitions/loots";
 import { ModeName } from "@common/definitions/modes";
 import { Obstacles, type ObstacleDefinition } from "@common/definitions/obstacles";
 import { PacketType } from "@common/packets/packet";
-import { Orientation, type Variation } from "@common/typings";
+import { type Orientation, type Variation } from "@common/typings";
 import { CircleHitbox } from "@common/utils/hitbox";
 import { Collision } from "@common/utils/math";
 import { ItemType, type ReferenceTo } from "@common/utils/objectDefinitions";

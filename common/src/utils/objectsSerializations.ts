@@ -50,6 +50,7 @@ export interface ObjectsNetData extends BaseObjectsNetData {
         readonly forceRotation?: boolean
         readonly tfDoTeleportFx: boolean
         readonly doHitEffect?: 0 | 1 | 2
+        readonly tfRescueRangerYoinkTarget?: Vector
         readonly full?: {
             readonly layer: Layer
             readonly dead: boolean
@@ -64,6 +65,7 @@ export interface ObjectsNetData extends BaseObjectsNetData {
             readonly vest?: ArmorDefinition
             readonly backpack: BackpackDefinition
             readonly tfIsHauling: boolean
+            readonly tfMovingBuildingLevel?: number
             readonly halloweenThrowableSkin: boolean
             readonly activeDisguise?: ObstacleDefinition
             readonly infected: boolean
@@ -212,13 +214,40 @@ export const ObjectSerializations: { [K in ObjectCategory]: ObjectSerialization<
     // Player serialization
     //
     [ObjectCategory.Player]: {
-        serializePartial(strm, { position, rotation, statusFx, tfDoBleedTick, forceRotation, tfDoTeleportFx, doHitEffect, animation, action }): void {
+        serializePartial(
+            strm,
+            {
+                position,
+                rotation,
+                statusFx,
+                tfDoBleedTick,
+                forceRotation,
+                tfDoTeleportFx,
+                tfRescueRangerYoinkTarget,
+                doHitEffect,
+                animation,
+                action
+            }
+        ): void {
             strm.writePosition(position)
                 .writeRotation2(rotation);
 
             const hasStatusFx = statusFx !== undefined;
             const hasHitEffect = doHitEffect !== undefined;
-            strm.writeBooleanGroup(hasStatusFx, tfDoBleedTick, hasHitEffect, tfDoTeleportFx, forceRotation);
+            const hasYoinkTarget = tfRescueRangerYoinkTarget !== undefined;
+            strm.writeBooleanGroup(
+                hasStatusFx,
+                tfDoBleedTick,
+                hasHitEffect,
+                tfDoTeleportFx,
+                forceRotation,
+                hasYoinkTarget
+            );
+
+            if (hasYoinkTarget) {
+                strm.writePosition(tfRescueRangerYoinkTarget);
+            }
+
             if (hasStatusFx) {
                 let bitfield = statusFx.asBitfield();
 
@@ -281,6 +310,7 @@ export const ObjectSerializations: { [K in ObjectCategory]: ObjectSerialization<
                 vest,
                 backpack,
                 tfIsHauling,
+                tfMovingBuildingLevel,
                 halloweenThrowableSkin,
                 activeDisguise,
                 infected,
@@ -294,6 +324,7 @@ export const ObjectSerializations: { [K in ObjectCategory]: ObjectSerialization<
             const hasVest = vest !== undefined;
             const hasDisguise = activeDisguise !== undefined;
             const hasBackEquippedMelee = backEquippedMelee !== undefined;
+            const tfMovingBuilding = tfMovingBuildingLevel !== undefined;
 
             stream.writeBooleanGroup2(
                 dead,
@@ -307,7 +338,8 @@ export const ObjectSerializations: { [K in ObjectCategory]: ObjectSerialization<
                 hasDisguise,
                 infected,
                 hasBackEquippedMelee,
-                tfIsHauling
+                tfIsHauling,
+                tfMovingBuilding
             );
             stream.writeUint8(teamID);
             Loots.writeToStream(stream, activeItem);
@@ -322,6 +354,10 @@ export const ObjectSerializations: { [K in ObjectCategory]: ObjectSerialization<
             if (hasVest) Armors.writeToStream(stream, vest);
             Backpacks.writeToStream(stream, backpack);
 
+            if (tfMovingBuilding) {
+                stream.writeUint8(tfMovingBuildingLevel);
+            }
+
             if (hasDisguise) Obstacles.writeToStream(stream, activeDisguise);
             if (hasBackEquippedMelee) Melees.writeToStream(stream, backEquippedMelee);
             stream.writeUint8(tfTeamIdx);
@@ -335,7 +371,19 @@ export const ObjectSerializations: { [K in ObjectCategory]: ObjectSerialization<
                 forceRotation: false
             };
 
-            const [hasStatusFx, tfDoBleedTick, doHitEffect, tfDoTeleportFx, forceRotation] = stream.readBooleanGroup();
+            const [
+                hasStatusFx,
+                tfDoBleedTick,
+                doHitEffect,
+                tfDoTeleportFx,
+                forceRotation,
+                hasYoinkTarget
+            ] = stream.readBooleanGroup();
+
+            if (hasYoinkTarget) {
+                data.tfRescueRangerYoinkTarget = stream.readPosition();
+            }
+
             if (hasStatusFx) {
                 const bytes = Math.ceil(StatusFXs.definitions.length / 8);
 
@@ -395,7 +443,8 @@ export const ObjectSerializations: { [K in ObjectCategory]: ObjectSerialization<
                 hasDisguise,
                 infected,
                 hasBackEquippedMelee,
-                tfHauling
+                tfHauling,
+                tfMovingBuilding
             ] = stream.readBooleanGroup2();
 
             return {
@@ -413,6 +462,7 @@ export const ObjectSerializations: { [K in ObjectCategory]: ObjectSerialization<
                 vest: hasVest ? Armors.readFromStream(stream) : undefined,
                 backpack: Backpacks.readFromStream(stream),
                 tfIsHauling: tfHauling,
+                tfMovingBuildingLevel: tfMovingBuilding ? stream.readUint8() : undefined,
                 activeDisguise: hasDisguise ? Obstacles.readFromStream(stream) : undefined,
                 infected,
                 backEquippedMelee: hasBackEquippedMelee ? Melees.readFromStream(stream) : undefined,
@@ -675,11 +725,11 @@ export const ObjectSerializations: { [K in ObjectCategory]: ObjectSerialization<
     // Death Marker Serialization
     //
     [ObjectCategory.DeathMarker]: {
-        serializePartial(stream, data): void {
-            stream.writePosition(data.position);
-            stream.writeLayer(data.layer);
-            stream.writeUint8(data.isNew ? -1 : 0);
-            stream.writeObjectId(data.playerID);
+        serializePartial(strm, data): void {
+            strm.writePosition(data.position)
+                .writeLayer(data.layer)
+                .writeUint8(data.isNew ? -1 : 0)
+                .writeObjectId(data.playerID);
         },
         serializeFull(): void { /* death markers have no full serialization */ },
         deserializePartial(stream) {
@@ -940,7 +990,27 @@ export const ObjectSerializations: { [K in ObjectCategory]: ObjectSerialization<
     [ObjectCategory.TFBuilding]: {
         serializePartial(strm, data) {
             const upgrading = data.upgradeProgress !== undefined;
-            strm.writeUint8(data.level | (upgrading ? 64 : 0) | (data.dead ? 128 : 0));
+
+            /*
+                du_h ttll
+                _: don't care
+                d: dead
+                u: upgrading
+                h: has upgrade target
+                t: upgrade target
+                l: current level
+            */
+
+            strm.writeUint8(
+                data.level
+                | (
+                    data.upgradeTarget !== undefined
+                        ? 16 + (data.upgradeTarget << 2)
+                        : 0
+                )
+                | (upgrading ? 64 : 0)
+                | (data.dead ? 128 : 0)
+            );
             TFBuildings.writeToStream(strm, data.definition);
             strm.writeFloat(data.health, 0, 1, 2);
             if (upgrading) {
@@ -1035,7 +1105,8 @@ export const ObjectSerializations: { [K in ObjectCategory]: ObjectSerialization<
             const useOrientation = data.definition.idString === TFBuildingType.Dispenser;
             strm.writePosition(full.position)
                 .writeLayer(full.layer)
-                .writeUint8((useOrientation ? 128 : 0) + full.tfTeamIdx);
+                .writeUint8((useOrientation ? 128 : 0) + full.tfTeamIdx)
+                .writeObjectId(full.ownerId);
 
             if (useOrientation) {
                 strm.writeUint8(full.rotation);
@@ -1050,7 +1121,10 @@ export const ObjectSerializations: { [K in ObjectCategory]: ObjectSerialization<
             const partial = {
                 definition: TFBuildings.readFromStream(stream),
                 health: stream.readFloat(0, 1, 2),
-                level: metaInfo & 63,
+                upgradeTarget: (metaInfo & 16) !== 0
+                    ? (metaInfo & 0b1100) >> 2
+                    : undefined,
+                level: metaInfo & 3,
                 dead,
                 upgradeProgress: upgrading ? stream.readFloat(0, 1, 2) : undefined,
                 specificData: {}
@@ -1128,6 +1202,7 @@ export const ObjectSerializations: { [K in ObjectCategory]: ObjectSerialization<
             const position = stream.readPosition();
             const layer = stream.readLayer();
             const tfTeamIdx = stream.readUint8();
+            const ownerId = stream.readObjectId();
             const rotation = (tfTeamIdx & 128) !== 0
                 ? stream.readUint8()
                 : stream.readRotation2();
@@ -1136,7 +1211,8 @@ export const ObjectSerializations: { [K in ObjectCategory]: ObjectSerialization<
                 position,
                 layer,
                 tfTeamIdx: tfTeamIdx & 127,
-                rotation
+                rotation,
+                ownerId
             };
         }
     }

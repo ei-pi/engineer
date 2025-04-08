@@ -1,5 +1,6 @@
 import { GameConstants, InputActions, ObjectCategory } from "@common/constants";
 import { EmoteCategory, Emotes, type EmoteDefinition } from "@common/definitions/emotes";
+import { Scopes } from "@common/definitions/items/scopes";
 import { Skins, type SkinDefinition } from "@common/definitions/items/skins";
 import { InputPacket, areDifferent, type InputAction, type InputData } from "@common/packets/inputPacket";
 import { JoinPacket } from "@common/packets/joinPacket";
@@ -249,6 +250,8 @@ class Bot {
             //     emote: pickRandomInArray(this._emotes)
             // });
         }
+
+        actions.push({ type: InputActions.UseItem, item: Scopes.fromString("16x_scope") });
 
         if (this._interact) {
             actions.push({ type: InputActions.Interact });

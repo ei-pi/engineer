@@ -74,6 +74,7 @@ export interface KillData {
     readonly weaponUsed?: GunDefinition | MeleeDefinition | ThrowableDefinition | ExplosionDefinition | TFBuildingDefinition
     readonly tfBuildingTarget?: TFBuildingDefinition
     readonly tfBuildingLevel?: number
+    readonly tfDroppedBuilding?: boolean
     readonly killstreak?: number
     readonly useAltFrame?: boolean
     readonly isTFCrit?: boolean
@@ -100,11 +101,12 @@ export const KillPacket = new Packet<KillData>(PacketType.Kill, {
         /*
             for this message type, kfData has the following format:
 
-            _tCA llha vcdk ssss
+            DtCA llha vcdk ssss
 
             mnemonic | meaning
             ---------|-----------
                 _    | don't care
+                D    | tf building was dropped (owner died while hauling)
                 t    | target is tf building (building destroyed)
                 A    | use alternate killfeed frame
                 C    | is tf critical
@@ -118,6 +120,7 @@ export const KillPacket = new Packet<KillData>(PacketType.Kill, {
                 s    | damageSource
         */
         let kfData = data.damageSource;
+        if (data.tfDroppedBuilding) kfData += 32768;
         if (targetIsTFBuilding) kfData += 16384;
         if (hasTFBuildingLevel) kfData += 512;
         if (hasAttackerId) kfData += 256;
@@ -198,6 +201,7 @@ export const KillPacket = new Packet<KillData>(PacketType.Kill, {
         const hasTFBuildingLevel = (kfData & 512) !== 0;
         const targetIsTFBuilding = (kfData & 16384) !== 0;
 
+        data.tfDroppedBuilding = (kfData & 32768) !== 0;
         data.damageSource = kfData & 0b1111;
         data.downed = (kfData & 32) !== 0;
         data.killed = (kfData & 16) !== 0;

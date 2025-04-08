@@ -29,14 +29,15 @@ import { UpdatePacket, type PlayerData, type UpdateDataCommon } from "@common/pa
 import { PlayerModifiers, type Orientation } from "@common/typings";
 import { CircleHitbox, RectangleHitbox, type Hitbox } from "@common/utils/hitbox";
 import { adjacentOrEqualLayer, isVisibleFromLayer } from "@common/utils/layer";
+import { Logger } from "@common/utils/logging";
 import { Angle, Collision, Geometry, HALF_PI, Numeric } from "@common/utils/math";
 import { type Mutable, type SDeepMutable, type Timeout } from "@common/utils/misc";
 import { DefinitionType, ItemType, type EventModifiers, type ExtendedWearerAttributes, type ReferenceTo, type ReifiableDef, type WearerAttributes } from "@common/utils/objectDefinitions";
 import { type FullData } from "@common/utils/objectsSerializations";
-import { pickRandomInArray, random, randomPointInsideCircle, weightedRandom } from "@common/utils/random";
+import { pickRandomInArray, randomFloat, randomPointInsideCircle, randomRotation, weightedRandom } from "@common/utils/random";
 import { SuroiByteStream } from "@common/utils/suroiByteStream";
 import { FloorNames, FloorTypes } from "@common/utils/terrain";
-import { areFriendlyPlayers, idxOfTeam, teamForIdx } from "@common/utils/tfTeam";
+import { areFriendlyPlayers, idxOfTeam, TFTeam } from "@common/utils/tfTeam";
 import { Vec, type Vector } from "@common/utils/vector";
 import { randomBytes } from "crypto";
 import { WebSocket } from "uWebSockets.js";
@@ -81,12 +82,12 @@ interface TFDotRecord {
     lastUpdate: number
 };
 
-// let fst = true;
+let fst = true;
 export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
     private static readonly baseHitbox = new CircleHitbox(GameConstants.player.radius);
 
-    override readonly fullAllocBytes = 18;
-    override readonly partialAllocBytes = 14;
+    override readonly fullAllocBytes = 20;
+    override readonly partialAllocBytes = 16;
     override readonly damageable = true;
 
     private _hitbox: CircleHitbox;
@@ -517,7 +518,24 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
 
     tfIsBeingTeleported = false;
 
-    tfHaulingBuilding?: TFBuildingDefinition;
+    tfHaulingBuilding?: TFBuildingDefinition | TFBuilding;
+
+    /**
+     * initial construction vs redeploying
+     */
+    get tfIsMovingBuilding(): boolean { return this.tfHaulingBuilding instanceof TFBuilding; }
+
+    /**
+     * Precondition: `this.tfHaulingBuilding !== undefined`
+     */
+    get tfHaulingDef(): TFBuildingDefinition {
+        return this.tfHaulingBuilding instanceof TFBuilding
+            ? this.tfHaulingBuilding.definition
+            // precondition
+            // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+            : this.tfHaulingBuilding!;
+    }
+
     tfHaulingMini = false;
 
     /**
@@ -582,9 +600,13 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
         this._tfMetal = value;
     }
 
-    tfTeam = teamForIdx(random(0, 3));
-    // tfTeam = fst ? TFTeam.RED : TFTeam.BLU;
+    // tfTeam = teamForIdx(random(0, 3));
+    tfTeam = fst ? TFTeam.RED : TFTeam.BLU;
     // tfTeam = TFTeam.RED;
+
+    tfIncomingMetalPenalty = 1;
+
+    tfYoinkTarget?: Vector;
 
     forcedHitEffect?: 0 | 1 | 2;
 
@@ -717,11 +739,11 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
 
         this.dirty.weapons = true;
 
-        // const clampVector = <V extends Vector>(vector: V): V => {
-        //     vector.x = Numeric.clamp(vector.x, 0, this.game.map.width);
-        //     vector.y = Numeric.clamp(vector.y, 0, this.game.map.height);
-        //     return vector;
-        // };
+        const clampVector = <V extends Vector>(vector: V): V => {
+            vector.x = Numeric.clamp(vector.x, 0, this.game.map.width);
+            vector.y = Numeric.clamp(vector.y, 0, this.game.map.height);
+            return vector;
+        };
 
         // {
         //     const level = 2;
@@ -779,34 +801,39 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
         //     }
         // }
 
-        // {
-        //     const level = 2;
-        //     const clearance = TFBuildings.fromString(TFBuildingType.Sentry).clearance;
-        //     const pos = this.game.map.getRandomPosition(
-        //         clearance,
-        //         {
-        //             getPosition: () => clampVector(Vec.add(this.position, Vec.fromPolar(randomRotation(), randomFloat(0, 100)))),
-        //             collidableObjects: {
-        //                 [ObjectCategory.Obstacle]: true,
-        //                 [ObjectCategory.TFBuilding]: true,
-        //                 [ObjectCategory.Building]: false
-        //             },
-        //             layer: this.layer,
-        //             ignoreClearings: true
-        //         }
-        //     );
+        {
+            const level = 2;
+            const clearance = TFBuildings.fromString(TFBuildingType.Sentry).clearance;
+            const pos = this.game.map.getRandomPosition(
+                clearance,
+                {
+                    getPosition: () => clampVector(Vec.add(this.position, Vec.fromPolar(randomRotation(), randomFloat(0, 25)))),
+                    collidableObjects: {
+                        [ObjectCategory.Obstacle]: true,
+                        [ObjectCategory.TFBuilding]: true,
+                        [ObjectCategory.Building]: false
+                    },
+                    layer: this.layer,
+                    ignoreClearings: true
+                }
+            );
 
-        //     if (pos === undefined) {
-        //         Logger.error("Couldn't spawn sentry :<");
-        //     } else {
-        //         this.build(
-        //             TFBuildingType.Sentry,
-        //             pos,
-        //             randomRotation(),
-        //             { forceLevel: level }
-        //         );
-        //     }
-        // }
+            if (pos === undefined) {
+                Logger.error("Couldn't spawn sentry :<");
+            } else {
+                const sentry = this.build(
+                    TFBuildingType.Sentry,
+                    pos,
+                    randomRotation(),
+                    { forceLevel: level }
+                );
+
+                if (sentry !== undefined) {
+                    sentry.ammo = Infinity;
+                    sentry.rockets = Infinity;
+                }
+            }
+        }
 
         // {
         //     const pos = this.game.map.getRandomPosition(
@@ -827,84 +854,119 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
         //     if (pos === undefined) {
         //         Logger.error("Couldn't spawn sentry :<");
         //     } else {
-        //         this.build(
+        //         const sentry = this.build(
         //             TFBuildingType.Sentry,
         //             pos,
         //             randomRotation(),
-        //             "mini"
-        //         );
-        //     }
-        // }
-
-        // {
-        //     const level = 0;
-        //     const pos = this.game.map.getRandomPosition(
-        //         TFBuildings.fromString(TFBuildingType.Dispenser).levels[level].hitbox,
-        //         {
-        //             getPosition: () => clampVector(Vec.add(this.position, Vec.fromPolar(randomRotation(), randomFloat(0, 25)))),
-        //             collidableObjects: {
-        //                 [ObjectCategory.Obstacle]: true,
-        //                 [ObjectCategory.TFBuilding]: true,
-        //                 [ObjectCategory.Building]: false
-        //             },
-        //             layer: this.layer,
-        //             ignoreClearings: true
-        //         }
-        //     );
-
-        //     if (pos === undefined) {
-        //         Logger.error("Couldn't spawn dispenser :<");
-        //     } else {
-        //         const dispenser = this.build(
-        //             TFBuildingType.Dispenser,
-        //             pos,
-        //             0,
-        //             { forceLevel: level }
+        //             { forceLevel: 0, mini: true }
         //         );
 
-        //         if (dispenser !== undefined) {
-        //             dispenser.specificData.metal = 400;
+        //         if (sentry !== undefined) {
+        //             sentry.ammo = Infinity;
         //         }
         //     }
         // }
 
-        // if (fst) {
-        this.giveGun("rescue_ranger");
-        this.giveGun("frontier_justice_aus");
-        this.inventory.addOrReplaceWeapon(2, "jag");
+        {
+            const level = 2;
+            const pos = this.game.map.getRandomPosition(
+                TFBuildings.fromString(TFBuildingType.Dispenser).levels[level].hitbox,
+                {
+                    getPosition: () => clampVector(Vec.add(this.position, Vec.fromPolar(randomRotation(), randomFloat(0, 25)))),
+                    collidableObjects: {
+                        [ObjectCategory.Obstacle]: true,
+                        [ObjectCategory.TFBuilding]: true,
+                        [ObjectCategory.Building]: false
+                    },
+                    layer: this.layer,
+                    ignoreClearings: true
+                }
+            );
 
-        //     this.inventory.items.setItem("gauze", Infinity);
-        //     this.inventory.items.setItem("medikit", Infinity);
-        //     this.inventory.items.setItem("cola", Infinity);
-        //     this.inventory.items.setItem("tablets", Infinity);
+            if (pos === undefined) {
+                Logger.error("Couldn't spawn dispenser :<");
+            } else {
+                const dispenser = this.build(
+                    TFBuildingType.Dispenser,
+                    pos,
+                    0,
+                    { forceLevel: level }
+                );
 
-        //     this.minAdrenaline = this.maxAdrenaline;
-        //     this.inventory.backpack = Loots.fromString("tactical_pack");
-        //     this.inventory.vest = Loots.fromString("tactical_vest");
-        //     this.inventory.helmet = Loots.fromString("tactical_helmet");
-        // } else {
-        //     const give = (idString: ReferenceTo<GunDefinition>): void => {
-        //         const primaryItem = this.inventory.getWeapon(this.inventory.appendWeapon(idString)) as GunItem;
-        //         const primaryDefinition = primaryItem.definition;
+                if (dispenser !== undefined) {
+                    dispenser.specificData.metal = 400;
+                }
+            }
+        }
 
-        //         this.inventory.backpack = Loots.fromString("tactical_pack");
-        //         this.inventory.vest = Loots.fromString("developr_vest");
-        //         this.inventory.helmet = Loots.fromString("tactical_helmet");
+        if (fst) {
+            this.inventory.addOrReplaceWeapon(0, "rescue_ranger");
+            this.inventory.addOrReplaceWeapon(1, "wrangler");
+            this.inventory.addOrReplaceWeapon(2, "jag");
 
-        //         primaryItem.ammo = Infinity;
+            this.inventory.items.setItem("gauze", Infinity);
+            this.inventory.items.setItem("medikit", Infinity);
+            this.inventory.items.setItem("cola", Infinity);
+            this.inventory.items.setItem("tablets", Infinity);
 
-        //         if (!Ammos.fromString(primaryDefinition.ammoType).ephemeral) {
-        //             this.inventory.items.setItem(
-        //                 primaryDefinition.ammoType,
-        //                 this.inventory.backpack.maxCapacity[primaryDefinition.ammoType]
-        //             );
-        //         }
-        //     };
+            this.minAdrenaline = this.maxAdrenaline;
+            this.inventory.backpack = Loots.fromString("tactical_pack");
+            this.inventory.vest = Loots.fromString("tactical_vest");
+            this.inventory.helmet = Loots.fromString("tactical_helmet");
+        } else {
+            const give = (idString: ReferenceTo<GunDefinition>): void => {
+                const primaryItem = this.inventory.getWeapon(this.inventory.appendWeapon(idString)) as GunItem;
+                const primaryDefinition = primaryItem.definition;
 
-        //     give("model_37");
-        // }
+                // this.inventory.backpack = Loots.fromString("tactical_pack");
+                // this.inventory.vest = Loots.fromString("tactical_vest");
+                // this.inventory.helmet = Loots.fromString("tactical_helmet");
 
-        // fst = false;
+                primaryItem.ammo = Infinity;
+
+                if (!Ammos.fromString(primaryDefinition.ammoType).ephemeral) {
+                    this.inventory.items.setItem(
+                        primaryDefinition.ammoType,
+                        this.inventory.backpack.maxCapacity[primaryDefinition.ammoType]
+                    );
+                }
+            };
+
+            this.tfMetal = Infinity;
+
+            give(pickRandomInArray([
+                "model_37",
+                "m3k",
+                "flues",
+                "hp18",
+                "vepr12",
+                "m590m",
+                "usas12",
+                "dt11",
+                "shotgun",
+                "panic_attack",
+                "frontier_justice",
+                "frontier_justice_aus",
+                "widowmaker",
+                "pomson_6000",
+                "rescue_ranger",
+                "flare_gun",
+                "mcx_spear",
+                "stoner_63",
+                "mg36",
+                "sr25"
+            ]));
+
+            give(pickRandomInArray([
+                "pistol",
+                "g19",
+                "cz75a",
+                "deagle",
+                "rsh12"
+            ]));
+        }
+
+        fst = false;
 
         this.updateAndApplyModifiers();
     }
@@ -1681,7 +1743,9 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
         // TFBuilding placement
         const tfHaulTarget = this.tfHaulingBuilding;
         if (tfHaulTarget !== undefined) {
-            const clearance = this.getBuildingForType(tfHaulTarget).clearance.transform(
+            const tfHaulTargetDef = this.tfHaulingDef;
+
+            const clearance = this.getBuildingForType(tfHaulTargetDef).clearance.transform(
                 Vec.add(this.position, Vec.fromPolar(this.rotation, TFConstants.placementOffset))
             );
 
@@ -1824,18 +1888,21 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
         }
 
         // Gas damage
-        const gas = this.game.gas;
-        const now = Date.now();
+        const { gas, now } = this.game;
         const applyScaleDamageFactor = (now - this.timeWhenLastOutsideOfGas) >= 10000;
-        if (gas.doDamage && gas.isInGas(this.position)) {
-            this.piercingDamage({
-                amount: gas.scaledDamage(this.position) + (applyScaleDamageFactor ? (gas.getDef().scaleDamageFactor ?? 0) + this.additionalGasDamage : 0),
-                source: DamageSources.Gas
-            });
-            if (applyScaleDamageFactor) {
-                this.additionalGasDamage = this.additionalGasDamage + (gas.getDef().scaleDamageFactor ?? 0);
+        if (gas.isInGas(this.position)) {
+            if (gas.doDamage) {
+                const scaleDamageFactor = gas.getDef().scaleDamageFactor ?? 0;
+                this.piercingDamage({
+                    amount: gas.scaledDamage(this.position) + (applyScaleDamageFactor ? scaleDamageFactor + this.additionalGasDamage : 0),
+                    source: DamageSources.Gas
+                });
+
+                if (applyScaleDamageFactor) {
+                    this.additionalGasDamage += scaleDamageFactor;
+                }
             }
-        } else if (!gas.isInGas(this.position)) {
+        } else {
             this.timeWhenLastOutsideOfGas = now;
             this.additionalGasDamage = 0;
         }
@@ -1955,28 +2022,60 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
         // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
         const tfHaulingBuilding = this.tfHaulingBuilding!;
 
-        const params = {
-            definition: tfHaulingBuilding,
-            position: Vec.add(this.position, Vec.fromPolar(this.rotation, TFConstants.placementOffset)),
-            rotation: this.rotation + this.tfPlacementOrientation * HALF_PI,
-            mini: this.tfHaulingMini,
-            projectedCost: this.getBaseLevelForType(tfHaulingBuilding).upgradeCost,
-            owner: this
-        };
-        if (this.game.pluginManager.emit("tf_building_will_construct", params) === undefined) {
-            const projectedCost = params.projectedCost;
+        const tfHaulingDef = this.tfHaulingDef;
 
-            if (this.tfMetal >= projectedCost) {
-                this.build(
-                    tfHaulingBuilding,
-                    params.position,
-                    params.rotation,
-                    {
-                        mini: params.mini
-                    }
-                );
+        const position = Vec.add(this.position, Vec.fromPolar(this.rotation, TFConstants.placementOffset));
+        const rotation = this.rotation + this.tfPlacementOrientation * HALF_PI;
 
-                this.tfMetal -= projectedCost;
+        if (tfHaulingBuilding instanceof TFBuilding) {
+            const params = { position, rotation };
+            if (
+                this.game.pluginManager.emit(
+                    "tf_building_will_start_redeploy",
+                    { building: tfHaulingBuilding, params }
+                ) !== undefined
+            ) return;
+
+            tfHaulingBuilding.position = params.position;
+            tfHaulingBuilding.rotation = params.rotation;
+            tfHaulingBuilding.layer = this.layer;
+
+            this.game.grid.addObject(tfHaulingBuilding);
+            this.game.updateObjects = true;
+
+            tfHaulingBuilding.startHealth = tfHaulingBuilding.redeployData?.health ?? 1;
+            tfHaulingBuilding.doInitialConstruct();
+            tfHaulingBuilding.setDirty();
+
+            this.game.pluginManager.emit(
+                "tf_building_did_start_redeploy",
+                { building: tfHaulingBuilding, params }
+            );
+        } else {
+            const params = {
+                definition: tfHaulingDef,
+                position: position,
+                rotation: rotation,
+                mini: this.tfHaulingMini,
+                projectedCost: this.getBaseLevelForType(tfHaulingDef).upgradeCost,
+                owner: this
+            };
+
+            if (this.game.pluginManager.emit("tf_building_will_construct", params) === undefined) {
+                const projectedCost = params.projectedCost;
+
+                if (this.tfMetal >= projectedCost) {
+                    this.build(
+                        tfHaulingDef,
+                        params.position,
+                        params.rotation,
+                        {
+                            mini: params.mini
+                        }
+                    );
+
+                    this.tfMetal -= projectedCost;
+                }
             }
         }
 
@@ -1991,7 +2090,7 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
      */
     destroyTFBuilding(target: TFBuildingType): boolean {
         const tfb = this.tfBuildings.get(target);
-        if (tfb === undefined) return false;
+        if (tfb === undefined || this.tfHaulingDef?.idString === target) return false;
 
         tfb?.die();
         return true;
@@ -2000,7 +2099,7 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
     enterTFConstruction(target: TFBuildingDefinition): void {
         const currentMelee = this.getCurrentMelee();
 
-        if (!currentMelee.definition.tfIsWrench) return;
+        if (!currentMelee.definition.tfIsWrench || this.downed || this.dead || this.tfIsMovingBuilding) return;
 
         if (this.tfHaulingBuilding !== undefined) {
             this.exitTFConstruction();
@@ -2021,6 +2120,10 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
         this.setDirty();
     }
 
+    /**
+     * It's the caller's responsibility to do whatever they need to do
+     * with `tfHaulingBuilding` before calling this method
+     */
     exitTFConstruction(): void {
         this.tfHaulingBuilding = undefined;
         this.tfHaulingMini = false;
@@ -2057,9 +2160,7 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
             const newVisibleObjects = game.grid.intersectsHitbox(this.screenHitbox);
 
             for (
-                const tfb of Array.from(
-                    game.grid.pool.getCategory(ObjectCategory.TFBuilding)
-                )
+                const tfb of Array.from(game.grid.pool.getCategory(ObjectCategory.TFBuilding))
             ) {
                 switch (tfb.tag) {
                     case TFBuildingType.Sentry: {
@@ -2085,6 +2186,16 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
                     }
                 }
             }
+
+            for (
+                const player of Array.from(game.grid.pool.getCategory(ObjectCategory.Player))
+            ) {
+                if (player !== this && player.tfYoinkTarget !== undefined) {
+                    // to show the trail
+                    newVisibleObjects.add(player);
+                }
+            }
+
             packet.deletedObjects = [];
             for (const object of this.visibleObjects) {
                 if (newVisibleObjects.has(object) && isVisibleFromLayer(this.layer, object)) continue;
@@ -2221,7 +2332,7 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
                         tfPlacingBuilding: this.tfHaulingBuilding === undefined
                             ? undefined
                             : {
-                                type: this.tfHaulingBuilding,
+                                type: this.tfHaulingDef,
                                 orientation: this.tfPlacementOrientation,
                                 mini: this.tfHaulingMini
                             }
@@ -2363,7 +2474,9 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
         }
         this._animation.dirty = false;
         this._action.dirty = false;
+        this.tfBuildings.get(TFBuildingType.Sentry)?.clearAnims();
         this.tfDoTeleportFx = false;
+        this.tfYoinkTarget = undefined;
         this.forceRotation = false;
     }
 
@@ -2625,22 +2738,27 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
             return this.heal(-amount);
         }
 
+        let friendlyFire = false;
         if (
             source instanceof BaseGameObject
             && (source.isPlayer || source.isTFBuilding)
         ) {
             const player = source.isPlayer ? source : source.owner;
 
-            if (/* player !== this && */ areFriendlyPlayers(player, this)) {
-                return;
+            if (player !== this && areFriendlyPlayers(player, this)) {
+                friendlyFire = true;
             }
         }
 
+        // let the plugin handle the event even if it's friendly fire
+        // (and inform listeners of when they're dealing with friendly fire)
         if (
             this.game.pluginManager.emit("player_will_piercing_damaged", {
                 player: this,
-                params
+                params,
+                friendlyFire
             }) !== undefined
+            || friendlyFire
         ) return;
 
         amount = this._clampDamageAmount(params.amount);
@@ -2987,6 +3105,7 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
                 if (tfTelefragger !== undefined) {
                     packet.attackerId = tfTelefragger.id;
                     ++tfTelefragger.kills;
+                    tfTelefragger.tfMetal = Numeric.max(tfTelefragger.tfMetal, TFConstants.maxMetal);
                 } // else { <invalid state> }
             } else if (
                 source === DamageSources.TFBleeding
@@ -3038,6 +3157,19 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
                 } else {
                     packet.kills = ++player.kills;
                 }
+
+                player.tfMetal = Numeric.min(
+                    player._tfMetal + (
+                        source.isTFBuilding
+                        && (
+                            source.tag === TFBuildingType.Sentry
+                            && !(source as TFBuildingForType<TFBuildingType.Sentry>).isWrangled
+                        )
+                            ? TFConstants.metalOnSentryKill
+                            : TFConstants.metalOnKill
+                    ) * player.tfIncomingMetalPenalty,
+                    TFConstants.maxMetal
+                );
 
                 // Killstreak credit always goes to the killer regardless of the above.
                 if (
@@ -3098,9 +3230,14 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
         this.game.packets.push(packet);
 
         if (this.tfHaulingBuilding !== undefined) {
-            const building = this.tfBuildings.get(this.tfHaulingBuilding.idString);
-            building?.die(params);
+            if (this.tfHaulingBuilding instanceof TFBuilding) {
+                this.tfHaulingBuilding.die({ ...params, dropped: true });
+            } else {
+                this.tfBuildings.get(this.tfHaulingBuilding.idString)?.die({ ...params, dropped: true });
+            }
         }
+
+        this.exitTFConstruction();
 
         // Reset movement and attacking variables
         this.movement.up = this.movement.down = this.movement.left = this.movement.right = false;
@@ -3257,9 +3394,15 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
         packet.isTFCrit = params.tfAttributes?.tfCrit;
         packet.useAltFrame = params.useAltFrame;
 
-        if (source instanceof Player) {
+        if (source instanceof Player || source instanceof TFBuilding) {
+            const player = source.isPlayer ? source : source.owner;
+
+            if (source.isTFBuilding && !source.isMini) {
+                packet.tfBuildingLevel = source.level;
+            }
+
             this.downedBy = {
-                player: source,
+                player: player,
                 item: weaponUsed instanceof InventoryItemBase ? weaponUsed : undefined
             };
 
@@ -3268,8 +3411,12 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
                 packet.damageSource = Player._itemToDamageSource(weaponUsed);
             }
 
-            if (source !== this) {
-                packet.attackerId = source.id;
+            if (player !== this) {
+                packet.attackerId = player.id;
+                player.tfMetal = Numeric.min(
+                    player._tfMetal + TFConstants.metalOnDown * player.tfIncomingMetalPenalty,
+                    TFConstants.maxMetal
+                );
             }
         } else if (source === DamageSources.Gas || source === DamageSources.Airdrop || source === DamageSources.TFTelefrag) {
             packet.damageSource = source;
@@ -3283,6 +3430,7 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
 
         this.game.packets.push(packet);
 
+        this.exitTFConstruction();
         this.canDespawn = false;
         this.downed = true;
         this.action?.cancel();
@@ -3391,6 +3539,8 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
                 }
                 case InputActions.EquipLastItem:
                 case InputActions.EquipItem: {
+                    if (this.tfIsMovingBuilding) break;
+
                     if (this.tfIsHauling) {
                         this.exitTFConstruction();
                     }
@@ -3448,7 +3598,7 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
                 case InputActions.Loot:
                 case InputActions.Interact: {
                     interface CloseObject {
-                        object: Obstacle | Player | Loot | undefined
+                        object: Obstacle | Player | Loot | TFBuilding | undefined
                         dist: number
                     }
 
@@ -3460,18 +3610,29 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
                         object: undefined,
                         dist: Number.MAX_VALUE
                     };
-                    const detectionHitbox = new CircleHitbox(3 * this._sizeMod, this.position);
+
+                    const interactionRange = 3 * this._sizeMod;
+                    const detectionHitbox = new CircleHitbox(interactionRange, this.position);
+
+                    // use a different hitbox for hauling to
+                    // a) make the range longer
+                    // b) make it so you can only pick up buildings you're looking at
+                    const tfHaulingHitbox = new CircleHitbox(interactionRange, Vec.add(this.position, Vec.fromPolar(this.rotation, interactionRange)));
                     const nearObjects = this.game.grid.intersectsHitbox(detectionHitbox);
 
                     for (const object of nearObjects) {
-                        const { isLoot, isObstacle, isPlayer } = object;
-                        const isInteractable = (isLoot || isObstacle || isPlayer) && object.canInteract(this) === true;
+                        const { isLoot, isObstacle, isPlayer, isTFBuilding } = object;
+                        const isInteractable = (isLoot || isObstacle || isPlayer || isTFBuilding) && object.canInteract(this) === true;
 
                         if (
                             (isLoot || (type === InputActions.Interact && isInteractable))
-                            && object.hitbox?.collidesWith(detectionHitbox)
+                            && object.hitbox?.collidesWith(isTFBuilding ? tfHaulingHitbox : detectionHitbox)
                             && adjacentOrEqualLayer(this.layer, object.layer)
-                            && !(isLoot && [ItemType.Throwable, ItemType.Gun].includes(object.definition.itemType) && this.perks.hasItem(PerkIds.Lycanthropy))
+                            && !(
+                                isLoot
+                                && [ItemType.Throwable, ItemType.Gun].includes(object.definition.itemType)
+                                && this.perks.hasItem(PerkIds.Lycanthropy)
+                            )
                         ) {
                             const dist = Geometry.distanceSquared(object.position, this.position);
                             if (isInteractable) {
@@ -3576,6 +3737,7 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
             tfDoTeleportFx: this.tfDoTeleportFx,
             forceRotation: this.forceRotation,
             doHitEffect: this.forcedHitEffect,
+            tfRescueRangerYoinkTarget: this.tfYoinkTarget,
             full: {
                 layer: this.layer,
                 dead: this.dead,
@@ -3589,6 +3751,7 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
                 vest: this.inventory.vest,
                 backpack: this.inventory.backpack,
                 tfIsHauling: this.tfIsHauling,
+                tfMovingBuildingLevel: this.tfIsMovingBuilding ? (this.tfHaulingBuilding as TFBuilding).level : undefined,
                 halloweenThrowableSkin: this.halloweenThrowableSkin,
                 activeDisguise: this.activeDisguise,
                 infected: this.perks.hasItem(PerkIds.Infected),

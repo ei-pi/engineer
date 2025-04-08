@@ -1,4 +1,4 @@
-import { ObjectCategory, ZIndexes } from "@common/constants";
+import { ObjectCategory, PlayerActions, ZIndexes } from "@common/constants";
 import { MaterialSounds } from "@common/definitions/obstacles";
 import { TFBuildings, tfSentryBulletWrangled, type TFBuildingDataMap, type TFBuildingDefinitionSpecific, type TFBuildingLevelData, type TFBuildingNetData } from "@common/definitions/tf/tfBuildings";
 import { TFBuildingType, TFConstants, TFDispenserConstants, TFSentryConstants, TFSentryState, TFTeleporterConstants, TFTeleporterState } from "@common/definitions/tf/tfConstants";
@@ -23,6 +23,8 @@ import { TFDispenserConstructor, TFDispenserUpgrader_01, TFDispenserUpgrader_12 
 import { TFSentryGatlingAdapter, TFSentryMiniAdapter, TFSentryRocketAdapter, TFSentrySingleAdapter, type TFSentryCommonAdapter } from "./tf/tfSentryAdapters";
 import { TFSentryConstructor, TFSentryGatlingToRocketAdapter, TFSentrySingleToGatlingAdapter, TFSentryUpgradeAnimator } from "./tf/tfSentryAnimators";
 import { TFTeleporterConstructor } from "./tf/tfTeleporterAnimator";
+import type { Player } from "./player";
+import { GameConsole } from "../console/gameConsole";
 
 export function withTeamName(name: string, tfTeam: TFTeamObj): string {
     return `${name}_${tfTeam.imgSuffix}`;
@@ -68,6 +70,8 @@ export class TFBuilding<Type extends TFBuildingType = TFBuildingType> extends Ga
 
     lastUpgradeUpdate?: [time: number, progress: number, length: number];
 
+    ownerId = -1;
+
     constructor(id: number, data: TFBuildingNetData<Type>) {
         super(id);
 
@@ -109,14 +113,27 @@ export class TFBuilding<Type extends TFBuildingType = TFBuildingType> extends Ga
      */
     protected onInit(): void { /* noop */ }
 
+    canInteract(player: Player): boolean {
+        return !this.upgrading
+            && !this.dead
+            && !this.constructing
+            && !player.downed
+            && !player.dead
+            && player.tfHauling === undefined
+            && player.action.type === PlayerActions.None
+            && this.ownerId === player.id;
+    }
+
     override updateFromData(data: TFBuildingNetData<Type>, isNew: boolean): void {
         if (data.full !== undefined) {
             const full = data.full;
 
             if (isNew) {
                 this.definition = data.definition;
-                this.levelData = this.definition.levels[data.level];
+                this.levelData = this.definition.levels[data.upgradeTarget ?? data.level];
             }
+
+            this.ownerId = full.ownerId;
 
             this.position = full.position;
             this.container.position.copyFrom(toPixiCoords(this.position));
@@ -834,7 +851,7 @@ export class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
                 .setFrame(this.withTeamName(
                     isMini
                         ? "tf_mini_sentry_residue"
-                        : `tf_sentry_${this.level}_residue`
+                        : `tf_sentry_${data.upgradeTarget ?? this.level}_residue`
                 ));
 
             this._adapter?.onDeath();
@@ -907,7 +924,11 @@ export class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
         }
 
         const adapter = this._adapter;
-        adapter.bodyContainer.rotation = this.specificData.angle + this.container.rotation;
+        const noMovementSmoothing = !GameConsole.getBuiltInCVar("cv_movement_smoothing");
+
+        adapter.rotation = this.specificData.angle + this.container.rotation;
+        if (noMovementSmoothing || isNew) adapter.bodyContainer.rotation = adapter.rotation;
+
         this.fire.setRotation(-adapter.bodyContainer.rotation);
         const isWrangled = this.specificData.isWrangled;
 
@@ -933,6 +954,14 @@ export class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
         for (const anim of data.specificData.animations ?? []) {
             adapter.playAnimation(anim);
         }
+    }
+
+    override updateInterpolation(): void {
+        this.updateContainerRotation();
+    }
+
+    updateContainerRotation(): void {
+        this._adapter.updateContainerRotation();
     }
 
     override updateZIndex(): void {
@@ -1037,7 +1066,7 @@ export class TFDispenser extends TFBuilding<TFBuildingType.Dispenser> {
         if (this.dead) {
             this.image
                 .setVisible(true)
-                .setFrame(this.withTeamName(`tf_dispenser_${this.level}_residue`));
+                .setFrame(this.withTeamName(`tf_dispenser_${data.upgradeTarget ?? this.level}_residue`));
 
             this.fire.visible = false;
 
@@ -1109,7 +1138,17 @@ export class TFDispenser extends TFBuilding<TFBuildingType.Dispenser> {
                 };
             }
 
-            if (!this.upgrading) {
+            const complete = !this.upgrading;
+            if (complete || this.level > 0) {
+                if (complete) {
+                    this.image
+                        .setFrame(this.withTeamName(`tf_dispenser_${this.level}`));
+
+                    for (const segment of this.indicatorSegments) {
+                        segment.visible = true;
+                    }
+                }
+
                 const alignX = {
                     [TFTeam.RED.imgSuffix]: -2.41,
                     [TFTeam.BLU.imgSuffix]: -0.73,
@@ -1117,12 +1156,7 @@ export class TFDispenser extends TFBuilding<TFBuildingType.Dispenser> {
                 };
 
                 this.image
-                    .setFrame(this.withTeamName(`tf_dispenser_${this.level}`))
                     .setPos(alignX[this.tfTeam.imgSuffix], -5.9);
-
-                for (const segment of this.indicatorSegments) {
-                    segment.visible = true;
-                }
             }
 
             const indicatorScore = this.specificData.metal * indicatorSegmentCount / TFDispenserConstants.metalMaxCapacity;

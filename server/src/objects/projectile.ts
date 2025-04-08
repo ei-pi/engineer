@@ -207,7 +207,7 @@ export class Projectile extends BaseGameObject.derive(ObjectCategory.Projectile)
 
             if ((object.isObstacle || object.isPlayer || object.isTFBuilding) && this.definition.impactDamage) {
                 const damage = this.definition.impactDamage
-                    * (object.isPlayer ? 1 : this.definition.obstacleMultiplier ?? 1);
+                    * (object.isObstacle ? this.definition.obstacleMultiplier ?? 1 : 1);
                 object.damage({ amount: damage, source: this.owner, weaponUsed: this.source });
             }
             if (object.dead) continue;

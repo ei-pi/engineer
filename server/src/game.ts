@@ -25,7 +25,7 @@ import { Vec, type Vector } from "@common/utils/vector";
 
 import { PerkData, PerkIds, Perks } from "@common/definitions/items/perks";
 import { ModeName } from "@common/definitions/modes";
-import type { TFBuildingType } from "@common/definitions/tf/tfConstants";
+import { TFBuildingType } from "@common/definitions/tf/tfConstants";
 import { TFTeam, type TFTeams } from "@common/utils/tfTeam";
 import type { WebSocket } from "uWebSockets.js";
 import { Config, MapWithParams, SpawnMode } from "./config";
@@ -455,6 +455,11 @@ export class Game implements GameData {
         // Third loop over players: clean up after all packets have been sent
         for (const player of this.connectedPlayers) {
             player.postPacket();
+        }
+
+        // clear sentry anims (takes care of sentries from both alive players and dead ones)
+        for (const tfBuilding of this.grid.pool.getCategory(ObjectCategory.TFBuilding)) {
+            if (tfBuilding.tag === TFBuildingType.Sentry) (tfBuilding as TFBuildingForType<TFBuildingType.Sentry>).clearAnims();
         }
 
         // Reset everything
