@@ -480,6 +480,7 @@ export class Inventory {
     dropWeapon(slot: number, force = false): InventoryItem | undefined {
         if (!Inventory.isValidWeaponSlot(slot)) throw new RangeError(`Attempted to drop item from invalid slot '${slot}'`);
         if (!force && this.isLocked(slot)) return;
+        if (this.owner.game.pluginManager.emit("player_will_drop_weapon", { player: this.owner, slot, force }) !== undefined) return;
 
         const item = this.weapons[slot];
 
@@ -511,6 +512,7 @@ export class Inventory {
         this.owner.dirty.items = true;
         this.owner.dirty.weapons = true;
 
+        this.owner.game.pluginManager.emit("player_did_drop_weapon", { player: this.owner, item, slot, force });
         return item;
     }
 

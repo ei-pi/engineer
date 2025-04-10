@@ -129,6 +129,18 @@ export const Events = {
      */
     player_stop_attacking: makeEvent(true),
     /**
+     * Emitted when a player is about to drop a weapon at the start of {@link Inventory.dropWeapon()}.
+     * Preflight checks will have already succeeded, but no state will have been
+     * mutated. Cancelling the event prevents the operation from being carried out.
+     */
+    player_will_drop_weapon: makeEvent(true),
+    /**
+     * Emitted when a player has dropped a weapon. {@link Inventory.dropWeapon()} will
+     * have returned, and any {@link Loot} items will have been generated (meaning that
+     * {@link Events.loot_will_generate} will have been fired)
+     */
+    player_did_drop_weapon: makeEvent(),
+    /**
      * Emitted every time an {@link InputPacket} is received.
      * All side-effects from inputs will have already occurred
      * by the time this event is fired.
@@ -505,6 +517,17 @@ export interface EventDataMap {
     readonly player_update: Player
     readonly player_start_attacking: Player
     readonly player_stop_attacking: Player
+    readonly player_will_drop_weapon: {
+        readonly player: Player
+        readonly slot: number
+        readonly force: boolean
+    }
+    readonly player_did_drop_weapon: {
+        readonly player: Player
+        readonly item: InventoryItem
+        readonly slot: number
+        readonly force: boolean
+    }
     readonly player_input: {
         readonly player: Player
         readonly packet: InputData
