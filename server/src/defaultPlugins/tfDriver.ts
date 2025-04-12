@@ -23,7 +23,8 @@ import { TFBuilding, type TFBuildingForType } from "../objects/tfBuilding";
 import { GamePlugin } from "../pluginManager";
 import { TFCrossbowSyringe } from "./tf/crossbowSyringe";
 import { TFScNrgBall } from "./tf/scNrgBall";
-import { crusadersCrossbowId, disciplinaryActionId, eurekaEffectId, flareGunId, gunslingerId, isFrontierJustice, jagId, pomsonId, rescueRangerId, scExplosionId, shortCircuitId, southernHospitalityId, specialAmmoId, ullapoolCaberId, ullapoolCaberUsedId, widowmakerId, wranglerId } from "./tf/tfUtils";
+import { crusadersCrossbowId, disciplinaryActionId, eurekaEffectId, flareGunId, gunslingerId, isFrontierJustice, jagId, neonAnnihilatorId, pomsonId, rescueRangerId, scExplosionId, shortCircuitId, southernHospitalityId, specialAmmoId, ullapoolCaberId, ullapoolCaberUsedId, widowmakerId, wranglerId } from "./tf/tfUtils";
+import { FloorNames } from "@common/utils/terrain";
 
 /**
  * Plugin to drive lots of the internal game logic
@@ -969,6 +970,15 @@ export class TFDriver extends GamePlugin {
                         gunslingerStrikeMap.delete(player);
                         markAsCrit();
                         (params as Mutable<DamageParams>).useAltFrame = true;
+                    }
+                    break;
+                }
+                case neonAnnihilatorId: {
+                    if (
+                        player.floor === FloorNames.Water
+                        || (player.oldFloor === FloorNames.Water && this.game.now - player.floorTransitionTime < 5e3)
+                    ) {
+                        markAsCrit();
                     }
                     break;
                 }

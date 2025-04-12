@@ -466,6 +466,7 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
 
     isInsideBuilding = false;
 
+    oldFloor = FloorNames.Void;
     floor = FloorNames.Water;
     floorTransitionTime = 0;
 
@@ -810,39 +811,39 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
             }
         }
 
-        {
-            const level = 2;
-            const clearance = TFBuildings.fromString(TFBuildingType.Sentry).clearance;
-            const pos = this.game.map.getRandomPosition(
-                clearance,
-                {
-                    getPosition: () => clampVector(Vec.add(this.position, Vec.fromPolar(randomRotation(), randomFloat(0, 25)))),
-                    collidableObjects: {
-                        [ObjectCategory.Obstacle]: true,
-                        [ObjectCategory.TFBuilding]: true,
-                        [ObjectCategory.Building]: false
-                    },
-                    layer: this.layer,
-                    ignoreClearings: true
-                }
-            );
+        // {
+        //     const level = 2;
+        //     const clearance = TFBuildings.fromString(TFBuildingType.Sentry).clearance;
+        //     const pos = this.game.map.getRandomPosition(
+        //         clearance,
+        //         {
+        //             getPosition: () => clampVector(Vec.add(this.position, Vec.fromPolar(randomRotation(), randomFloat(0, 25)))),
+        //             collidableObjects: {
+        //                 [ObjectCategory.Obstacle]: true,
+        //                 [ObjectCategory.TFBuilding]: true,
+        //                 [ObjectCategory.Building]: false
+        //             },
+        //             layer: this.layer,
+        //             ignoreClearings: true
+        //         }
+        //     );
 
-            if (pos === undefined) {
-                Logger.error("Couldn't spawn sentry :<");
-            } else {
-                const sentry = this.build(
-                    TFBuildingType.Sentry,
-                    pos,
-                    randomRotation(),
-                    { forceLevel: level }
-                );
+        //     if (pos === undefined) {
+        //         Logger.error("Couldn't spawn sentry :<");
+        //     } else {
+        //         const sentry = this.build(
+        //             TFBuildingType.Sentry,
+        //             pos,
+        //             randomRotation(),
+        //             { forceLevel: level }
+        //         );
 
-                if (sentry !== undefined) {
-                    sentry.ammo = Infinity;
-                    sentry.rockets = Infinity;
-                }
-            }
-        }
+        //         if (sentry !== undefined) {
+        //             sentry.ammo = Infinity;
+        //             sentry.rockets = Infinity;
+        //         }
+        //     }
+        // }
 
         // {
         //     const pos = this.game.map.getRandomPosition(
@@ -876,103 +877,103 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
         //     }
         // }
 
-        {
-            const level = 2;
-            const pos = this.game.map.getRandomPosition(
-                TFBuildings.fromString(TFBuildingType.Dispenser).levels[level].hitbox,
-                {
-                    getPosition: () => clampVector(Vec.add(this.position, Vec.fromPolar(randomRotation(), randomFloat(0, 25)))),
-                    collidableObjects: {
-                        [ObjectCategory.Obstacle]: true,
-                        [ObjectCategory.TFBuilding]: true,
-                        [ObjectCategory.Building]: false
-                    },
-                    layer: this.layer,
-                    ignoreClearings: true
-                }
-            );
+        // {
+        //     const level = 2;
+        //     const pos = this.game.map.getRandomPosition(
+        //         TFBuildings.fromString(TFBuildingType.Dispenser).levels[level].hitbox,
+        //         {
+        //             getPosition: () => clampVector(Vec.add(this.position, Vec.fromPolar(randomRotation(), randomFloat(0, 25)))),
+        //             collidableObjects: {
+        //                 [ObjectCategory.Obstacle]: true,
+        //                 [ObjectCategory.TFBuilding]: true,
+        //                 [ObjectCategory.Building]: false
+        //             },
+        //             layer: this.layer,
+        //             ignoreClearings: true
+        //         }
+        //     );
 
-            if (pos === undefined) {
-                Logger.error("Couldn't spawn dispenser :<");
-            } else {
-                const dispenser = this.build(
-                    TFBuildingType.Dispenser,
-                    pos,
-                    0,
-                    { forceLevel: level }
-                );
+        //     if (pos === undefined) {
+        //         Logger.error("Couldn't spawn dispenser :<");
+        //     } else {
+        //         const dispenser = this.build(
+        //             TFBuildingType.Dispenser,
+        //             pos,
+        //             0,
+        //             { forceLevel: level }
+        //         );
 
-                if (dispenser !== undefined) {
-                    dispenser.specificData.metal = 400;
-                }
-            }
-        }
+        //         if (dispenser !== undefined) {
+        //             dispenser.specificData.metal = 400;
+        //         }
+        //     }
+        // }
 
+        this.inventory.addOrReplaceWeapon(2, "neon_annihilator");
         if (fst) {
-            this.inventory.addOrReplaceWeapon(0, "rescue_ranger");
-            this.inventory.addOrReplaceWeapon(1, "wrangler");
-            this.inventory.addOrReplaceWeapon(2, "jag");
+            // this.inventory.addOrReplaceWeapon(0, "rescue_ranger");
+            // this.inventory.addOrReplaceWeapon(1, "wrangler");
 
-            this.inventory.items.setItem("gauze", Infinity);
-            this.inventory.items.setItem("medikit", Infinity);
-            this.inventory.items.setItem("cola", Infinity);
-            this.inventory.items.setItem("tablets", Infinity);
+            // this.inventory.items.setItem("gauze", Infinity);
+            // this.inventory.items.setItem("medikit", Infinity);
+            // this.inventory.items.setItem("cola", Infinity);
+            // this.inventory.items.setItem("tablets", Infinity);
 
-            this.minAdrenaline = this.maxAdrenaline;
-            this.inventory.backpack = Loots.fromString("tactical_pack");
-            this.inventory.vest = Loots.fromString("tactical_vest");
-            this.inventory.helmet = Loots.fromString("tactical_helmet");
+            // this.minAdrenaline = this.maxAdrenaline;
+            // this.inventory.backpack = Loots.fromString("tactical_pack");
+            // this.inventory.vest = Loots.fromString("tactical_vest");
+            // this.inventory.helmet = Loots.fromString("tactical_helmet");
         } else {
-            const give = (idString: ReferenceTo<GunDefinition>): void => {
-                const primaryItem = this.inventory.getWeapon(this.inventory.appendWeapon(idString)) as GunItem;
-                const primaryDefinition = primaryItem.definition;
+            // const give = (idString: ReferenceTo<GunDefinition>): void => {
+            //     const primaryItem = this.inventory.getWeapon(this.inventory.appendWeapon(idString)) as GunItem;
+            //     const primaryDefinition = primaryItem.definition;
 
-                // this.inventory.backpack = Loots.fromString("tactical_pack");
-                // this.inventory.vest = Loots.fromString("tactical_vest");
-                // this.inventory.helmet = Loots.fromString("tactical_helmet");
+                this.inventory.backpack = Loots.fromString("tactical_pack");
+                this.inventory.vest = Loots.fromString("tactical_vest");
+                this.inventory.helmet = Loots.fromString("tactical_helmet");
 
-                primaryItem.ammo = Infinity;
+            //     primaryItem.ammo = Infinity;
 
-                if (!Ammos.fromString(primaryDefinition.ammoType).ephemeral) {
-                    this.inventory.items.setItem(
-                        primaryDefinition.ammoType,
-                        this.inventory.backpack.maxCapacity[primaryDefinition.ammoType]
-                    );
-                }
-            };
+            //     if (!Ammos.fromString(primaryDefinition.ammoType).ephemeral) {
+            //         this.inventory.items.setItem(
+            //             primaryDefinition.ammoType,
+            //             this.inventory.backpack.maxCapacity[primaryDefinition.ammoType]
+            //         );
+            //     }
+            // };
 
             this.tfMetal = Infinity;
 
-            give(pickRandomInArray([
-                "model_37",
-                "m3k",
-                "flues",
-                "hp18",
-                "vepr12",
-                "m590m",
-                "usas12",
-                "dt11",
-                "shotgun",
-                "panic_attack",
-                "frontier_justice",
-                "frontier_justice_aus",
-                "widowmaker",
-                "pomson_6000",
-                "rescue_ranger",
-                "flare_gun",
-                "mcx_spear",
-                "stoner_63",
-                "mg36",
-                "sr25"
-            ]));
+            // give(pickRandomInArray([
+            //     "model_37",
+            //     "m3k",
+            //     "flues",
+            //     "hp18",
+            //     "vepr12",
+            //     "m590m",
+            //     "usas12",
+            //     "dt11",
+            //     "shotgun",
+            //     "panic_attack",
+            //     "frontier_justice",
+            //     "frontier_justice_aus",
+            //     "widowmaker",
+            //     "pomson_6000",
+            //     "rescue_ranger",
+            //     "flare_gun",
+            //     "mcx_spear",
+            //     "stoner_63",
+            //     "mg36",
+            //     "sr25"
+            // ]));
 
-            give(pickRandomInArray([
-                "pistol",
-                "g19",
-                "cz75a",
-                "deagle",
-                "rsh12"
-            ]));
+            // give(pickRandomInArray([
+            //     "pistol",
+            //     "g19",
+            //     "cz75a",
+            //     "deagle",
+            //     "rsh12"
+            // ]));
         }
 
         fst = false;
@@ -1380,9 +1381,6 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
 
     update(): void {
         const dt = this.game.dt;
-
-        this.tfDoBleedTick = false;
-        this.forcedHitEffect = undefined;
 
         // Calculate movement
         let movement: Vector;
@@ -1795,6 +1793,7 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
             this.floor = this.game.map.terrain.getFloor(this.position, this.layer);
 
             if (old !== this.floor) {
+                this.oldFloor = old;
                 this.floorTransitionTime = this.game.now;
             }
         };
@@ -2497,6 +2496,9 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
         this.tfDoTeleportFx = false;
         this.tfYoinkTarget = undefined;
         this.forceRotation = false;
+
+        this.tfDoBleedTick = false;
+        this.forcedHitEffect = undefined;
     }
 
     hasPerk(perk: PerkIds | PerkDefinition): boolean {

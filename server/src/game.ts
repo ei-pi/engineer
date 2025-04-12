@@ -474,8 +474,17 @@ export class Game implements GameData {
         }
 
         // clear sentry anims (takes care of sentries from both alive players and dead ones)
-        for (const tfBuilding of this.grid.pool.getCategory(ObjectCategory.TFBuilding)) {
-            if (tfBuilding.tag === TFBuildingType.Sentry) (tfBuilding as TFBuildingForType<TFBuildingType.Sentry>).clearAnims();
+        for (const obj of this.grid.pool) {
+            switch (true) {
+                case obj.isTFBuilding: {
+                    if (obj.tag === TFBuildingType.Sentry) (obj as TFBuildingForType<TFBuildingType.Sentry>).clearAnims();
+                    break;
+                }
+                case obj.isPlayer: {
+                    obj.tfDoBleedTick = false;
+                    obj.forcedHitEffect = undefined;
+                }
+            }
         }
 
         // Reset everything
