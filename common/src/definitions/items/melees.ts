@@ -1063,8 +1063,8 @@ export const Melees = new InventoryItemDefinitions<MeleeDefinition>([
         tfMetalSensitive: true,
         speedMultiplier: 1,
         obstacleMultiplier: 1,
-        radius: 2,
-        offset: Vec.create(4.25, 0),
+        radius: 2.25,
+        offset: Vec.create(4.5, 0),
         cooldown: 800,
         hitDelay: 200,
         fists: {
@@ -1117,8 +1117,8 @@ export const Melees = new InventoryItemDefinitions<MeleeDefinition>([
         tfMetalSensitive: true,
         speedMultiplier: 1,
         obstacleMultiplier: 1,
-        radius: 2,
-        offset: Vec.create(4.25, 0),
+        radius: 2.25,
+        offset: Vec.create(4.5, 0),
         cooldown: 800,
         hitDelay: 200,
         killfeedFrame: "wrench",
@@ -1171,8 +1171,8 @@ export const Melees = new InventoryItemDefinitions<MeleeDefinition>([
         tfMetalSensitive: true,
         speedMultiplier: 1,
         obstacleMultiplier: 1,
-        radius: 2,
-        offset: Vec.create(4.25, 0),
+        radius: 2.25,
+        offset: Vec.create(4.5, 0),
         cooldown: 680,
         hitDelay: 200,
         fists: {
@@ -1225,8 +1225,8 @@ export const Melees = new InventoryItemDefinitions<MeleeDefinition>([
         tfMetalSensitive: true,
         speedMultiplier: 1,
         obstacleMultiplier: 1,
-        radius: 2,
-        offset: Vec.create(4.25, 0),
+        radius: 2.25,
+        offset: Vec.create(4.5, 0),
         cooldown: 800,
         hitDelay: 200,
         fists: {
@@ -1278,8 +1278,8 @@ export const Melees = new InventoryItemDefinitions<MeleeDefinition>([
         tfTeamSensitive: true,
         speedMultiplier: 1,
         obstacleMultiplier: 1,
-        radius: 2,
-        offset: Vec.create(4.25, 0),
+        radius: 2.25,
+        offset: Vec.create(4.5, 0),
         cooldown: 800,
         hitDelay: 200,
         fists: {
@@ -1327,8 +1327,8 @@ export const Melees = new InventoryItemDefinitions<MeleeDefinition>([
         swingSound: "heavy_swing",
         speedMultiplier: 1,
         obstacleMultiplier: 1,
-        radius: 2,
-        offset: Vec.create(4.25, 0),
+        radius: 2.25,
+        offset: Vec.create(4.5, 0),
         cooldown: 960,
         hitDelay: 200,
         onHitExplosion: "tf_caber_explosion",
@@ -1377,8 +1377,8 @@ export const Melees = new InventoryItemDefinitions<MeleeDefinition>([
         swingSound: "heavy_swing",
         speedMultiplier: 1,
         obstacleMultiplier: 1,
-        radius: 2,
-        offset: Vec.create(4.25, 0),
+        radius: 2.25,
+        offset: Vec.create(4.5, 0),
         cooldown: 960,
         hitDelay: 200,
         fists: {
@@ -1432,8 +1432,8 @@ export const Melees = new InventoryItemDefinitions<MeleeDefinition>([
         tfMakeMini: true,
         speedMultiplier: 1,
         obstacleMultiplier: 1,
-        radius: 2,
-        offset: Vec.create(4.25, 0),
+        radius: 2.25,
+        offset: Vec.create(4.5, 0),
         cooldown: 800,
         hitDelay: 200,
         fists: {
@@ -1550,8 +1550,8 @@ export const Melees = new InventoryItemDefinitions<MeleeDefinition>([
         fireMode: FireMode.Auto,
         speedMultiplier: 1,
         obstacleMultiplier: 1,
-        radius: 2,
-        offset: Vec.create(4.25, 0),
+        radius: 2.25,
+        offset: Vec.create(4.5, 0),
         cooldown: 500,
         hitDelay: 200,
         noisy: true,
@@ -1587,6 +1587,80 @@ export const Melees = new InventoryItemDefinitions<MeleeDefinition>([
                 image: {
                     angle: -40,
                     position: Vec.create(57, -10)
+                }
+            }
+        ]
+    },
+    {
+        idString: "neon_annihilator",
+        name: "Neon Annihilator",
+        defType: DefinitionType.Melee,
+        itemType: ItemType.Melee,
+        tier: Tier.C,
+        damage: 52,
+        swingSound: "heavy_swing",
+        fireMode: FireMode.Auto,
+        speedMultiplier: 1,
+        obstacleMultiplier: 1.25,
+        radius: 2.25,
+        offset: Vec.create(4.25, 0),
+        cooldown: 800,
+        hitDelay: 200,
+        tfTeamSensitive: true,
+        fists: {
+            animationDuration: 200,
+            left: Vec.create(41, -43),
+            right: Vec.create(48, 26)
+        },
+        image: {
+            angle: -51,
+            zIndex: 3,
+            position: Vec.create(41, -53),
+            lootScale: 0.5
+        },
+        animation: [
+            {
+                duration: 100,
+                fists: {
+                    left: Vec.create(20, -55),
+                    right: Vec.create(61, 2)
+                },
+                image: {
+                    angle: -81,
+                    position: Vec.create(20, -65)
+                }
+            },
+            {
+                duration: 75,
+                fists: {
+                    left: Vec.create(45, -15),
+                    right: Vec.create(38, 47)
+                },
+                image: {
+                    angle: -40,
+                    position: Vec.create(45, -30)
+                }
+            },
+            {
+                duration: 75,
+                fists: {
+                    left: Vec.create(50, 26),
+                    right: Vec.create(-17, 47)
+                },
+                image: {
+                    angle: 27,
+                    position: Vec.create(60, 26)
+                }
+            },
+            {
+                duration: 350,
+                fists: {
+                    left: Vec.create(41, -43),
+                    right: Vec.create(48, 26)
+                },
+                image: {
+                    angle: -51,
+                    position: Vec.create(41, -53)
                 }
             }
         ]
