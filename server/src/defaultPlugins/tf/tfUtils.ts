@@ -26,6 +26,7 @@ export const crusadersCrossbowId = verifyIdExists("crusaders_crossbow", Guns, "C
 
 export const jagId = verifyIdExists("jag", Melees, "Jag");
 export const neonAnnihilatorId = verifyIdExists("neon_annihilator", Melees, "Neon Annihilator");
+export const axtinguisherId = verifyIdExists("axtinguisher", Melees, "Axtinguisher");
 export const southernHospitalityId = verifyIdExists("southern_hospitality", Melees, "Southern Hospitality");
 export const eurekaEffectId = verifyIdExists("eureka_effect", Melees, "Eureka Effect");
 export const ullapoolCaberId = verifyIdExists("ullapool_caber", Melees, "Ullapool Caber");
