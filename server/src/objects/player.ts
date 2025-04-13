@@ -909,10 +909,10 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
         //     }
         // }
 
-        this.inventory.addOrReplaceWeapon(2, "neon_annihilator");
         if (fst) {
             // this.inventory.addOrReplaceWeapon(0, "rescue_ranger");
-            // this.inventory.addOrReplaceWeapon(1, "wrangler");
+            this.giveGun("flare_gun");
+            this.inventory.addOrReplaceWeapon(2, "axtinguisher");
 
             // this.inventory.items.setItem("gauze", Infinity);
             // this.inventory.items.setItem("medikit", Infinity);
@@ -928,9 +928,9 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
             //     const primaryItem = this.inventory.getWeapon(this.inventory.appendWeapon(idString)) as GunItem;
             //     const primaryDefinition = primaryItem.definition;
 
-                this.inventory.backpack = Loots.fromString("tactical_pack");
-                this.inventory.vest = Loots.fromString("tactical_vest");
-                this.inventory.helmet = Loots.fromString("tactical_helmet");
+            //     this.inventory.backpack = Loots.fromString("tactical_pack");
+            //     this.inventory.vest = Loots.fromString("tactical_vest");
+            //     this.inventory.helmet = Loots.fromString("tactical_helmet");
 
             //     primaryItem.ammo = Infinity;
 

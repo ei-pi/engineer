@@ -11,6 +11,7 @@ import { adjacentOrEqualLayer } from "@common/utils/layer";
 import { Numeric } from "@common/utils/math";
 import type { Mutable, Timeout } from "@common/utils/misc";
 import { ItemType } from "@common/utils/objectDefinitions";
+import { FloorNames } from "@common/utils/terrain";
 import { areFriendlyPlayers } from "@common/utils/tfTeam";
 import { Vec } from "@common/utils/vector";
 import { ReloadAction } from "../inventory/action";
@@ -23,8 +24,7 @@ import { TFBuilding, type TFBuildingForType } from "../objects/tfBuilding";
 import { GamePlugin } from "../pluginManager";
 import { TFCrossbowSyringe } from "./tf/crossbowSyringe";
 import { TFScNrgBall } from "./tf/scNrgBall";
-import { crusadersCrossbowId, disciplinaryActionId, eurekaEffectId, flareGunId, gunslingerId, isFrontierJustice, jagId, neonAnnihilatorId, pomsonId, rescueRangerId, scExplosionId, shortCircuitId, southernHospitalityId, specialAmmoId, ullapoolCaberId, ullapoolCaberUsedId, widowmakerId, wranglerId } from "./tf/tfUtils";
-import { FloorNames } from "@common/utils/terrain";
+import { axtinguisherId, crusadersCrossbowId, disciplinaryActionId, eurekaEffectId, flareGunId, gunslingerId, isFrontierJustice, jagId, neonAnnihilatorId, pomsonId, rescueRangerId, scExplosionId, shortCircuitId, southernHospitalityId, specialAmmoId, ullapoolCaberId, ullapoolCaberUsedId, widowmakerId, wranglerId } from "./tf/tfUtils";
 
 /**
  * Plugin to drive lots of the internal game logic
@@ -58,6 +58,9 @@ export class TFDriver extends GamePlugin {
         const rescueRangerMFDMap = new Map<Player, Timeout>();
         const buildingBoostTimeouts = new Map<TFBuilding, Map<Player, NodeJS.Timeout>>();
         const pomsonFireTimeouts = new Map<GameObject, Set<Timeout>>();
+        const axtinguisherStrikeMap = new Map<Player, [number, number]>();
+        //                                             ^^^^^^  ^^^^^^
+        //                                             count   target id
 
         const clearPomsonTimeouts = (target: GameObject): void => {
             const timeouts = pomsonFireTimeouts.get(target);
@@ -467,6 +470,7 @@ export class TFDriver extends GamePlugin {
         this.on("player_disconnect", player => {
             wranglerMap.delete(player);
             gunslingerStrikeMap.delete(player);
+            axtinguisherStrikeMap.delete(player);
             rescueRangerMFDMap.delete(player);
             pomsonFireTimeouts.delete(player);
             clearTimeout(wranglerTimeouts.get(player));
@@ -498,6 +502,7 @@ export class TFDriver extends GamePlugin {
             }
 
             gunslingerStrikeMap.delete(player);
+            // axtinguisherStrikeMap.delete(player);
             rescueRangerMFDMap.delete(player);
             pomsonFireTimeouts.delete(player);
 
@@ -523,6 +528,21 @@ export class TFDriver extends GamePlugin {
                     ++weaponUsed.kills;
                 } else if (!("itemType" in weaponUsed.definition) && (weaponUsed as Explosion).source.isTFBuilding) {
                     ++((weaponUsed as Explosion).source as TFBuilding).kills;
+                }
+            }
+
+            if (
+                weaponUsed?.definition.idString === axtinguisherId
+                && typeof source !== "number"
+                && source?.isPlayer
+            ) {
+                const entry = axtinguisherStrikeMap.get(source);
+
+                if (entry !== undefined && entry[0] === this.game.now && entry[1] === player.id) {
+                    source.statusFx.addItem(StatusFXIds.TFSpeedBoost);
+                    source.dirty.statusFx = true;
+                    source.tfSpeedBoostExpiration = this.game.now + 3e3;
+                    axtinguisherStrikeMap.delete(source);
                 }
             }
         });
@@ -924,6 +944,16 @@ export class TFDriver extends GamePlugin {
                 || source === player
             ) return;
 
+            const markAsMiniCrit = (): void => {
+                (
+                    (
+                        (params as Mutable<DamageParams>).tfAttributes ??= { tfCrit: false, tfMiniCrit: false }
+                    ) as Mutable<TFDamageConds>
+                ).tfMiniCrit = true;
+                player.forcedHitEffect = 1;
+                player.setPartialDirty();
+            };
+
             const markAsCrit = (): void => {
                 (
                     (
@@ -933,6 +963,8 @@ export class TFDriver extends GamePlugin {
                 player.forcedHitEffect = 2;
                 player.setPartialDirty();
             };
+
+            const now = this.game.now;
 
             switch (weaponUsed?.definition.idString) {
                 case widowmakerId: {
@@ -955,7 +987,6 @@ export class TFDriver extends GamePlugin {
                 }
                 case gunslingerId: {
                     let entry = gunslingerStrikeMap.get(player);
-                    const now = player.game.now;
                     if (entry === undefined) {
                         gunslingerStrikeMap.set(player, entry = [0, now]);
                     } else if (now - entry[1] > TFConstants.gunslingerComboCooldown) {
@@ -976,9 +1007,29 @@ export class TFDriver extends GamePlugin {
                 case neonAnnihilatorId: {
                     if (
                         player.floor === FloorNames.Water
-                        || (player.oldFloor === FloorNames.Water && this.game.now - player.floorTransitionTime < 5e3)
+                        || (player.oldFloor === FloorNames.Water && now - player.floorTransitionTime < 5e3)
                     ) {
                         markAsCrit();
+                    }
+                    break;
+                }
+                case axtinguisherId: {
+                    const tfAfterburn = player.tfAfterburn;
+                    if (player.statusFx.hasItem(StatusFXIds.TFOnFire) && tfAfterburn !== undefined) {
+                        const { start, duration } = tfAfterburn;
+                        const remaining = (now - start - duration) / 1e3;
+
+                        (params as Mutable<DamageParams>).amount = 6 * Numeric.max(0, remaining) + 64;
+
+                        player.tfAfterburn = undefined;
+                        player.statusFx.removeItem(StatusFXIds.TFOnFire);
+                        player.dirty.statusFx = true;
+                        markAsMiniCrit();
+                        axtinguisherStrikeMap.set(source, [now, player.id]);
+
+                        this.game.addTimeout(() => {
+                            axtinguisherStrikeMap.delete(source);
+                        });
                     }
                     break;
                 }

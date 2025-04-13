@@ -1664,6 +1664,79 @@ export const Melees = new InventoryItemDefinitions<MeleeDefinition>([
                 }
             }
         ]
+    },
+    {
+        idString: "axtinguisher",
+        name: "Axtinguisher",
+        defType: DefinitionType.Melee,
+        itemType: ItemType.Melee,
+        tier: Tier.B,
+        damage: 44,
+        speedMultiplier: 1,
+        obstacleMultiplier: 1,
+        piercingMultiplier: 1,
+        radius: 2.25,
+        swingSound: "heavy_swing",
+        offset: Vec.create(5.4, -0.5),
+        fireMode: FireMode.Auto,
+        cooldown: 800,
+        hitDelay: 200,
+        fists: {
+            animationDuration: 150,
+            left: Vec.create(40, -25),
+            right: Vec.create(40, 20)
+        },
+        image: {
+            position: Vec.create(48, -25),
+            angle: -50,
+            lootScale: 0.65
+        },
+        animation: [
+            { // warmup
+                duration: 100,
+                fists: {
+                    left: Vec.create(0, -50),
+                    right: Vec.create(40, -25)
+                },
+                image: {
+                    angle: -120,
+                    position: Vec.create(-10, -55)
+                }
+            },
+            {
+                duration: 75,
+                fists: {
+                    left: Vec.create(40, -15),
+                    right: Vec.create(40, 30)
+                },
+                image: {
+                    position: Vec.create(42, -10),
+                    angle: -50
+                }
+            },
+            {
+                duration: 75,
+                fists: {
+                    left: Vec.create(40, 28),
+                    right: Vec.create(-10, 45)
+                },
+                image: {
+                    position: Vec.create(42, 35),
+                    angle: 25
+                }
+            },
+            {
+                duration: 350,
+                fists: {
+                    left: Vec.create(40, -25),
+                    right: Vec.create(40, 20)
+                },
+                image: {
+                    position: Vec.create(48, -25),
+                    angle: -50
+                }
+            }
+        ]
     }
     // #endregion
 ]);
