@@ -448,7 +448,7 @@ const alignments: Record<TFTeamObj["imgSuffix"], ImageAlignments> = {
         buttonsBottom: -13.78,
         buttonsTop: -15.09
     },
-    [TFTeam.NEUTRAL.imgSuffix]: {
+    [TFTeam.FFA.imgSuffix]: {
         parent: -1.32,
         baseBottom: -15.75,
         baseTop: 28.54,
@@ -597,7 +597,7 @@ export class TFDispenserUpgrader_01 extends TFBuildingAnimator<TFBuildingType.Di
 const coverAlignments: Record<TFTeamObj["imgSuffix"], readonly [number, number]> = {
     [TFTeam.RED.imgSuffix]: [-30.67, 2.41],
     [TFTeam.BLU.imgSuffix]: [-32.35, 0.73],
-    [TFTeam.NEUTRAL.imgSuffix]: [-33.08, 0]
+    [TFTeam.FFA.imgSuffix]: [-33.08, 0]
 };
 export class TFDispenserUpgrader_12 extends TFBuildingAnimator<TFBuildingType.Dispenser> {
     mysteryRect: SuroiSprite;
@@ -623,7 +623,7 @@ export class TFDispenserUpgrader_12 extends TFBuildingAnimator<TFBuildingType.Di
             .position.x = ({
                 [TFTeam.RED.imgSuffix]: 2.41,
                 [TFTeam.BLU.imgSuffix]: 0.73,
-                [TFTeam.NEUTRAL.imgSuffix]: -1.32
+                [TFTeam.FFA.imgSuffix]: -1.32
             })[owner.tfTeam.imgSuffix];
 
         this.coverAlignment = coverAlignments[owner.tfTeam.imgSuffix];

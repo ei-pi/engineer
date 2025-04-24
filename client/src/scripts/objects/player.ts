@@ -289,7 +289,7 @@ export class Player extends GameObject.derive(ObjectCategory.Player) {
                         position: This.position,
                         zIndex: ZIndexes.Players - 1,
                         lifetime: 1000,
-                        tint: new Color({ h: This.tfTeam.hue, s: 80, l: 70 }).toNumber(),
+                        tint: new Color({ h: This.tfTeam.hue + random(0, 10), s: 80, l: 70 }).toNumber(),
                         layer: This.layer,
                         speed: Vec.create(0, 0),
                         alpha: {
@@ -313,7 +313,7 @@ export class Player extends GameObject.derive(ObjectCategory.Player) {
                         position: randomPointInsideCircle(This.position, 3),
                         zIndex: ZIndexes.Players + 1,
                         lifetime: 1000,
-                        tint: new Color({ h: This.tfTeam.hue, s: random(60, 90), l: random(50, 90) }).toNumber(),
+                        tint: new Color({ h: This.tfTeam.hue + random(0, 30), s: random(60, 90), l: random(50, 90) }).toNumber(),
                         layer: This.layer,
                         speed: Vec.create(0, 0),
                         alpha: {

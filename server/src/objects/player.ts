@@ -500,6 +500,9 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
     readonly statusFx = new ServerStatusFxManager(this);
     statusFxUpdateMap?: Map<UpdatableStatusFXDefinition, number>; // key = perk, value = last updated
 
+    tfBuildingPushForce = Vec.create(0, 0);
+    tfEnteredBuilding?: number; // timestamp
+
     tfBleedSources = new Map<InventoryItem, TFDotRecord>();
     tfDoBleedTick = false;
 
@@ -602,7 +605,7 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
         this._tfMetal = value;
     }
 
-    // tfTeam: TFTeamObj = teamForIdx(random(0, 3));
+    // tfTeam: TFTeamObj = teamForIdx(random(0, 2));
     tfTeam: TFTeamObj = fst ? TFTeam.RED : TFTeam.BLU;
     // tfTeam: TFTeamObj = TFTeam.RED;
 
@@ -747,61 +750,61 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
             return vector;
         };
 
-        {
-            const level = 2;
-            const teleEntrance = TFBuildings.fromString(TFBuildingType.TeleEntrance).levels[level].hitbox;
-            const entrance = this.game.map.getRandomPosition(
-                teleEntrance,
-                {
-                    getPosition: () => clampVector(Vec.add(this.position, Vec.fromPolar(randomRotation(), randomFloat(0, 25)))),
-                    collidableObjects: {
-                        [ObjectCategory.Obstacle]: true,
-                        [ObjectCategory.TFBuilding]: true,
-                        [ObjectCategory.Building]: false
-                    },
-                    layer: this.layer,
-                    ignoreClearings: true
-                }
-            );
+        // {
+        //     const level = 2;
+        //     const teleEntrance = TFBuildings.fromString(TFBuildingType.TeleEntrance).levels[level].hitbox;
+        //     const entrance = this.game.map.getRandomPosition(
+        //         teleEntrance,
+        //         {
+        //             getPosition: () => clampVector(Vec.add(this.position, Vec.fromPolar(randomRotation(), randomFloat(0, 25)))),
+        //             collidableObjects: {
+        //                 [ObjectCategory.Obstacle]: true,
+        //                 [ObjectCategory.TFBuilding]: true,
+        //                 [ObjectCategory.Building]: false
+        //             },
+        //             layer: this.layer,
+        //             ignoreClearings: true
+        //         }
+        //     );
 
-            if (entrance === undefined) {
-                Logger.error("Couldn't spawn tele entrance :<");
-            } else {
-                const teleExit = TFBuildings.fromString(TFBuildingType.TeleExit).levels[level].hitbox;
-                const exit = this.game.map.getRandomPosition(
-                    teleExit,
-                    {
-                        getPosition: () => clampVector(Vec.add(this.position, Vec.fromPolar(randomRotation(), randomFloat(0, 25)))),
-                        collides: pos => teleEntrance.transform(entrance).collidesWith(teleExit.transform(pos)),
-                        collidableObjects: {
-                            [ObjectCategory.Obstacle]: true,
-                            [ObjectCategory.TFBuilding]: true,
-                            [ObjectCategory.Building]: false
-                        },
-                        layer: this.layer,
-                        ignoreClearings: true
-                    }
-                );
+        //     if (entrance === undefined) {
+        //         Logger.error("Couldn't spawn tele entrance :<");
+        //     } else {
+        //         const teleExit = TFBuildings.fromString(TFBuildingType.TeleExit).levels[level].hitbox;
+        //         const exit = this.game.map.getRandomPosition(
+        //             teleExit,
+        //             {
+        //                 getPosition: () => clampVector(Vec.add(this.position, Vec.fromPolar(randomRotation(), randomFloat(0, 25)))),
+        //                 collides: pos => teleEntrance.transform(entrance).collidesWith(teleExit.transform(pos)),
+        //                 collidableObjects: {
+        //                     [ObjectCategory.Obstacle]: true,
+        //                     [ObjectCategory.TFBuilding]: true,
+        //                     [ObjectCategory.Building]: false
+        //                 },
+        //                 layer: this.layer,
+        //                 ignoreClearings: true
+        //             }
+        //         );
 
-                if (exit === undefined) {
-                    Logger.error("Couldn't spawn tele exit :<");
-                } else {
-                    this.build(
-                        TFBuildingType.TeleEntrance,
-                        entrance,
-                        randomRotation(),
-                        { forceLevel: level }
-                    );
+        //         if (exit === undefined) {
+        //             Logger.error("Couldn't spawn tele exit :<");
+        //         } else {
+        //             this.build(
+        //                 TFBuildingType.TeleEntrance,
+        //                 entrance,
+        //                 randomRotation(),
+        //                 { forceLevel: level }
+        //             );
 
-                    this.build(
-                        TFBuildingType.TeleExit,
-                        exit,
-                        randomRotation(),
-                        { forceLevel: level }
-                    );
-                }
-            }
-        }
+        //             this.build(
+        //                 TFBuildingType.TeleExit,
+        //                 exit,
+        //                 randomRotation(),
+        //                 { forceLevel: level }
+        //             );
+        //         }
+        //     }
+        // }
 
         if (fst) {
             const level = 2;
@@ -893,9 +896,9 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
         }
 
         if (fst) {
-            this.inventory.addOrReplaceWeapon(0, "rescue_ranger");
-            this.inventory.addOrReplaceWeapon(1, "wrangler");
-            this.inventory.addOrReplaceWeapon(2, "jag");
+            this.inventory.addOrReplaceWeapon(0, "frontier_justice_aus");
+            this.inventory.addOrReplaceWeapon(1, "rescue_ranger");
+            this.inventory.addOrReplaceWeapon(2, "wrench_aus");
 
             this.inventory.items.setItem("gauze", Infinity);
             this.inventory.items.setItem("medikit", Infinity);
@@ -1668,14 +1671,9 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
 
         // Update position
         const oldPosition = Vec.clone(this.position);
-        const movementVector = Vec.scale(movement, speed);
+        const movementVector = Vec.add(Vec.scale(movement, speed), this.tfBuildingPushForce);
         this._movementVector = movementVector;
         this.oldPosition = this.position;
-
-        this.position = Vec.add(
-            this.position,
-            Vec.scale(this.movementVector, dt)
-        );
 
         // Cancel reviving when out of range
         if (this.action instanceof ReviveAction) {
@@ -1694,8 +1692,16 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
         // Find and resolve collisions
         this.nearObjects = this.game.grid.intersectsHitbox(this._hitbox, this.layer);
 
-        for (let step = 0; step < 10; step++) {
-            let collided = false;
+        this.tfBuildingPushForce = Vec.create(0, 0);
+        let inTFBuilding = false;
+        const stepCount = Numeric.max(speed * dt + 5, 5) | 0;
+        const scaled = dt / stepCount;
+
+        for (let step = 0; step < stepCount; step++) {
+            this.position = Vec.add(
+                this.position,
+                Vec.scale(this.movementVector, scaled)
+            );
 
             for (const potential of this.nearObjects) {
                 const { isObstacle, isBuilding, isTFBuilding } = potential;
@@ -1718,19 +1724,32 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
                     && potential.collidable
                     && potential.hitbox?.collidesWith(this._hitbox)
                 ) {
+                    if (
+                        isTFBuilding && (
+                            potential.owner !== this
+                            && areFriendlyPlayers(potential.owner, this)
+                        )
+                    ) {
+                        inTFBuilding = true;
+                        this.tfEnteredBuilding ??= this.game.now;
+                        potential.handleFriendlyCollision(this);
+                        continue;
+                    }
+
                     if (isObstacle && potential.definition.isStair) {
                         const oldLayer = this.layer;
                         potential.handleStairInteraction(this);
                         if (this.layer !== oldLayer) this.setDirty();
                         this.activeStair = potential;
                     } else {
-                        collided = true;
                         this._hitbox.resolveCollision(potential.hitbox);
                     }
                 }
             }
+        }
 
-            if (!collided) break;
+        if (!inTFBuilding) {
+            this.tfEnteredBuilding = undefined;
         }
 
         // World boundaries
