@@ -19,8 +19,9 @@ import { PacketType } from "@common/packets/packet";
 import { PacketStream } from "@common/packets/packetStream";
 import type { PingSerialization } from "@common/packets/updatePacket";
 import { CircleHitbox, type Hitbox } from "@common/utils/hitbox";
+import { equalLayer } from "@common/utils/layer";
 import { ColorStyles, Logger, styleText } from "@common/utils/logging";
-import { Angle, Geometry, Numeric, Statistics } from "@common/utils/math";
+import { Angle, Collision, Geometry, Numeric, Statistics } from "@common/utils/math";
 import { removeFrom, Timeout } from "@common/utils/misc";
 import { ItemType, type ReferenceTo, type ReifiableDef } from "@common/utils/objectDefinitions";
 import { pickRandomInArray, randomPointInsideCircle, randomRotation } from "@common/utils/random";
@@ -54,6 +55,7 @@ import { TFBuilding, type TFBuildingForType } from "./objects/tfBuilding";
 import { PluginManager } from "./pluginManager";
 import { Team } from "./team";
 import { Grid } from "./utils/grid";
+import { HashGrid } from "./utils/hashGrid";
 import { IDAllocator } from "./utils/idAllocator";
 import type { Cache, ItemRegistry } from "./utils/lootHelpers";
 import { getAllLoots, getSpawnableLoots } from "./utils/lootHelpers";
@@ -65,6 +67,7 @@ export class Game implements GameData {
     readonly map: GameMap;
     readonly gas: Gas;
     readonly grid: Grid;
+    readonly lootGrid: HashGrid;
     readonly pluginManager = new PluginManager(this);
 
     readonly modeName: ModeName;
@@ -258,6 +261,7 @@ export class Game implements GameData {
 
         const { width, height } = Maps[map.split(":")[0] as MapName];
         this.grid = new Grid(this, width, height);
+        this.lootGrid = new HashGrid(width, height, 32);
         this.map = new GameMap(this, map);
         this.gas = new Gas(this);
 
@@ -328,7 +332,34 @@ export class Game implements GameData {
             }
         }
 
-        for (const loot of this.grid.pool.getCategory(ObjectCategory.Loot)) {
+        const loots = this.grid.pool.getCategory(ObjectCategory.Loot);
+
+        this.lootGrid.check(
+            loots,
+            (a, b) => equalLayer(a.layer, b.layer) && a.hitbox.collidesWith(b.hitbox),
+            (a, b) => {
+                const collision = Collision.circleCircleIntersection(a.position, a.hitbox.radius, b.position, b.hitbox.radius);
+                if (collision) {
+                    a.velocity = Vec.sub(a.velocity, Vec.scale(collision.dir, 0.0005));
+                }
+
+                const dist = Numeric.max(Geometry.distance(b.position, a.position), 1);
+                const vecCollision = Vec.create(b.position.x - a.position.x, b.position.y - a.position.y);
+                const vecCollisionNorm = Vec.create(vecCollision.x / dist, vecCollision.y / dist);
+                const vRelativeVelocity = Vec.create(a.velocity.x - b.velocity.x, a.velocity.y - b.velocity.y);
+
+                const speed = (vRelativeVelocity.x * vecCollisionNorm.x + vRelativeVelocity.y * vecCollisionNorm.y) * 0.5;
+
+                if (speed < 0) return;
+
+                a.velocity.x -= speed * vecCollisionNorm.x;
+                a.velocity.y -= speed * vecCollisionNorm.y;
+                b.velocity.x += speed * vecCollisionNorm.x;
+                b.velocity.y += speed * vecCollisionNorm.y;
+            }
+        );
+
+        for (const loot of loots) {
             loot.update();
         }
 
@@ -998,6 +1029,7 @@ export class Game implements GameData {
                 data
             }
         );
+
         this.grid.addObject(loot);
 
         this.pluginManager.emit(
