@@ -1,12 +1,12 @@
 import { GameConstants, InventoryMessages, ObjectCategory, PlayerActions } from "@common/constants";
 import { ArmorType } from "@common/definitions/items/armors";
 import { type GunDefinition } from "@common/definitions/items/guns";
-import { Loots, type LootDefinition } from "@common/definitions/loots";
 import { PerkCategories, type PerkDefinition } from "@common/definitions/items/perks";
+import { Loots, type LootDefinition } from "@common/definitions/loots";
 import { PickupPacket } from "@common/packets/pickupPacket";
 import { CircleHitbox } from "@common/utils/hitbox";
 import { adjacentOrEqualLayer } from "@common/utils/layer";
-import { Collision, Geometry, Numeric } from "@common/utils/math";
+import { Numeric } from "@common/utils/math";
 import { ItemType, type ReifiableDef } from "@common/utils/objectDefinitions";
 import { type FullData } from "@common/utils/objectsSerializations";
 import { randomRotation } from "@common/utils/random";
@@ -145,32 +145,6 @@ export class Loot<Def extends LootDefinition = LootDefinition> extends BaseGameO
                 } else if (adjacentOrEqualLayer(object.layer, this.layer)) {
                     this.hitbox.resolveCollision(object.hitbox);
                 }
-            }
-
-            if (
-                object.isLoot
-                && object !== this
-                && object.hitbox.collidesWith(this.hitbox)
-                && adjacentOrEqualLayer(this.layer, object.layer)
-            ) {
-                const collision = Collision.circleCircleIntersection(this.position, this.hitbox.radius, object.position, object.hitbox.radius);
-                if (collision) {
-                    this.velocity = Vec.sub(this.velocity, Vec.scale(collision.dir, 0.0005));
-                }
-
-                const dist = Numeric.max(Geometry.distance(object.position, this.position), 1);
-                const vecCollision = Vec.create(object.position.x - this.position.x, object.position.y - this.position.y);
-                const vecCollisionNorm = Vec.create(vecCollision.x / dist, vecCollision.y / dist);
-                const vRelativeVelocity = Vec.create(this.velocity.x - object.velocity.x, this.velocity.y - object.velocity.y);
-
-                const speed = (vRelativeVelocity.x * vecCollisionNorm.x + vRelativeVelocity.y * vecCollisionNorm.y) * 0.5;
-
-                if (speed < 0) continue;
-
-                this.velocity.x -= speed * vecCollisionNorm.x;
-                this.velocity.y -= speed * vecCollisionNorm.y;
-                object.velocity.x += speed * vecCollisionNorm.x;
-                object.velocity.y += speed * vecCollisionNorm.y;
             }
         }
 

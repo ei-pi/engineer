@@ -2833,7 +2833,7 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
         ) {
             const player = source.isPlayer ? source : source.owner;
 
-            if (player !== this && areFriendlyPlayers(player, this)) {
+            if ((player !== this || this.tfTeam === TFTeam.BLU) && areFriendlyPlayers(player, this)) {
                 friendlyFire = true;
             }
         }
