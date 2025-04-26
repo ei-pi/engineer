@@ -9,9 +9,11 @@ import type { Mutable, Timeout } from "@common/utils/misc";
 import { pickRandomInArray, random, randomBoolean, randomFloat, randomPointInsideCircle, randomRotation, randomSign } from "@common/utils/random";
 import { teamForIdx, TFTeam, withTeamName, type TFTeamObj } from "@common/utils/tfTeam";
 import { Vec, type Vector } from "@common/utils/vector";
+import { OutlineFilter } from "pixi-filters";
 import { Color, Graphics } from "pixi.js";
 import { GameConsole } from "../console/gameConsole";
 import { Game } from "../game";
+import { CameraManager } from "../managers/cameraManager";
 import { ParticleManager, type ParticleOptions } from "../managers/particleManager";
 import { SoundManager, type GameSound } from "../managers/soundManager";
 import { TFBuildingHUDManager } from "../managers/tfBuildingHudManager";
@@ -26,6 +28,7 @@ import { TFDispenserConstructor, TFDispenserUpgrader_01, TFDispenserUpgrader_12 
 import { TFSentryGatlingAdapter, TFSentryMiniAdapter, TFSentryRocketAdapter, TFSentrySingleAdapter, type TFSentryCommonAdapter } from "./tf/tfSentryAdapters";
 import { TFSentryConstructor, TFSentryGatlingToRocketAdapter, TFSentrySingleToGatlingAdapter, TFSentryUpgradeAnimator } from "./tf/tfSentryAnimators";
 import { TFTeleporterConstructor } from "./tf/tfTeleporterAnimator";
+import type { Tween } from "../utils/tween";
 
 export type TFBuildingForType<Type extends TFBuildingType> = {
     [TFBuildingType.TeleEntrance]: TFTeleporterEntrance
@@ -69,6 +72,8 @@ export class TFBuilding<Type extends TFBuildingType = TFBuildingType> extends Ga
 
     ownerId = -2;
     get ownedByActivePlayer(): boolean { return this.ownerId === Game.activePlayerID; }
+
+    teamId = -1;
 
     constructor(id: number, data: TFBuildingNetData<Type>) {
         super(id);
@@ -132,6 +137,7 @@ export class TFBuilding<Type extends TFBuildingType = TFBuildingType> extends Ga
             }
 
             this.ownerId = full.ownerId;
+            this.teamId = full.teamId;
 
             this.position = full.position;
             this.container.position.copyFrom(toPixiCoords(this.position));
@@ -141,6 +147,19 @@ export class TFBuilding<Type extends TFBuildingType = TFBuildingType> extends Ga
             this.fire.rotation = -this.rotation;
             this.layer = full.layer;
             this.tfTeam = teamForIdx(full.tfTeamIdx);
+
+            if (
+                this.tfTeam === TFTeam.FFA && (
+                    Game.teamMode
+                        ? Game.activePlayer?.teamID === this.teamId
+                        : this.ownedByActivePlayer
+                )
+            ) {
+                this.container.filters = new OutlineFilter({
+                    color: new Color({ h: this.tfTeam.hue, s: 100, l: 50 }),
+                    alpha: this.ownedByActivePlayer ? 1 : 0.5
+                });
+            }
 
             if (isNew) {
                 this.updateZIndex();
@@ -181,6 +200,7 @@ export class TFBuilding<Type extends TFBuildingType = TFBuildingType> extends Ga
         if (!this.dead && data.dead) {
             this.dead = true;
             this.deathTime = Date.now();
+            this.container.filters = [];
             this.fire.setVisible(false);
             this.updateZIndex();
 
@@ -856,6 +876,13 @@ export class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
     state = TFSentryState.Idle;
     changeTime = 0;
 
+    wranglerShield!: SuroiSprite;
+    wranglerLaser!: SuroiSprite;
+    wranglerSpot!: SuroiSprite;
+
+    delayedWranglerLaser = false;
+    wranglerShieldFadeOut?: Tween<SuroiSprite>;
+
     protected onInit(): void {
         this.fire
             .setAnchor(Vec.create(0.5, 0.75))
@@ -870,6 +897,23 @@ export class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
         this.container.removeChild(this.fire);
         // @ts-expect-error init code
         this.anims = {};
+
+        this.wranglerShield = new SuroiSprite();
+        this.wranglerLaser = new SuroiSprite();
+        this.wranglerSpot = new SuroiSprite();
+
+        this.wranglerShield
+            .setScale(3)
+            .setVisible(false);
+
+        this.wranglerLaser
+            .setAnchor(Vec.create(0, 0.5))
+            .setVisible(false);
+
+        this.wranglerSpot
+            .setVisible(false);
+
+        CameraManager.addObject(this.wranglerShield, this.wranglerLaser, this.wranglerSpot);
     }
 
     override updateFromData(data: TFBuildingNetData<TFBuildingType.Sentry>, isNew: boolean): void {
@@ -895,6 +939,7 @@ export class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
                 ));
 
             this._adapter?.onDeath();
+            this.killWranglerFX();
         } else if (!this.upgrading) {
             this.image
                 .setFrame(this.withTeamName(
@@ -902,6 +947,19 @@ export class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
                         ? "tf_mini_sentry_base"
                         : `tf_sentry_${this.level}_base`
                 ));
+        }
+
+        if (isNew) {
+            this.wranglerShield
+                .setFrame(this.withTeamName("tf_wrangler_shield"))
+                .position = Vec.scale(this.position, PIXI_SCALE);
+
+            this.wranglerLaser
+                .setFrame(this.withTeamName("tf_wrangler_laser"))
+                .setVPos(Vec.scale(Vec.add(this.position, this.levelData.laserSpot), PIXI_SCALE));
+
+            this.wranglerSpot
+                .setFrame(this.withTeamName("tf_wrangler_spot"));
         }
 
         if (
@@ -949,14 +1007,15 @@ export class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
                 }
             }
 
-            if (oldAdapter?.delayedWranglerLaser) {
-                oldAdapter.delayedWranglerLaser = false;
-                this._adapter.wranglerLaser.visible = true;
-                this._adapter.wranglerSpot.visible = true;
+            if (this.delayedWranglerLaser) {
+                this.delayedWranglerLaser = false;
+                this.wranglerLaser.visible = true;
+                this.wranglerSpot.visible = true;
             }
             oldAdapter?.destroy();
             this._adapter.updateZIndex(this.doOverlay());
             this._adapter.bodyContainer.addChild(this.fire);
+            this._adapter.bodyContainer.filters = this.container.filters;
         }
 
         if (this.lastUpgradeUpdate !== undefined && this._adapter instanceof TFSentryUpgradeAnimator) {
@@ -973,14 +1032,14 @@ export class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
         const isWrangled = this.specificData.isWrangled;
 
         if (!this.specificData.activeWranglerShield) {
-            adapter.killWranglerFX();
+            this.killWranglerFX();
         }
 
         if (isWrangled !== wasWrangled) {
             if (isWrangled) {
-                adapter.startWrangle();
+                this.startWrangle();
             } else {
-                adapter.endWrangle();
+                this.endWrangle();
             }
         }
 
@@ -990,10 +1049,69 @@ export class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
         this.state = data.specificData.state;
 
         adapter.update();
+        this._aimLaser();
 
         for (const anim of data.specificData.animations ?? []) {
             adapter.playAnimation(anim);
         }
+    }
+
+    protected _aimLaser(): void {
+        if (this.specificData.aimPoint === undefined) return;
+
+        const laserOrigin = Vec.scale(Vec.add(
+            this.position,
+            Vec.rotate(this.levelData.laserSpot, this.specificData.angle + this.rotation)
+        ), PIXI_SCALE);
+        const aimPoint = Vec.scale(this.specificData.aimPoint, PIXI_SCALE);
+
+        this.wranglerLaser.position = laserOrigin;
+
+        this.wranglerLaser.scale.x = Geometry.distance(
+            laserOrigin,
+            aimPoint
+        ) / 100;
+
+        this.wranglerLaser.rotation = Math.atan2(
+            aimPoint.y - laserOrigin.y,
+            aimPoint.x - laserOrigin.x
+        );
+
+        this.wranglerSpot.position = aimPoint;
+    }
+
+    startWrangle(): void {
+        this.wranglerShield.visible = true;
+        this.wranglerShield.alpha = 1;
+        this.wranglerShieldFadeOut?.kill();
+        this.wranglerShieldFadeOut = undefined;
+        this.delayedWranglerLaser = this.upgrading;
+        this.wranglerLaser.visible = !this.delayedWranglerLaser;
+        this.wranglerSpot.visible = !this.delayedWranglerLaser;
+    }
+
+    endWrangle(): void {
+        this.wranglerShieldFadeOut = Game.addTween({
+            target: this.wranglerShield,
+            to: { alpha: 0 },
+            ease: EaseFunctions.circIn,
+            duration: TFSentryConstants.wranglerDisableTime,
+            onComplete: () => {
+                this.killWranglerFX();
+            }
+        });
+        this.delayedWranglerLaser = false;
+        this.wranglerLaser.visible = false;
+        this.wranglerSpot.visible = false;
+    }
+
+    killWranglerFX(): void {
+        this.wranglerShieldFadeOut?.kill();
+        this.wranglerShieldFadeOut = undefined;
+        this.wranglerShield.alpha = 1;
+        this.wranglerShield.visible = false;
+        this.wranglerLaser.visible = false;
+        this.wranglerSpot.visible = false;
     }
 
     override updateInterpolation(): void {
@@ -1044,6 +1162,13 @@ export class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
         super.destroy();
 
         this._adapter.destroy();
+
+        this.wranglerShieldFadeOut?.kill();
+        this.wranglerShieldFadeOut = undefined;
+
+        this.wranglerShield.destroy();
+        this.wranglerLaser.destroy();
+        this.wranglerSpot.destroy();
     }
 }
 
@@ -1071,11 +1196,11 @@ export class TFDispenser extends TFBuilding<TFBuildingType.Dispenser> {
         this.targets = new Map();
 
         this.healBeamGraphicsOuter = new Graphics();
-        this.healBeamGraphicsOuter.zIndex = -2;
+        this.healBeamGraphicsOuter.zIndex = getEffectiveZIndex(ZIndexes.Players - 2);
         this.healBeamGraphicsOuter.scale = PIXI_SCALE;
 
         this.healBeamGraphicsInner = new Graphics();
-        this.healBeamGraphicsInner.zIndex = -1;
+        this.healBeamGraphicsInner.zIndex = getEffectiveZIndex(ZIndexes.Players - 1);
         this.healBeamGraphicsInner.scale = PIXI_SCALE;
 
         this.lastParticleSpawn = 0;
@@ -1089,7 +1214,7 @@ export class TFDispenser extends TFBuilding<TFBuildingType.Dispenser> {
         if (data.full !== undefined) {
             const orientation = this.rotation;
             // directly set rotation without interp, because the old value is incorrect
-            this._rotation = this._oldRotation = Angle.orientationToRotation(orientation);
+            this._rotation = this._oldRotation = -Angle.orientationToRotation(orientation);
 
             // rotate the hitbox if necessary
             if ((orientation & 1) !== 0) {
@@ -1099,6 +1224,9 @@ export class TFDispenser extends TFBuilding<TFBuildingType.Dispenser> {
 
                 this.hitbox = RectangleHitbox.fromRect(height, width, this.position);
             }
+
+            this.healBeamGraphicsOuter.rotation = this.rotation;
+            this.healBeamGraphicsInner.rotation = this.rotation;
             this.container.rotation = this.rotation;
             this.fire.rotation = -this.rotation;
         }
@@ -1163,7 +1291,11 @@ export class TFDispenser extends TFBuilding<TFBuildingType.Dispenser> {
                     }
                 );
 
-                this.container.addChild(...this.indicatorSegments, this.healBeamGraphicsOuter, this.healBeamGraphicsInner);
+                this.container.addChild(...this.indicatorSegments);
+                CameraManager.addObject(this.healBeamGraphicsOuter, this.healBeamGraphicsInner);
+
+                this.healBeamGraphicsOuter.position.copyFrom(this.container.position);
+                this.healBeamGraphicsInner.position.copyFrom(this.container.position);
 
                 this.healBeamGraphicsOuter.strokeStyle = {
                     width: 15 / PIXI_SCALE,

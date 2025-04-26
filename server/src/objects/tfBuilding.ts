@@ -287,6 +287,7 @@ export abstract class TFBuilding<Type extends TFBuildingType = TFBuildingType> e
         owner.tfHaulingMini = this.isMini;
         owner.dirty.tfPlacing = true;
         owner.dirty.tfPlacementValid = true;
+        owner.inventory.setActiveWeaponIndex(2);
         owner.setDirty();
 
         this.isBeingHauled = true;
@@ -612,7 +613,8 @@ export abstract class TFBuilding<Type extends TFBuildingType = TFBuildingType> e
                 rotation: this.rotation,
                 layer: this.layer,
                 tfTeamIdx: idxOfTeam(this.tfTeam),
-                ownerId: this.owner.id
+                ownerId: this.owner.id,
+                teamId: this.owner.teamID ?? 0
             }
         };
     }
@@ -1174,8 +1176,10 @@ class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
 
         this.doWranglerAttack = false;
         this.doWranglerAttackAlt = false;
-        this.ammo = this.levelData.capacity;
-        this.rockets = this.levelData.rockets?.capacity ?? 0;
+        if (this.redeployData === undefined) {
+            this.ammo = this.levelData.capacity;
+            this.rockets = this.levelData.rockets?.capacity ?? 0;
+        }
 
         clearInterval(this._autofireTimeout);
         this._autofireTimeout = undefined;

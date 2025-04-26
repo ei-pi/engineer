@@ -27,7 +27,6 @@ import { PerkData, PerkIds, Perks } from "@common/definitions/items/perks";
 import { ModeName } from "@common/definitions/modes";
 import { TFBuildingType } from "@common/definitions/tf/tfConstants";
 import { equalLayer } from "@common/utils/layer";
-import { TFTeam, type TFTeams } from "@common/utils/tfTeam";
 import type { WebSocket } from "uWebSockets.js";
 import { Config, MapWithParams, SpawnMode } from "./config";
 import { GAME_SPAWN_WINDOW } from "./data/gasStages";
@@ -639,22 +638,21 @@ export class Game implements GameData {
         }
 
         let spawnPosition = Vec.create(this.map.width / 2, this.map.height / 2);
-        let spawnLayer;
+        let spawnLayer: Layer | undefined;
 
         let team: Team | undefined;
         if (this.teamMode) {
             const { teamID, autoFill } = socket?.getUserData() ?? {};
 
-            if (teamID) {
+            if (teamID !== undefined) {
                 team = this.customTeams.get(teamID);
 
                 if (
-                    !team // team doesn't exist
+                    team === undefined // team doesn't exist
                     || (team.players.length && !team.hasLivingPlayers()) // team isn't empty but has no living players
                     || team.players.length >= (this.teamSize as number) // team is full
                 ) {
                     this.teams.add(team = new Team(this.nextTeamID, autoFill));
-                    team.tfTeam = TFTeam[pickRandomInArray(Object.keys(TFTeam)) as TFTeams];
                     this.customTeams.set(teamID, team);
                 }
             } else {
@@ -668,7 +666,6 @@ export class Game implements GameData {
                     team = pickRandomInArray(vacantTeams);
                 } else {
                     this.teams.add(team = new Team(this.nextTeamID));
-                    team.tfTeam = TFTeam[pickRandomInArray(Object.keys(TFTeam)) as TFTeams];
                 }
             }
         }
