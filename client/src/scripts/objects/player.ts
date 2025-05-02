@@ -37,6 +37,7 @@ import type { Particle, ParticleEmitter, ParticleOptions } from "../managers/par
 import { ParticleManager } from "../managers/particleManager";
 import { ClientPerkManager, ClientStatusFxManager } from "../managers/schemaManagers";
 import { SoundManager, type GameSound } from "../managers/soundManager";
+import { TFBuildingHUDManager } from "../managers/tfBuildingHudManager";
 import { UIManager } from "../managers/uiManager";
 import { BULLET_WHIZ_SCALE, DIFF_LAYER_HITBOX_OPACITY, HITBOX_COLORS, PIXI_SCALE, TEAMMATE_COLORS, UI_DEBUG_MODE } from "../utils/constants";
 import { DebugRenderer } from "../utils/debugRenderer";
@@ -50,7 +51,6 @@ import { Loot } from "./loot";
 import type { Obstacle } from "./obstacle";
 import type { Projectile } from "./projectile";
 import { type TFBuilding } from "./tfBuilding";
-import { TFBuildingHUDManager } from "../managers/tfBuildingHudManager";
 
 const tfCritEffectColors: Record<string, number> = {};
 const tfMiniCritEffectColors: Record<string, number> = {};
@@ -213,15 +213,15 @@ export class Player extends GameObject.derive(ObjectCategory.Player) {
                         this.position,
                         Vec.rotate(
                             Vec.create(
-                                randomFloat(-1.5, 1.5) - (isGun ? this.activeItemDefinition.bulletOffset ?? 0 : 0),
                                 randomFloat(
                                     0,
                                     isGun
                                         ? this.activeItemDefinition.length
                                         : 3
-                                )
+                                ),
+                                randomFloat(-1.5, 1.5) + (isGun ? this.activeItemDefinition.bulletOffset ?? 0 : 0)
                             ),
-                            this.rotation - Math.PI / 2
+                            this.rotation
                         )
                     ),
                     lifetime: random(800, 1200),
@@ -244,6 +244,53 @@ export class Player extends GameObject.derive(ObjectCategory.Player) {
                 };
             }
         });
+    }
+
+    protected _tfChargeShotEffect?: ParticleEmitter;
+    get tfChargeShotEffect(): ParticleEmitter {
+        if (this._tfChargeShotEffect === undefined) {
+            const emitter = ParticleManager.addEmitter({
+                active: false,
+                delay: 250,
+                spawnOptions: () => {
+                    const rotation = randomRotation();
+                    const isGun = this.activeItemDefinition.itemType === ItemType.Gun;
+
+                    return {
+                        frames: ["crit_0", "crit_1"],
+                        lifetime: 1e3,
+                        speed: randomPointInsideCircle(Vec.create(0, 0), 0.5),
+                        position: Vec.add(
+                            this.position,
+                            Vec.rotate(
+                                Vec.create(
+                                    isGun
+                                        ? this.activeItemDefinition.length
+                                        : 0,
+                                    randomFloat(-1.5, 1.5) + (isGun ? this.activeItemDefinition.bulletOffset ?? 0 : 0)
+                                ),
+                                this.rotation
+                            )
+                        ),
+                        zIndex: ZIndexes.Players + 1,
+                        tint: new Color({ h: this.tfTeam.hue, s: 50, l: random(50, 70) }).toNumber(),
+                        rotation: {
+                            start: rotation,
+                            end: rotation + randomSign() * randomFloat(0.4, 1)
+                        },
+                        scale: {
+                            start: 2.5,
+                            end: 0.5
+                        },
+                        layer: this.layer
+                    };
+                }
+            });
+
+            this._tfChargeShotEffect = emitter;
+        }
+
+        return this._tfChargeShotEffect;
     }
 
     tfSpeedBoosted = false;
@@ -923,7 +970,8 @@ export class Player extends GameObject.derive(ObjectCategory.Player) {
                     backEquippedMelee,
                     tfTeamIdx,
                     tfIsHauling,
-                    tfMovingBuildingLevel: tfMovingBuilding
+                    tfMovingBuildingLevel: tfMovingBuilding,
+                    tfChargingShot
                 }
             } = data;
 
@@ -934,8 +982,50 @@ export class Player extends GameObject.derive(ObjectCategory.Player) {
                 this.layer = layer;
                 if (!this.isActivePlayer || isNew) this.updateLayer();
             }
+
             if (this.isActivePlayer && (layerChanged || isNew)) {
                 Game.updateLayer(layer, isNew, oldLayer);
+            }
+
+            const wasActive = this._tfChargeShotEffect?.active ?? false;
+            this.tfChargeShotEffect.active = tfChargingShot;
+            if (wasActive && !tfChargingShot) {
+                ParticleManager.spawnParticles(10, () => {
+                    const rotation = randomRotation();
+                    const isGun = this.activeItemDefinition.itemType === ItemType.Gun;
+
+                    return {
+                        frames: ["crit_0", "crit_1"],
+                        lifetime: 1.5e3,
+                        speed: randomPointInsideCircle(Vec.create(0, 0), 16),
+                        position: randomPointInsideCircle(
+                            Vec.add(
+                                this.position,
+                                Vec.rotate(
+                                    isGun
+                                        ? Vec.create(
+                                            this.activeItemDefinition.length,
+                                            this.activeItemDefinition.bulletOffset ?? 0
+                                        )
+                                        : Vec.create(0, 0),
+                                    this.rotation
+                                )
+                            ),
+                            2
+                        ),
+                        zIndex: ZIndexes.Players + 1,
+                        tint: new Color({ h: this.tfTeam.hue, s: 50, l: random(50, 70) }).toNumber(),
+                        rotation: {
+                            start: rotation,
+                            end: rotation + randomSign() * randomFloat(1.5, 3.4)
+                        },
+                        scale: {
+                            start: 2.5,
+                            end: 0.5
+                        },
+                        layer: this.layer
+                    };
+                });
             }
 
             this.backEquippedMelee = backEquippedMelee;

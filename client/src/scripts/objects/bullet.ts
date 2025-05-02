@@ -2,9 +2,9 @@ import { Layer, ObjectCategory, ZIndexes } from "@common/constants";
 import { BaseBullet, type BulletOptions } from "@common/utils/baseBullet";
 import { resolveStairInteraction } from "@common/utils/gameHelpers";
 import type { RectangleHitbox } from "@common/utils/hitbox";
-import { adjacentOrEqualLayer } from "@common/utils/layer";
+import { adjacentOrEqualLayer, isVisibleFromLayer } from "@common/utils/layer";
 import { EaseFunctions, Geometry, Numeric } from "@common/utils/math";
-import { isArray } from "@common/utils/misc";
+import { isArray, type Timeout } from "@common/utils/misc";
 import { pickRandomInArray, random, randomFloat, randomPointInsideCircle, randomRotation, randomSign } from "@common/utils/random";
 import { Vec } from "@common/utils/vector";
 import { colord } from "colord";
@@ -88,6 +88,8 @@ export class Bullet extends BaseBullet {
         });
     }
 
+    private _frameAnim?: Timeout;
+
     constructor(options: BulletOptions & { readonly id: number }) {
         super(options);
 
@@ -95,11 +97,30 @@ export class Bullet extends BaseBullet {
 
         const tracerStats = this.definition.tracer;
 
-        const name = tracerStats?.image === undefined
-            ? "base_trail"
-            : typeof tracerStats.image === "string"
-                ? tracerStats.image
-                : pickRandomInArray(tracerStats.image);
+        let name: string;
+
+        if (tracerStats?.image === undefined) {
+            name = "base_trail";
+        } else if (typeof tracerStats.image === "string") {
+            name = tracerStats.image;
+        } else if (isArray(tracerStats.image)) {
+            name = pickRandomInArray(tracerStats.image);
+        } else {
+            const frames = tracerStats.image.frames;
+            const length = frames.length;
+            const interval = tracerStats.image.animTime / length;
+
+            let idx = 0;
+            name = frames[idx];
+
+            const This = this;
+            This._frameAnim = Game.addTimeout(function cb(): void {
+                idx = (idx + 1) % length;
+                This._image.setFrame(frames[idx]);
+
+                This._frameAnim = Game.addTimeout(cb, interval);
+            }, interval);
+        }
 
         const suffix = this.definition.tfTeamSensitive === "static" ? `_${this.tfTeam.imgSuffix}` : "";
 
@@ -308,6 +329,7 @@ export class Bullet extends BaseBullet {
         if (
             followTrail !== undefined
             && !this.dead
+            && isVisibleFromLayer(Game.layer ?? Layer.Ground, this)
             && Math.random() < (followTrail.chance ?? 1)
         ) {
             const {
@@ -386,6 +408,8 @@ export class Bullet extends BaseBullet {
         this._image.destroy();
         this._tfCritEmitter?.destroy();
         this._tfCritEmitter = undefined;
+        this._frameAnim?.kill();
+        this._frameAnim = undefined;
         Game.bullets.delete(this);
     }
 }

@@ -4,7 +4,7 @@ import { Throwables } from "@common/definitions/items/throwables";
 import { CircleHitbox } from "@common/utils/hitbox";
 import { Angle, Geometry } from "@common/utils/math";
 import { randomFloat } from "@common/utils/random";
-import { areFriendlyTeams } from "@common/utils/tfTeam";
+import { areFriendlyPlayers, areFriendlyTeams } from "@common/utils/tfTeam";
 import { Vec, type Vector } from "@common/utils/vector";
 import type { Game } from "../../game";
 import type { GameObject } from "../../objects/gameObject";
@@ -107,10 +107,17 @@ export class TFScNrgBall extends Projectile {
             if (
                 object === this // …it's us
                 || object.dead // …it's dead (duh)
-                || (isProjectile && this.tfTeam === object.tfTeam) // …it's friendly
+                || (
+                    isProjectile && (
+                        "tfTeam" in object.owner
+                            ? areFriendlyPlayers(this.owner, object.owner)
+                            : areFriendlyTeams(this.tfTeam, object.tfTeam)
+                    )
+                ) // …it's a friendly building/projectile
+                || (isTFBuilding && areFriendlyPlayers(this.owner, object.owner))
                 || ( // or…
                     (
-                        !(isObstacle || isBuilding || isProjectile) // if it's not an obstacle nor a building nor a throwable
+                        !(isObstacle || isBuilding || isTFBuilding || isProjectile) // if it's not an obstacle nor a building nor a throwable
                         || (!isProjectile && !object.collidable) // or if it's not collidable
                         || !object.hitbox // or if it doesn't have a hitbox
                     )

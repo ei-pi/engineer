@@ -8,13 +8,16 @@ import { Perks, type PerkDefinition } from "../definitions/items/perks";
 import { Scopes, type ScopeDefinition } from "../definitions/items/scopes";
 import { Loots, type WeaponDefinition } from "../definitions/loots";
 import { MapPings, type MapPing, type PlayerPing } from "../definitions/mapPings";
+import type { TFDamageConds } from "../definitions/statusFX";
 import { TFBuildings, type TFBuildingDefinition } from "../definitions/tf/tfBuildings";
 import type { Orientation } from "../typings";
 import { BaseBullet, type BulletOptions } from "../utils/baseBullet";
 import type { SDeepMutable } from "../utils/misc";
+import { type Mutable } from "../utils/misc";
 import { ObjectSerializations, type FullData, type ObjectsNetData } from "../utils/objectsSerializations";
 import type { PerkCollection } from "../utils/perkManager";
 import type { SuroiByteStream } from "../utils/suroiByteStream";
+import { idxOfTeam, teamForIdx, type TFTeamObj } from "../utils/tfTeam";
 import { Vec, type Vector } from "../utils/vector";
 import { DataSplitTypes, getSplitTypeForCategory, Packet, PacketType } from "./packet";
 
@@ -713,6 +716,11 @@ export type PingSerialization = MapPingSerialization | PlayerPingSerialization;
 
 export interface ExplosionSerialization {
     readonly definition: ExplosionDefinition
+    readonly tfTeam?: TFTeamObj
+    readonly tfAttributes?: {
+        readonly tfMiniCrit: boolean
+        readonly tfCrit: boolean
+    }
     readonly position: Vector
     readonly layer: Layer
 }
@@ -952,7 +960,12 @@ export const UpdatePacket = new Packet<UpdateDataIn, UpdateDataOut>(PacketType.U
                 explosion => {
                     Explosions.writeToStream(strm, explosion.definition);
                     strm.writePosition(explosion.position)
-                        .writeLayer(explosion.layer);
+                        .writeLayer(explosion.layer)
+                        .writeUint8(explosion.tfTeam === undefined ? 128 : idxOfTeam(explosion.tfTeam))
+                        .writeBooleanGroup(
+                            explosion.tfAttributes?.tfMiniCrit ?? false,
+                            explosion.tfAttributes?.tfCrit ?? false
+                        );
                 },
                 1
             );
@@ -1138,11 +1151,25 @@ export const UpdatePacket = new Packet<UpdateDataIn, UpdateDataOut>(PacketType.U
         }
 
         if ((flags & UpdateFlags.Explosions) !== 0) {
-            data.explosions = stream.readArray(() => ({
-                definition: Explosions.readFromStream(stream),
-                position: stream.readPosition(),
-                layer: stream.readLayer()
-            }), 1);
+            data.explosions = stream.readArray(() => {
+                let t: number;
+                const tfAttributes = {
+                    tfMiniCrit: false,
+                    tfCrit: false
+                } as Mutable<TFDamageConds>;
+
+                const obj = {
+                    definition: Explosions.readFromStream(stream),
+                    position: stream.readPosition(),
+                    layer: stream.readLayer(),
+                    tfTeam: (t = stream.readUint8()) === 128 ? undefined : teamForIdx(t),
+                    tfAttributes
+                } satisfies ExplosionSerialization as ExplosionSerialization;
+
+                [tfAttributes.tfMiniCrit, tfAttributes.tfCrit] = stream.readBooleanGroup();
+
+                return obj;
+            }, 1);
         }
 
         if ((flags & UpdateFlags.Emotes) !== 0) {

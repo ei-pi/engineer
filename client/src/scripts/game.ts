@@ -849,7 +849,13 @@ export const Game = new (class Game {
         this.bulletsMarkedForDeletion = (updateData.deletedBullets ?? []) as number[];
 
         for (const explosionData of updateData.explosions ?? []) {
-            explosion(explosionData.definition, explosionData.position, explosionData.layer);
+            explosion(
+                explosionData.definition,
+                explosionData.position,
+                explosionData.layer,
+                explosionData.tfTeam,
+                explosionData.tfAttributes
+            );
         }
 
         for (const emote of updateData.emotes ?? []) {

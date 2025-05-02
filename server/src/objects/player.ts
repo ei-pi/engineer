@@ -80,7 +80,7 @@ export interface PlayerSocketData {
 }
 
 // dot == damage over time
-interface TFDotRecord {
+export interface TFDotRecord {
     readonly start: number
     readonly duration: number
     lastUpdate: number
@@ -512,12 +512,12 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
     tfBuildingPushForce = Vec.create(0, 0);
     tfEnteredBuilding?: number; // timestamp
 
-    tfBleedSources = new Map<InventoryItem, TFDotRecord>();
+    tfBleedSources = new Map<InventoryItem | Explosion, TFDotRecord>();
     tfDoBleedTick = false;
 
     tfDoTeleportFx = false;
 
-    tfAfterburn?: TFDotRecord & { readonly source: InventoryItem };
+    tfAfterburn?: TFDotRecord & { readonly source: InventoryItem | Explosion };
 
     tfSpeedBoostExpiration?: number;
 
@@ -615,12 +615,14 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
     }
 
     // tfTeam: TFTeamObj = teamForIdx(random(0, 2));
-    // tfTeam: TFTeamObj = fst ? TFTeam.RED : TFTeam.BLU;
-    tfTeam: TFTeamObj = TFTeam.FFA;
+    tfTeam: TFTeamObj = fst ? TFTeam.RED : TFTeam.BLU;
+    // tfTeam: TFTeamObj = TFTeam.RED;
 
     tfIncomingMetalPenalty = 1;
 
     tfYoinkTarget?: Vector;
+
+    tfChargingShot = false;
 
     forcedHitEffect?: 0 | 1 | 2;
 
@@ -815,7 +817,7 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
         //     }
         // }
 
-        {
+        if (fst) {
             const level = 2;
             const clearance = TFBuildings.fromString(TFBuildingType.Sentry).clearance;
             const pos = this.game.map.getRandomPosition(
@@ -872,7 +874,7 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
         //     }
         // }
 
-        {
+        if (fst) {
             const level = 2;
             const pos = this.game.map.getRandomPosition(
                 TFBuildings.fromString(TFBuildingType.Dispenser).levels[level].hitbox,
@@ -905,8 +907,8 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
         }
 
         if (fst) {
-            this.inventory.addOrReplaceWeapon(0, "frontier_justice_aus");
-            this.inventory.addOrReplaceWeapon(1, "wrangler");
+            this.inventory.addOrReplaceWeapon(0, "panic_attack");
+            this.inventory.addOrReplaceWeapon(1, "rescue_ranger");
             this.inventory.addOrReplaceWeapon(2, "wrench_aus");
 
             this.inventory.items.setItem("gauze", Infinity);
@@ -2146,7 +2148,7 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
     enterTFConstruction(target: TFBuildingDefinition): void {
         const currentMelee = this.getCurrentMelee();
 
-        if (!currentMelee.definition.tfIsWrench || this.downed || this.dead || this.tfIsMovingBuilding) return;
+        if (!currentMelee.definition.tfIsWrench || this.downed || this.tfChargingShot || this.dead || this.tfIsMovingBuilding) return;
 
         if (this.tfHaulingBuilding !== undefined) {
             this.exitTFHaulingState();
@@ -2854,7 +2856,7 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
         ) {
             const player = source.isPlayer ? source : source.owner;
 
-            if ((player !== this || this.tfTeam === TFTeam.BLU) && areFriendlyPlayers(player, this)) {
+            if (player !== this && areFriendlyPlayers(player, this)) {
                 friendlyFire = true;
             }
         }
@@ -2930,8 +2932,17 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
             }
 
             if (sourceIsPlayer || source instanceof TFBuilding) {
-                if (source !== this) {
-                    (sourceIsPlayer ? source : source.owner).damageDone += amount;
+                const player = sourceIsPlayer ? source : source.owner;
+                if (player !== this) {
+                    player.damageDone += amount;
+                }
+            }
+
+            if (source === DamageSources.TFBleeding || source === DamageSources.TFAfterburn) {
+                if (canTrackStats || weaponUsed instanceof TFBuilding) {
+                    weaponUsed.owner.damageDone += amount;
+                } else if (weaponUsed instanceof Explosion && weaponUsed.source.isPlayer) {
+                    weaponUsed.source.damageDone += amount;
                 }
             }
         }
@@ -3228,6 +3239,10 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
                         packet.kills = ++attacker.kills;
                     } else {
                         attacker = weaponUsed.source;
+
+                        if (attacker.isPlayer) {
+                            packet.kills = ++attacker.kills;
+                        }
                     }
 
                     packet.attackerId = attacker.id;
@@ -3446,7 +3461,15 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
             }
 
             if (disguiseDef.explosion) {
-                this.game.addExplosion(disguiseDef.explosion, this.position, this, this.layer);
+                this.game.addExplosion(
+                    disguiseDef.explosion,
+                    this.position,
+                    this,
+                    this.layer,
+                    {
+                        tfTeam: this.tfTeam
+                    }
+                );
             }
         }
 
@@ -3640,14 +3663,14 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
 
             switch (type) {
                 case InputActions.UseItem: {
-                    if (this.tfIsHauling && action.item.itemType !== ItemType.Scope) break;
+                    if ((this.tfIsHauling || this.tfChargingShot) && action.item.itemType !== ItemType.Scope) break;
 
                     inventory.useItem(action.item);
                     break;
                 }
                 case InputActions.EquipLastItem:
                 case InputActions.EquipItem: {
-                    if (this.tfIsMovingBuilding) break;
+                    if (this.tfIsMovingBuilding || this.tfChargingShot) break;
 
                     if (this.tfIsHauling) {
                         this.exitTFHaulingState();
@@ -3787,7 +3810,7 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
                     }
                     break;
                 case InputActions.Cancel:
-                    if (this.tfIsHauling) {
+                    if (this.tfIsHauling && !this.tfIsMovingBuilding) {
                         this.exitTFHaulingState();
                     }
                     this.action?.cancel();
@@ -3946,6 +3969,7 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
                 backpack: this.inventory.backpack,
                 tfIsHauling: this.tfIsHauling,
                 tfMovingBuildingLevel: this.tfIsMovingBuilding ? (this.tfHaulingBuilding as TFBuilding).level : undefined,
+                tfChargingShot: this.tfChargingShot,
                 halloweenThrowableSkin: this.halloweenThrowableSkin,
                 activeDisguise: this.activeDisguise,
                 infected: this.perks.hasItem(PerkIds.Infected),

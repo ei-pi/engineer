@@ -117,14 +117,18 @@ export class MeleeItem extends InventoryItemBase.derive(ItemType.Melee) {
                 multiplier *= this.owner.mapPerkOrDefault(PerkIds.Lycanthropy, ({ damageMod }) => damageMod, 1);
                 multiplier *= this.owner.mapPerkOrDefault(PerkIds.Infected, ({ damageMod }) => damageMod, 1);
 
-                if (target.isObstacle || target.isTFBuilding) {
-                    multiplier *= definition.piercingMultiplier !== undefined && (target.isTFBuilding || target.definition.impenetrable)
+                if (target.isObstacle) {
+                    multiplier *= definition.piercingMultiplier !== undefined && target.definition.impenetrable
                         ? definition.piercingMultiplier
                         : definition.obstacleMultiplier;
 
-                    if (target.isObstacle && target.definition.material === "ice") {
+                    if (target.definition.material === "ice") {
                         multiplier *= definition.iceMultiplier ?? 0.01;
                     }
+                }
+
+                if (target.isTFBuilding) {
+                    multiplier *= definition.tfBuildingMultiplier ?? 1;
                 }
 
                 if (target.isProjectile) {
@@ -170,6 +174,7 @@ export class MeleeItem extends InventoryItemBase.derive(ItemType.Melee) {
                     owner.layer,
                     {
                         weapon: this,
+                        tfTeam: owner.tfTeam,
                         tfAttributes: owner.statusFx.asDamageConds()
                     }
                 );

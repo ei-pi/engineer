@@ -175,6 +175,12 @@ export abstract class TFSentryCommonAdapter {
     disabled = false;
 
     update(): void {
+        if (this !== this.owner._adapter) {
+            console.warn(`Possible sentry gun resource leak: I am a ${this.constructor.name}, but my owner's adapter is a ${this.owner._adapter.constructor.name}; destroying myself`);
+            this.destroy();
+            return;
+        }
+
         if (this.owner.state === TFSentryState.Disabled) {
             this.disable();
         } else {

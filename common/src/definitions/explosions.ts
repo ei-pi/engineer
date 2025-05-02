@@ -6,6 +6,7 @@ export interface ExplosionDefinition extends ObjectDefinition {
     readonly defType: DefinitionType.Explosion
     readonly damage: number
     readonly obstacleMultiplier: number
+    readonly tfBuildingMultiplier?: number
     readonly radius: {
         readonly min: number
         readonly max: number
@@ -26,6 +27,38 @@ export interface ExplosionDefinition extends ObjectDefinition {
     readonly decalFadeTime?: number
     readonly shrapnelCount: number
     readonly ballistics: Omit<BaseBulletDefinition, "goToMouse" | "lastShotFX">
+    readonly tfInflictBleed?: number
+    readonly tfInflictAfterburn?: number
+    readonly particles?: {
+        readonly frames: string | readonly string[]
+        readonly count: number | {
+            readonly min: number
+            readonly max: number
+        }
+        readonly lifetime: number
+        readonly scale?: number | {
+            readonly start: number
+            readonly end: number
+        }
+        readonly rotation?: number | {
+            readonly start: number
+            readonly end: number
+        }
+        readonly alpha?: number | {
+            readonly start: number
+            readonly end: number
+        }
+        readonly tint?: number | {
+            readonly saturation: number
+            readonly lightness: number
+        }
+        readonly speed: number | {
+            readonly min: number
+            readonly max: number
+        }
+        readonly spawnRadius?: number
+        readonly zIndex: number
+    }
 }
 
 export const Explosions = new ObjectDefinitions<ExplosionDefinition>([
@@ -305,6 +338,7 @@ export const Explosions = new ObjectDefinitions<ExplosionDefinition>([
         defType: DefinitionType.Explosion,
         damage: 30,
         obstacleMultiplier: 1.5,
+        tfBuildingMultiplier: 1.5,
         radius: {
             min: 6,
             max: 16
@@ -324,6 +358,7 @@ export const Explosions = new ObjectDefinitions<ExplosionDefinition>([
             shrapnel: true,
             damage: 2,
             obstacleMultiplier: 1.5,
+            tfBuildingMultiplier: 1.5,
             speed: 0.06,
             range: 7,
             rangeVariance: 1
@@ -338,6 +373,7 @@ export const Explosions = new ObjectDefinitions<ExplosionDefinition>([
         defType: DefinitionType.Explosion,
         damage: 40,
         obstacleMultiplier: 1.5,
+        tfBuildingMultiplier: 1.5,
         radius: {
             min: 6,
             max: 16
@@ -357,6 +393,7 @@ export const Explosions = new ObjectDefinitions<ExplosionDefinition>([
             shrapnel: true,
             damage: 3,
             obstacleMultiplier: 1.5,
+            tfBuildingMultiplier: 1.5,
             speed: 0.06,
             range: 7,
             rangeVariance: 1
@@ -371,6 +408,7 @@ export const Explosions = new ObjectDefinitions<ExplosionDefinition>([
         defType: DefinitionType.Explosion,
         damage: 97,
         obstacleMultiplier: 1,
+        tfBuildingMultiplier: 0.85,
         radius: {
             min: 9,
             max: 19
@@ -390,6 +428,7 @@ export const Explosions = new ObjectDefinitions<ExplosionDefinition>([
             shrapnel: true,
             damage: 3,
             obstacleMultiplier: 1.5,
+            tfBuildingMultiplier: 0.85,
             speed: 0.06,
             range: 10,
             rangeVariance: 1,
@@ -406,6 +445,7 @@ export const Explosions = new ObjectDefinitions<ExplosionDefinition>([
         defType: DefinitionType.Explosion,
         damage: 97,
         obstacleMultiplier: 1,
+        tfBuildingMultiplier: 0.5,
         radius: {
             min: 9,
             max: 19
@@ -424,6 +464,7 @@ export const Explosions = new ObjectDefinitions<ExplosionDefinition>([
             shrapnel: true,
             damage: 3,
             obstacleMultiplier: 1,
+            tfBuildingMultiplier: 0.5,
             speed: 0.08,
             range: 20,
             rangeVariance: 1,
@@ -511,6 +552,7 @@ export const Explosions = new ObjectDefinitions<ExplosionDefinition>([
         defType: DefinitionType.Explosion,
         damage: 120,
         obstacleMultiplier: 1.15,
+        tfBuildingMultiplier: 0.5,
         radius: {
             min: 10,
             max: 25
@@ -529,6 +571,7 @@ export const Explosions = new ObjectDefinitions<ExplosionDefinition>([
             shrapnel: true,
             damage: 15,
             obstacleMultiplier: 1,
+            tfBuildingMultiplier: 0.5,
             speed: 0.08,
             range: 20,
             rangeVariance: 1
@@ -572,6 +615,7 @@ export const Explosions = new ObjectDefinitions<ExplosionDefinition>([
         defType: DefinitionType.Explosion,
         damage: 130,
         obstacleMultiplier: 1.15,
+        tfBuildingMultiplier: 0.5,
         radius: {
             min: 10,
             max: 25
@@ -590,6 +634,7 @@ export const Explosions = new ObjectDefinitions<ExplosionDefinition>([
             shrapnel: true,
             damage: 15,
             obstacleMultiplier: 1,
+            tfBuildingMultiplier: 0.5,
             speed: 0.08,
             range: 20,
             rangeVariance: 1
@@ -631,7 +676,7 @@ export const Explosions = new ObjectDefinitions<ExplosionDefinition>([
     {
         idString: "tf_sentry_rocket_explosion",
         name: "Sentry Gun",
-        damage: 50,
+        damage: 80,
         obstacleMultiplier: 1.25,
         radius: {
             min: 9,
@@ -663,6 +708,7 @@ export const Explosions = new ObjectDefinitions<ExplosionDefinition>([
         name: "Short Circuit",
         damage: 15,
         obstacleMultiplier: 1,
+        tfBuildingMultiplier: 0.1,
         radius: {
             min: 9,
             max: 19
@@ -713,6 +759,123 @@ export const Explosions = new ObjectDefinitions<ExplosionDefinition>([
             obstacleMultiplier: 0,
             speed: 0,
             range: 0
+        }
+    },
+    {
+        idString: "cow_mangler_explosion",
+        name: "Cow Mangler 5000",
+        damage: 72,
+        obstacleMultiplier: 0.2,
+        tfBuildingMultiplier: 0.2,
+        radius: {
+            min: 5,
+            max: 15
+        },
+        cameraShake: {
+            duration: 100,
+            intensity: 5
+        },
+        animation: {
+            duration: 500,
+            tint: 0xA04412,
+            scale: 0.3
+        },
+        killfeedFrame: "cow_mangler",
+        shrapnelCount: 0,
+        ballistics: {
+            shrapnel: true,
+            damage: 0,
+            obstacleMultiplier: 0,
+            speed: 0,
+            range: 0
+        },
+        particles: {
+            frames: ["crit_0", "crit_1"],
+            count: {
+                min: 5,
+                max: 10
+            },
+            lifetime: 2e3,
+            speed: {
+                min: 4,
+                max: 8
+            },
+            alpha: {
+                start: 0.9,
+                end: 0
+            },
+            scale: {
+                start: 1.9,
+                end: 0.8
+            },
+            rotation: {
+                start: 0,
+                end: 2 * Math.PI
+            },
+            tint: {
+                saturation: 100,
+                lightness: 50
+            },
+            zIndex: 1
+        }
+    },
+    {
+        idString: "cow_mangler_charge_explosion",
+        name: "Cow Mangler 5000",
+        damage: 72,
+        obstacleMultiplier: 0.2,
+        tfBuildingMultiplier: 0.2,
+        tfInflictAfterburn: 6e3,
+        radius: {
+            min: 5,
+            max: 15
+        },
+        cameraShake: {
+            duration: 200,
+            intensity: 8
+        },
+        animation: {
+            duration: 1e3,
+            tint: 0xA04412,
+            scale: 0.8
+        },
+        killfeedFrame: "cow_mangler_charge",
+        shrapnelCount: 0,
+        ballistics: {
+            shrapnel: true,
+            damage: 0,
+            obstacleMultiplier: 0,
+            speed: 0,
+            range: 0
+        },
+        particles: {
+            frames: ["crit_0", "crit_1"],
+            count: {
+                min: 10,
+                max: 15
+            },
+            lifetime: 2e3,
+            speed: {
+                min: 5,
+                max: 10
+            },
+            alpha: {
+                start: 0.9,
+                end: 0
+            },
+            scale: {
+                start: 1.9,
+                end: 0.8
+            },
+            rotation: {
+                start: 0,
+                end: 2 * Math.PI
+            },
+            tint: {
+                saturation: 100,
+                lightness: 50
+            },
+            zIndex: 1
         }
     }
 ]);

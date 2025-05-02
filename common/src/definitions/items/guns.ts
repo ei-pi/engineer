@@ -3229,6 +3229,7 @@ export const Guns = new InventoryItemDefinitions<GunDefinition>(([
         ballistics: {
             damage: 72,
             obstacleMultiplier: 0.2,
+            tfBuildingMultiplier: 0.2,
             speed: 0.11,
             range: 90,
             tfTeamSensitive: {
@@ -3376,6 +3377,7 @@ export const Guns = new InventoryItemDefinitions<GunDefinition>(([
         ballistics: {
             damage: 10,
             obstacleMultiplier: 0.1,
+            tfBuildingMultiplier: 0.1,
             noReflect: true,
             tracer: {
                 image: Array.from({ length: 4 }, (_, i) => `short_circuit_trail_${i}`)
@@ -3524,6 +3526,74 @@ export const Guns = new InventoryItemDefinitions<GunDefinition>(([
                 tint: {
                     saturation: 100,
                     lightness: 60
+                }
+            }
+        }
+    },
+    {
+        idString: "cow_mangler",
+        name: "Cow Mangler 5000",
+        defType: DefinitionType.Gun,
+        itemType: ItemType.Gun,
+        tier: Tier.S,
+        ammoType: "__special__",
+        ammoSpawnAmount: 0,
+        capacity: 4,
+        extendedCapacity: 8,
+        reloadTime: 0.83,
+        shotsPerReload: 1,
+        fireDelay: 800,
+        switchDelay: 500,
+        noMuzzleFlash: true,
+        speedMultiplier: 1,
+        recoilMultiplier: 0.5,
+        recoilDuration: 700,
+        fireMode: FireMode.Single,
+        shotSpread: 2.5,
+        moveSpread: 4.2,
+        bulletOffset: 2.15,
+        length: 5.95,
+        tfTeamSensitive: true,
+        fists: {
+            left: Vec.create(70, 40),
+            right: Vec.create(20, 45),
+            animationDuration: 100
+        },
+        image: {
+            position: Vec.create(18.7, 43.5),
+            zIndex: 4
+        },
+        ballistics: {
+            damage: 18,
+            obstacleMultiplier: 0.2,
+            tfBuildingMultiplier: 0.2,
+            speed: 0.1,
+            range: 140,
+            onHitExplosion: "cow_mangler_explosion",
+            explodeOnImpact: true,
+            tfTeamSensitive: {
+                color: { saturation: 70, lightness: 50 },
+                saturatedColor: { saturation: 100, lightness: 50 }
+            },
+            tracer: {
+                image: "cow_mangler_trail"
+            },
+            followTrail: {
+                offset: Vec.create(-2, 0),
+                jitter: 1,
+                lifetime: 800,
+                scale: {
+                    start: 2.5,
+                    end: 1.5,
+                    ease: "cubicOut"
+                },
+                alpha: {
+                    start: 0.6,
+                    end: 0
+                },
+                tint: {
+                    saturation: 10,
+                    lightness: 30
                 }
             }
         }

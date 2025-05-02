@@ -28,6 +28,7 @@ import { pickRandomInArray, randomPointInsideCircle, randomRotation } from "@com
 import { SuroiByteStream } from "@common/utils/suroiByteStream";
 import { Vec, type Vector } from "@common/utils/vector";
 
+import type { TFTeamObj } from "@common/utils/tfTeam";
 import type { WebSocket } from "uWebSockets.js";
 import type { MapWithParams } from "./config";
 import { Config } from "./config";
@@ -394,6 +395,7 @@ export class Game implements GameData {
                             bullet.layer,
                             {
                                 weapon: bullet.sourceGun instanceof GunItem ? bullet.sourceGun : undefined,
+                                tfTeam: bullet.tfTeam,
                                 tfAttributes: bullet.tfAttributes
                             }
                         );
@@ -1102,10 +1104,18 @@ export class Game implements GameData {
             weapon?: GunItem | MeleeItem | ThrowableItem | TFBuilding
             damageMod?: number
             objectsToIgnore?: Set<GameObject>
+            tfTeam?: TFTeamObj
             tfAttributes?: TFDamageConds
         } = {}
     ): Explosion {
-        const explosion = new Explosion(this, type, position, source, layer, otherParams);
+        const explosion = new Explosion(
+            this,
+            type,
+            position,
+            source,
+            layer,
+            otherParams
+        );
         this.explosions.push(explosion);
         return explosion;
     }

@@ -36,7 +36,13 @@ export abstract class TFSentryUpgradeAnimator extends TFSentryCommonAdapter {
         );
     }
 
-    protected abstract animTicker(interp: number): void;
+    protected animTicker(interp: number): void {
+        if (this !== this.owner._adapter) {
+            console.warn(`Possible sentry gun resource leak: I am a ${this.constructor.name}, but my owner's adapter is a ${this.owner._adapter.constructor.name}; destroying myself`);
+            this.destroy();
+            return;
+        }
+    }
 
     override disable(): void {
         this.disabled = true;
@@ -247,6 +253,7 @@ export class TFSentryConstructor extends TFSentryUpgradeAnimator {
     protected _finishBuild = true;
 
     protected override animTicker(interp: number): void {
+        super.animTicker(interp);
         if (interp > 1) {
             return;
         }
@@ -805,11 +812,8 @@ export class TFSentrySingleToGatlingAdapter extends TFSentryUpgradeAnimator {
     protected _startBottomBelt = true;
     protected _finishBottomBelt = true;
 
-    // TFSentryCommonAdapter#update() is called whenever TFSentry#updateFromData() is called
-    // normally, this is every tick, since sentries always send some animation data
-    // however, when upgrading, they exceptionally don't
-    // thus, we use this method and hook it to the pixi ticker
     protected override animTicker(interp: number): void {
+        super.animTicker(interp);
         if (interp > 1) {
             return;
         }
@@ -1104,6 +1108,7 @@ export class TFSentryGatlingToRocketAdapter extends TFSentryUpgradeAnimator {
     protected _finishChassisTilt = true;
 
     protected override animTicker(interp: number): void {
+        super.animTicker(interp);
         if (interp > 1) {
             return;
         }

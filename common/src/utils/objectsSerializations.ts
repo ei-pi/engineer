@@ -67,6 +67,7 @@ export interface ObjectsNetData extends BaseObjectsNetData {
             readonly backpack: BackpackDefinition
             readonly tfIsHauling: boolean
             readonly tfMovingBuildingLevel?: number
+            readonly tfChargingShot: boolean
             readonly halloweenThrowableSkin: boolean
             readonly activeDisguise?: ObstacleDefinition
             readonly infected: boolean
@@ -314,6 +315,7 @@ export const ObjectSerializations: { [K in ObjectCategory]: ObjectSerialization<
                 backpack,
                 tfIsHauling,
                 tfMovingBuildingLevel,
+                tfChargingShot,
                 halloweenThrowableSkin,
                 activeDisguise,
                 infected,
@@ -342,7 +344,8 @@ export const ObjectSerializations: { [K in ObjectCategory]: ObjectSerialization<
                 infected,
                 hasBackEquippedMelee,
                 tfIsHauling,
-                tfMovingBuilding
+                tfMovingBuilding,
+                tfChargingShot
             );
             stream.writeUint8(teamID);
             Loots.writeToStream(stream, activeItem);
@@ -447,7 +450,8 @@ export const ObjectSerializations: { [K in ObjectCategory]: ObjectSerialization<
                 infected,
                 hasBackEquippedMelee,
                 tfHauling,
-                tfMovingBuilding
+                tfMovingBuilding,
+                tfChargingShot
             ] = stream.readBooleanGroup2();
 
             return {
@@ -466,6 +470,7 @@ export const ObjectSerializations: { [K in ObjectCategory]: ObjectSerialization<
                 backpack: Backpacks.readFromStream(stream),
                 tfIsHauling: tfHauling,
                 tfMovingBuildingLevel: tfMovingBuilding ? stream.readUint8() : undefined,
+                tfChargingShot,
                 activeDisguise: hasDisguise ? Obstacles.readFromStream(stream) : undefined,
                 infected,
                 backEquippedMelee: hasBackEquippedMelee ? Melees.readFromStream(stream) : undefined,

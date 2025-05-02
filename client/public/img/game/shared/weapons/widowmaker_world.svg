@@ -1,13 +1,13 @@
-<svg width="114" height="32" viewBox="0 0 114 32" fill="none" xmlns="http://www.w3.org/2000/svg">
-<path fill-rule="evenodd" clip-rule="evenodd" d="M67.6396 2.61719H98.3191V29.333H67.6396V2.61719Z" fill="#4C4239" stroke="#1A1714" stroke-width="3.87145" stroke-miterlimit="5.89" stroke-linecap="round" stroke-linejoin="round"/>
-<path fill-rule="evenodd" clip-rule="evenodd" d="M67.6396 2.61719H58.0986V29.333H67.6396V2.61719Z" fill="#B88C61" stroke="#20170E" stroke-width="3.87145" stroke-miterlimit="5.89" stroke-linecap="round" stroke-linejoin="round"/>
-<path fill-rule="evenodd" clip-rule="evenodd" d="M105.891 11.0352H111.47V20.9168H105.891V11.0352Z" fill="#433B32" stroke="#1A1714" stroke-width="3.87145" stroke-miterlimit="5.89" stroke-linecap="round" stroke-linejoin="round"/>
-<path fill-rule="evenodd" clip-rule="evenodd" d="M2.4668 8.85156H8.04636V23.0978H2.4668V8.85156Z" fill="#4F453B" stroke="#1A1714" stroke-width="3.87145" stroke-miterlimit="5.89" stroke-linecap="round" stroke-linejoin="round"/>
-<path fill-rule="evenodd" clip-rule="evenodd" d="M47.6904 2.61719H52.8947V8.22502H47.6904V2.61719Z" fill="#605548" stroke="#1A1714" stroke-width="3.87145" stroke-miterlimit="5.89" stroke-linecap="round" stroke-linejoin="round"/>
-<path fill-rule="evenodd" clip-rule="evenodd" d="M8.0459 7.625H106.671V24.3236H8.0459V7.625Z" fill="#A9825B"/>
-<rect x="8.0459" y="7.625" width="30.3738" height="16.6988" fill="#896948"/>
-<path fill-rule="evenodd" clip-rule="evenodd" d="M8.0459 7.625H106.671V24.3236H8.0459V7.625Z" stroke="#1E1710" stroke-width="3.87145" stroke-miterlimit="5.89" stroke-linecap="round" stroke-linejoin="round"/>
-<path fill-rule="evenodd" clip-rule="evenodd" d="M8.0459 12.3906H31.1513V19.5569H8.0459V12.3906Z" fill="#494036" stroke="#1A1714" stroke-width="3.87145" stroke-miterlimit="5.89" stroke-linecap="round" stroke-linejoin="round"/>
-<path fill-rule="evenodd" clip-rule="evenodd" d="M44.7393 12.4336H102.498V19.5169H44.7393V12.4336Z" fill="#433B32" stroke="#1A1714" stroke-width="1.90741" stroke-miterlimit="5.89" stroke-linecap="round" stroke-linejoin="round"/>
-<path fill-rule="evenodd" clip-rule="evenodd" d="M31.1514 11.7656H36.494V20.1824H31.1514V11.7656Z" fill="#3E362D" stroke="#1A1714" stroke-width="3.87145" stroke-miterlimit="5.89" stroke-linecap="round" stroke-linejoin="round"/>
+<svg width="113" height="31" viewBox="0 0 113 31" fill="none" xmlns="http://www.w3.org/2000/svg">
+<path fill-rule="evenodd" clip-rule="evenodd" d="M67.1582 1.84766H97.8376V28.5635H67.1582V1.84766Z" fill="#4C4239" stroke="#1A1714" stroke-width="3" stroke-miterlimit="5.89" stroke-linecap="round" stroke-linejoin="round"/>
+<path fill-rule="evenodd" clip-rule="evenodd" d="M67.1581 1.84766H57.6172V28.5635H67.1581V1.84766Z" fill="#B88C61" stroke="#20170E" stroke-width="3" stroke-miterlimit="5.89" stroke-linecap="round" stroke-linejoin="round"/>
+<path fill-rule="evenodd" clip-rule="evenodd" d="M105.409 10.2656H110.989V20.1473H105.409V10.2656Z" fill="#433B32" stroke="#1A1714" stroke-width="3" stroke-miterlimit="5.89" stroke-linecap="round" stroke-linejoin="round"/>
+<path fill-rule="evenodd" clip-rule="evenodd" d="M1.98535 8.08203H7.56492V22.3283H1.98535V8.08203Z" fill="#4F453B" stroke="#1A1714" stroke-width="3" stroke-miterlimit="5.89" stroke-linecap="round" stroke-linejoin="round"/>
+<path fill-rule="evenodd" clip-rule="evenodd" d="M47.209 1.84766H52.4133V7.45549H47.209V1.84766Z" fill="#605548" stroke="#1A1714" stroke-width="3" stroke-miterlimit="5.89" stroke-linecap="round" stroke-linejoin="round"/>
+<path fill-rule="evenodd" clip-rule="evenodd" d="M7.56445 6.85547H106.19V23.5541H7.56445V6.85547Z" fill="#A9825B"/>
+<rect x="7.56445" y="6.85547" width="30.3738" height="16.6988" fill="#896948"/>
+<path fill-rule="evenodd" clip-rule="evenodd" d="M7.56445 6.85547H106.19V23.5541H7.56445V6.85547Z" stroke="#1E1710" stroke-width="3" stroke-miterlimit="5.89" stroke-linecap="round" stroke-linejoin="round"/>
+<path fill-rule="evenodd" clip-rule="evenodd" d="M7.56445 11.6211H30.6698V18.7874H7.56445V11.6211Z" fill="#494036" stroke="#1A1714" stroke-width="3" stroke-miterlimit="5.89" stroke-linecap="round" stroke-linejoin="round"/>
+<path fill-rule="evenodd" clip-rule="evenodd" d="M44.2578 11.6641H102.017V18.7474H44.2578V11.6641Z" fill="#433B32" stroke="#1A1714" stroke-width="1.5" stroke-miterlimit="5.89" stroke-linecap="round" stroke-linejoin="round"/>
+<path fill-rule="evenodd" clip-rule="evenodd" d="M30.6699 10.9961H36.0125V19.4128H30.6699V10.9961Z" fill="#3E362D" stroke="#1A1714" stroke-width="3" stroke-miterlimit="5.89" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>

@@ -858,7 +858,7 @@ class TFTeleporterExit extends TFTeleporter<TFBuildingType.TeleExit> {
 }
 
 export class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
-    private _adapter!: TFSentryCommonAdapter;
+    _adapter!: TFSentryCommonAdapter;
 
     state = TFSentryState.Idle;
     changeTime = 0;
