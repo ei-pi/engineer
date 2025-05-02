@@ -299,6 +299,7 @@ export class Projectile extends BaseGameObject.derive(ObjectCategory.Projectile)
                     weapon: this.source,
                     damageMod: this.halloweenSkin ? PerkData[PerkIds.PlumpkinBomb].damageMod : 1,
                     objectsToIgnore: this._obstaclesBelow,
+                    tfTeam: this.tfTeam,
                     tfAttributes: this.tfAttributes
                 }
             );

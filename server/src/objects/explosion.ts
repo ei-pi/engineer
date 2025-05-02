@@ -1,12 +1,12 @@
 import { GameConstants, Layer, ObjectCategory } from "@common/constants";
 import { Explosions, type ExplosionDefinition } from "@common/definitions/explosions";
 import { PerkIds } from "@common/definitions/items/perks";
-import type { TFDamageConds } from "@common/definitions/statusFX";
+import { StatusFXIds, type TFDamageConds } from "@common/definitions/statusFX";
 import { CircleHitbox } from "@common/utils/hitbox";
 import { Angle, Geometry } from "@common/utils/math";
 import { type ReifiableDef } from "@common/utils/objectDefinitions";
 import { randomRotation } from "@common/utils/random";
-import { TFTeam } from "@common/utils/tfTeam";
+import { TFTeam, type TFTeamObj } from "@common/utils/tfTeam";
 import { Vec, type Vector } from "@common/utils/vector";
 import { type Game } from "../game";
 import { type GunItem } from "../inventory/gunItem";
@@ -16,6 +16,8 @@ import { removeFrom } from "../utils/misc";
 import { Decal } from "./decal";
 import { type GameObject } from "./gameObject";
 import type { TFBuilding } from "./tfBuilding";
+import type { Mutable } from "@common/utils/misc";
+import type { TFDotRecord } from "./player";
 
 export class Explosion {
     readonly definition: ExplosionDefinition;
@@ -24,6 +26,7 @@ export class Explosion {
     readonly damageMod: number;
     readonly objectsToIgnore: Set<GameObject>;
     readonly tfAttributes?: TFDamageConds;
+    readonly tfTeam?: TFTeamObj;
 
     constructor(
         readonly game: Game,
@@ -31,10 +34,11 @@ export class Explosion {
         readonly position: Vector,
         readonly source: GameObject,
         readonly layer: Layer,
-        { weapon, damageMod, objectsToIgnore, tfAttributes }: {
+        { weapon, damageMod, objectsToIgnore, tfTeam, tfAttributes }: {
             weapon?: GunItem | MeleeItem | ThrowableItem | TFBuilding
             damageMod?: number
             objectsToIgnore?: Set<GameObject>
+            tfTeam?: TFTeamObj
             tfAttributes?: TFDamageConds
         }
     ) {
@@ -43,6 +47,7 @@ export class Explosion {
         this.weapon = weapon;
         this.damageMod = damageMod ?? 1;
         this.objectsToIgnore = objectsToIgnore ?? new Set<GameObject>();
+        this.tfTeam = tfTeam;
         this.tfAttributes = tfAttributes;
     }
 
@@ -111,6 +116,7 @@ export class Explosion {
                         object.damage({
                             amount: this.damageMod * definition.damage
                                 * (isObstacle ? definition.obstacleMultiplier : 1)
+                                * (isTFBuilding ? definition.tfBuildingMultiplier ?? 1 : 1)
                                 * (isPlayer ? object.mapPerkOrDefault(PerkIds.LowProfile, ({ explosionMod }) => explosionMod, 1) : 1)
                                 * ((dist > min) ? (max - dist) / (max - min) : 1),
 
@@ -118,6 +124,30 @@ export class Explosion {
                             tfAttributes: this.tfAttributes,
                             weaponUsed: this
                         });
+
+                        if (isPlayer) {
+                            const bleedDuration = definition.tfInflictBleed;
+                            if (bleedDuration !== undefined) {
+                                const record = object.tfBleedSources.get(this);
+                                if (record === undefined) {
+                                    object.statusFx.addItem(StatusFXIds.TFBleeding);
+                                    object.tfBleedSources.set(this, { start: this.game.now, duration: bleedDuration, lastUpdate: 0 });
+                                } else {
+                                    (record as Mutable<TFDotRecord>).start = this.game.now;
+                                }
+                            }
+
+                            const afterburnDuration = definition.tfInflictAfterburn;
+                            if (afterburnDuration !== undefined) {
+                                object.statusFx.addItem(StatusFXIds.TFOnFire);
+                                object.tfAfterburn = {
+                                    source: this,
+                                    start: this.game.now,
+                                    duration: afterburnDuration,
+                                    lastUpdate: 0
+                                };
+                            }
+                        }
 
                         // Destroy pallets
                         if (object.isObstacle && object.definition.pallet) {

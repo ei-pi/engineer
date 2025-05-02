@@ -13,6 +13,7 @@ export interface MeleeDefinition extends InventoryItemDefinition {
     readonly fireMode?: FireMode
     readonly damage: number
     readonly obstacleMultiplier: number
+    readonly tfBuildingMultiplier?: number
     readonly piercingMultiplier?: number // If it does less dmg vs pierceable objects than it would vs a normal one
     readonly stonePiercing?: boolean
     /**

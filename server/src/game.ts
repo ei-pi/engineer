@@ -54,6 +54,7 @@ import { HashGrid } from "./utils/hashGrid";
 import { IDAllocator } from "./utils/idAllocator";
 import { Cache, getSpawnableLoots, SpawnableItemRegistry } from "./utils/lootHelpers";
 import { cleanUsername, modeFromMap, removeFrom } from "./utils/misc";
+import type { TFTeamObj } from "@common/utils/tfTeam";
 
 export class Game implements GameData {
     public readonly id: number;
@@ -378,6 +379,7 @@ export class Game implements GameData {
                             bullet.layer,
                             {
                                 weapon: bullet.sourceGun instanceof GunItem ? bullet.sourceGun : undefined,
+                                tfTeam: bullet.tfTeam,
                                 tfAttributes: bullet.tfAttributes
                             }
                         );
@@ -1086,10 +1088,18 @@ export class Game implements GameData {
             weapon?: GunItem | MeleeItem | ThrowableItem | TFBuilding
             damageMod?: number
             objectsToIgnore?: Set<GameObject>
+            tfTeam?: TFTeamObj
             tfAttributes?: TFDamageConds
         } = {}
     ): Explosion {
-        const explosion = new Explosion(this, type, position, source, layer, otherParams);
+        const explosion = new Explosion(
+            this,
+            type,
+            position,
+            source,
+            layer,
+            otherParams
+        );
         this.explosions.push(explosion);
         return explosion;
     }

@@ -156,10 +156,19 @@ export class Bullet extends BaseBullet {
                 )
                     ? -definition.teammateHeal
                     : definition.damage;
+
                 records.push({
                     object,
                     tfAttributes: this.tfAttributes,
-                    damage: damageMod * damageAmount * (isObstacle ? (this.modifiers?.dtc ?? 1) * definition.obstacleMultiplier : 1),
+                    damage: damageMod * damageAmount * (
+                        isObstacle
+                            ? (this.modifiers?.dtc ?? 1) * definition.obstacleMultiplier
+                            : 1
+                    ) * (
+                        isTFBuilding
+                            ? definition.tfBuildingMultiplier ?? 1
+                            : 1
+                    ),
                     weapon: this.sourceGun,
                     source: this.shooter,
                     position: this.position

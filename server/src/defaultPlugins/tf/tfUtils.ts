@@ -23,6 +23,7 @@ export const wranglerId = verifyIdExists("wrangler", Guns, "Wrangler");
 export const shortCircuitId = verifyIdExists("short_circuit", Guns, "Short Circuit");
 export const flareGunId = verifyIdExists("flare_gun", Guns, "Flare Gun");
 export const crusadersCrossbowId = verifyIdExists("crusaders_crossbow", Guns, "Crusader's Crossbow");
+export const cowManglerId = verifyIdExists("cow_mangler", Guns, "Cow Mangler 5000");
 
 export const jagId = verifyIdExists("jag", Melees, "Jag");
 export const neonAnnihilatorId = verifyIdExists("neon_annihilator", Melees, "Neon Annihilator");
@@ -37,6 +38,7 @@ export const disciplinaryActionId = verifyIdExists("disciplinary_action", Melees
 export const specialAmmoId = verifyIdExists("__special__", Ammos, "__special__");
 
 export const scExplosionId = verifyIdExists("tf_sc_nrg_ball_explosion", Explosions, "Short Circuit explosion");
+export const cowManglerChargeId = verifyIdExists("cow_mangler_charge_explosion", Explosions, "Cow Mangler explosion");
 
 export const shortCircuitProjectile = verifyIdExists("tf_short_circuit_nrg_ball", Throwables, "Short Circuit throwable");
 

@@ -219,7 +219,13 @@ export const TFConstants = {
     /**
      * The x offset (in game units) a building is built at
      */
-    placementOffset: 14
+    placementOffset: 14,
+
+    /**
+     * The time—in milliseconds—it takes for the Cow Mangler's charge shot to
+     * charge up and fire
+     */
+    cowManglerChargeShotTime: 2.5e3
 };
 
 export const enum TFBuildingType {

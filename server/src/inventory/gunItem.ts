@@ -34,7 +34,7 @@ export class GunItem extends InventoryItemBase.derive(ItemType.Gun) {
     private _burstTimeout?: NodeJS.Timeout;
     private _autoFireTimeout?: NodeJS.Timeout;
 
-    private _altFire = false;
+    altFire = false;
 
     cancelAllTimers(): void {
         this._reloadTimeout?.kill();
@@ -111,7 +111,7 @@ export class GunItem extends InventoryItemBase.derive(ItemType.Gun) {
 
         owner.animation = definition.ballistics.lastShotFX && this.ammo === 1
             ? AnimationType.LastShot
-            : this._altFire
+            : this.altFire
                 ? AnimationType.GunFireAlt
                 : AnimationType.GunFire;
 
@@ -133,7 +133,7 @@ export class GunItem extends InventoryItemBase.derive(ItemType.Gun) {
         // when are we gonna have a perk that takes this mechanic and chucks it in the fucking trash where it belongs
 
         const offset = definition.isDual
-            ? (this._altFire ? -1 : 1) * definition.leftRightOffset
+            ? (this.altFire ? -1 : 1) * definition.leftRightOffset
             : (definition.bulletOffset ?? 0);
 
         const ownerPos = owner.position;
@@ -366,12 +366,12 @@ export class GunItem extends InventoryItemBase.derive(ItemType.Gun) {
                 );
 
                 if (definition.isDual) {
-                    this._altFire = !this._altFire;
+                    this.altFire = !this.altFire;
                 }
                 return;
             }
         } else if (definition.isDual) {
-            this._altFire = !this._altFire;
+            this.altFire = !this.altFire;
         }
 
         if (

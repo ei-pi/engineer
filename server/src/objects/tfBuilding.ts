@@ -1,8 +1,7 @@
 import { ObjectCategory } from "@common/constants";
 import type { BulletDefinition } from "@common/definitions/bullets";
-import { Throwables } from "@common/definitions/items/throwables";
 import { StatusFXIds } from "@common/definitions/statusFX";
-import { TFBuildings, tfMiniSentryBullet, tfMiniSentryBulletWrangled, tfSentryBullet, tfSentryBulletWrangled, tfSentryRocket, tfSentryRocketWrangled, type TFBuildingDataMap, type TFBuildingDefinitionSpecific, type TFBuildingLevelData } from "@common/definitions/tf/tfBuildings";
+import { TFBuildings, tfMiniSentryBullet, tfMiniSentryBulletWrangled, tfSentryBullet, tfSentryBulletWrangled, tfSentryRockets, tfSentryRocketsWrangled, type TFBuildingDataMap, type TFBuildingDefinitionSpecific, type TFBuildingLevelData } from "@common/definitions/tf/tfBuildings";
 import { TFBuildingType, TFConstants, TFDispenserConstants, TFSentryAnimation, TFSentryConstants, TFSentryState, TFTeleporterConstants, TFTeleporterState } from "@common/definitions/tf/tfConstants";
 import { DamageSources, KillPacket } from "@common/packets/killPacket";
 import type { Orientation } from "@common/typings";
@@ -11,7 +10,7 @@ import { adjacentOrEqualLayer } from "@common/utils/layer";
 import { Logger } from "@common/utils/logging";
 import { Angle, Geometry, HALF_PI, Numeric, τ } from "@common/utils/math";
 import { Queue, type Mutable, type Rest, type Timeout } from "@common/utils/misc";
-import { ItemType, type ReifiableDef } from "@common/utils/objectDefinitions";
+import { type ReifiableDef } from "@common/utils/objectDefinitions";
 import type { FullData } from "@common/utils/objectsSerializations";
 import { randomFloat } from "@common/utils/random";
 import { areFriendlyPlayers, idxOfTeam, type TFTeamObj } from "@common/utils/tfTeam";
@@ -19,7 +18,6 @@ import { Vec, type Vector } from "@common/utils/vector";
 import { Game } from "../game";
 import { BaseGameObject, itemToDamageSource, type DamageParams, type GameObject } from "./gameObject";
 import { type Player } from "./player";
-import { ThrowableItem } from "../inventory/throwableItem";
 
 export interface TFBuildingSvData {
     [TFBuildingType.TeleEntrance]: {
@@ -394,6 +392,38 @@ export abstract class TFBuilding<Type extends TFBuildingType = TFBuildingType> e
         }
     }
 
+    disabled = false;
+    protected _reenableTimeout?: Timeout | undefined;
+
+    /**
+     * Mark this building as 'disabled', whatever that may mean. Subclasses
+     * should override this method; the base class method simply sets the `disabled`
+     * flag
+     *
+     * @param reenableIn A time, in milliseconds, after which the building should be
+     *                   re-enabled through a call to {@link enable()}. If unspecified,
+     *                   no scheduling is made
+     */
+    disable(reenableIn?: number): void {
+        this.disabled = true;
+
+        if (reenableIn === undefined) return;
+
+        this._reenableTimeout?.kill();
+        this._reenableTimeout = this.game.addTimeout(() => this.enable(), reenableIn);
+    }
+
+    /**
+     * Unmark this building as 'disabled', whatever that may mean. Subclasses
+     * should override this method; the base class method simply sets the `disabled`
+     * flag
+     */
+    enable(): void {
+        this._reenableTimeout?.kill();
+        this._reenableTimeout = undefined;
+        this.disabled = false;
+    }
+
     lastUpdate: number;
     update(): void {
         if (this.isBeingHauled) {
@@ -529,6 +559,8 @@ export abstract class TFBuilding<Type extends TFBuildingType = TFBuildingType> e
         }
 
         this.owner.dirty.tfHudDirty = true;
+        this._reenableTimeout?.kill();
+        this._reenableTimeout = undefined;
 
         this.health = 0;
         this.dead = true;
@@ -667,8 +699,10 @@ abstract class TFTeleporter<
             } else if (!other.upgrading && !other.isBeingHauled) {
                 this.upgradeProgress = other.upgradeProgress;
                 this.setPartialDirty();
-                this.setState(TFTeleporterState.Activating);
-                this.markAsActiveIn(TFTeleporterConstants.activationTime);
+                if (!this.disabled) {
+                    this.setState(TFTeleporterState.Activating);
+                    this.markAsActiveIn(TFTeleporterConstants.activationTime);
+                }
             } else {
                 this._markActiveTimeout?.kill();
                 other._markActiveTimeout?.kill();
@@ -869,7 +903,10 @@ class TFTeleporterEntrance extends TFTeleporter<TFBuildingType.TeleEntrance> {
         super.interact();
     }
 
-    disable(): void {
+    protected oldState = TFTeleporterState.Inactive;
+    override disable(reenableIn?: number): void {
+        super.disable(reenableIn);
+
         this._doTeleportTimeout?.kill();
         this._doTeleportTimeout = undefined;
 
@@ -883,11 +920,23 @@ class TFTeleporterEntrance extends TFTeleporter<TFBuildingType.TeleEntrance> {
         this._upgradeAnimTimeout?.kill();
         this._upgradeAnimTimeout = undefined;
 
+        this.setState(TFTeleporterState.Inactive);
+
         const teleportTarget = this.specificData.teleportTarget;
         if (teleportTarget !== undefined) {
             teleportTarget[0].tfIsBeingTeleported = false;
         }
         this.specificData.teleportTarget = undefined;
+    }
+
+    override enable(): void {
+        const hasOther = this.specificData.other !== undefined;
+        if (hasOther) {
+            this.setState(TFTeleporterState.Activating);
+            this.markAsActiveIn(TFTeleporterConstants.activationTime);
+        } else {
+            this.setState(TFTeleporterState.Inactive);
+        }
     }
 
     override update(): void {
@@ -1071,8 +1120,8 @@ class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
 
         this.bulletDef = tfSentryBullet;
         this.wrangledBulletDef = tfSentryBulletWrangled;
-        this.rocketDef = tfSentryRocket;
-        this.wrangledRocketDef = tfSentryRocketWrangled;
+        this.rocketDef = tfSentryRockets;
+        this.wrangledRocketDef = tfSentryRocketsWrangled;
     }
 
     protected _onFinishedBuild(): void {
@@ -1121,6 +1170,23 @@ class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
             this._wranglerRebootTimer = undefined;
             this.specificData.state = TFSentryState.Idle;
         }, TFSentryConstants.wranglerDisableTime);
+    }
+
+    override disable(reenableIn?: number): void {
+        super.disable(reenableIn);
+
+        this._attacking = false;
+        this.specificData.state = TFSentryState.Disabled;
+        this.specificData.aimPoint = undefined;
+        this.specificData.target = undefined;
+        this.setPartialDirty();
+    }
+
+    override enable(): void {
+        super.enable();
+
+        this.specificData.state = TFSentryState.Idle;
+        this.setPartialDirty();
     }
 
     private _doWranglerUpdate(): void {
@@ -1195,7 +1261,7 @@ class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
 
     protected override _endLevelChange(): void {
         super._endLevelChange();
-        this.specificData.state = this._wranglerRebootTimer !== undefined
+        this.specificData.state = this._wranglerRebootTimer !== undefined || this.disabled
             ? TFSentryState.Disabled
             : TFSentryState.Idle;
     }
@@ -1250,6 +1316,7 @@ class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
         if (
             this.dead
             || this.specificData.state === TFSentryState.Disabled
+            || this.disabled
             || this.upgrading
         ) return;
 
@@ -1587,39 +1654,34 @@ class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
         const fireAngle = Math.atan2(_aimPoint.y - this.position.y, _aimPoint.x - this.position.x) + HALF_PI;
 
         if (!outOfRockets) {
-            const spawnRocket = (sign: number): void => {
-                const origin = Vec.add(
-                    this.position,
-                    Vec.rotate(
-                        { x: spawnLocation.x, y: sign * spawnLocation.y },
-                        this.rotation + this.specificData.angle
-                    )
-                );
+            const origin = Vec.add(
+                this.position,
+                Vec.rotate(
+                    { x: spawnLocation.x, y: spawnLocation.y },
+                    this.rotation + this.specificData.angle
+                )
+            );
 
-                this.game.addBullet(
-                    this,
-                    this,
-                    {
-                        idString: (wrangled ? this.wrangledRocketDef : this.rocketDef).idString,
-                        position: origin,
-                        rangeOverride: wrangled
-                            ? Geometry.distance(
-                                origin,
-                                Vec.add(
-                                    this.owner.position,
-                                    Vec.fromPolar(this.owner.rotation, this.owner.distanceToMouse)
-                                )
+            this.game.addBullet(
+                this,
+                this,
+                {
+                    idString: (wrangled ? this.wrangledRocketDef : this.rocketDef).idString,
+                    position: origin,
+                    rangeOverride: wrangled
+                        ? Geometry.distance(
+                            origin,
+                            Vec.add(
+                                this.owner.position,
+                                Vec.fromPolar(this.owner.rotation, this.owner.distanceToMouse)
                             )
-                            : undefined,
-                        rotation: fireAngle,
-                        layer: this.layer,
-                        tfTeam: this.tfTeam
-                    }
-                );
-            };
-
-            spawnRocket(1);
-            spawnRocket(-1);
+                        )
+                        : undefined,
+                    rotation: fireAngle,
+                    layer: this.layer,
+                    tfTeam: this.tfTeam
+                }
+            );
         }
 
         this.setPartialDirty();
@@ -1920,6 +1982,23 @@ class TFDispenser extends TFBuilding<TFBuildingType.Dispenser> {
         this.metalRegenInterval = 0;
     }
 
+    override disable(reenableIn?: number): void {
+        super.disable(reenableIn);
+
+        this.clearTargets();
+        this.specificData.enabled = false;
+        this.setPartialDirty();
+    }
+
+    override enable(): void {
+        super.enable();
+
+        this.clearTargets();
+        this.specificData.enabled = true;
+        this.lastDispenserUpdate = this.game.now;
+        this.setPartialDirty();
+    }
+
     override update(): void {
         super.update();
         if (
@@ -1988,7 +2067,7 @@ class TFDispenser extends TFBuilding<TFBuildingType.Dispenser> {
 
         let targetsChanged = this.targets.length !== targets.length;
 
-        const { hpRegen, adrenRegen, metalRegen, ammoRegen, grenadeRegen } = this.levelData;
+        const { hpRegen, adrenRegen, metalRegen, ammoRegen } = this.levelData;
         const toRemove = new Set(this.targetStartTimes.keys());
 
         const gas = this.game.gas;
@@ -2025,12 +2104,14 @@ class TFDispenser extends TFBuilding<TFBuildingType.Dispenser> {
             if (doDiscreteTick) {
                 // metal
                 const oldCount = target.tfMetal;
-                const toRegen = Numeric.min(metalRegen * target.tfIncomingMetalPenalty, this.specificData.metal);
-                target.tfMetal = Numeric.min(oldCount + toRegen, TFConstants.maxMetal);
-                const diff = target.tfMetal - oldCount;
-                this.specificData.metal -= diff;
-                if (diff !== 0) {
-                    this.setPartialDirty();
+                if (!Number.isNaN(oldCount) && Number.isFinite(oldCount)) {
+                    const toRegen = Numeric.min(metalRegen * target.tfIncomingMetalPenalty, this.specificData.metal);
+                    target.tfMetal = Numeric.min(oldCount + toRegen, TFConstants.maxMetal);
+                    const diff = target.tfMetal - oldCount;
+                    this.specificData.metal -= diff;
+                    if (diff !== 0) {
+                        this.setPartialDirty();
+                    }
                 }
 
                 // ammo
@@ -2055,39 +2136,6 @@ class TFDispenser extends TFBuilding<TFBuildingType.Dispenser> {
                             max
                         )
                     );
-                }
-            }
-
-            if (doMetalRegen) {
-                // grenades
-                target.dirty.weapons = true;
-                for (const grenade of Throwables) {
-                    if (grenade.noDrop) continue;
-
-                    const idString = grenade.idString;
-                    const max = maxCapacity[idString] ?? 0;
-                    const cnt = Numeric.min(
-                        inventory.items.getItem(idString) + Math.ceil(max * grenadeRegen),
-                        max
-                    );
-
-                    inventory.items.setItem(idString, cnt);
-
-                    inventory
-                        .throwableItemMap
-                        .getAndGetDefaultIfAbsent(
-                            idString,
-                            () => {
-                                const item = new ThrowableItem(grenade, target);
-
-                                const slot = (inventory.slotsByItemType[ItemType.Throwable] ?? [])[0];
-                                if (slot !== undefined) {
-                                    inventory.weapons[slot] ??= item;
-                                }
-                                return item;
-                            }
-                        )
-                        .count = cnt;
                 }
             }
         }

@@ -215,7 +215,7 @@ export const TFBuildings: TFDefinitions = new ObjectDefinitions<TFBuildingDefini
                 alternateBarrels: true,
                 capacity: 200,
                 rockets: {
-                    location: Vec.create(-1.3355, -0.935),
+                    location: Vec.create(-1.3355, 0),
                     fireDelay: 3060,
                     capacity: 20
                 },
@@ -252,7 +252,6 @@ export const TFBuildings: TFDefinitions = new ObjectDefinitions<TFBuildingDefini
                 hpRegen: 10,
                 adrenRegen: 2,
                 ammoRegen: 0.2,
-                grenadeRegen: 0.05,
                 metalRegen: 40,
                 fireRegenDecrease: 1,
                 upgradeCost: 100
@@ -263,7 +262,6 @@ export const TFBuildings: TFDefinitions = new ObjectDefinitions<TFBuildingDefini
                 hpRegen: 15,
                 adrenRegen: 3,
                 ammoRegen: 0.3,
-                grenadeRegen: 0.1,
                 metalRegen: 50,
                 fireRegenDecrease: 1,
                 upgradeCost: 200
@@ -274,7 +272,6 @@ export const TFBuildings: TFDefinitions = new ObjectDefinitions<TFBuildingDefini
                 hpRegen: 20,
                 adrenRegen: 4,
                 ammoRegen: 0.4,
-                grenadeRegen: 0.15,
                 metalRegen: 60,
                 fireRegenDecrease: 0.5,
                 upgradeCost: 200
@@ -337,8 +334,8 @@ export const tfMiniSentryBulletWrangled: BulletDefinition = {
     range: TFSentryConstants.detectionRadius * 2
 };
 
-export const tfSentryRocket: BulletDefinition = {
-    idString: `${TFBuildingType.Sentry}_rocket`,
+export const tfSentryRockets: BulletDefinition = {
+    idString: `${TFBuildingType.Sentry}_rockets`,
     name: "Sentry Gun",
     defType: DefinitionType.Bullet,
     damage: 20,
@@ -348,11 +345,25 @@ export const tfSentryRocket: BulletDefinition = {
     onHitExplosion: "tf_sentry_rocket_explosion",
     explodeOnImpact: true,
     tracer: {
-        image: "tf_sentry_rocket"
+        image: {
+            frames: [
+                "tf_sentry_rocket_0",
+                "tf_sentry_rocket_1",
+                "tf_sentry_rocket_2",
+                "tf_sentry_rocket_3",
+                "tf_sentry_rocket_4",
+                "tf_sentry_rocket_3",
+                "tf_sentry_rocket_2",
+                "tf_sentry_rocket_1",
+                "tf_sentry_rocket_0"
+            ],
+            animTime: 500
+        }
     },
     followTrail: {
         offset: Vec.create(-5.5, 0),
-        jitter: 0.5,
+        count: 2,
+        jitter: 1,
         lifetime: 500,
         alpha: {
             start: 0.7,
@@ -362,9 +373,9 @@ export const tfSentryRocket: BulletDefinition = {
     }
 };
 
-export const tfSentryRocketWrangled: BulletDefinition = {
-    ...tfSentryRocket,
-    idString: `${tfSentryRocket.idString}_wrangled`,
+export const tfSentryRocketsWrangled: BulletDefinition = {
+    ...tfSentryRockets,
+    idString: `${tfSentryRockets.idString}_wrangled`,
     range: GameConstants.player.maxMouseDist,
     allowRangeOverride: true
 };
@@ -383,4 +394,57 @@ export const tfShortCircuitNrgBall: BulletDefinition = {
     },
     onHitExplosion: "tf_sc_nrg_ball_explosion",
     tfTeamSensitive: "static"
+};
+
+export const cowManglerChargeShot: BulletDefinition = {
+    idString: "cow_mangler_charge",
+    name: "Cow Mangler 5000",
+    defType: DefinitionType.Bullet,
+    damage: 18,
+    obstacleMultiplier: 0.2,
+    tfBuildingMultiplier: 0.2,
+    speed: 0.1,
+    range: 200,
+    onHitExplosion: "cow_mangler_charge_explosion",
+    explodeOnImpact: true,
+    tfTeamSensitive: {
+        color: { saturation: 80, lightness: 50 },
+        saturatedColor: { saturation: 100, lightness: 50 }
+    },
+    tracer: {
+        image: {
+            frames: [
+                "cow_mangler_charge_trail_0",
+                "cow_mangler_charge_trail_1",
+                "cow_mangler_charge_trail_2",
+                "cow_mangler_charge_trail_3",
+                "cow_mangler_charge_trail_4",
+                "cow_mangler_charge_trail_5",
+                "cow_mangler_charge_trail_4",
+                "cow_mangler_charge_trail_3",
+                "cow_mangler_charge_trail_2",
+                "cow_mangler_charge_trail_1",
+                "cow_mangler_charge_trail_0"
+            ],
+            animTime: 500
+        }
+    },
+    followTrail: {
+        offset: Vec.create(-5, 0),
+        jitter: 2,
+        lifetime: 1400,
+        scale: {
+            start: 3,
+            end: 2,
+            ease: "cubicOut"
+        },
+        alpha: {
+            start: 0.8,
+            end: 0
+        },
+        tint: {
+            saturation: 20,
+            lightness: 30
+        }
+    }
 };

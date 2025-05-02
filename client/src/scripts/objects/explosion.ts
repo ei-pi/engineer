@@ -1,22 +1,30 @@
-import { GameConstants, Layer, ZIndexes } from "@common/constants";
+import { GameConstants, Layer, ObjectCategory, ZIndexes } from "@common/constants";
 import { type ExplosionDefinition } from "@common/definitions/explosions";
+import type { TFDamageConds } from "@common/definitions/statusFX";
 import { adjacentOrEqualLayer, getEffectiveZIndex } from "@common/utils/layer";
-import { EaseFunctions } from "@common/utils/math";
-import { randomFloat, randomPointInsideCircle } from "@common/utils/random";
+import { EaseFunctions, Geometry } from "@common/utils/math";
+import { random, randomFloat, randomPointInsideCircle, randomRotation } from "@common/utils/random";
 import { FloorTypes } from "@common/utils/terrain";
+import { TFTeam, type TFTeamObj } from "@common/utils/tfTeam";
 import { Vec, type Vector } from "@common/utils/vector";
-import { Game } from "../game";
-import { DIFF_LAYER_HITBOX_OPACITY, SHOCKWAVE_EXPLOSION_MULTIPLIERS } from "../utils/constants";
-import { SuroiSprite, toPixiCoords } from "../utils/pixi";
-import { isMobile } from "pixi.js";
-import { CameraManager } from "../managers/cameraManager";
+import { Color, isMobile } from "pixi.js";
 import { GameConsole } from "../console/gameConsole";
-import { DebugRenderer } from "../utils/debugRenderer";
+import { Game } from "../game";
+import { CameraManager } from "../managers/cameraManager";
 import { MapManager } from "../managers/mapManager";
 import { ParticleManager } from "../managers/particleManager";
 import { SoundManager } from "../managers/soundManager";
+import { DIFF_LAYER_HITBOX_OPACITY, SHOCKWAVE_EXPLOSION_MULTIPLIERS } from "../utils/constants";
+import { DebugRenderer } from "../utils/debugRenderer";
+import { SuroiSprite, toPixiCoords } from "../utils/pixi";
 
-export function explosion(definition: ExplosionDefinition, position: Vector, layer: Layer): void {
+export function explosion(
+    definition: ExplosionDefinition,
+    position: Vector,
+    layer: Layer,
+    tfTeam?: TFTeamObj,
+    tfAttributes?: TFDamageConds
+): void {
     const pixiPos = toPixiCoords(position);
 
     const image = new SuroiSprite("explosion_1");
@@ -107,5 +115,80 @@ export function explosion(definition: ExplosionDefinition, position: Vector, lay
                 falloff: 0.4
             }
         );
+    }
+
+    if (definition.particles !== undefined) {
+        const {
+            frames,
+            count,
+            lifetime,
+            scale,
+            rotation,
+            alpha,
+            speed,
+            zIndex,
+            spawnRadius,
+            tint
+        } = definition.particles;
+
+        ParticleManager.spawnParticles(
+            typeof count === "number" ? count : random(count.min, count.max),
+            () => {
+                const angle = randomRotation();
+
+                return {
+                    frames,
+                    lifetime,
+                    position: spawnRadius === undefined
+                        ? position
+                        : Vec.add(
+                            position,
+                            Vec.fromPolar(angle, randomFloat(0, spawnRadius))
+                        ),
+                    scale,
+                    rotation: rotation === undefined
+                        ? undefined
+                        : typeof rotation === "number"
+                            ? angle + rotation
+                            : {
+                                start: angle + rotation.start,
+                                end: angle + rotation.end
+                            },
+                    alpha,
+                    zIndex,
+                    speed: Vec.fromPolar(
+                        angle,
+                        typeof speed === "number"
+                            ? speed
+                            : randomFloat(speed.min, speed.max)
+                    ),
+                    tint: typeof tint === "object"
+                        ? new Color({
+                            h: (tfTeam ?? TFTeam.FFA).hue,
+                            s: tint.saturation,
+                            l: tint.lightness
+                        }).toNumber()
+                        : (tint ?? 0xFFFFFF)
+                };
+            }
+        );
+    }
+
+    if (tfAttributes?.tfMiniCrit || tfAttributes?.tfCrit) {
+        for (const obj of Game.objects) {
+            if (
+                Geometry.distanceSquared(position, obj.position) >= definition.radius.max ** 2
+                || obj.dead
+            ) continue;
+
+            if (obj.isPlayer) {
+                obj.hitEffect(
+                    randomPointInsideCircle(obj.position, 1),
+                    randomRotation(),
+                    undefined,
+                    tfAttributes.tfCrit ? "crit" : "mini"
+                );
+            }
+        }
     }
 }

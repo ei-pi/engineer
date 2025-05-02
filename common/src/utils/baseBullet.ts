@@ -17,6 +17,7 @@ import { Vec, type Vector } from "./vector";
 export type BaseBulletDefinition = {
     readonly damage: number
     readonly obstacleMultiplier: number
+    readonly tfBuildingMultiplier?: number
     readonly speed: number
     readonly range: number
     readonly rangeVariance?: number
@@ -54,7 +55,10 @@ export type BaseBulletDefinition = {
          * @default 1
          */
         readonly length?: number
-        readonly image?: string | readonly string[]
+        readonly image?: string | readonly string[] | {
+            readonly frames: readonly string[]
+            readonly animTime: number
+        }
         /**
          * Used by the radio bullet
          * This will make it scale and fade in and out

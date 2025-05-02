@@ -66,6 +66,7 @@ export function areFriendlyPlayers<
         || areFriendlyTeams(playerA.tfTeam, playerB.tfTeam)
         || ((playerA.game?.teamMode ?? false) && playerA.teamID === playerB.teamID);
 }
+
 export function withTeamName(name: string, tfTeam: TFTeamObj): string {
     return `${name}_${tfTeam.imgSuffix}`;
 }
