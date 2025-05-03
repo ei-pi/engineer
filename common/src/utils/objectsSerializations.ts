@@ -989,7 +989,7 @@ export const ObjectSerializations: { [K in ObjectCategory]: ObjectSerialization<
     },
     [ObjectCategory.TFBuilding]: {
         serializePartial(strm, data) {
-            const upgrading = data.upgradeProgress !== undefined;
+            const upgrading = data.upgradeAnimProgress !== undefined;
 
             /*
                 du_h ttll
@@ -1014,7 +1014,7 @@ export const ObjectSerializations: { [K in ObjectCategory]: ObjectSerialization<
             TFBuildings.writeToStream(strm, data.definition);
             strm.writeFloat(data.health, 0, 1, 2);
             if (upgrading) {
-                strm.writeFloat(data.upgradeProgress, 0, 1, 2);
+                strm.writeFloat(data.upgradeAnimProgress, 0, 1, 2);
             }
 
             switch (data.definition.idString) {
@@ -1026,7 +1026,8 @@ export const ObjectSerializations: { [K in ObjectCategory]: ObjectSerialization<
                     if (otherPos !== undefined) {
                         strm.writePosition(otherPos);
                     }
-                    strm.writeUint8(specificData.state);
+                    strm.writeUint8(specificData.state)
+                        .writeUint8(specificData.teleportCount);
                     break;
                 }
                 case TFBuildingType.TeleExit: {
@@ -1047,19 +1048,29 @@ export const ObjectSerializations: { [K in ObjectCategory]: ObjectSerialization<
                     const animations = specificData.animations;
                     const hasAnims = animations !== undefined && animations.length > 0;
 
+                    const rockets = specificData.rockets;
+                    const hasRockets = rockets !== undefined;
+
                     strm.writeBooleanGroup(
                         specificData.isMini,
                         hasAimPoint,
                         hasAnims,
                         specificData.activeWranglerShield,
-                        specificData.isWrangled
+                        specificData.isWrangled,
+                        hasRockets
                     );
 
                     if (hasAimPoint) {
                         strm.writePosition(aimPoint);
                     }
 
-                    strm.writeRotation2(specificData.angleTarget);
+                    strm.writeFloat(specificData.ammo, 0, 1, 1);
+                    if (hasRockets) {
+                        strm.writeFloat(rockets, 0, 1, 1);
+                    }
+
+                    strm.writeRotation2(specificData.angleTarget)
+                        .writeUint8(specificData.kills);
 
                     if (hasAnims) {
                         strm.writeBooleanGroup(
@@ -1126,7 +1137,7 @@ export const ObjectSerializations: { [K in ObjectCategory]: ObjectSerialization<
                     : undefined,
                 level: metaInfo & 3,
                 dead,
-                upgradeProgress: upgrading ? stream.readFloat(0, 1, 2) : undefined,
+                upgradeAnimProgress: upgrading ? stream.readFloat(0, 1, 2) : undefined,
                 specificData: {}
             } as TFBuildingNetData<TFBuildingType>;
 
@@ -1138,6 +1149,7 @@ export const ObjectSerializations: { [K in ObjectCategory]: ObjectSerialization<
                         specificData.otherPos = stream.readPosition();
                     }
                     specificData.state = stream.readUint8();
+                    specificData.teleportCount = stream.readUint8();
                     break;
                 }
                 case TFBuildingType.TeleExit: {
@@ -1152,7 +1164,15 @@ export const ObjectSerializations: { [K in ObjectCategory]: ObjectSerialization<
                     specificData.state = stream.readUint8();
                     specificData.angle = stream.readRotation2();
 
-                    const [isMini, hasAimPoint, hasAnimations, activeShield, wrangled] = stream.readBooleanGroup();
+                    const [
+                        isMini,
+                        hasAimPoint,
+                        hasAnimations,
+                        activeShield,
+                        wrangled,
+                        hasRockets
+                    ] = stream.readBooleanGroup();
+
                     specificData.isMini = isMini;
                     specificData.activeWranglerShield = activeShield;
                     specificData.isWrangled = wrangled;
@@ -1161,7 +1181,13 @@ export const ObjectSerializations: { [K in ObjectCategory]: ObjectSerialization<
                         specificData.aimPoint = stream.readPosition();
                     }
 
+                    specificData.ammo = stream.readFloat(0, 1, 1);
+                    if (hasRockets) {
+                        specificData.rockets = stream.readFloat(0, 1, 1);
+                    }
+
                     specificData.angleTarget = stream.readRotation2();
+                    specificData.kills = stream.readUint8();
 
                     if (hasAnimations) {
                         const mask = stream.readBooleanGroup();

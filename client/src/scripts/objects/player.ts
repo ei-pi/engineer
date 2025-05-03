@@ -23,7 +23,7 @@ import { ItemType, type ReferenceTo } from "@common/utils/objectDefinitions";
 import { type ObjectsNetData } from "@common/utils/objectsSerializations";
 import { random, randomBoolean, randomFloat, randomPointInsideCircle, randomRotation, randomSign, randomVector } from "@common/utils/random";
 import { FloorNames, FloorTypes } from "@common/utils/terrain";
-import { teamForIdx, TFTeam, type TFTeamObj } from "@common/utils/tfTeam";
+import { teamForIdx, TFTeam, withTeamName, type TFTeamObj } from "@common/utils/tfTeam";
 import { Vec, type Vector } from "@common/utils/vector";
 import $ from "jquery";
 import { Color, Container, Graphics, Text } from "pixi.js";
@@ -47,7 +47,8 @@ import { GameObject } from "./gameObject";
 import { Loot } from "./loot";
 import { Obstacle } from "./obstacle";
 import type { Projectile } from "./projectile";
-import { withTeamName, type TFBuilding } from "./tfBuilding";
+import { type TFBuilding } from "./tfBuilding";
+import { TFBuildingHUDManager } from "../managers/tfBuildingHudManager";
 
 const tfCritEffectColors: Record<string, number> = {};
 const tfMiniCritEffectColors: Record<string, number> = {};
@@ -336,7 +337,7 @@ export class Player extends GameObject.derive(ObjectCategory.Player) {
                     this.trail.active = true;
                     this.shimmer.active = true;
                 } else {
-                    stopTimeout = Game.addTimeout(() => this.stop(), 3e3);
+                    stopTimeout = Game.addTimeout(() => this.stop(), 7e3);
                 }
             },
             stop(): void {
@@ -1347,6 +1348,7 @@ export class Player extends GameObject.derive(ObjectCategory.Player) {
             Game.addTimeout(() => { // right now, we're not actually in the ObjectPool yet, so Game.activePlayer is undefined
                 UIManager.clearWeaponCache();
                 UIManager.updateWeaponSlots();
+                TFBuildingHUDManager.updateBuildingIcons();
             });
         }
     }

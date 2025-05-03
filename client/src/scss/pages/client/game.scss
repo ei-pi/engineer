@@ -148,6 +148,140 @@
             height: unset;
         }
     }
+
+    #tf-building-container {
+        flex-direction: column;
+
+        .tf-building-hud-container {
+            width: 180px;
+            height: 55px;
+            outline: none;
+            background-color: #16161657;
+
+            justify-content: left;
+
+            &#tf-sentry-hud-container {
+                height: 90px;
+            }
+
+            .tf-hud-health-container {
+                margin-left: 10px;
+                display: flex;
+                flex-direction: column-reverse;
+                gap: 1px;
+
+                .tf-hud-hp-pill {
+                    width: 15px;
+                    height: 5px;
+
+                    &.active {
+                        background-color: #fff;
+                    }
+
+                    &.critical {
+                        background-color: #f33;
+                    }
+
+                    &.inactive {
+                        background-color: #0006;
+                    }
+                }
+            }
+
+            .tf-vitals-container {
+                display: flex;
+                flex-direction: column;
+                position: relative;
+                gap: 2px;
+
+                .tf-hud-bar-container,
+                .tf-hud-counter-container {
+                    display: flex;
+                    flex-direction: row;
+                    gap: 5px;
+                }
+
+                .tf-hud-counter-container .tf-hud-counter {
+                    align-self: center;
+                }
+
+                .tf-hud-upgrade-bar-container {
+                    img {
+                        width: 19px;
+                        height: 19px;
+                    }
+                }
+            }
+
+            .tf-hud-bar-background {
+                background-color: #0006;
+                align-self: center;
+                width: 60px;
+                height: 15px;
+                position: relative;
+
+                .tf-hud-bar {
+                    position: absolute;
+                    left: 0;
+                    top: 0;
+                    height: 100%;
+                    background-color: #fff;
+
+                    &.critical {
+                        background-color: #f33;
+                    }
+                }
+            }
+
+            .tf-hud-construction-bar {
+                display: flex;
+                flex-direction: column;
+                gap: 1px;
+
+                .tf-hud-bar-background {
+                    width: 80px;
+                }
+
+                span {
+                    font-size: 75%;
+                }
+            }
+
+            .tf-hud-lvl {
+                position: absolute;
+                align-self: flex-start;
+                left: 75px;
+                margin-top: 5px;
+            }
+
+            .tf-repair-notice {
+                position: absolute;
+                height: 100%;
+                width: 30%;
+                right: 0;
+                top: 0;
+                border-radius: 0 10px 10px 0;
+                transform: translateX(100%);
+                background-color: #fff9;
+
+                animation: repair-flash 0.5s cubic-bezier(0.455, 0.03, 0.515, 0.955) infinite alternate;
+                background-image: url("/img/misc/tf/tf_repair_icon.svg");
+                background-size: 75% 75%;
+                background-position: 50% 50%;
+                background-repeat: no-repeat;
+
+                @keyframes repair-flash {
+                    0% {
+                        background-color: #fff9;
+                    }
+
+                    100% {
+                        background-color: #f889;
+                    }
+                }
+            }
+        }
+    }
 }
 
 #minimap-border {

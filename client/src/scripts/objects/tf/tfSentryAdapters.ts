@@ -14,7 +14,8 @@ import { PIXI_SCALE } from "../../utils/constants";
 import { DebugRenderer } from "../../utils/debugRenderer";
 import { SuroiSprite } from "../../utils/pixi";
 import type { Tween } from "../../utils/tween";
-import { TFSentry, withTeamName } from "../tfBuilding";
+import { TFSentry } from "../tfBuilding";
+import { withTeamName } from "@common/utils/tfTeam";
 
 /**
  * An adapter in this context is a class responsible for animating a sentry gun's various functions

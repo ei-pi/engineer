@@ -25,6 +25,10 @@ export type BaseBulletDefinition = {
     readonly lastShotFX?: boolean
     readonly noCollision?: boolean
     readonly noReflect?: boolean
+    /**
+     * No airblast & no Short Circuit
+     */
+    readonly noDeviate?: boolean
     readonly tfTeamSensitive?: "static" | {
         readonly color?: { readonly saturation: number, readonly lightness: number }
         readonly saturatedColor?: { readonly saturation: number, readonly lightness: number }

@@ -35,6 +35,7 @@ import { MapManager } from "./managers/mapManager";
 import { ParticleManager } from "./managers/particleManager";
 import { ScreenRecordManager } from "./managers/screenRecordManager";
 import { GameSound, SoundManager } from "./managers/soundManager";
+import { TFBuildingHUDManager } from "./managers/tfBuildingHudManager";
 import { UIManager } from "./managers/uiManager";
 import { Building } from "./objects/building";
 import { Bullet } from "./objects/bullet";
@@ -58,6 +59,7 @@ import { loadTextures, SuroiSprite } from "./utils/pixi";
 import { getTranslatedString, initTranslation } from "./utils/translations/translations";
 import { type TranslationKeys } from "./utils/translations/typings";
 import { Tween, type TweenOptions } from "./utils/tween";
+import { TFBuildingType } from "@common/definitions/tf/tfConstants";
 
 /* eslint-disable @stylistic/indent */
 
@@ -118,6 +120,14 @@ export const Game = new (class Game {
 
     activePlayerID = -1;
     teamID = -1;
+    activePlayerBuildings: Record<TFBuildingType, boolean> = {
+        [TFBuildingType.TeleEntrance]: false,
+        [TFBuildingType.TeleExit]: false,
+        [TFBuildingType.Sentry]: false,
+        [TFBuildingType.Dispenser]: false
+    };
+
+    activePlayerHasWrench = false;
 
     teamMode = false;
 
@@ -604,6 +614,7 @@ export const Game = new (class Game {
                 ParticleManager.reset();
                 ScreenRecordManager.reset();
                 UIManager.reset();
+                TFBuildingHUDManager.reset();
 
                 updateDisconnectTime();
                 resetPlayButtons();
@@ -971,8 +982,9 @@ export const Game = new (class Game {
             ScreenRecordManager?.update();
 
             const player = this.activePlayer;
-            if (!player) return;
+            if (player === undefined) return;
 
+            UIManager.ui.tfBuildingHud.toggle(this.activePlayerHasWrench || Object.values(this.activePlayerBuildings).some(v => v));
             const isAction = UIManager.action.active;
             const showCancel = isAction && !UIManager.action.fake;
 

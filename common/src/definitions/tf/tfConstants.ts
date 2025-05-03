@@ -245,7 +245,7 @@ export const enum TFBuildingType {
 
 */
 
-export enum TFTeleporterState {
+export const enum TFTeleporterState {
     Inactive,
     Active,
     Activating,

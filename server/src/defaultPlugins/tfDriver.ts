@@ -502,7 +502,7 @@ export class TFDriver extends GamePlugin {
             }
 
             gunslingerStrikeMap.delete(player);
-            // axtinguisherStrikeMap.delete(player);
+            axtinguisherStrikeMap.delete(player);
             rescueRangerMFDMap.delete(player);
             pomsonFireTimeouts.delete(player);
 
@@ -557,20 +557,17 @@ export class TFDriver extends GamePlugin {
             spent: number,
             hpMetalRatio: number
         ): void => {
-            takeMetal(healer, Math.ceil(spent));
+            takeMetal(healer, spent);
 
-            let regenerated = spent * hpMetalRatio;
-
-            if (
-                target.tag === TFBuildingType.Sentry
-                && (target as TFBuildingForType<TFBuildingType.Sentry>).activeWranglerShield
-            ) {
-                regenerated *= TFSentryConstants.wranglerDamageMod;
-            }
+            const regenerated = spent * hpMetalRatio;
 
             target.health = Numeric.min(
                 target.health + regenerated,
-                target.levelData.maxHealth
+                (
+                    target.upgrading && target.redeployData !== undefined
+                        ? target.redeployData?.health
+                        : undefined
+                ) ?? target.levelData.maxHealth
             );
 
             target.setPartialDirty();
@@ -632,14 +629,13 @@ export class TFDriver extends GamePlugin {
                 }
             }
 
-            const redeploying = tfBuilding.upgrading && tfBuilding.redeployData === undefined;
+            const redeploying = tfBuilding.upgrading && tfBuilding.redeployData !== undefined;
             if (
                 !source.isPlayer
                 || !ownersFriendly
                 || (weaponUsed?.definition.idString !== rescueRangerId && !srcIsWrench)
                 || source.tfMetal <= 0
                 || tfBuilding.constructing
-                || redeploying
             ) {
                 return;
             }
@@ -647,6 +643,62 @@ export class TFDriver extends GamePlugin {
 
             const healCurrentTarget = healWithMetal.bind(undefined, tfBuilding);
             const takeFromOwner = takeMetal.bind(undefined, source);
+
+            /**
+             * Precondition: `isTeleporter && (tfBuilding as Teleporter).specificData.other !== undefined`
+             */
+            const healTeleporterPair = (
+                hpMetalRatio: number,
+                budget: number
+            ): boolean => {
+                let cost = 0;
+                let continueSpending = true;
+
+                const assignCost = (target: number): void => {
+                    cost = target;
+
+                    if (source.tfMetal <= cost) {
+                        cost = source.tfMetal;
+                        continueSpending = false;
+                    }
+                };
+
+                // teleporter pair: check the total deficit between the one
+                // we're hitting and its partner, prioritize the current tele
+
+                // we just checked it lol
+                // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+                const other = (tfBuilding as Teleporter).specificData.other!;
+                const deficitOther = other.levelData.maxHealth - other.health;
+
+                const maxMetal = budget;
+                if (deficit > 0) {
+                    // current tele first
+                    assignCost(
+                        Numeric.min(
+                            maxMetal,
+                            deficit / hpMetalRatio
+                        )
+                    );
+
+                    healCurrentTarget(source, cost, hpMetalRatio);
+                    budget -= cost;
+                }
+
+                if (continueSpending && budget > 0 && deficitOther > 0) {
+                    // if we have metal left over, do the other tele
+                    assignCost(
+                        Numeric.min(
+                            maxMetal,
+                            deficitOther / hpMetalRatio
+                        )
+                    );
+
+                    healWithMetal(other, source, cost, hpMetalRatio);
+                }
+
+                return continueSpending;
+            };
 
             const deficit = (
                 (
@@ -659,6 +711,10 @@ export class TFDriver extends GamePlugin {
             const isSentryGun = tfBuilding.tag === TFBuildingType.Sentry;
             const isTeleporter = tfBuilding.tag === TFBuildingType.TeleEntrance
                 || tfBuilding.tag === TFBuildingType.TeleExit;
+            const efficiency = isSentryGun && (tfBuilding as TFBuildingForType<TFBuildingType.Sentry>).activeWranglerShield
+                ? TFSentryConstants.wranglerDamageMod
+                : 1;
+
             type Teleporter = TFBuildingForType<TFBuildingType.TeleEntrance | TFBuildingType.TeleExit>;
 
             if (srcIsWrench) {
@@ -715,45 +771,15 @@ export class TFDriver extends GamePlugin {
 
                 // start with health
                 if (isTeleporter && (tfBuilding as Teleporter).specificData.other !== undefined) {
-                    // teleporter pair: check the total deficit between the one
-                    // we're hitting and its partner, prioritize the current tele
-
-                    // we just checked it lol
-                    // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-                    const other = (tfBuilding as Teleporter).specificData.other!;
-                    const deficitOther = other.levelData.maxHealth - other.health;
-
-                    let budget = TFConstants.mmpsHp - cost;
-                    if (deficit > 0) {
-                        // current tele first
-                        assignCost(
-                            Numeric.min(
-                                TFConstants.mmpsHp,
-                                deficit / wrenchHealingRatio
-                            )
-                        );
-
-                        healCurrentTarget(source, cost, wrenchHealingRatio);
-                        budget -= cost;
-                    }
-
-                    if (continueSpending && budget > 0 && deficitOther > 0) {
-                        // if we have metal left over, do the other tele
-                        assignCost(
-                            Numeric.min(
-                                budget,
-                                deficitOther / wrenchHealingRatio
-                            )
-                        );
-
-                        healWithMetal(other, source, cost, wrenchHealingRatio);
-                    }
+                    continueSpending = healTeleporterPair(TFConstants.mmpsHp, wrenchHealingRatio);
                 } else if (deficit > 0) {
                     // other buildings: heal only if damage has been dealt
                     assignCost(
-                        Numeric.min(
-                            TFConstants.mmpsHp,
-                            deficit / wrenchHealingRatio
+                        Math.ceil(
+                            Numeric.min(
+                                efficiency * TFConstants.mmpsHp,
+                                deficit / wrenchHealingRatio
+                            )
                         )
                     );
                     healCurrentTarget(source, cost, wrenchHealingRatio);
@@ -775,12 +801,14 @@ export class TFDriver extends GamePlugin {
 
                         takeFromOwner(cost);
                         tfBuilding.upgradeProgress = Math.ceil(tfBuilding.upgradeProgress + cost * TFConstants.upgradeMetalRatio);
+                        tfBuilding.setPartialDirty();
 
                         if (isTeleporter) {
                             const other = (tfBuilding as Teleporter).specificData.other;
 
                             if (other !== undefined) {
                                 other.upgradeProgress = tfBuilding.upgradeProgress;
+                                other.setPartialDirty();
                             }
                         }
 
@@ -789,6 +817,7 @@ export class TFDriver extends GamePlugin {
                             if (isSentryGun) updateSentryAmmoCount(tfBuilding.owner);
                             continueSpending = false;
                         }
+                        tfBuilding.owner.dirty.tfHudDirty = true;
                     }
                 }
 
@@ -801,8 +830,6 @@ export class TFDriver extends GamePlugin {
                         ? 0
                         : (sentry.levelData.rockets.capacity - sentry.rockets);
 
-                    const efficiency = sentry.activeWranglerShield ? TFSentryConstants.wranglerDamageMod : 1;
-
                     // bullets first
                     if (bulletsMissing > 0) {
                         assignCost(
@@ -812,6 +839,7 @@ export class TFDriver extends GamePlugin {
                             )
                         );
                         sentry.ammo = Math.ceil(sentry.ammo + cost * TFConstants.bulletMetalRatio);
+                        sentry.setPartialDirty();
                         takeFromOwner(cost);
                         updateSentryAmmoCount(sentry.owner);
                     }
@@ -825,25 +853,38 @@ export class TFDriver extends GamePlugin {
                         );
 
                         sentry.rockets = Math.ceil(sentry.rockets + cost * TFConstants.rocketMetalRatio);
+                        sentry.setPartialDirty();
                         takeFromOwner(cost);
                         updateSentryAmmoCount(sentry.owner);
                     }
+                    tfBuilding.owner.dirty.tfHudDirty = true;
                 }
             } else {
-                const canRegen = Numeric.min(
-                    deficit,
-                    TFConstants.rescueRangerMaxHpPerBolt
-                );
-                const spent = Numeric.min(
-                    source.tfMetal,
-                    canRegen / TFConstants.rescueRangerHpMetalRatio
-                );
-
-                healCurrentTarget(source, spent, TFConstants.rescueRangerHpMetalRatio);
+                if (isTeleporter && (tfBuilding as Teleporter).specificData.other !== undefined) {
+                    healTeleporterPair(
+                        TFConstants.rescueRangerHpMetalRatio,
+                        TFConstants.rescueRangerMaxHpPerBolt / TFConstants.rescueRangerHpMetalRatio
+                    );
+                } else if (deficit > 0) {
+                    healCurrentTarget(
+                        source,
+                        Numeric.min(
+                            source.tfMetal,
+                            Math.ceil(
+                                Numeric.min(
+                                    deficit,
+                                    efficiency * TFConstants.rescueRangerMaxHpPerBolt
+                                ) / TFConstants.rescueRangerHpMetalRatio
+                            )
+                        ),
+                        TFConstants.rescueRangerHpMetalRatio
+                    );
+                }
             }
         });
 
-        this.on("tf_sentry_did_fire", tfb => updateSentryAmmoCount(tfb.owner));
+        this.on("tf_sentry_did_bullet_fire", tfb => updateSentryAmmoCount(tfb.owner));
+        this.on("tf_sentry_did_rocket_fire", tfb => updateSentryAmmoCount(tfb.owner));
 
         this.on("tf_building_will_construct", params => {
             const { definition, owner } = params;
@@ -912,6 +953,13 @@ export class TFDriver extends GamePlugin {
             buildingBoostTimeouts.delete(tfBuilding);
 
             const { definition, kills, owner } = tfBuilding;
+
+            if (tfBuilding.owner.tfHaulingBuilding === tfBuilding) {
+                rescueRangerMFDMap.set(
+                    owner,
+                    this.game.addTimeout(() => { owner.statusFx.removeItem(StatusFXIds.TFMarkedForDeath); }, 500)
+                );
+            }
 
             if (
                 definition.idString !== TFBuildingType.Sentry

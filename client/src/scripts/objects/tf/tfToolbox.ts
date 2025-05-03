@@ -1,7 +1,7 @@
 import type { TFTeamObj } from "@common/utils/tfTeam";
 import { Container } from "pixi.js";
 import { SuroiSprite } from "../../utils/pixi";
-import { withTeamName } from "../tfBuilding";
+import { withTeamName } from "@common/utils/tfTeam";
 import { Vec, type Vector } from "@common/utils/vector";
 import { CameraManager } from "../../managers/cameraManager";
 import { Numeric } from "@common/utils/math";

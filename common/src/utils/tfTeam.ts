@@ -43,7 +43,9 @@ export function teamForIdx(idx: number): TFTeamObj {
 export function areFriendlyTeams(teamA: TFTeamObj, teamB: TFTeamObj): boolean {
     return teamA === TFTeam.FFA
         ? false
-        : teamA === teamB;
+        : teamA === TFTeam.NEUTRAL || teamB === TFTeam.NEUTRAL
+            ? true
+            : teamA === teamB;
 }
 
 /**
@@ -63,10 +65,13 @@ export function areFriendlyPlayers<
     MinimallyPlayerLike extends {
         tfTeam: TFTeamObj
         teamID?: number
-        game: { teamMode: boolean }
+        game?: { teamMode: boolean }
     }
 >(playerA: MinimallyPlayerLike, playerB: MinimallyPlayerLike): boolean {
     return playerA === playerB
         || areFriendlyTeams(playerA.tfTeam, playerB.tfTeam)
-        || (playerA.game.teamMode && playerA.teamID === playerB.teamID);
+        || ((playerA.game?.teamMode ?? false) && playerA.teamID === playerB.teamID);
+}
+export function withTeamName(name: string, tfTeam: TFTeamObj): string {
+    return `${name}_${tfTeam.imgSuffix}`;
 }
