@@ -10,7 +10,9 @@ export const LootTables: Record<ModeName, Record<string, LootTable>> = {
             { table: "healing_items", weight: 1 },
             { table: "ammo", weight: 1 },
             { table: "guns", weight: 0.9 },
-            { table: "scopes", weight: 0.3 }
+            { table: "scopes", weight: 0.3 },
+            { table: "tf_engineer_primary", weight: 0.1 },
+            { table: "tf_misc_gun", weight: 0.1 }
         ],
         regular_crate: [
             { table: "guns", weight: 1.25 },
@@ -19,7 +21,12 @@ export const LootTables: Record<ModeName, Record<string, LootTable>> = {
             { table: "ammo", weight: 0.5 },
             { table: "scopes", weight: 0.3 },
             { table: "throwables", weight: 0.3 },
-            { table: "melee", weight: 0.04 }
+            { table: "tf_engineer_primary", weight: 0.05 },
+            { item: "pistol", weight: 0.05 },
+            { table: "tf_misc_gun", weight: 0.05 },
+            { table: "tf_misc_melee", weight: 0.05 },
+            { table: "melee", weight: 0.04 },
+            { table: "tf_engineer_melee", weight: 0.02 }
         ],
         hazel_crate: [
             [{ item: "firework_launcher", weight: 1 }],
@@ -393,7 +400,10 @@ export const LootTables: Record<ModeName, Record<string, LootTable>> = {
             [{ table: "airdrop_skins", weight: 1 }],
             [{ table: "airdrop_melee", weight: 1 }],
             [{ table: "ammo", weight: 1 }],
-            [{ table: "airdrop_guns", weight: 1 }],
+            [
+                { table: "airdrop_guns", weight: 1 },
+                { table: "tf_engineer_special", weight: 0.4 }
+            ],
             [
                 { item: "frag_grenade", count: 3, weight: 2 },
                 { item: NullString, weight: 1 }
@@ -406,11 +416,18 @@ export const LootTables: Record<ModeName, Record<string, LootTable>> = {
             [{ table: "airdrop_skins", weight: 1 }],
             [{ table: "airdrop_melee", weight: 1 }],
             [{ table: "ammo", weight: 1 }],
-            [{ table: "gold_airdrop_guns", weight: 1 }],
+            [
+                { table: "gold_airdrop_guns", weight: 1 },
+                { table: "tf_engineer_aus_special", weight: 0.4 }
+            ],
             [{ item: "frag_grenade", count: 3, weight: 1 }]
         ],
         flint_stone: [
-            { table: "gold_airdrop_guns", weight: 1 }
+            [{ table: "gold_airdrop_guns", weight: 1 }],
+            [
+                { table: "tf_engineer_aus_special", weight: 1 },
+                { item: NullString, weight: 1 }
+            ]
         ],
         christmas_tree: {
             min: 4,
@@ -418,6 +435,7 @@ export const LootTables: Record<ModeName, Record<string, LootTable>> = {
             loot: [
                 { table: "special_winter_skins", weight: 1 },
                 { table: "special_guns", weight: 1 },
+                { table: "tf_engineer_special", weight: 0.4 },
                 { table: "special_equipment", weight: 0.65 },
                 { table: "special_healing_items", weight: 0.65 },
                 { table: "special_scopes", weight: 0.3 },
@@ -428,7 +446,8 @@ export const LootTables: Record<ModeName, Record<string, LootTable>> = {
             min: 1,
             max: 2,
             loot: [
-                { table: "special_guns", weight: 1 }
+                { table: "special_guns", weight: 1 },
+                { table: "tf_engineer_special", weight: 0.2 }
             ]
         },
         gun_locker: {
@@ -448,6 +467,7 @@ export const LootTables: Record<ModeName, Record<string, LootTable>> = {
                 { item: "mg36", weight: 0.1 },
                 { item: "vss", weight: 0.1 },
                 { item: "mosin_nagant", weight: 0.1 },
+                { item: "widowmaker", weight: 0.1 },
                 { item: "sr25", weight: 0.05 },
                 { item: "mini14", weight: 0.05 },
                 { item: "vepr12", weight: 0.05 },
@@ -506,12 +526,15 @@ export const LootTables: Record<ModeName, Record<string, LootTable>> = {
             { table: "special_guns", weight: 1 },
             { table: "special_healing_items", weight: 0.65 },
             { table: "special_equipment", weight: 0.65 },
+            { table: "tf_engineer_special", weight: 0.5 },
             { table: "special_scopes", weight: 0.3 }
         ],
         briefcase: [
             { item: "vector", weight: 3 },
             { item: "arx160", weight: 1 },
             { item: "vepr12", weight: 1 },
+            { item: "widowmaker", weight: 0.2 },
+            { item: "rescue_ranger", weight: 0.2 },
             { item: "stoner_63", weight: 0.2 },
             { item: "negev", weight: 0.15 },
             { item: "mg5", weight: 0.15 },
@@ -915,7 +938,98 @@ export const LootTables: Record<ModeName, Record<string, LootTable>> = {
             ]
         ],
         pan_stove: [{ item: "pan", weight: 1 }],
-        small_pan_stove: [{ item: "pan", weight: 1 }]
+        small_pan_stove: [{ item: "pan", weight: 1 }],
+
+        // #region tf loot tables
+
+        tf_engineer_primary: [
+            { item: "shotgun", weight: 1 },
+            { item: "panic_attack", weight: 1 },
+            { item: "frontier_justice", weight: 0.8 },
+            { item: "rescue_ranger", weight: 0.4 },
+            { item: "pomson_6000", weight: 0.2 },
+            { item: "frontier_justice_aus", weight: 0.1 },
+            { item: "widowmaker", weight: 0.1 }
+        ],
+        tf_engineer_secondary: [
+            { item: "pistol", weight: 1 },
+            { item: "wrangler", weight: 0.2 },
+            { item: "short_circuit", weight: 0.2 }
+        ],
+        tf_engineer_melee: [
+            { item: "wrench", weight: 1 },
+            { item: "jag", weight: 1 },
+            { item: "eureka_effect", weight: 0.5 },
+            { item: "southern_hospitality", weight: 0.4 },
+            { item: "wrench_aus", weight: 0.1 },
+            { item: "gunslinger", weight: 0.01 }
+        ],
+        tf_engineer_crate: [
+            [{ table: "tf_engineer_primary", weight: 1 }],
+            [{ table: "tf_engineer_secondary", weight: 1 }],
+            [{ table: "tf_engineer_melee", weight: 1 }]
+        ],
+
+        tf_engineer_special: [
+            { item: "widowmaker", weight: 1 },
+            { item: "southern_hospitality", weight: 1 },
+            { item: "jag", weight: 1 },
+            { item: "wrench_aus", weight: 0.8 },
+            { item: "panic_attack", weight: 0.8 },
+            { item: "frontier_justice_aus", weight: 0.8 },
+            { item: "gunslinger", weight: 0.5 },
+
+            { item: "rescue_ranger", weight: 0.4 },
+            { item: "wrangler", weight: 0.3 },
+            { item: "short_circuit", weight: 0.3 },
+            { item: "frontier_justice", weight: 0.2 },
+            { item: "shotgun", weight: 0.2 },
+            { item: "wrench", weight: 0.2 },
+            { item: "pistol", weight: 0.2 },
+            { item: "pomson_6000", weight: 0.1 }
+        ],
+
+        tf_engineer_aus_special: [
+            { item: "widowmaker", weight: 1 },
+            { item: "southern_hospitality", weight: 1 },
+            { item: "jag", weight: 1 },
+            { item: "gunslinger", weight: 0.9 },
+            { item: "wrench_aus", weight: 0.7 },
+            { item: "panic_attack", weight: 0.7 },
+            { item: "frontier_justice_aus", weight: 0.7 },
+
+            { item: "rescue_ranger", weight: 0.2 },
+            { item: "wrangler", weight: 0.15 },
+            { item: "short_circuit", weight: 0.15 },
+            { item: "frontier_justice", weight: 0.1 }
+        ],
+
+        tf_misc_gun: [
+            { item: "flare_gun", weight: 0.8 },
+            { item: "crusaders_crossbow", weight: 1 },
+            { item: "cow_mangler", weight: 0.2 }
+        ],
+        tf_misc_melee: [
+            { item: "ullapool_caber", weight: 0.8 },
+            { item: "disciplinary_action", weight: 1 },
+            { item: "holy_mackerel", weight: 1 },
+            { item: "neon_annihilator", weight: 0.8 },
+            { item: "axtinguisher", weight: 0.6 }
+        ],
+        tf_weapon_crate: [
+            [
+                { table: "tf_misc_gun", weight: 1 },
+                { table: "tf_engineer_primary", weight: 0.3 },
+                { table: "tf_engineer_secondary", weight: 0.3 }
+            ],
+            [
+                { table: "tf_misc_melee", weight: 1 },
+                { table: "tf_engineer_melee", weight: 0.2 },
+                { item: "gunslinger", weight: 0.1 }
+            ]
+        ]
+
+        // #endregion
     },
 
     halloween: {
@@ -925,7 +1039,9 @@ export const LootTables: Record<ModeName, Record<string, LootTable>> = {
             { table: "guns", weight: 1 },
             { table: "equipment", weight: 0.6 },
             { table: "scopes", weight: 0.3 },
-            { item: "deer_season", weight: 0.2 }
+            { item: "deer_season", weight: 0.2 },
+            { table: "tf_engineer_primary", weight: 0.1 },
+            { table: "tf_misc_gun", weight: 0.1 }
         ],
         regular_crate: [
             { table: "guns", weight: 1.25 },
@@ -934,8 +1050,13 @@ export const LootTables: Record<ModeName, Record<string, LootTable>> = {
             { table: "ammo", weight: 0.5 },
             { table: "scopes", weight: 0.3 },
             { table: "throwables", weight: 0.3 },
+            { table: "tf_engineer_primary", weight: 0.05 },
+            { item: "pistol", weight: 0.05 },
+            { table: "tf_misc_gun", weight: 0.05 },
+            { table: "tf_misc_melee", weight: 0.05 },
             { item: "deer_season", weight: 0.2 },
-            { table: "melee", weight: 0.04 }
+            { table: "melee", weight: 0.04 },
+            { table: "tf_engineer_melee", weight: 0.02 }
         ],
         airdrop_crate: [
             [{ table: "airdrop_equipment", weight: 1 }],
@@ -944,7 +1065,10 @@ export const LootTables: Record<ModeName, Record<string, LootTable>> = {
             [{ table: "airdrop_skins", weight: 1 }],
             [{ table: "airdrop_melee", weight: 1 }],
             [{ table: "ammo", weight: 1 }],
-            [{ table: "airdrop_guns", weight: 1 }],
+            [
+                { table: "airdrop_guns", weight: 1 },
+                { table: "tf_engineer_special", weight: 0.4 }
+            ],
             [
                 { table: "fall_perks", weight: 0.5 },
                 { item: NullString, weight: 0.5 }
@@ -961,13 +1085,18 @@ export const LootTables: Record<ModeName, Record<string, LootTable>> = {
             [{ table: "airdrop_skins", weight: 1 }],
             [{ table: "airdrop_melee", weight: 1 }],
             [{ table: "ammo", weight: 1 }],
-            [{ table: "gold_airdrop_guns", weight: 1 }],
+            [
+                { table: "gold_airdrop_guns", weight: 1 },
+                { table: "tf_engineer_aus_special", weight: 0.4 }
+            ],
             [{ table: "fall_perks", weight: 1 }],
             [{ item: "frag_grenade", count: 3, weight: 1 }]
         ],
         briefcase: [
             { item: "usas12", weight: 0.5 },
             { item: "m1_garand", weight: 0.5 },
+            { item: "widowmaker", weight: 0.2 },
+            { item: "rescue_ranger", weight: 0.2 },
             { item: "mk18", weight: 0.2 },
             { item: "l115a1", weight: 0.2 },
             { item: "g19", weight: 0.01 }
@@ -1271,7 +1400,9 @@ export const LootTables: Record<ModeName, Record<string, LootTable>> = {
             { table: "guns", weight: 1 },
             { table: "equipment", weight: 0.6 },
             { table: "scopes", weight: 0.3 },
-            { item: "deer_season", weight: 0.2 }
+            { item: "deer_season", weight: 0.2 },
+            { table: "tf_engineer_primary", weight: 0.1 },
+            { table: "tf_misc_gun", weight: 0.1 }
         ],
         regular_crate: [
             { table: "guns", weight: 1.25 },
@@ -1281,7 +1412,12 @@ export const LootTables: Record<ModeName, Record<string, LootTable>> = {
             { table: "scopes", weight: 0.3 },
             { table: "throwables", weight: 0.3 },
             { item: "deer_season", weight: 0.2 },
-            { table: "melee", weight: 0.04 }
+            { table: "tf_engineer_primary", weight: 0.05 },
+            { item: "pistol", weight: 0.05 },
+            { table: "tf_misc_gun", weight: 0.05 },
+            { table: "tf_misc_melee", weight: 0.05 },
+            { table: "melee", weight: 0.04 },
+            { table: "tf_engineer_melee", weight: 0.02 }
         ],
         airdrop_crate: [
             [{ table: "airdrop_equipment", weight: 1 }],
@@ -1290,7 +1426,10 @@ export const LootTables: Record<ModeName, Record<string, LootTable>> = {
             [{ table: "airdrop_skins", weight: 1 }],
             [{ table: "airdrop_melee", weight: 1 }],
             [{ table: "ammo", weight: 1 }],
-            [{ table: "airdrop_guns", weight: 1 }],
+            [
+                { table: "airdrop_guns", weight: 1 },
+                { table: "tf_engineer_special", weight: 0.4 }
+            ],
             [
                 { table: "fall_perks", weight: 0.5 },
                 { item: NullString, weight: 0.5 }
@@ -1307,13 +1446,18 @@ export const LootTables: Record<ModeName, Record<string, LootTable>> = {
             [{ table: "airdrop_skins", weight: 1 }],
             [{ table: "airdrop_melee", weight: 1 }],
             [{ table: "ammo", weight: 1 }],
-            [{ table: "gold_airdrop_guns", weight: 1 }],
+            [
+                { table: "gold_airdrop_guns", weight: 1 },
+                { table: "tf_engineer_aus_special", weight: 0.4 }
+            ],
             [{ table: "fall_perks", weight: 1 }],
             [{ item: "frag_grenade", count: 3, weight: 1 }]
         ],
         briefcase: [
             { item: "usas12", weight: 0.5 },
             { item: "m1_garand", weight: 0.5 },
+            { item: "widowmaker", weight: 0.2 },
+            { item: "rescue_ranger", weight: 0.2 },
             { item: "mk18", weight: 0.2 },
             { item: "l115a1", weight: 0.2 },
             { item: "g19", weight: 0.01 }
@@ -1333,6 +1477,7 @@ export const LootTables: Record<ModeName, Record<string, LootTable>> = {
                 { item: "m3k", weight: 1 },
                 { item: "vepr12", weight: 0.2 },
                 { item: "m590m", weight: 0.05 },
+                { item: "widowmaker", weight: 0.01 },
                 { item: "usas12", weight: 0.005 }
             ],
             [{ item: "hatchet", weight: 1 }],

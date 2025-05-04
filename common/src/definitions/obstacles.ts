@@ -244,13 +244,15 @@ export const TintedParticles: Record<string, { readonly base: string, readonly t
     filing_cabinet_particle:       { base: "metal_particle_2", tint: 0x7f714d },
     briefcase_particle:            { base: "metal_particle_2", tint: 0xcfcfcf },
     aegis_crate_particle:          { base: "wood_particle",    tint: 0x2687d9 },
-    log_particle:                  { base: "stone_particle_1",  tint: 0x5b3e24 },
+    log_particle:                  { base: "stone_particle_1", tint: 0x5b3e24 },
     airdrop_crate_particle:        { base: "wood_particle",    tint: aidrTint },
     chest_particle:                { base: "wood_particle",    tint: 0xa87e5a },
     cooler_particle:               { base: "wood_particle",    tint: 0x357d99 },
     crate_particle:                { base: "wood_particle",    tint: 0x9e7437 },
     memorial_crate_particle:       { base: "wood_particle",    tint: 0x763800 },
     flint_crate_particle:          { base: "wood_particle",    tint: 0xda6a0b },
+    tf_engineer_crate_particle:    { base: "wood_particle",    tint: 0xe08752 },
+    tf_weapon_crate_particle:      { base: "wood_particle",    tint: 0xb8917a },
     furniture_particle:            { base: "wood_particle",    tint: 0x785a2e },
     couch_part_particle:           { base: "wood_particle",    tint: 0x6a330b },
     grenade_crate_particle:        { base: "wood_particle",    tint: 0x4c4823 },
@@ -4995,7 +4997,44 @@ export const Obstacles = new ObjectDefinitions<ObstacleDefinition>(([
             particle: "crate_particle",
             residue: "regular_crate_residue"
         }
+    },
+
+    // #region tf obstacles
+    {
+        idString: "tf_engineer_crate",
+        name: "TF Engineer Crate",
+        defType: DefinitionType.Obstacle,
+        material: "crate",
+        health: 80,
+        scale: {
+            spawnMin: 1,
+            spawnMax: 1,
+            destroy: 0.5
+        },
+        spawnMode: MapObjectSpawnMode.GrassAndSand,
+        rotationMode: RotationMode.None,
+        hitbox: RectangleHitbox.fromRect(9.2, 9.2),
+        hasLoot: true,
+        hideOnMap: true
+    },
+    {
+        idString: "tf_weapon_crate",
+        name: "TF Weapon Crate",
+        defType: DefinitionType.Obstacle,
+        material: "crate",
+        health: 80,
+        scale: {
+            spawnMin: 1,
+            spawnMax: 1,
+            destroy: 0.5
+        },
+        spawnMode: MapObjectSpawnMode.GrassAndSand,
+        rotationMode: RotationMode.None,
+        hitbox: RectangleHitbox.fromRect(9.2, 9.2),
+        hasLoot: true,
+        hideOnMap: true
     }
+    // #endregion
 ] satisfies readonly RawObstacleDefinition[] as readonly RawObstacleDefinition[]).flatMap((def: Mutable<RawObstacleDefinition>) => {
     if (def.variations !== undefined) (def as Mutable<ObstacleDefinition>).variationBits = Math.ceil(Math.log2(def.variations));
     if (def.allowFlyover === undefined) def.allowFlyover = FlyoverPref.Sometimes;

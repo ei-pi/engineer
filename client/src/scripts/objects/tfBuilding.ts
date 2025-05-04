@@ -6,6 +6,7 @@ import { RectangleHitbox, type Hitbox } from "@common/utils/hitbox";
 import { getEffectiveZIndex } from "@common/utils/layer";
 import { Angle, EaseFunctions, Geometry, Numeric, PI, π } from "@common/utils/math";
 import type { Mutable, Timeout } from "@common/utils/misc";
+import { DefinitionType } from "@common/utils/objectDefinitions";
 import { pickRandomInArray, random, randomBoolean, randomFloat, randomPointInsideCircle, randomRotation, randomSign } from "@common/utils/random";
 import { teamForIdx, TFTeam, withTeamName, type TFTeamObj } from "@common/utils/tfTeam";
 import { Vec, type Vector } from "@common/utils/vector";
@@ -20,6 +21,7 @@ import { TFBuildingHUDManager } from "../managers/tfBuildingHudManager";
 import { HITBOX_COLORS, PIXI_SCALE } from "../utils/constants";
 import { DebugRenderer } from "../utils/debugRenderer";
 import { SuroiSprite, toPixiCoords } from "../utils/pixi";
+import type { Tween } from "../utils/tween";
 import { explosion } from "./explosion";
 import { GameObject } from "./gameObject";
 import type { Player } from "./player";
@@ -28,7 +30,6 @@ import { TFDispenserConstructor, TFDispenserUpgrader_01, TFDispenserUpgrader_12 
 import { TFSentryGatlingAdapter, TFSentryMiniAdapter, TFSentryRocketAdapter, TFSentrySingleAdapter, type TFSentryCommonAdapter } from "./tf/tfSentryAdapters";
 import { TFSentryConstructor, TFSentryGatlingToRocketAdapter, TFSentrySingleToGatlingAdapter, TFSentryUpgradeAnimator } from "./tf/tfSentryAnimators";
 import { TFTeleporterConstructor } from "./tf/tfTeleporterAnimator";
-import type { Tween } from "../utils/tween";
 
 export type TFBuildingForType<Type extends TFBuildingType> = {
     [TFBuildingType.TeleEntrance]: TFTeleporterEntrance
@@ -232,6 +233,7 @@ export class TFBuilding<Type extends TFBuildingType = TFBuildingType> extends Ga
                     {
                         idString: "_",
                         name: "_",
+                        defType: DefinitionType.Explosion,
                         damage: 0,
                         obstacleMultiplier: 0,
                         radius: {

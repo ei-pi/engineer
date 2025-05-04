@@ -1424,7 +1424,7 @@ class UIManagerClass {
         const gotKillCredit = activeId === (creditedId ?? attackerId);
         const grenadeImpactKill = (
             weaponPresent
-            && weaponUsed.defType !== DefinitionType.Explosion
+            && (weaponUsed.defType !== DefinitionType.Explosion && weaponUsed.defType !== DefinitionType.TFBuilding)
             && weaponUsed.itemType === ItemType.Throwable
         )
             ? getTranslatedString("kf_impact_of")
@@ -2013,6 +2013,8 @@ class UIManagerClass {
 
         this.ui.tfMetalAmount.text("0");
         this.ui.tfRevengeAmount.text("0");
+
+        this.ui.tfBuildingHud.hide();
 
         this.clearTFMetalDiffCache();
         this.clearTeammateCache();
