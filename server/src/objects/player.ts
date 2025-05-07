@@ -33,11 +33,12 @@ import type { PlayerModifiers } from "@common/typings";
 import { type Orientation } from "@common/typings";
 import { CircleHitbox, RectangleHitbox, type Hitbox } from "@common/utils/hitbox";
 import { adjacentOrEqualLayer } from "@common/utils/layer";
+import { Logger } from "@common/utils/logging";
 import { Angle, Collision, Geometry, HALF_PI, Numeric } from "@common/utils/math";
 import { removeFrom, type Mutable, type SDeepMutable, type Timeout } from "@common/utils/misc";
 import { DefinitionType, ItemType, type EventModifiers, type ExtendedWearerAttributes, type ReferenceTo, type ReifiableDef, type WearerAttributes } from "@common/utils/objectDefinitions";
 import type { FullData } from "@common/utils/objectsSerializations";
-import { pickRandomInArray, randomPointInsideCircle, weightedRandom } from "@common/utils/random";
+import { pickRandomInArray, randomFloat, randomPointInsideCircle, randomRotation, weightedRandom } from "@common/utils/random";
 import { SuroiByteStream } from "@common/utils/suroiByteStream";
 import { FloorNames, FloorTypes } from "@common/utils/terrain";
 import { areFriendlyPlayers, idxOfTeam, TFTeam, type TFTeamObj } from "@common/utils/tfTeam";
@@ -615,7 +616,7 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
 
     // tfTeam: TFTeamObj = teamForIdx(random(0, 2));
     // tfTeam: TFTeamObj = fst ? TFTeam.RED : TFTeam.BLU;
-    tfTeam: TFTeamObj = TFTeam.FFA;
+    tfTeam: TFTeamObj = TFTeam.RED;
 
     tfIncomingMetalPenalty = 1;
 
@@ -754,11 +755,11 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
 
         this.dirty.weapons = true;
 
-        // const clampVector = <V extends Vector>(vector: V): V => {
-        //     vector.x = Numeric.clamp(vector.x, 0, this.game.map.width);
-        //     vector.y = Numeric.clamp(vector.y, 0, this.game.map.height);
-        //     return vector;
-        // };
+        const clampVector = <V extends Vector>(vector: V): V => {
+            vector.x = Numeric.clamp(vector.x, 0, this.game.map.width);
+            vector.y = Numeric.clamp(vector.y, 0, this.game.map.height);
+            return vector;
+        };
 
         // {
         //     const level = 2;
@@ -816,34 +817,34 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
         //     }
         // }
 
-        // {
-        //     const level = 2;
-        //     const clearance = TFBuildings.fromString(TFBuildingType.Sentry).clearance;
-        //     const pos = this.game.map.getRandomPosition(
-        //         clearance,
-        //         {
-        //             getPosition: () => clampVector(Vec.add(this.position, Vec.fromPolar(randomRotation(), randomFloat(0, 25)))),
-        //             collidableObjects: {
-        //                 [ObjectCategory.Obstacle]: true,
-        //                 [ObjectCategory.TFBuilding]: true,
-        //                 [ObjectCategory.Building]: false
-        //             },
-        //             layer: this.layer,
-        //             ignoreClearings: true
-        //         }
-        //     );
+        {
+            const level = 0;
+            const clearance = TFBuildings.fromString(TFBuildingType.Sentry).clearance;
+            const pos = this.game.map.getRandomPosition(
+                clearance,
+                {
+                    getPosition: () => clampVector(Vec.add(this.position, Vec.fromPolar(randomRotation(), randomFloat(0, 25)))),
+                    collidableObjects: {
+                        [ObjectCategory.Obstacle]: true,
+                        [ObjectCategory.TFBuilding]: true,
+                        [ObjectCategory.Building]: false
+                    },
+                    layer: this.layer,
+                    ignoreClearings: true
+                }
+            );
 
-        //     if (pos === undefined) {
-        //         Logger.error("Couldn't spawn sentry :<");
-        //     } else {
-        //         /* const sentry = */this.build(
-        //             TFBuildingType.Sentry,
-        //             pos,
-        //             randomRotation(),
-        //             { forceLevel: level }
-        //         );
-        //     }
-        // }
+            if (pos === undefined) {
+                Logger.error("Couldn't spawn sentry :<");
+            } else {
+                /* const sentry =  */this.build(
+                    TFBuildingType.Sentry,
+                    pos,
+                    0,
+                    { forceLevel: level }
+                );
+            }
+        }
 
         // {
         //     const pos = this.game.map.getRandomPosition(
