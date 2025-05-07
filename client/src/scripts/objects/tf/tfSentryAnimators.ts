@@ -438,13 +438,22 @@ export class TFSentryConstructor extends TFSentryUpgradeAnimator {
         }
 
         if (interp < 0.475) {
-            this.body.pivot.x = this.miniScale * Numeric.remap(interp, 0.431, 0.475, -12.37, 7.63);
+            this.body
+                .setScale(
+                    Numeric.lerp(
+                        1,
+                        1.1,
+                        1 - Math.abs(Numeric.remap(interp, 0.431, 0.475, 0, 2) - 1) ** 2
+                    )
+                )
+                .pivot.x = this.miniScale * Numeric.remap(interp, 0.431, 0.475, -12.37, 7.63);
             return;
         }
         if (this._finishExtendRear) {
             this._finishExtendRear = false;
             this.base
                 .setFrame(this.withTeamName(this.isMini ? "tf_mini_sentry_base" : "tf_sentry_0_base"))
+                .setScale(1)
                 .pivot.x = 13.98;
 
             this.body
