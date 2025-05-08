@@ -3,6 +3,8 @@
 // Vite virtual modules.
 declare module "virtual:*";
 
+declare type TranslationKeys = string;
+
 declare const APP_VERSION: string;
 declare const API_URL: string;
 declare const DEBUG_CLIENT: boolean;
