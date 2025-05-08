@@ -46,6 +46,8 @@ class TFBuildingHUD {
 
     readonly vitals: JQuery<HTMLDivElement>;
 
+    level = 0;
+
     iconPathBase: string;
 
     protected _dead = true;
@@ -403,36 +405,37 @@ class TFCounter implements TFBuildingHUDElement {
     }
 }
 
-class TFSentryLevelIcon extends TFLevelIcon {
-    parent?: TFSentryHUD;
+class TFDynamicLevelIcon extends TFLevelIcon {
+    parent!: TFBuildingHUD;
+
+    constructor(container: JQuery<HTMLImageElement>, readonly pathBase: string) {
+        super(container);
+    }
 
     override displayValue(amount: number): void {
         super.displayValue(amount);
 
         const parent = this.parent;
-        if (parent !== undefined) {
-            parent.level = amount;
-            parent.buildingIcon.attr(
-                "src",
-                `./img/misc/tf/buildings/tf_sentry_${amount}_hud_${(Game.activePlayer?.tfTeam ?? TFTeam.FFA).imgSuffix}.svg`
-            );
-        }
+        parent.level = amount;
+        parent.buildingIcon.attr(
+            "src",
+            `./img/misc/tf/buildings/${this.pathBase}_${amount}_hud_${(Game.activePlayer?.tfTeam ?? TFTeam.FFA).imgSuffix}.svg`
+        );
     }
 }
 
 class TFSentryHUD extends TFBuildingHUD {
-    declare readonly levelIcon: TFSentryLevelIcon;
+    declare readonly levelIcon: TFDynamicLevelIcon;
 
     readonly ammoBar: TFProgressBar;
     readonly kills: TFCounter;
 
-    level = 0;
     mini = false;
 
     constructor(
         container: JQuery<HTMLDivElement>,
         opts: {
-            readonly levelIcon?: TFSentryLevelIcon
+            readonly levelIcon?: TFDynamicLevelIcon
             readonly healthBar?: TFHealthBar
             readonly upgradeProgress?: TFProgressBar
             readonly buildingIcon?: JQuery<HTMLImageElement>
@@ -443,8 +446,9 @@ class TFSentryHUD extends TFBuildingHUD {
         super(
             container,
             {
-                levelIcon: opts.levelIcon ?? new TFSentryLevelIcon(
-                    $<HTMLImageElement>('<img class="tf-hud-lvl" />')
+                levelIcon: opts.levelIcon ?? new TFDynamicLevelIcon(
+                    $<HTMLImageElement>('<img class="tf-hud-lvl" />'),
+                    "tf_sentry"
                 ),
                 healthBar: opts.healthBar ?? new TFHealthBar(
                     $<HTMLDivElement>('<div class="tf-hud-health-container"></div>'),
@@ -453,7 +457,7 @@ class TFSentryHUD extends TFBuildingHUD {
                 upgradeProgress: opts.upgradeProgress,
                 buildingIcon: opts.buildingIcon ?? $<HTMLImageElement>('<img class="tf-hud-image" />'),
                 notBuiltMessage: opts.notBuiltMessage,
-                iconPathBase: "tf_sentry_0_hud"
+                iconPathBase: "tf_sentry_hud"
             }
         );
 
@@ -509,6 +513,7 @@ class TFSentryHUD extends TFBuildingHUD {
 }
 
 class TFDispenserHUD extends TFBuildingHUD {
+    declare readonly levelIcon: TFDynamicLevelIcon;
     readonly metalBar: TFProgressBar;
 
     constructor(
@@ -525,10 +530,17 @@ class TFDispenserHUD extends TFBuildingHUD {
         super(
             container,
             {
+                levelIcon: opts.levelIcon ?? new TFDynamicLevelIcon(
+                    $<HTMLImageElement>('<img class="tf-hud-lvl" />'),
+                    "tf_dispenser"
+                ),
+                buildingIcon: opts.buildingIcon ?? $<HTMLImageElement>('<img class="tf-hud-image" />'),
                 iconPathBase: "tf_dispenser_hud",
                 ...opts
             }
         );
+
+        this.levelIcon.parent = this;
 
         this.metalBar = new TFProgressBar(
             $<HTMLDivElement>('<div class="tf-hud-bar-container"></div>'),
