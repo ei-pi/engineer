@@ -19,7 +19,7 @@
     "client/src/**/*.ts",
     "client/editor/src/**/*.ts",
     "client/news/src/**/*.ts",
-    "client/vite/*.ts",
+    "client/vite/**/*.ts",
     "client/vite.config.ts",
     "client/postcss.config.js",
     "client/svelte.config.js",

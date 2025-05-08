@@ -1,4 +1,4 @@
-import { BaseBulletDefinition } from "../utils/baseBullet";
+import type { BaseBulletDefinition } from "../utils/baseBullet";
 import { DefinitionType, ObjectDefinitions, type ObjectDefinition, type ReferenceTo } from "../utils/objectDefinitions";
 import { type DecalDefinition } from "./decals";
 

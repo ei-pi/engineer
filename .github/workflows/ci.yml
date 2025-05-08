@@ -27,6 +27,14 @@ jobs:
       - name: Install Packages
         run: pnpm install --frozen-lockfile
 
+      - name: Generate Translation Typings
+        working-directory: ./client
+        run: pnpm genTranslationTypes
+
+      - name: Typecheck
+        working-directory: ./client
+        run: pnpm exec tsc --noEmit
+
       - name: Build
         working-directory: ./client
         run: pnpm build
@@ -112,8 +120,11 @@ jobs:
           cache-dependency-path: '**/pnpm-lock.yaml'
 
       - name: Install Packages
-        working-directory: ./tests
         run: pnpm install --frozen-lockfile
+
+      - name: Generate Translation Typings
+        working-directory: ./client
+        run: pnpm genTranslationTypes
 
       - name: Lint
         run: pnpm lint:ci

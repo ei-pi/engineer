@@ -1,6 +1,6 @@
 import type { WeaponTypes } from "./definitions/loots";
 import { type ModeName } from "./definitions/modes";
-import { PlayerModifiers } from "./typings";
+import type { PlayerModifiers } from "./typings";
 import { ItemType } from "./utils/objectDefinitions";
 
 const inventorySlotTypings = Object.freeze([ItemType.Gun, ItemType.Gun, ItemType.Melee, ItemType.Throwable] as const);

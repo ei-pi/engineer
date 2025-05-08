@@ -7,16 +7,19 @@ import Cluster from "node:cluster";
 import { URLSearchParams } from "node:url";
 import os from "os";
 import { App, WebSocket } from "uWebSockets.js";
-import { version } from "../../package.json";
 import { Config } from "./config";
 import { findGame, games, newGame, WorkerMessages } from "./gameManager";
 import { CustomTeam, CustomTeamPlayer, CustomTeamPlayerContainer } from "./team";
 import { cleanUsername, modeFromMap } from "./utils/misc";
 import { forbidden, getIP, getPunishment, parseRole, RateLimiter, serverError, serverLog, Switcher, textDecoder, writeCorsHeaders } from "./utils/serverHelpers";
+import path from "node:path";
+import { readFileSync } from "node:fs";
 
-if (Cluster.isPrimary && require.main === module) {
-    //                   ^^^^^^^^^^^^^^^^^^^^^^^ only starts server if called directly from command line (not imported)
+const isDist = import.meta.filename.endsWith(".js");
+const pkgJsonPath = path.join(import.meta.dirname, "../../", isDist ? "../../" : "", "package.json");
+const { version } = JSON.parse(readFileSync(pkgJsonPath).toString()) as { version: string };
 
+if (Cluster.isPrimary) {
     process.on("uncaughtException", e => serverError("An unhandled error occurred. Details:", e));
 
     let exiting = false;

@@ -21,12 +21,12 @@ const commonConfig: UserConfig = {
         chunkSizeWarningLimit: 2000,
         rollupOptions: {
             input: {
-                main: resolve(__dirname, "../index.html"),
-                changelog: resolve(__dirname, "../changelog/index.html"),
-                news: resolve(__dirname, "../news/index.html"),
-                rules: resolve(__dirname, "../rules/index.html"),
-                privacy: resolve(__dirname, "../privacy/index.html"),
-                editor: resolve(__dirname, "../editor/index.html")
+                main: resolve(import.meta.dirname, "../index.html"),
+                changelog: resolve(import.meta.dirname, "../changelog/index.html"),
+                news: resolve(import.meta.dirname, "../news/index.html"),
+                rules: resolve(import.meta.dirname, "../rules/index.html"),
+                privacy: resolve(import.meta.dirname, "../privacy/index.html"),
+                editor: resolve(import.meta.dirname, "../editor/index.html")
             },
             output: {
                 assetFileNames(assetInfo) {
@@ -82,7 +82,7 @@ const commonConfig: UserConfig = {
 
     resolve: {
         alias: {
-            "@common": path.resolve(__dirname, "../../common/src")
+            "@common": path.resolve(import.meta.dirname, "../../common/src")
         }
     },
 

@@ -1,7 +1,7 @@
 {
   "compilerOptions": {
     "target": "ES2022",
-    "module": "CommonJS",
+    "module": "ESNext",
     "moduleResolution": "node",
     "outDir": "./dist",
     "esModuleInterop": true,
@@ -19,7 +19,8 @@
     "src",
     "../common/src"
   ],
-  "ts-node": {
-    "swc": true
+  "tsc-alias": {
+    "resolveFullPaths": true,
+    "verbose": false
   }
 }

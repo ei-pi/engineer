@@ -12,7 +12,7 @@ import type { Plugin } from "vite";
 const PLUGIN_NAME = "vite-translations-plugin";
 
 export const REFERENCE_LANGUAGE = "en";
-export const LANGUAGES_DIRECTORY = "src/translations/";
+export const LANGUAGES_DIRECTORY = path.join(import.meta.dirname, "../../src/translations/");
 
 const files = readdirSync(LANGUAGES_DIRECTORY).filter(file => file.endsWith(".hjson")).sort();
 
@@ -29,7 +29,7 @@ const translationsCache = new Map<string, string>();
 
 const METADATA_KEYS = ["name", "flag", "mandatory", "no_space", "no_resize", "percentage", "html_lang"];
 
-const keyFilter = (key: string): boolean => (
+export const keyFilter = (key: string): boolean => (
     !METADATA_KEYS.includes(key)
     && !Guns.hasString(key)
     && !Melees.hasString(key)
@@ -110,7 +110,7 @@ This file is a report of all errors and missing keys in the translation files of
     }).join("");
     translationsCache.set("virtual:translations-manifest", `export const manifest=${JSON.stringify(manifest)};export const importTranslation=async t=>{switch(t){${cases}}}`);
 
-    await writeFile("../TRANSLATIONS_REPORT.md", reportBuffer);
+    await writeFile(path.join(import.meta.dirname, "../../../TRANSLATIONS_REPORT.md"), reportBuffer);
     await buildTypings(ValidKeys);
 
     console.log(`Built translations for ${files.length} languages in ${Math.round(performance.now() - start)} ms`);
@@ -128,7 +128,10 @@ export async function buildTypings(keys: readonly string[]): Promise<void> {
     ].sort().map(key => `"${key}"`).join("\n|");
     buffer += ";";
 
-    await writeFile("src/scripts/utils/translations/typings.ts", buffer);
+    await writeFile(
+        path.join(import.meta.dirname, "../../src/scripts/utils/translations/typings.ts"),
+        buffer
+    );
 }
 
 export function translations(): Plugin[] {

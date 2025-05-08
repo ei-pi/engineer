@@ -1,4 +1,4 @@
-import { BaseBulletDefinition } from "../utils/baseBullet";
+import type { BaseBulletDefinition } from "../utils/baseBullet";
 import { DefinitionType, ObjectDefinitions, type ObjectDefinition } from "../utils/objectDefinitions";
 import { Explosions } from "./explosions";
 import { Guns } from "./items/guns";

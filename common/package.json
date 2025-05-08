@@ -5,6 +5,7 @@
   "main": "index.js",
   "scripts": {},
   "keywords": [],
+  "type": "module",
   "license": "GPL-3.0",
   "devDependencies": {
     "@types/node": "^22.15.17",

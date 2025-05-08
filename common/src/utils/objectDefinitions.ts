@@ -1,7 +1,7 @@
-import { ModeName } from "../definitions/modes";
-import { type ByteStream } from "./byteStream";
-import { ReadonlyRecord } from "./misc";
-import { type Vector } from "./vector";
+import type { ModeName } from "../definitions/modes";
+import type { ByteStream } from "./byteStream";
+import type { ReadonlyRecord } from "./misc";
+import type { Vector } from "./vector";
 
 /**
  * A class representing a list of definitions

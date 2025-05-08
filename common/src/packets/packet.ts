@@ -1,5 +1,5 @@
 import { ObjectCategory } from "../constants";
-import { SDeepMutable, SDeepPartial } from "../utils/misc";
+import { type SDeepMutable, type SDeepPartial } from "../utils/misc";
 import { SuroiByteStream } from "../utils/suroiByteStream";
 import { type Packets } from "./packetStream";
 

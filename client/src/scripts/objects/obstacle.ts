@@ -3,7 +3,7 @@ import { MaterialSounds, type ObstacleDefinition } from "@common/definitions/obs
 import { type Orientation, type Variation } from "@common/typings";
 import { HitboxType, RectangleHitbox, type Hitbox } from "@common/utils/hitbox";
 import { equivLayer } from "@common/utils/layer";
-import { Angle, calculateDoorHitboxes, EaseFunctions, Numeric } from "@common/utils/math";
+import { Angle, EaseFunctions, Numeric } from "@common/utils/math";
 import { type Timeout } from "@common/utils/misc";
 import { type ObjectsNetData } from "@common/utils/objectsSerializations";
 import { random, randomBoolean, randomFloat, randomRotation } from "@common/utils/random";
@@ -18,6 +18,7 @@ import { drawGroundGraphics, SuroiSprite, toPixiCoords } from "../utils/pixi";
 import { type Tween } from "../utils/tween";
 import { GameObject } from "./gameObject";
 import { type Player } from "./player";
+import { calculateDoorHitboxes } from "@common/utils/gameHelpers";
 
 export class Obstacle extends GameObject.derive(ObjectCategory.Obstacle) {
     override readonly damageable = true;

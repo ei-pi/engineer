@@ -3,25 +3,23 @@
   "description": "",
   "private": true,
   "main": "index.js",
+  "type": "module",
   "scripts": {
     "build": "tsc --project tsconfig.json && tsc-alias -p tsconfig.json",
     "start": "node dist/server/src/server.js",
     "moderation": "node dist/server/src/moderation.js",
     "validateDefinitions": "node dist/server/src/validateDefinitions.js",
-    "dev": "nodemon -r ts-node/register -r tsconfig-paths/register --watch ./src --watch ../common src/server.ts"
+    "dev": "tsx watch --include \"./src/*\" --include \"../common/*\" src/server.ts"
   },
   "keywords": [],
   "license": "GPL-3.0",
   "devDependencies": {
-    "@swc/core": "^1.11.24",
-    "@swc/helpers": "^0.5.17",
-    "@types/node": "^22.15.17",
+    "@types/node": "^22.15.18",
     "@types/sanitize-html": "^2.16.0",
-    "nodemon": "^3.1.10",
     "regenerator-runtime": "^0.14.1",
-    "ts-node": "^10.9.2",
     "tsc-alias": "^1.8.16",
     "tsconfig-paths": "^4.2.0",
+    "tsx": "^4.19.4",
     "typescript": "^5.8.3"
   },
   "dependencies": {

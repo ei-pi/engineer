@@ -1,14 +1,14 @@
 import { Layer, ZIndexes } from "../constants";
 import { Bullets, type BulletDefinition } from "../definitions/bullets";
-import { ExplosionDefinition } from "../definitions/explosions";
+import type { ExplosionDefinition } from "../definitions/explosions";
 import { type MeleeDefinition } from "../definitions/items/melees";
-import { PerkDefinition } from "../definitions/items/perks";
-import { ThrowableDefinition } from "../definitions/items/throwables";
+import type { PerkDefinition } from "../definitions/items/perks";
+import type { ThrowableDefinition } from "../definitions/items/throwables";
 import type { CommonGameObject } from "./gameObject";
 import { type Hitbox } from "./hitbox";
 import { adjacentOrEqualLayer, equivLayer } from "./layer";
 import { Collision, Geometry, type IntersectionResponse, Numeric } from "./math";
-import { ItemType, ReferenceTo, type ReifiableDef } from "./objectDefinitions";
+import { ItemType, type ReferenceTo, type ReifiableDef } from "./objectDefinitions";
 import type { SuroiByteStream } from "./suroiByteStream";
 import { Vec, type Vector } from "./vector";
 

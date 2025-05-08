@@ -1,7 +1,7 @@
 import { GameConstants, Layer, ObjectCategory, type GasState } from "../constants";
 import { itemKeys, itemKeysLength, type DEFAULT_INVENTORY } from "../defaultInventory";
 import { Badges, type BadgeDefinition } from "../definitions/badges";
-import { EmoteDefinition, Emotes } from "../definitions/emotes";
+import { type EmoteDefinition, Emotes } from "../definitions/emotes";
 import { Explosions, type ExplosionDefinition } from "../definitions/explosions";
 import { Perks, type PerkDefinition } from "../definitions/items/perks";
 import { Scopes, type ScopeDefinition } from "../definitions/items/scopes";

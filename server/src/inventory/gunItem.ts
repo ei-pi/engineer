@@ -6,7 +6,7 @@ import { Orientation } from "@common/typings";
 import { type BulletOptions } from "@common/utils/baseBullet";
 import { CircleHitbox, RectangleHitbox } from "@common/utils/hitbox";
 import { adjacentOrEqualLayer, isStairLayer } from "@common/utils/layer";
-import { Angle, Geometry, HALF_PI, resolveStairInteraction } from "@common/utils/math";
+import { Angle, Geometry, HALF_PI } from "@common/utils/math";
 import { type DeepMutable, type DeepRequired, type Timeout } from "@common/utils/misc";
 import { ItemType, type ReifiableDef } from "@common/utils/objectDefinitions";
 import { randomFloat, randomPointInsideCircle } from "@common/utils/random";
@@ -16,6 +16,7 @@ import { type Player } from "../objects/player";
 import { getPatterningShape } from "../utils/misc";
 import { ReloadAction } from "./action";
 import { InventoryItemBase } from "./inventoryItem";
+import { resolveStairInteraction } from "@common/utils/gameHelpers";
 
 /**
  * A class representing a firearm

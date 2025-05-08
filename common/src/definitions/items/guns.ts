@@ -1,12 +1,12 @@
 import { FireMode } from "../../constants";
-import { BaseBulletDefinition } from "../../utils/baseBullet";
+import type { BaseBulletDefinition } from "../../utils/baseBullet";
 import { mergeDeep } from "../../utils/misc";
 import { DefinitionType, ItemType, type InventoryItemDefinition, type ReferenceTo } from "../../utils/objectDefinitions";
 import { Vec, type Vector } from "../../utils/vector";
 import { type AmmoDefinition } from "./ammos";
 import { InventoryItemDefinitions } from "./items";
 import { PerkIds } from "./perks";
-import { ScopeDefinition } from "./scopes";
+import type { ScopeDefinition } from "./scopes";
 
 export enum Tier { S, A, B, C, D }
 
