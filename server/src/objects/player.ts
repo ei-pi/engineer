@@ -34,10 +34,10 @@ import { Angle, Collision, Geometry, HALF_PI, Numeric } from "@common/utils/math
 import { type Mutable, type SDeepMutable, type Timeout } from "@common/utils/misc";
 import { DefinitionType, ItemType, type EventModifiers, type ExtendedWearerAttributes, type ReferenceTo, type ReifiableDef, type WearerAttributes } from "@common/utils/objectDefinitions";
 import { type FullData } from "@common/utils/objectsSerializations";
-import { pickRandomInArray, randomFloat, randomPointInsideCircle, randomRotation, weightedRandom } from "@common/utils/random";
+import { pickRandomInArray, random, randomFloat, randomPointInsideCircle, randomRotation, weightedRandom } from "@common/utils/random";
 import { SuroiByteStream } from "@common/utils/suroiByteStream";
 import { FloorNames, FloorTypes } from "@common/utils/terrain";
-import { areFriendlyPlayers, idxOfTeam, TFTeam, type TFTeamObj } from "@common/utils/tfTeam";
+import { areFriendlyPlayers, idxOfTeam, teamForIdx, TFTeam, type TFTeamObj } from "@common/utils/tfTeam";
 import { Vec, type Vector } from "@common/utils/vector";
 import { randomBytes } from "crypto";
 import { WebSocket } from "uWebSockets.js";
@@ -605,9 +605,9 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
         this._tfMetal = value;
     }
 
-    // tfTeam: TFTeamObj = teamForIdx(random(0, 2));
+    tfTeam: TFTeamObj = teamForIdx(random(0, 2));
     // tfTeam: TFTeamObj = fst ? TFTeam.RED : TFTeam.BLU;
-    tfTeam: TFTeamObj = TFTeam.BLU;
+    // tfTeam: TFTeamObj = TFTeam.RED;
 
     tfIncomingMetalPenalty = 1;
 
