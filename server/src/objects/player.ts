@@ -616,7 +616,7 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
 
     // tfTeam: TFTeamObj = teamForIdx(random(0, 2));
     // tfTeam: TFTeamObj = fst ? TFTeam.RED : TFTeam.BLU;
-    tfTeam: TFTeamObj = TFTeam.RED;
+    tfTeam: TFTeamObj = TFTeam.BLU;
 
     tfIncomingMetalPenalty = 1;
 

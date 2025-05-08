@@ -1866,19 +1866,7 @@ class TFDispenser extends TFBuilding<TFBuildingType.Dispenser> {
         this._orientation = value;
 
         if (this._levelData === undefined) return;
-
-        // odd orientation = 90°-like rotation
-        // no need to adjust for 0° and 180°, and 270° is equivalent to 90°
-        // for the purposes of adjusting the hitbox
-        if ((this._orientation & 1) !== 0) {
-            const prototype = this.levelData.hitbox;
-            const width = prototype.max.x - prototype.min.x;
-            const height = prototype.max.y - prototype.min.y;
-
-            this.hitbox = RectangleHitbox.fromRect(height, width, this.position);
-            this.game.grid.updateObject(this);
-            // swapping the width and height <=> rotating by 90°
-        }
+        this._adjustHitboxForOrientation();
     }
 
     override get rotation(): number { return this._rotation; }
@@ -1943,6 +1931,21 @@ class TFDispenser extends TFBuilding<TFBuildingType.Dispenser> {
         this.rotation = rotation;
     }
 
+    protected _adjustHitboxForOrientation(): void {
+        // odd orientation = 90°-like rotation
+        // no need to adjust for 0° and 180°, and 270° is equivalent to 90°
+        // for the purposes of adjusting the hitbox
+        if ((this._orientation & 1) !== 0) {
+            const prototype = this.levelData.hitbox;
+            const width = prototype.max.x - prototype.min.x;
+            const height = prototype.max.y - prototype.min.y;
+
+            this.hitbox = RectangleHitbox.fromRect(height, width, this.position);
+            this.game.grid.updateObject(this);
+            // swapping the width and height <=> rotating by 90°
+        }
+    }
+
     override doInitialConstruct(): void {
         if (this.redeployData !== undefined) {
             this.clearTargets();
@@ -1974,6 +1977,8 @@ class TFDispenser extends TFBuilding<TFBuildingType.Dispenser> {
         this.lastDispenserUpdate = -1;
         this.nextDiscreteProp = Infinity;
         this.metalRegenInterval = 0;
+
+        this._adjustHitboxForOrientation();
     }
 
     protected override _endLevelChange(): void {
