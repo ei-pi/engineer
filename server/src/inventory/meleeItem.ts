@@ -1,7 +1,7 @@
 import { AnimationType, FireMode } from "@common/constants";
 import type { MeleeDefinition } from "@common/definitions/items/melees";
 import { PerkIds } from "@common/definitions/items/perks";
-import { CircleHitbox } from "@common/utils/hitbox";
+import { CircleHitbox, type Hitbox } from "@common/utils/hitbox";
 import { adjacentOrEquivLayer } from "@common/utils/layer";
 import { Numeric } from "@common/utils/math";
 import { ItemType, type ReifiableDef } from "@common/utils/objectDefinitions";
@@ -72,7 +72,7 @@ export class MeleeItem extends InventoryItemBase.derive(ItemType.Melee) {
         this.owner.game.addTimeout((): void => {
             if (!satisfiesPreflights()) return;
 
-            type MeleeObject = Player | Obstacle | Building | Projectile;
+            type MeleeObject = (Player | Obstacle | Building | Projectile) & { hitbox: Hitbox };
 
             const position = Vec.add(
                 owner.position,
@@ -92,14 +92,14 @@ export class MeleeItem extends InventoryItemBase.derive(ItemType.Melee) {
                     || !object.hitbox?.collidesWith(hitbox)
                 ) continue;
 
-                targets.push(object);
+                targets.push(object as MeleeObject);
             }
 
             targets.sort((a, b) => {
                 if (owner.game.teamMode && a.isPlayer && a.teamID === owner.teamID) return Infinity;
                 if (owner.game.teamMode && b.isPlayer && b.teamID === owner.teamID) return -Infinity;
 
-                return (a.hitbox?.distanceTo(owner.hitbox).distance ?? 0) - (b.hitbox?.distanceTo(owner.hitbox).distance ?? 0);
+                return (hitbox.getIntersection(b.hitbox)?.pen ?? Infinity) - (hitbox.getIntersection(a.hitbox)?.pen ?? Infinity);
             });
 
             const numTargets = Numeric.min(targets.length, definition.maxTargets ?? 1);

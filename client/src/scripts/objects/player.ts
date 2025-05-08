@@ -11,7 +11,7 @@ import { Skins, type SkinDefinition } from "@common/definitions/items/skins";
 import { Loots, type WeaponDefinition } from "@common/definitions/loots";
 import { MaterialSounds, type ObstacleDefinition } from "@common/definitions/obstacles";
 import { SpectatePacket } from "@common/packets/spectatePacket";
-import { CircleHitbox } from "@common/utils/hitbox";
+import { CircleHitbox, type Hitbox } from "@common/utils/hitbox";
 import { adjacentOrEquivLayer } from "@common/utils/layer";
 import { Angle, EaseFunctions, Geometry, Numeric } from "@common/utils/math";
 import { removeFrom, type Timeout } from "@common/utils/misc";
@@ -1398,7 +1398,7 @@ export class Player extends GameObject.derive(ObjectCategory.Player) {
                     // Play hit effect on closest object
                     // TODO: share this logic with the server
 
-                    type MeleeObject = Player | Obstacle | Building | Projectile;
+                    type MeleeObject = (Player | Obstacle | Building | Projectile) & { hitbox: Hitbox };
 
                     const position = Vec.add(
                         this.position,
@@ -1418,14 +1418,14 @@ export class Player extends GameObject.derive(ObjectCategory.Player) {
                             || !object.hitbox?.collidesWith(hitbox)
                         ) continue;
 
-                        targets.push(object);
+                        targets.push(object as MeleeObject);
                     }
 
                     targets.sort((a, b) => {
                         if (Game.teamMode && a.isPlayer && a.teamID === this.teamID) return Infinity;
                         if (Game.teamMode && b.isPlayer && b.teamID === this.teamID) return -Infinity;
 
-                        return (a.hitbox?.distanceTo(this.hitbox).distance ?? 0) - (b.hitbox?.distanceTo(this.hitbox).distance ?? 0);
+                        return (hitbox.getIntersection(b.hitbox)?.pen ?? Infinity) - (hitbox.getIntersection(a.hitbox)?.pen ?? Infinity);
                     });
 
                     const angleToPos = Angle.betweenPoints(this.position, position);

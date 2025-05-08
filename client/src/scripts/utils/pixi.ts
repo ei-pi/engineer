@@ -1,6 +1,6 @@
 import type { ModeName } from "@common/definitions/modes";
 import { Obstacles } from "@common/definitions/obstacles";
-import type { RectangleHitbox } from "@common/utils/hitbox";
+import type { HitboxJSON, RectangleHitbox } from "@common/utils/hitbox";
 import { HitboxType, type Hitbox } from "@common/utils/hitbox";
 import { Vec, type Vector } from "@common/utils/vector";
 import { Assets, Container, Graphics, ImageSource, RendererType, RenderTexture, Sprite, Spritesheet, Texture, type ColorSource, type Renderer, type WebGLRenderer } from "pixi.js";
@@ -331,7 +331,7 @@ export function drawGroundGraphics(hitbox: Hitbox, graphics: Graphics, scale = P
     }
 };
 
-export function traceHitbox<T extends Graphics>(hitbox: Hitbox, graphics: T): T {
+export function traceHitbox<T extends Graphics>(hitbox: HitboxJSON, graphics: T): T {
     switch (hitbox.type) {
         case HitboxType.Rect: {
             const min = toPixiCoords(hitbox.min);
@@ -356,7 +356,7 @@ export function traceHitbox<T extends Graphics>(hitbox: Hitbox, graphics: T): T 
     return graphics;
 }
 
-export function drawHitbox<T extends Graphics>(hitbox: Hitbox, color: ColorSource, graphics: T, alpha = 1): T {
+export function drawHitbox<T extends Graphics>(hitbox: HitboxJSON, color: ColorSource, graphics: T, alpha = 1): T {
     if (alpha === 0) return graphics;
 
     graphics.setStrokeStyle({

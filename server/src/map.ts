@@ -1002,7 +1002,7 @@ export class GameMap {
                     for (const river of this.terrain.getRiversInHitbox(hitbox)) {
                         if (
                             (spawnMode !== MapObjectSpawnMode.GrassAndSand || river.isTrail)
-                            && (river.bankHitbox.isPointInside(position) || hitbox.collidesWith(river.bankHitbox))
+                            && (river.bankHitbox.isPointInside(position) || river.bankHitbox.collidesWith(hitbox))
                         ) {
                             collided = true;
                             break;
@@ -1077,7 +1077,7 @@ export class GameMap {
 
     private isInRiver(hitbox: Hitbox): boolean {
         for (const river of this.terrain.getRiversInHitbox(hitbox)) {
-            if (river.waterHitbox?.collidesWith(hitbox)) {
+            if (river.waterHitbox?.isPointInside(hitbox.getCenter())) {
                 return true;
             }
         }
