@@ -1,4 +1,4 @@
-import { type Orientation } from "../typings";
+import type { Orientation } from "../typings";
 
 /**
  * An interface to represent a 2D vector. The x and y values are coordinates in a 2D space

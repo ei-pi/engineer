@@ -4,8 +4,9 @@ import { Geometry, Numeric } from "@common/utils/math";
 import { randomPointInsideCircle } from "@common/utils/random";
 import { Vec, type Vector } from "@common/utils/vector";
 import { Config, GasMode } from "./config";
-import { GasStage, GasStages } from "./data/gasStages";
-import { type Game } from "./game";
+import type { GasStage } from "./data/gasStages";
+import { GasStages } from "./data/gasStages";
+import type { Game } from "./game";
 
 export class Gas {
     stage = 0;

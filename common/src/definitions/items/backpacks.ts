@@ -1,7 +1,7 @@
 import { DefinitionType, ItemType, ObjectDefinitions, type ItemDefinition, type ReferenceTo } from "../../utils/objectDefinitions";
-import { type HealingItemDefinition } from "./healingItems";
-import { type AmmoDefinition } from "./ammos";
-import { type ThrowableDefinition } from "./throwables";
+import type { HealingItemDefinition } from "./healingItems";
+import type { AmmoDefinition } from "./ammos";
+import type { ThrowableDefinition } from "./throwables";
 
 export interface BackpackDefinition extends ItemDefinition {
     readonly defType: DefinitionType.Backpack

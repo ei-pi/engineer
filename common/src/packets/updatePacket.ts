@@ -1,4 +1,5 @@
-import { GameConstants, Layer, ObjectCategory, type GasState } from "../constants";
+import type { Layer, ObjectCategory } from "../constants";
+import { GameConstants, type GasState } from "../constants";
 import { itemKeys, itemKeysLength, type DEFAULT_INVENTORY } from "../defaultInventory";
 import { Badges, type BadgeDefinition } from "../definitions/badges";
 import { type EmoteDefinition, Emotes } from "../definitions/emotes";
@@ -8,10 +9,10 @@ import { Scopes, type ScopeDefinition } from "../definitions/items/scopes";
 import { Loots, type WeaponDefinition } from "../definitions/loots";
 import { MapPings, type MapPing, type PlayerPing } from "../definitions/mapPings";
 import { BaseBullet, type BulletOptions } from "../utils/baseBullet";
-import { type SDeepMutable } from "../utils/misc";
+import type { SDeepMutable } from "../utils/misc";
 import { ObjectSerializations, type FullData, type ObjectsNetData } from "../utils/objectsSerializations";
 import type { PerkCollection } from "../utils/perkManager";
-import { type SuroiByteStream } from "../utils/suroiByteStream";
+import type { SuroiByteStream } from "../utils/suroiByteStream";
 import { Vec, type Vector } from "../utils/vector";
 import { DataSplitTypes, getSplitTypeForCategory, Packet, PacketType } from "./packet";
 

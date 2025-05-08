@@ -1,6 +1,6 @@
 import { GameConstants, InventoryMessages, ObjectCategory, PlayerActions } from "@common/constants";
 import { ArmorType } from "@common/definitions/items/armors";
-import { type GunDefinition } from "@common/definitions/items/guns";
+import type { GunDefinition } from "@common/definitions/items/guns";
 import { Loots, type LootDefinition } from "@common/definitions/loots";
 import { PerkCategories, type PerkDefinition } from "@common/definitions/items/perks";
 import { PickupPacket } from "@common/packets/pickupPacket";
@@ -8,14 +8,14 @@ import { CircleHitbox } from "@common/utils/hitbox";
 import { adjacentOrEqualLayer } from "@common/utils/layer";
 import { Collision, Geometry, Numeric } from "@common/utils/math";
 import { ItemType, type ReifiableDef } from "@common/utils/objectDefinitions";
-import { type FullData } from "@common/utils/objectsSerializations";
+import type { FullData } from "@common/utils/objectsSerializations";
 import { randomRotation } from "@common/utils/random";
 import { FloorNames } from "@common/utils/terrain";
 import { Vec, type Vector } from "@common/utils/vector";
-import { type Game } from "../game";
-import { GunItem } from "../inventory/gunItem";
+import type { Game } from "../game";
+import type { GunItem } from "../inventory/gunItem";
 import { BaseGameObject } from "./gameObject";
-import { type Player } from "./player";
+import type { Player } from "./player";
 
 export type DataMap = Record<ItemType, unknown> & {
     [ItemType.Gun]: {

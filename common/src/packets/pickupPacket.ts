@@ -1,4 +1,4 @@
-import { InventoryMessages } from "../constants";
+import type { InventoryMessages } from "../constants";
 import { Loots, type LootDefinition } from "../definitions/loots";
 import { DataSplitTypes, Packet, PacketType } from "./packet";
 

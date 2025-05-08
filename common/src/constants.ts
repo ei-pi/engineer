@@ -1,5 +1,5 @@
 import type { WeaponTypes } from "./definitions/loots";
-import { type ModeName } from "./definitions/modes";
+import type { ModeName } from "./definitions/modes";
 import type { PlayerModifiers } from "./typings";
 import { ItemType } from "./utils/objectDefinitions";
 

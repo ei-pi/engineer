@@ -1,9 +1,9 @@
 import { AnimationType, GameConstants, InputActions, Layer, ObjectCategory, PlayerActions, SpectateActions, ZIndexes } from "@common/constants";
-import { type EmoteDefinition } from "@common/definitions/emotes";
+import type { EmoteDefinition } from "@common/definitions/emotes";
 import { Ammos } from "@common/definitions/items/ammos";
-import { type ArmorDefinition } from "@common/definitions/items/armors";
-import { type BackpackDefinition } from "@common/definitions/items/backpacks";
-import { type GunDefinition, type SingleGunNarrowing } from "@common/definitions/items/guns";
+import type { ArmorDefinition } from "@common/definitions/items/armors";
+import type { BackpackDefinition } from "@common/definitions/items/backpacks";
+import type { GunDefinition, SingleGunNarrowing } from "@common/definitions/items/guns";
 import { HealType, type HealingItemDefinition } from "@common/definitions/items/healingItems";
 import { DEFAULT_HAND_RIGGING, type MeleeDefinition } from "@common/definitions/items/melees";
 import { PerkData, PerkIds } from "@common/definitions/items/perks";
@@ -16,12 +16,13 @@ import { adjacentOrEquivLayer } from "@common/utils/layer";
 import { Angle, EaseFunctions, Geometry, Numeric } from "@common/utils/math";
 import { removeFrom, type Timeout } from "@common/utils/misc";
 import { ItemType, type ReferenceTo } from "@common/utils/objectDefinitions";
-import { type ObjectsNetData } from "@common/utils/objectsSerializations";
+import type { ObjectsNetData } from "@common/utils/objectsSerializations";
 import { random, randomBoolean, randomFloat, randomPointInsideCircle, randomRotation, randomSign, randomVector } from "@common/utils/random";
 import { FloorNames, FloorTypes } from "@common/utils/terrain";
 import { Vec, type Vector } from "@common/utils/vector";
 import $ from "jquery";
-import { Container, Graphics, ObservablePoint, Text } from "pixi.js";
+import type { ObservablePoint } from "pixi.js";
+import { Container, Graphics, Text } from "pixi.js";
 import { GameConsole } from "../console/gameConsole";
 import { Game } from "../game";
 import { CameraManager } from "../managers/cameraManager";
@@ -35,12 +36,12 @@ import { BULLET_WHIZ_SCALE, DIFF_LAYER_HITBOX_OPACITY, HITBOX_COLORS, PIXI_SCALE
 import { DebugRenderer } from "../utils/debugRenderer";
 import { SuroiSprite, toPixiCoords } from "../utils/pixi";
 import { getTranslatedString } from "../utils/translations/translations";
-import { type TranslationKeys } from "../utils/translations/typings";
-import { type Tween } from "../utils/tween";
+import type { TranslationKeys } from "../utils/translations/typings";
+import type { Tween } from "../utils/tween";
 import type { Building } from "./building";
 import { GameObject } from "./gameObject";
 import { Loot } from "./loot";
-import { Obstacle } from "./obstacle";
+import type { Obstacle } from "./obstacle";
 import type { Projectile } from "./projectile";
 
 export class Player extends GameObject.derive(ObjectCategory.Player) {
@@ -100,7 +101,7 @@ export class Player extends GameObject.derive(ObjectCategory.Player) {
 
     downed = false;
     beingRevived = false;
-    bleedEffectInterval?: NodeJS.Timeout;
+    bleedEffectInterval?: number;
 
     private _skin: ReferenceTo<SkinDefinition> = "";
 

@@ -1,11 +1,13 @@
-import { FSWatcher, watch } from "chokidar";
+import type { FSWatcher } from "chokidar";
+import { watch } from "chokidar";
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "fs";
 import { rm, writeFile } from "fs/promises";
 import { type IOption, MaxRectsPacker } from "maxrects-packer";
 import path from "path";
-import { type SpritesheetData } from "pixi.js";
-import { Canvas, Image, loadImage, type RenderOptions } from "skia-canvas";
-import { type Plugin } from "vite";
+import type { SpritesheetData } from "pixi.js";
+import type { Image } from "skia-canvas";
+import { Canvas, loadImage, type RenderOptions } from "skia-canvas";
+import type { Plugin } from "vite";
 import { type ModeName, Modes, type SpritesheetNames } from "../../../common/src/definitions/modes";
 import { getPaths, shortHash } from "./utils";
 

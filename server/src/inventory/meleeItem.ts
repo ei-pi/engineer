@@ -1,16 +1,16 @@
 import { AnimationType, FireMode } from "@common/constants";
-import { type MeleeDefinition } from "@common/definitions/items/melees";
+import type { MeleeDefinition } from "@common/definitions/items/melees";
 import { PerkIds } from "@common/definitions/items/perks";
 import { CircleHitbox } from "@common/utils/hitbox";
 import { adjacentOrEquivLayer } from "@common/utils/layer";
 import { Numeric } from "@common/utils/math";
 import { ItemType, type ReifiableDef } from "@common/utils/objectDefinitions";
 import { Vec } from "@common/utils/vector";
-import { Building } from "../objects/building";
-import { type ItemData } from "../objects/loot";
-import { Obstacle } from "../objects/obstacle";
-import { type Player } from "../objects/player";
-import { Projectile } from "../objects/projectile";
+import type { Building } from "../objects/building";
+import type { ItemData } from "../objects/loot";
+import type { Obstacle } from "../objects/obstacle";
+import type { Player } from "../objects/player";
+import type { Projectile } from "../objects/projectile";
 import { InventoryItemBase } from "./inventoryItem";
 
 /**

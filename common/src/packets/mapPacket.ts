@@ -1,10 +1,10 @@
 import { ObjectCategory, RotationMode } from "../constants";
 import { Buildings } from "../definitions/buildings";
 import { Obstacles } from "../definitions/obstacles";
-import { type Orientation, type Variation } from "../typings";
+import type { Orientation, Variation } from "../typings";
 import type { CommonGameObject } from "../utils/gameObject";
 import { Angle, halfπ } from "../utils/math";
-import { type Vector } from "../utils/vector";
+import type { Vector } from "../utils/vector";
 import { DataSplitTypes, Packet, PacketType } from "./packet";
 
 export type MapObject = {

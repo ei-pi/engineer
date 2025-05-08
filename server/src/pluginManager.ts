@@ -1,22 +1,24 @@
-import { type InventoryMessages, type Layer } from "@common/constants";
-import { type BuildingDefinition } from "@common/definitions/buildings";
+import type { InventoryMessages, Layer } from "@common/constants";
+import type { BuildingDefinition } from "@common/definitions/buildings";
 import type { LootDefinition } from "@common/definitions/loots";
-import { type PlayerPing } from "@common/definitions/mapPings";
-import { type ObstacleDefinition } from "@common/definitions/obstacles";
-import { type InputData } from "@common/packets/inputPacket";
-import { type JoinData } from "@common/packets/joinPacket";
-import { PlayerModifiers, Variation, type Orientation } from "@common/typings";
+import type { PlayerPing } from "@common/definitions/mapPings";
+import type { ObstacleDefinition } from "@common/definitions/obstacles";
+import type { InputData } from "@common/packets/inputPacket";
+import type { JoinData } from "@common/packets/joinPacket";
+import type { PlayerModifiers, Variation } from "@common/typings";
+import type { Orientation } from "@common/typings";
 import { ExtendedMap } from "@common/utils/misc";
-import { Vector } from "@common/utils/vector";
+import type { Vector } from "@common/utils/vector";
 import { Config } from "./config";
-import { Airdrop, Game } from "./game";
+import type { Airdrop, Game } from "./game";
 import type { InventoryItem } from "./inventory/inventory";
-import { Building } from "./objects/building";
-import { DamageParams } from "./objects/gameObject";
-import { Loot, type ItemData } from "./objects/loot";
-import { Obstacle } from "./objects/obstacle";
-import { Player } from "./objects/player";
-import { EmoteDefinition } from "@common/definitions/emotes";
+import type { Building } from "./objects/building";
+import type { DamageParams } from "./objects/gameObject";
+import type { Loot } from "./objects/loot";
+import type { ItemData } from "./objects/loot";
+import type { Obstacle } from "./objects/obstacle";
+import type { Player } from "./objects/player";
+import type { EmoteDefinition } from "@common/definitions/emotes";
 
 interface PlayerDamageEvent extends DamageParams {
     readonly player: Player

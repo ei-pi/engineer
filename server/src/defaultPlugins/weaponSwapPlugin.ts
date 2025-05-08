@@ -1,6 +1,9 @@
-import { GunDefinition, Guns } from "@common/definitions/items/guns";
-import { MeleeDefinition, Melees } from "@common/definitions/items/melees";
-import { ThrowableDefinition, Throwables } from "@common/definitions/items/throwables";
+import type { GunDefinition } from "@common/definitions/items/guns";
+import { Guns } from "@common/definitions/items/guns";
+import type { MeleeDefinition } from "@common/definitions/items/melees";
+import { Melees } from "@common/definitions/items/melees";
+import type { ThrowableDefinition } from "@common/definitions/items/throwables";
+import { Throwables } from "@common/definitions/items/throwables";
 import { ItemType } from "@common/utils/objectDefinitions";
 import { pickRandomInArray } from "@common/utils/random";
 

@@ -1,12 +1,15 @@
 import { GameConstants } from "@common/constants";
-import { ModeName, Modes } from "@common/definitions/modes";
+import type { ModeName } from "@common/definitions/modes";
+import { Modes } from "@common/definitions/modes";
 import { halfπ, τ } from "@common/utils/math";
-import { ReferenceOrNull, ReferenceOrRandom, type ObjectDefinition } from "@common/utils/objectDefinitions";
+import type { ObjectDefinition, ReferenceOrNull, ReferenceOrRandom } from "@common/utils/objectDefinitions";
 import { weightedRandom } from "@common/utils/random";
 import { Vec, type Vector } from "@common/utils/vector";
-import { Config, MapWithParams } from "../config";
-import { MapName, Maps } from "../data/maps";
-import { Game } from "../game";
+import type { MapWithParams } from "../config";
+import { Config } from "../config";
+import type { MapName } from "../data/maps";
+import { Maps } from "../data/maps";
+import type { Game } from "../game";
 
 export function modeFromMap(map: MapWithParams): ModeName {
     const mapName = map.split(":")[0];

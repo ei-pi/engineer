@@ -6,13 +6,13 @@ import { Angle } from "@common/utils/math";
 import { DefinitionType, type ReferenceTo } from "@common/utils/objectDefinitions";
 import { randomFloat } from "@common/utils/random";
 import { Vec, type Vector } from "@common/utils/vector";
-import { type Game } from "../game";
-import { GunItem } from "../inventory/gunItem";
-import { Building } from "./building";
-import { type Explosion } from "./explosion";
-import { type GameObject } from "./gameObject";
-import { Obstacle } from "./obstacle";
-import { type Player } from "./player";
+import type { Game } from "../game";
+import type { GunItem } from "../inventory/gunItem";
+import type { Building } from "./building";
+import type { Explosion } from "./explosion";
+import type { GameObject } from "./gameObject";
+import type { Obstacle } from "./obstacle";
+import type { Player } from "./player";
 
 type Weapon = GunItem | Explosion;
 

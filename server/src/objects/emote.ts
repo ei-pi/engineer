@@ -1,5 +1,5 @@
-import { EmoteDefinition } from "@common/definitions/emotes";
-import { type Player } from "./player";
+import type { EmoteDefinition } from "@common/definitions/emotes";
+import type { Player } from "./player";
 
 export class Emote {
     readonly playerID: number;

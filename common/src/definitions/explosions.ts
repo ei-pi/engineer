@@ -1,6 +1,6 @@
 import type { BaseBulletDefinition } from "../utils/baseBullet";
 import { DefinitionType, ObjectDefinitions, type ObjectDefinition, type ReferenceTo } from "../utils/objectDefinitions";
-import { type DecalDefinition } from "./decals";
+import type { DecalDefinition } from "./decals";
 
 export interface ExplosionDefinition extends ObjectDefinition {
     readonly defType: DefinitionType.Explosion

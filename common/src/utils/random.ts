@@ -1,5 +1,5 @@
 import { Numeric } from "./math";
-import { type Vector } from "./vector";
+import type { Vector } from "./vector";
 
 /**
  * Generate a random floating-point value.

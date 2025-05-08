@@ -1,7 +1,8 @@
-import { FSWatcher, watch } from "chokidar";
+import type { FSWatcher } from "chokidar";
+import { watch } from "chokidar";
 import { readdirSync, readFileSync } from "fs";
 import path from "path";
-import { type Plugin } from "vite";
+import type { Plugin } from "vite";
 import { type ModeName, Modes, type SpritesheetNames } from "../../../common/src/definitions/modes";
 import { getPaths, shortHash } from "./utils";
 import { readDirectory } from "../../../common/src/utils/readDirectory";

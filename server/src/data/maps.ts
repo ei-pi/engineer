@@ -5,21 +5,22 @@ import { Backpacks } from "@common/definitions/items/backpacks";
 import { Guns } from "@common/definitions/items/guns";
 import { PerkCategories } from "@common/definitions/items/perks";
 import { Loots } from "@common/definitions/loots";
-import { ModeName } from "@common/definitions/modes";
+import type { ModeName } from "@common/definitions/modes";
 import { Obstacles, type ObstacleDefinition } from "@common/definitions/obstacles";
 import { PacketType } from "@common/packets/packet";
-import { Orientation, type Variation } from "@common/typings";
+import type { Orientation } from "@common/typings";
+import type { Variation } from "@common/typings";
 import { CircleHitbox } from "@common/utils/hitbox";
 import { Collision } from "@common/utils/math";
 import { ItemType, type ReferenceTo } from "@common/utils/objectDefinitions";
 import { random, randomFloat } from "@common/utils/random";
 import { Vec, type Vector } from "@common/utils/vector";
-import { type GunItem } from "../inventory/gunItem";
+import type { GunItem } from "../inventory/gunItem";
 import { GameMap } from "../map";
-import { Player } from "../objects/player";
+import type { Player } from "../objects/player";
 import { GamePlugin } from "../pluginManager";
 import { getLootFromTable } from "../utils/lootHelpers";
-import { LootTables } from "./lootTables";
+import type { LootTables } from "./lootTables";
 
 export interface RiverDefinition {
     readonly minAmount: number

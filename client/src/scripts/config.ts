@@ -1,4 +1,4 @@
-import { type TeamSize } from "@common/constants";
+import type { TeamSize } from "@common/constants";
 import type { ModeName } from "@common/definitions/modes";
 
 export const Config = {

@@ -3,8 +3,8 @@ import { Loots, type LootDefForType, type LootDefinition, type WeaponTypes } fro
 import { Numeric } from "@common/utils/math";
 import type { AbstractConstructor, Constructor, PredicateFor } from "@common/utils/misc";
 import { ItemType, type ReifiableDef, type WearerAttributes } from "@common/utils/objectDefinitions";
-import { type ItemData } from "../objects/loot";
-import { type Player } from "../objects/player";
+import type { ItemData } from "../objects/loot";
+import type { Player } from "../objects/player";
 import type { InventoryItem, WeaponItemTypeMap } from "./inventory";
 
 type PredicateForItem<Type extends WeaponTypes> = {

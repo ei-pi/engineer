@@ -1,7 +1,8 @@
 import { Guns } from "../../../common/src/definitions/items/guns";
 import { Melees } from "../../../common/src/definitions/items/melees";
 import { Throwables } from "../../../common/src/definitions/items/throwables";
-import { FSWatcher, watch } from "chokidar";
+import type { FSWatcher } from "chokidar";
+import { watch } from "chokidar";
 import { readFileSync } from "fs";
 import { parse } from "hjson";
 import { readdirSync } from "node:fs";

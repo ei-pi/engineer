@@ -1,7 +1,7 @@
 import { GameConstants, GasState, Layer, ObjectCategory, Z_INDEX_COUNT, ZIndexes } from "@common/constants";
-import { type MapPingDefinition } from "@common/definitions/mapPings";
-import { type MapData } from "@common/packets/mapPacket";
-import { type PingSerialization, type PlayerPingSerialization } from "@common/packets/updatePacket";
+import type { MapPingDefinition } from "@common/definitions/mapPings";
+import type { MapData } from "@common/packets/mapPacket";
+import type { PingSerialization, PlayerPingSerialization } from "@common/packets/updatePacket";
 import { RectangleHitbox } from "@common/utils/hitbox";
 import { Collision, Numeric } from "@common/utils/math";
 import { FloorTypes, River, Terrain } from "@common/utils/terrain";

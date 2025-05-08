@@ -1,4 +1,4 @@
-import { Layer } from "../constants";
+import type { Layer } from "../constants";
 import { PolygonHitbox, RectangleHitbox, type Hitbox } from "./hitbox";
 import { Collision, Geometry, Numeric } from "./math";
 import { randomBoolean, randomFloat, SeededRandom } from "./random";

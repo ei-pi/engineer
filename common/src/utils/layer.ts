@@ -1,8 +1,8 @@
 import { Layer, Layers } from "../constants";
-import { type CommonGameObject } from "./gameObject";
-import { type Hitbox } from "./hitbox";
-import { type ObjectDefinition } from "./objectDefinitions";
-import { type Vector } from "./vector";
+import type { CommonGameObject } from "./gameObject";
+import type { Hitbox } from "./hitbox";
+import type { ObjectDefinition } from "./objectDefinitions";
+import type { Vector } from "./vector";
 
 /**
  * Returns whether or not the provided layer is a "ground" layer.

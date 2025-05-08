@@ -1,5 +1,5 @@
-import { type ReferenceTo } from "../utils/objectDefinitions";
-import { type ScopeDefinition } from "./items/scopes";
+import type { ReferenceTo } from "../utils/objectDefinitions";
+import type { ScopeDefinition } from "./items/scopes";
 
 export type ColorKeys = "grass" | "water" | "border" | "beach" | "riverBank" | "trail" | "gas" | "void";
 

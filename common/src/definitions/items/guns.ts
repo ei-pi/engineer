@@ -3,7 +3,7 @@ import type { BaseBulletDefinition } from "../../utils/baseBullet";
 import { mergeDeep } from "../../utils/misc";
 import { DefinitionType, ItemType, type InventoryItemDefinition, type ReferenceTo } from "../../utils/objectDefinitions";
 import { Vec, type Vector } from "../../utils/vector";
-import { type AmmoDefinition } from "./ammos";
+import type { AmmoDefinition } from "./ammos";
 import { InventoryItemDefinitions } from "./items";
 import { PerkIds } from "./perks";
 import type { ScopeDefinition } from "./scopes";

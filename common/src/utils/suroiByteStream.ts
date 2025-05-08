@@ -1,8 +1,8 @@
 import { GameConstants, ObjectCategory, RotationMode, type Layer } from "../constants";
-import { type Orientation } from "../typings";
+import type { Orientation } from "../typings";
 import { ByteStream } from "./byteStream";
 import { Angle, halfπ } from "./math";
-import { type Vector } from "./vector";
+import type { Vector } from "./vector";
 
 export const calculateEnumPacketBits = (enumeration: Record<string | number, string | number>): number => Math.ceil(Math.log2(Object.keys(enumeration).length / 2));
 if (calculateEnumPacketBits(ObjectCategory) > 8) {

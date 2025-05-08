@@ -1,4 +1,5 @@
-import { FSWatcher, watch } from "chokidar";
+import type { FSWatcher } from "chokidar";
+import { watch } from "chokidar";
 import { readFileSync } from "fs";
 import path from "path";
 import type { Plugin } from "vite";

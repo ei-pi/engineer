@@ -1,17 +1,18 @@
-import { GameConstants, Layer, ObjectCategory } from "@common/constants";
+import type { Layer } from "@common/constants";
+import { GameConstants, ObjectCategory } from "@common/constants";
 import { Explosions, type ExplosionDefinition } from "@common/definitions/explosions";
 import { PerkIds } from "@common/definitions/items/perks";
 import { CircleHitbox } from "@common/utils/hitbox";
 import { Angle, Geometry } from "@common/utils/math";
-import { type ReifiableDef } from "@common/utils/objectDefinitions";
+import type { ReifiableDef } from "@common/utils/objectDefinitions";
 import { randomRotation } from "@common/utils/random";
 import { Vec, type Vector } from "@common/utils/vector";
-import { type Game } from "../game";
-import { type GunItem } from "../inventory/gunItem";
-import { type MeleeItem } from "../inventory/meleeItem";
-import { type ThrowableItem } from "../inventory/throwableItem";
+import type { Game } from "../game";
+import type { GunItem } from "../inventory/gunItem";
+import type { MeleeItem } from "../inventory/meleeItem";
+import type { ThrowableItem } from "../inventory/throwableItem";
 import { Decal } from "./decal";
-import { type GameObject } from "./gameObject";
+import type { GameObject } from "./gameObject";
 
 export class Explosion {
     readonly definition: ExplosionDefinition;

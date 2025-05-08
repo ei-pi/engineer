@@ -1,3 +1,5 @@
+import type { BuildingDefinition } from "@common/definitions/buildings";
+import { Buildings } from "@common/definitions/buildings";
 import { Ammos } from "@common/definitions/items/ammos";
 import { Armors } from "@common/definitions/items/armors";
 import { Backpacks } from "@common/definitions/items/backpacks";
@@ -8,15 +10,17 @@ import { Perks } from "@common/definitions/items/perks";
 import { Scopes } from "@common/definitions/items/scopes";
 import { Skins } from "@common/definitions/items/skins";
 import { Throwables } from "@common/definitions/items/throwables";
-import { LootDefForType, LootDefinition, Loots } from "@common/definitions/loots";
-import { ModeName } from "@common/definitions/modes";
+import type { LootDefForType, LootDefinition } from "@common/definitions/loots";
+import { Loots } from "@common/definitions/loots";
+import type { ModeName } from "@common/definitions/modes";
+import type { ObstacleDefinition } from "@common/definitions/obstacles";
+import { Obstacles } from "@common/definitions/obstacles";
 import { isArray } from "@common/utils/misc";
-import { ItemType, NullString, ObjectDefinition, ObjectDefinitions, ReferenceOrRandom, ReferenceTo } from "@common/utils/objectDefinitions";
+import type { ObjectDefinition, ObjectDefinitions, ReferenceOrRandom, ReferenceTo } from "@common/utils/objectDefinitions";
+import { ItemType, NullString } from "@common/utils/objectDefinitions";
 import { random, weightedRandom } from "@common/utils/random";
 import { LootTables } from "../data/lootTables";
-import { MapDefinition } from "../data/maps";
-import { BuildingDefinition, Buildings } from "@common/definitions/buildings";
-import { ObstacleDefinition, Obstacles } from "@common/definitions/obstacles";
+import type { MapDefinition } from "../data/maps";
 
 export type WeightedItem =
     (

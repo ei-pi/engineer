@@ -1,4 +1,5 @@
-import { PacketDataIn, PacketDataOut, PacketType } from "@common/packets/packet";
+import type { PacketDataIn, PacketDataOut } from "@common/packets/packet";
+import { PacketType } from "@common/packets/packet";
 import { WebSocket, type MessageEvent } from "ws";
 import { GameConstants, InputActions, ObjectCategory } from "../../common/src/constants";
 import { EmoteCategory, Emotes, type EmoteDefinition } from "../../common/src/definitions/emotes";
@@ -8,7 +9,7 @@ import { JoinPacket } from "../../common/src/packets/joinPacket";
 import { PacketStream } from "../../common/src/packets/packetStream";
 import { Geometry, π, τ } from "../../common/src/utils/math";
 import { ItemType, type ReferenceTo } from "../../common/src/utils/objectDefinitions";
-import { type FullData } from "../../common/src/utils/objectsSerializations";
+import type { FullData } from "../../common/src/utils/objectsSerializations";
 import { pickRandomInArray, random, randomBoolean, randomFloat, randomSign } from "../../common/src/utils/random";
 import { Vec, type Vector } from "../../common/src/utils/vector";
 

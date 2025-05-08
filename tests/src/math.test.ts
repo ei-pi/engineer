@@ -1,5 +1,6 @@
 import { Collision } from "@common/utils/math";
-import { Vec, Vector } from "@common/utils/vector";
+import type { Vector } from "@common/utils/vector";
+import { Vec } from "@common/utils/vector";
 import { describe, expect, test } from "@jest/globals";
 
 describe("line segment intersection detection", () => {

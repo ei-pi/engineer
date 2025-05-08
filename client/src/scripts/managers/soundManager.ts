@@ -1,4 +1,4 @@
-import { Layer } from "@common/constants";
+import type { Layer } from "@common/constants";
 // import { equalLayer, isGroundLayer } from "@common/utils/layer";
 import { Numeric } from "@common/utils/math";
 import { Vec, type Vector } from "@common/utils/vector";

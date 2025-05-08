@@ -1,16 +1,16 @@
 import { GameConstants, InputActions } from "../constants";
 import { Emotes, type EmoteDefinition } from "../definitions/emotes";
-import { type AmmoDefinition } from "../definitions/items/ammos";
-import { type ArmorDefinition } from "../definitions/items/armors";
-import { type BackpackDefinition } from "../definitions/items/backpacks";
-import { type HealingItemDefinition } from "../definitions/items/healingItems";
-import { type PerkDefinition } from "../definitions/items/perks";
-import { type ScopeDefinition } from "../definitions/items/scopes";
-import { type ThrowableDefinition } from "../definitions/items/throwables";
+import type { AmmoDefinition } from "../definitions/items/ammos";
+import type { ArmorDefinition } from "../definitions/items/armors";
+import type { BackpackDefinition } from "../definitions/items/backpacks";
+import type { HealingItemDefinition } from "../definitions/items/healingItems";
+import type { PerkDefinition } from "../definitions/items/perks";
+import type { ScopeDefinition } from "../definitions/items/scopes";
+import type { ThrowableDefinition } from "../definitions/items/throwables";
 import { Loots } from "../definitions/loots";
 import { MapPings, type MapPingDefinition, type PlayerPing } from "../definitions/mapPings";
-import { type DeepMutable } from "../utils/misc";
-import { type Vector } from "../utils/vector";
+import type { DeepMutable } from "../utils/misc";
+import type { Vector } from "../utils/vector";
 import { Packet, PacketType } from "./packet";
 
 /**

@@ -2,9 +2,10 @@ import { GameConstants, InputActions, ObjectCategory, SpectateActions, TeamSize 
 import { Badges, type BadgeDefinition } from "@common/definitions/badges";
 import { EmoteCategory, Emotes, type EmoteDefinition } from "@common/definitions/emotes";
 import { Ammos, type AmmoDefinition } from "@common/definitions/items/ammos";
-import { type ArmorDefinition } from "@common/definitions/items/armors";
+import type { ArmorDefinition } from "@common/definitions/items/armors";
 import { HealType, HealingItems, type HealingItemDefinition } from "@common/definitions/items/healingItems";
-import { PerkIds, Perks } from "@common/definitions/items/perks";
+import type { PerkIds } from "@common/definitions/items/perks";
+import { Perks } from "@common/definitions/items/perks";
 import { Scopes, type ScopeDefinition } from "@common/definitions/items/scopes";
 import { Skins, type SkinDefinition } from "@common/definitions/items/skins";
 import { Modes, type ModeName } from "@common/definitions/modes";

@@ -1,7 +1,7 @@
 import { ObjectCategory } from "../constants";
-import { type SDeepMutable, type SDeepPartial } from "../utils/misc";
-import { SuroiByteStream } from "../utils/suroiByteStream";
-import { type Packets } from "./packetStream";
+import type { SDeepMutable, SDeepPartial } from "../utils/misc";
+import type { SuroiByteStream } from "../utils/suroiByteStream";
+import type { Packets } from "./packetStream";
 
 export enum PacketType {
     Disconnect,

@@ -1,10 +1,11 @@
 import { ColorStyles, Logger, styleText } from "@common/utils/logging";
 import Cron from "croner";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { Config, StaticOrSwitched, Switchable } from "../config";
-import { HttpRequest, HttpResponse } from "uWebSockets.js";
+import type { StaticOrSwitched, Switchable } from "../config";
+import { Config } from "../config";
+import type { HttpRequest, HttpResponse } from "uWebSockets.js";
 import { Numeric } from "@common/utils/math";
-import { PunishmentMessage } from "@common/typings";
+import type { PunishmentMessage } from "@common/typings";
 
 export function serverLog(...message: unknown[]): void {
     Logger.log(styleText("[Server]", ColorStyles.foreground.magenta.normal), ...message);

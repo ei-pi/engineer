@@ -1,21 +1,23 @@
 import { FlyoverPref, ObjectCategory, RotationMode } from "@common/constants";
 import { PerkIds, Perks } from "@common/definitions/items/perks";
 import { Obstacles, type ObstacleDefinition } from "@common/definitions/obstacles";
-import { type Orientation, type Variation } from "@common/typings";
+import type { Orientation, Variation } from "@common/typings";
+import { calculateDoorHitboxes, resolveStairInteraction } from "@common/utils/gameHelpers";
 import { CircleHitbox, RectangleHitbox, type Hitbox } from "@common/utils/hitbox";
 import { Angle } from "@common/utils/math";
 import { ItemType, NullString, type ReifiableDef } from "@common/utils/objectDefinitions";
-import { type FullData } from "@common/utils/objectsSerializations";
+import type { FullData } from "@common/utils/objectsSerializations";
 import { Vec, type Vector } from "@common/utils/vector";
-import { type Game } from "../game";
+import type { Game } from "../game";
 import { InventoryItemBase } from "../inventory/inventoryItem";
-import { getLootFromTable, LootItem } from "../utils/lootHelpers";
+import type { LootItem } from "../utils/lootHelpers";
+import { getLootFromTable } from "../utils/lootHelpers";
 import { getRandomIDString, runOrWait } from "../utils/misc";
-import { type Building } from "./building";
-import { type Bullet } from "./bullet";
-import { BaseGameObject, DamageParams, type GameObject } from "./gameObject";
-import { type Player } from "./player";
-import { calculateDoorHitboxes, resolveStairInteraction } from "@common/utils/gameHelpers";
+import type { Building } from "./building";
+import type { Bullet } from "./bullet";
+import type { DamageParams } from "./gameObject";
+import { BaseGameObject, type GameObject } from "./gameObject";
+import type { Player } from "./player";
 
 export class Obstacle extends BaseGameObject.derive(ObjectCategory.Obstacle) {
     override readonly fullAllocBytes = 10;

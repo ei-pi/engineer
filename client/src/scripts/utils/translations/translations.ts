@@ -5,7 +5,7 @@ import { Numeric } from "@common/utils/math";
 import type { TranslationManifest } from "../../../../vite/plugins/translations-plugin";
 import { GameConsole } from "../../console/gameConsole";
 import { defaultClientCVars } from "../../console/variables";
-import { type TranslationKeys } from "./typings";
+import type { TranslationKeys } from "./typings";
 
 export type TranslationMap = Partial<Record<TranslationKeys, string>> & TranslationManifest;
 

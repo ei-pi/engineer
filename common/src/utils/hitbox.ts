@@ -1,4 +1,4 @@
-import { type Orientation } from "../typings";
+import type { Orientation } from "../typings";
 import { Collision, type CollisionResponse, Geometry, Numeric, type CollisionRecord, type IntersectionResponse } from "./math";
 import { cloneDeepSymbol, cloneSymbol, type Mutable, type Cloneable, type DeepCloneable } from "./misc";
 import { pickRandomInArray, randomFloat, randomPointInsideCircle } from "./random";

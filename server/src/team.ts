@@ -1,10 +1,11 @@
-import { TeamSize } from "@common/constants";
-import { CustomTeamMessages, CustomTeamPlayerInfo, type CustomTeamMessage } from "@common/typings";
+import type { TeamSize } from "@common/constants";
+import type { CustomTeamPlayerInfo } from "@common/typings";
+import { CustomTeamMessages, type CustomTeamMessage } from "@common/typings";
 import { random } from "@common/utils/random";
-import { WebSocket } from "uWebSockets.js";
-import { MapWithParams } from "./config";
+import type { WebSocket } from "uWebSockets.js";
+import type { MapWithParams } from "./config";
 import { findGame } from "./gameManager";
-import { type Player } from "./objects/player";
+import type { Player } from "./objects/player";
 import { removeFrom } from "@common/utils/misc";
 
 export class Team {

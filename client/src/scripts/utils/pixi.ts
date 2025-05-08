@@ -1,6 +1,7 @@
-import { type ModeName } from "@common/definitions/modes";
+import type { ModeName } from "@common/definitions/modes";
 import { Obstacles } from "@common/definitions/obstacles";
-import { HitboxType, RectangleHitbox, type Hitbox } from "@common/utils/hitbox";
+import type { RectangleHitbox } from "@common/utils/hitbox";
+import { HitboxType, type Hitbox } from "@common/utils/hitbox";
 import { Vec, type Vector } from "@common/utils/vector";
 import { Assets, Container, Graphics, ImageSource, RendererType, RenderTexture, Sprite, Spritesheet, Texture, type ColorSource, type Renderer, type WebGLRenderer } from "pixi.js";
 import type { ImageSpritesheetImporter } from "../../../vite/plugins/image-spritesheet-plugin";

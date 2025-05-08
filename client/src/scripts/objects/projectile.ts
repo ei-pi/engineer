@@ -1,8 +1,8 @@
 import { GameConstants, ObjectCategory, ZIndexes } from "@common/constants";
-import { type ThrowableDefinition } from "@common/definitions/items/throwables";
+import type { ThrowableDefinition } from "@common/definitions/items/throwables";
 import { CircleHitbox } from "@common/utils/hitbox";
 import { Numeric } from "@common/utils/math";
-import { type ObjectsNetData } from "@common/utils/objectsSerializations";
+import type { ObjectsNetData } from "@common/utils/objectsSerializations";
 import { randomBoolean, randomFloat, randomPointInsideCircle } from "@common/utils/random";
 import { FloorTypes } from "@common/utils/terrain";
 import { Vec, type Vector } from "@common/utils/vector";

@@ -146,8 +146,9 @@ export default tseslint.config(
             /**
              * These two methods do NOT have the same behavior, unlike what ESLint claims.
              */
-            ["@typescript-eslint/prefer-regexp-exec"]: "off"
+            ["@typescript-eslint/prefer-regexp-exec"]: "off",
 
+            ["@typescript-eslint/consistent-type-imports"]: "error"
             // #endregion
         }
     },
@@ -156,10 +157,7 @@ export default tseslint.config(
             "common/dist/**",
             "client/dist/**",
             "server/dist/**",
-            "tests/dist/**",
-            "translations/src/build.ts",
-            "translations/src/validate.ts",
-            "translations/src/temporaryConversionScript.ts" // file may be deleted later
+            "tests/dist/**"
         ]
     }
 );

@@ -1,6 +1,6 @@
 import { DefinitionType, ItemType, type InventoryItemDefinition, type ReferenceTo } from "../../utils/objectDefinitions";
 import { Vec, type Vector } from "../../utils/vector";
-import { type ExplosionDefinition } from "../explosions";
+import type { ExplosionDefinition } from "../explosions";
 import type { SyncedParticleDefinition } from "../syncedParticles";
 import { Tier } from "./guns";
 import { InventoryItemDefinitions } from "./items";

@@ -1,12 +1,12 @@
 import { ZIndexes } from "../constants";
-import { type Variation } from "../typings";
+import type { Variation } from "../typings";
 import { CircleHitbox } from "../utils/hitbox";
-import { type EasingFunction, type EaseFunctions } from "../utils/math";
+import type { EasingFunction, EaseFunctions } from "../utils/math";
 import { type DeepPartial, mergeDeep } from "../utils/misc";
 import { DefinitionType, ObjectDefinitions, type ObjectDefinition, type ReferenceTo } from "../utils/objectDefinitions";
 import { randomFloat } from "../utils/random";
 import { Vec, type Vector } from "../utils/vector";
-import { type ScopeDefinition } from "./items/scopes";
+import type { ScopeDefinition } from "./items/scopes";
 
 export type SyncedParticleDefinition = ObjectDefinition & {
     readonly defType: DefinitionType.SyncedParticle

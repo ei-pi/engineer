@@ -1,7 +1,14 @@
 import { TeamSize } from "@common/constants";
-import { type Maps, SpawnMode, SpawnOptions } from "./data/maps";
-import { type Game } from "./game";
-import { type GamePlugin } from "./pluginManager";
+import type { SpawnOptions } from "./data/maps";
+import { type Maps, SpawnMode } from "./data/maps";
+import type { Game } from "./game";
+import type { GamePlugin } from "./pluginManager";
+
+export const enum GasMode {
+    Normal,
+    Debug,
+    Disabled
+}
 
 export const Config = {
     host: "127.0.0.1",
@@ -43,13 +50,6 @@ export const Config = {
 } satisfies ConfigType as ConfigType;
 
 export type MapWithParams = `${keyof typeof Maps}${string}`;
-
-export const enum GasMode {
-    Normal,
-    Debug,
-    Disabled
-}
-
 export type Switchable = string | number;
 export interface Switched<T extends Switchable> {
     /**

@@ -1,8 +1,9 @@
-import { Layer, type ObjectCategory } from "@common/constants";
+import type { Layer } from "@common/constants";
+import type { ObjectCategory } from "@common/constants";
 import { makeGameObjectTemplate } from "@common/utils/gameObject";
 import { Angle, Numeric } from "@common/utils/math";
-import { type Timeout } from "@common/utils/misc";
-import { type ObjectsNetData } from "@common/utils/objectsSerializations";
+import type { Timeout } from "@common/utils/misc";
+import type { ObjectsNetData } from "@common/utils/objectsSerializations";
 import { Vec, type Vector } from "@common/utils/vector";
 import { Container } from "pixi.js";
 import { Game } from "../game";

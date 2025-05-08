@@ -1,15 +1,15 @@
-import { FlyoverPref, Layers, RotationMode, ZIndexes, MapObjectSpawnMode } from "../constants";
-import { type Orientation, type Variation } from "../typings";
+import { FlyoverPref, Layers, MapObjectSpawnMode, RotationMode, ZIndexes } from "../constants";
+import type { Orientation, Variation } from "../typings";
 import { CircleHitbox, GroupHitbox, RectangleHitbox, type Hitbox } from "../utils/hitbox";
-import { type Mutable } from "../utils/misc";
+import type { Mutable } from "../utils/misc";
 import { DefinitionType, ObjectDefinitions, type ObjectDefinition, type ReferenceOrRandom, type ReferenceTo } from "../utils/objectDefinitions";
 import { Vec, type Vector } from "../utils/vector";
 import { ContainerTints, TentTints, TruckContainerTints } from "./buildings";
-import { type GunDefinition } from "./items/guns";
-import { type PerkDefinition, PerkIds } from "./items/perks";
-import { type LootDefinition } from "./loots";
-import { type ModeName } from "./modes";
-import { type SyncedParticleDefinition } from "./syncedParticles";
+import type { GunDefinition } from "./items/guns";
+import { PerkIds, type PerkDefinition } from "./items/perks";
+import type { LootDefinition } from "./loots";
+import type { ModeName } from "./modes";
+import type { SyncedParticleDefinition } from "./syncedParticles";
 
 type CommonObstacleDefinition = ObjectDefinition & {
     readonly defType: DefinitionType.Obstacle

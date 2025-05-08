@@ -1,11 +1,11 @@
-import { type ObstacleDefinition } from "@common/definitions/obstacles";
-import { Orientation } from "@common/typings";
+import type { ObstacleDefinition } from "@common/definitions/obstacles";
+import type { Orientation } from "@common/typings";
 import { ExtendedMap } from "@common/utils/misc";
-import { type ReferenceTo } from "@common/utils/objectDefinitions";
+import type { ReferenceTo } from "@common/utils/objectDefinitions";
 import { Vec } from "@common/utils/vector";
 
 import { Obstacle } from "../objects/obstacle";
-import { Player } from "../objects/player";
+import type { Player } from "../objects/player";
 import { GamePlugin } from "../pluginManager";
 
 /**

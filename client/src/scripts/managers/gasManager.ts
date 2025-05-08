@@ -1,5 +1,5 @@
 import { GasState } from "@common/constants";
-import { type UpdateDataOut } from "@common/packets/updatePacket";
+import type { UpdateDataOut } from "@common/packets/updatePacket";
 import { Numeric } from "@common/utils/math";
 import { Vec, type Vector } from "@common/utils/vector";
 import $ from "jquery";

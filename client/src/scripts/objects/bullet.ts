@@ -1,13 +1,14 @@
 import { Layer, ObjectCategory, ZIndexes } from "@common/constants";
 import { BaseBullet, type BulletOptions } from "@common/utils/baseBullet";
-import { RectangleHitbox } from "@common/utils/hitbox";
+import type { RectangleHitbox } from "@common/utils/hitbox";
 import { adjacentOrEqualLayer } from "@common/utils/layer";
 import { Geometry, Numeric } from "@common/utils/math";
 import { random, randomFloat, randomRotation } from "@common/utils/random";
 import { Vec } from "@common/utils/vector";
 import { colord } from "colord";
 import { BloomFilter } from "pixi-filters";
-import { Color, Container } from "pixi.js";
+import type { Container } from "pixi.js";
+import { Color } from "pixi.js";
 import { GameConsole } from "../console/gameConsole";
 import { Game } from "../game";
 import { CameraManager } from "../managers/cameraManager";
@@ -16,8 +17,8 @@ import { SoundManager } from "../managers/soundManager";
 import { PIXI_SCALE } from "../utils/constants";
 import { SuroiSprite, toPixiCoords } from "../utils/pixi";
 import type { Building } from "./building";
-import { type Obstacle } from "./obstacle";
-import { type Player } from "./player";
+import type { Obstacle } from "./obstacle";
+import type { Player } from "./player";
 import { resolveStairInteraction } from "@common/utils/gameHelpers";
 
 const white = 0xFFFFFF;

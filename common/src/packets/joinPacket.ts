@@ -1,7 +1,7 @@
 import { GameConstants } from "../constants";
 import { Badges, type BadgeDefinition } from "../definitions/badges";
 import { Emotes, type EmoteDefinition } from "../definitions/emotes";
-import { type SkinDefinition } from "../definitions/items/skins";
+import type { SkinDefinition } from "../definitions/items/skins";
 import { Loots } from "../definitions/loots";
 import { Packet, PacketType } from "./packet";
 

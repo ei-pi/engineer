@@ -1,20 +1,21 @@
-import { AnimationType, GameConstants, Layer, ObjectCategory, PlayerActions, RotationMode } from "../constants";
+import type { AnimationType, Layer } from "../constants";
+import { GameConstants, ObjectCategory, PlayerActions, RotationMode } from "../constants";
 import { Armors, type ArmorDefinition } from "../definitions/items/armors";
 import { Backpacks, type BackpackDefinition } from "../definitions/items/backpacks";
 import { Buildings, type BuildingDefinition } from "../definitions/buildings";
 import { Decals, type DecalDefinition } from "../definitions/decals";
-import { type HealingItemDefinition } from "../definitions/items/healingItems";
+import type { HealingItemDefinition } from "../definitions/items/healingItems";
 import { Loots, type LootDefinition, type WeaponDefinition } from "../definitions/loots";
 import { type MeleeDefinition, Melees } from "../definitions/items/melees";
 import { Obstacles, type ObstacleDefinition } from "../definitions/obstacles";
 import { Skins, type SkinDefinition } from "../definitions/items/skins";
 import { SyncedParticles, type SyncedParticleDefinition } from "../definitions/syncedParticles";
 import { Throwables, type ThrowableDefinition } from "../definitions/items/throwables";
-import { type Orientation, type Variation } from "../typings";
+import type { Orientation, Variation } from "../typings";
 import { Angle, halfπ } from "./math";
-import { type Mutable, type SDeepMutable } from "./misc";
-import { type SuroiByteStream } from "./suroiByteStream";
-import { type Vector } from "./vector";
+import type { Mutable, SDeepMutable } from "./misc";
+import type { SuroiByteStream } from "./suroiByteStream";
+import type { Vector } from "./vector";
 
 export interface Fullable<T> {
     full?: T

@@ -4,7 +4,7 @@ import { HealingItems, type HealingItemDefinition } from "@common/definitions/it
 import { Loots } from "@common/definitions/loots";
 import { Scopes, type ScopeDefinition } from "@common/definitions/items/scopes";
 import { Throwables } from "@common/definitions/items/throwables";
-import { type InputAction } from "@common/packets/inputPacket";
+import type { InputAction } from "@common/packets/inputPacket";
 import { SpectatePacket } from "@common/packets/spectatePacket";
 import { Numeric } from "@common/utils/math";
 import { handleResult, type Result } from "@common/utils/misc";

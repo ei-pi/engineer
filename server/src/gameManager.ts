@@ -1,10 +1,12 @@
-import { TeamSize } from "@common/constants";
+import type { TeamSize } from "@common/constants";
 import { pickRandomInArray } from "@common/utils/random";
 import Cluster, { type Worker } from "node:cluster";
-import { App, WebSocket } from "uWebSockets.js";
-import { Config, MapWithParams } from "./config";
+import type { WebSocket } from "uWebSockets.js";
+import { App } from "uWebSockets.js";
+import type { MapWithParams } from "./config";
+import { Config } from "./config";
 import { Game } from "./game";
-import { PlayerSocketData } from "./objects/player";
+import type { PlayerSocketData } from "./objects/player";
 import { getPunishment, forbidden, getIP, parseRole, RateLimiter, serverLog, serverWarn } from "./utils/serverHelpers";
 
 export enum WorkerMessages {

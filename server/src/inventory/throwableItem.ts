@@ -1,13 +1,13 @@
 import { AnimationType, GameConstants } from "@common/constants";
 import { PerkIds } from "@common/definitions/items/perks";
-import { type ThrowableDefinition } from "@common/definitions/items/throwables";
+import type { ThrowableDefinition } from "@common/definitions/items/throwables";
 import { Numeric } from "@common/utils/math";
 import { ItemType, type ReifiableDef } from "@common/utils/objectDefinitions";
 import { Vec } from "@common/utils/vector";
-import { type ItemData } from "../objects/loot";
-import { type Player } from "../objects/player";
+import type { ItemData } from "../objects/loot";
+import type { Player } from "../objects/player";
 import { CountableInventoryItem } from "./inventoryItem";
-import { Timeout } from "@common/utils/misc";
+import type { Timeout } from "@common/utils/misc";
 
 export class ThrowableItem extends CountableInventoryItem.derive(ItemType.Throwable) {
     count: number;

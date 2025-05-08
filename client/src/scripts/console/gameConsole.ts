@@ -5,7 +5,7 @@ import $ from "jquery";
 import { Game } from "../game";
 import { InputManager, type CompiledAction, type CompiledTuple } from "../managers/inputManager";
 import { sanitizeHTML } from "../utils/misc";
-import { type Command } from "./commands";
+import type { Command } from "./commands";
 import { evalQuery, extractCommandsAndArgs } from "./internals";
 import { Casters, ConsoleVariables, ConVar, defaultBinds, defaultClientCVars, flagBitfieldToInterface, type CVarTypeMapping } from "./variables";
 

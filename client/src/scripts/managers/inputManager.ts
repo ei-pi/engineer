@@ -1,5 +1,5 @@
 import { GameConstants, InputActions } from "@common/constants";
-import { type WeaponDefinition } from "@common/definitions/loots";
+import type { WeaponDefinition } from "@common/definitions/loots";
 import { Scopes } from "@common/definitions/items/scopes";
 import { Throwables, type ThrowableDefinition } from "@common/definitions/items/throwables";
 import { areDifferent, InputPacket, type InputAction, type InputData, type SimpleInputActions } from "@common/packets/inputPacket";
@@ -10,7 +10,7 @@ import $ from "jquery";
 import nipplejs, { type JoystickOutputData } from "nipplejs";
 import { isMobile } from "pixi.js";
 import { getTranslatedString } from "../utils/translations/translations";
-import { type TranslationKeys } from "../utils/translations/typings";
+import type { TranslationKeys } from "../utils/translations/typings";
 import { Game } from "../game";
 import { GameConsole, type GameSettings, type PossibleError } from "../console/gameConsole";
 import { FORCE_MOBILE, PIXI_SCALE } from "../utils/constants";

@@ -1,4 +1,4 @@
-import { type Orientation } from "../typings";
+import type { Orientation } from "../typings";
 import { Vec, type Vector } from "./vector";
 
 export const π = Math.PI;

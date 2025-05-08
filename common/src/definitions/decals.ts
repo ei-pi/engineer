@@ -1,4 +1,5 @@
-import { RotationMode, ZIndexes } from "../constants";
+import type { ZIndexes } from "../constants";
+import { RotationMode } from "../constants";
 import { DefinitionType, ObjectDefinitions, type ObjectDefinition } from "../utils/objectDefinitions";
 
 export interface DecalDefinition extends ObjectDefinition {

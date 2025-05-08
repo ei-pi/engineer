@@ -1,17 +1,19 @@
 import { GameConstants, ObjectCategory } from "@common/constants";
 import { PerkData, PerkIds } from "@common/definitions/items/perks";
-import { ThrowableDefinition, Throwables } from "@common/definitions/items/throwables";
+import type { ThrowableDefinition } from "@common/definitions/items/throwables";
+import { Throwables } from "@common/definitions/items/throwables";
 import { CircleHitbox, HitboxType, RectangleHitbox } from "@common/utils/hitbox";
 import { equivLayer } from "@common/utils/layer";
 import { Angle, Geometry, Numeric } from "@common/utils/math";
-import { type ReifiableDef } from "@common/utils/objectDefinitions";
-import { type FullData } from "@common/utils/objectsSerializations";
+import type { ReifiableDef } from "@common/utils/objectDefinitions";
+import type { FullData } from "@common/utils/objectsSerializations";
 import { FloorTypes } from "@common/utils/terrain";
 import { Vec, type Vector } from "@common/utils/vector";
-import { type Game } from "../game";
+import type { Game } from "../game";
 import type { ThrowableItem } from "../inventory/throwableItem";
-import { BaseGameObject, DamageParams, GameObject } from "./gameObject";
-import { Obstacle } from "./obstacle";
+import type { DamageParams, GameObject } from "./gameObject";
+import { BaseGameObject } from "./gameObject";
+import type { Obstacle } from "./obstacle";
 
 export interface ProjectileParams {
     readonly position: Vector

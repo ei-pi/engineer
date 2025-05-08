@@ -3,10 +3,10 @@ import { HealType, type HealingItemDefinition } from "@common/definitions/items/
 import { Loots } from "@common/definitions/loots";
 import { PerkIds, Perks } from "@common/definitions/items/perks";
 import { Numeric } from "@common/utils/math";
-import { type Timeout } from "@common/utils/misc";
-import { type ReifiableDef } from "@common/utils/objectDefinitions";
-import { type Player } from "../objects/player";
-import { type GunItem } from "./gunItem";
+import type { Timeout } from "@common/utils/misc";
+import type { ReifiableDef } from "@common/utils/objectDefinitions";
+import type { Player } from "../objects/player";
+import type { GunItem } from "./gunItem";
 
 export abstract class Action {
     readonly player: Player;

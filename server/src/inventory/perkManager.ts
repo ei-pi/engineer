@@ -4,7 +4,7 @@ import { PerkData, PerkIds, Perks, type PerkDefinition } from "@common/definitio
 import { Skins } from "@common/definitions/items/skins";
 import { PerkManager } from "@common/utils/perkManager";
 import { weightedRandom } from "@common/utils/random";
-import { type Player } from "../objects/player";
+import type { Player } from "../objects/player";
 import type { ReifiableDef } from "@common/utils/objectDefinitions";
 
 export type UpdatablePerkDefinition = PerkDefinition & { readonly updateInterval: number };
