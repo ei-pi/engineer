@@ -1,7 +1,7 @@
 import { GameConstants } from "@common/constants";
 import type { ModeName } from "@common/definitions/modes";
 import { Modes } from "@common/definitions/modes";
-import { halfπ, τ } from "@common/utils/math";
+import { halfπ, π, τ } from "@common/utils/math";
 import type { ObjectDefinition, ReferenceOrNull, ReferenceOrRandom } from "@common/utils/objectDefinitions";
 import { weightedRandom } from "@common/utils/random";
 import { Vec, type Vector } from "@common/utils/vector";
@@ -76,10 +76,16 @@ export function getPatterningShape(
             Vec.create(0, -radius)
         ];
         case 3: return makeTriangle(radius);
-        case 4: return [Vec.create(0, 0), ...makeTriangle(radius)];
-        case 5: return [Vec.create(0, 0), ...makeSquare(radius)];
-        case 6: return [Vec.create(0, 0), ...makePentagon(radius)];
-        case 7: return [Vec.create(0, 0), ...makeHexagon(radius, halfπ)];
+        case 4: return [Vec.create(0, 0), ...makeSquare(radius)];
+        case 5: return [Vec.create(0, 0), ...makeSquare(radius, halfπ / 2)];
+        case 6: return [
+            ...makeTriangle(radius),
+            ...makeTriangle(radius / 2, π)
+        ];
+        case 7: return [
+            ...makeSquare(radius, halfπ / 2),
+            ...makeTriangle(radius / 2)
+        ];
         case 8: return [
             Vec.create(0, 0),
             ...makeTriangle(radius / 2),
@@ -87,13 +93,17 @@ export function getPatterningShape(
         ];
         case 9: return [
             Vec.create(0, 0),
-            ...makeTriangle(radius / 2),
-            ...makePentagon(radius)
+            ...makeTriangle(radius),
+            ...makePentagon(radius / 2)
+        ];
+        case 10: return [
+            ...makeHexagon(radius),
+            ...makeSquare(radius / 2, halfπ / 2)
         ];
     }
 
     return [
-        ...getPatterningShape(spawnCount - 6, radius * 3 / 4),
+        ...getPatterningShape(spawnCount - 6, radius * 0.6),
         ...makeHexagon(radius, halfπ)
     ];
 }

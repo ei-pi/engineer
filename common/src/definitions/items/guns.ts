@@ -3,7 +3,7 @@ import type { BaseBulletDefinition } from "../../utils/baseBullet";
 import { mergeDeep } from "../../utils/misc";
 import { DefinitionType, ItemType, type InventoryItemDefinition, type ReferenceTo } from "../../utils/objectDefinitions";
 import { Vec, type Vector } from "../../utils/vector";
-import type { AmmoDefinition } from "./ammos";
+import { type AmmoDefinition } from "./ammos";
 import { InventoryItemDefinitions } from "./items";
 import { PerkIds } from "./perks";
 import type { ScopeDefinition } from "./scopes";
@@ -1404,6 +1404,7 @@ export const Guns = new InventoryItemDefinitions<GunDefinition>(([
         tier: Tier.C,
         ammoType: "12g",
         ammoSpawnAmount: 18,
+        consistentPatterning: true,
         capacity: 9,
         extendedCapacity: 12,
         reloadTime: 0.55,
@@ -1413,8 +1414,8 @@ export const Guns = new InventoryItemDefinitions<GunDefinition>(([
         recoilMultiplier: 0.5,
         recoilDuration: 500,
         fireMode: FireMode.Single,
-        shotSpread: 5,
-        moveSpread: 7,
+        shotSpread: 3,
+        moveSpread: 5,
         jitterRadius: 0.5,
         bulletCount: 9,
         length: 8.45,
@@ -1446,6 +1447,7 @@ export const Guns = new InventoryItemDefinitions<GunDefinition>(([
         tier: Tier.C,
         ammoType: "12g",
         ammoSpawnAmount: 15,
+        consistentPatterning: true,
         capacity: 5,
         extendedCapacity: 8,
         reloadTime: 0.75,
@@ -1455,8 +1457,8 @@ export const Guns = new InventoryItemDefinitions<GunDefinition>(([
         recoilMultiplier: 0.5,
         recoilDuration: 550,
         fireMode: FireMode.Single,
-        shotSpread: 11,
-        moveSpread: 14,
+        shotSpread: 8,
+        moveSpread: 10,
         jitterRadius: 1.25,
         bulletCount: 10,
         length: 7.85,
@@ -1486,7 +1488,7 @@ export const Guns = new InventoryItemDefinitions<GunDefinition>(([
             speed: 0.16,
             range: 48,
             tracer: {
-                length: 0.7
+                length: 0.5
             }
         }
     },
@@ -1498,6 +1500,7 @@ export const Guns = new InventoryItemDefinitions<GunDefinition>(([
         tier: Tier.C,
         ammoType: "12g",
         ammoSpawnAmount: 15,
+        consistentPatterning: true,
         capacity: 5,
         extendedCapacity: 8,
         reloadTime: 0.725,
@@ -1509,8 +1512,8 @@ export const Guns = new InventoryItemDefinitions<GunDefinition>(([
         recoilDuration: 600,
         fireMode: FireMode.Single,
         bulletCount: 18,
-        shotSpread: 18,
-        moveSpread: 22,
+        shotSpread: 15,
+        moveSpread: 18,
         jitterRadius: 1.75,
         length: 7.4,
         fists: {
@@ -1543,6 +1546,7 @@ export const Guns = new InventoryItemDefinitions<GunDefinition>(([
         tier: Tier.C,
         ammoType: "12g",
         ammoSpawnAmount: 10,
+        consistentPatterning: true,
         capacity: 2,
         reloadTime: 2.6,
         fireDelay: 250,
@@ -1552,8 +1556,8 @@ export const Guns = new InventoryItemDefinitions<GunDefinition>(([
         recoilDuration: 550,
         fireMode: FireMode.Single,
         bulletCount: 10,
-        shotSpread: 11,
-        moveSpread: 14,
+        shotSpread: 8,
+        moveSpread: 10,
         jitterRadius: 1.5,
         length: 6,
         fists: {
@@ -1640,6 +1644,7 @@ export const Guns = new InventoryItemDefinitions<GunDefinition>(([
         tier: Tier.B,
         ammoType: "12g",
         ammoSpawnAmount: 20,
+        consistentPatterning: true,
         capacity: 5,
         extendedCapacity: 10,
         reloadTime: 2.4,
@@ -1649,8 +1654,8 @@ export const Guns = new InventoryItemDefinitions<GunDefinition>(([
         recoilMultiplier: 0.7,
         recoilDuration: 550,
         fireMode: FireMode.Auto,
-        shotSpread: 11,
-        moveSpread: 14,
+        shotSpread: 8,
+        moveSpread: 10,
         jitterRadius: 1.25,
         length: 7.3,
         bulletCount: 10,
@@ -1683,6 +1688,7 @@ export const Guns = new InventoryItemDefinitions<GunDefinition>(([
         tier: Tier.C,
         ammoType: "12g",
         ammoSpawnAmount: 10,
+        consistentPatterning: true,
         capacity: 2,
         reloadTime: 2.3,
         fireDelay: 300,
@@ -1691,8 +1697,8 @@ export const Guns = new InventoryItemDefinitions<GunDefinition>(([
         recoilMultiplier: 0.6,
         recoilDuration: 400,
         fireMode: FireMode.Single,
-        shotSpread: 5,
-        moveSpread: 7,
+        shotSpread: 3,
+        moveSpread: 5,
         length: 7.95,
         jitterRadius: 0.5,
         bulletCount: 9,
@@ -2819,8 +2825,8 @@ export const Guns = new InventoryItemDefinitions<GunDefinition>(([
         recoilMultiplier: 0.5,
         recoilDuration: 550,
         fireMode: FireMode.Single,
-        shotSpread: 11,
-        moveSpread: 14,
+        shotSpread: 8,
+        moveSpread: 10,
         bulletCount: 10,
         length: 6.88,
         fists: {

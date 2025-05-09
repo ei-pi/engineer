@@ -297,11 +297,11 @@ export class GunItem extends InventoryItemBase.derive(ItemType.Gun) {
             if (definition.consistentPatterning) {
                 if (jitter === 0) {
                     finalSpawnPosition = position;
-                    rotation = 8 * (i / pcM1 - 0.5) ** 3;
+                    rotation = 2 * (i / pcM1 - 0.5);
                 } else {
                     const patternPoint = (pattern ??= getPatterningShape(projCount, jitter))[i];
                     finalSpawnPosition = Vec.add(position, Vec.rotate(patternPoint, owner.rotation));
-                    rotation = (patternPoint.y / jitter) ** 3;
+                    rotation = (patternPoint.y / jitter) * ((patternPoint.x / jitter) / 2 + 1) ** 1.5;
                 }
             } else {
                 finalSpawnPosition = jitter === 0 ? position : randomPointInsideCircle(position, jitter);
