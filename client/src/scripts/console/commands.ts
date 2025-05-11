@@ -21,6 +21,7 @@ import { UIManager } from "../managers/uiManager";
 import { ScreenRecordManager } from "../managers/screenRecordManager";
 import { MapManager } from "../managers/mapManager";
 import { CameraManager } from "../managers/cameraManager";
+import { DebugMenu } from "../utils/debugMenu";
 
 export type CommandExecutor<ErrorType> = (
     ...args: Array<string | undefined>
@@ -1873,6 +1874,14 @@ export function setUpCommands(): void {
             signatures: [{ args: [], noexcept: false }]
         }
     );
+
+    Command.createCommand("toggle_debug_menu", function(): undefined {
+        DebugMenu.toggle();
+    }, {
+        short: "Toggle debug menu",
+        long: "fseduikfsdf",
+        signatures: [{ args: [], noexcept: false }]
+    });
 
     GameConsole.handleQuery(`
         alias +map_ping "+emote_wheel; +map_ping_wheel" & alias -map_ping "-emote_wheel; -map_ping_wheel";\

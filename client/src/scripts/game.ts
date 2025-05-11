@@ -60,6 +60,7 @@ import { loadTextures } from "./utils/pixi";
 import { getTranslatedString, initTranslation } from "./utils/translations/translations";
 import type { TranslationKeys } from "./utils/translations/typings";
 import { Tween, type TweenOptions } from "./utils/tween";
+import { DebugMenu } from "./utils/debugMenu";
 
 /* eslint-disable @stylistic/indent */
 
@@ -206,6 +207,7 @@ export const Game = new (class Game {
         setUpCommands();
         await initTranslation();
         InputManager.init();
+        DebugMenu.init();
         await setUpUI();
         await fetchServerData();
         this.gasRender = new GasRender(PIXI_SCALE);
