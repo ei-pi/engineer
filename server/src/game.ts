@@ -295,6 +295,7 @@ export class Game implements GameData {
                     player.spectate(packet);
                     break;
                 case PacketType.Debug:
+                    if (process.env.NODE_ENV === "production") break;
                     player.processDebugPacket(packet);
                     break;
             }
