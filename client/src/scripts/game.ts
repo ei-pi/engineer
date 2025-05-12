@@ -60,6 +60,7 @@ import { loadTextures } from "./utils/pixi";
 import { getTranslatedString, initTranslation } from "./utils/translations/translations";
 import type { TranslationKeys } from "./utils/translations/typings";
 import { Tween, type TweenOptions } from "./utils/tween";
+import type { DebugMenu } from "./utils/debugMenu";
 
 /* eslint-disable @stylistic/indent */
 
@@ -121,6 +122,8 @@ export const Game = new (class Game {
     teamID = -1;
 
     teamMode = false;
+
+    debugMenu?: DebugMenu;
 
     _modeName: ModeName | undefined;
     get modeName(): ModeName {
@@ -207,7 +210,8 @@ export const Game = new (class Game {
         await initTranslation();
         InputManager.init();
         if (DEBUG_CLIENT) {
-            (await import("./utils/debugMenu")).DebugMenu.init();
+            this.debugMenu = new (await import("./utils/debugMenu")).DebugMenu();
+            this.debugMenu.init();
         }
         await setUpUI();
         await fetchServerData();
@@ -611,6 +615,9 @@ export const Game = new (class Game {
         ui.spectateKillLeader.addClass("btn-disabled");
 
         if (!UI_DEBUG_MODE) ui.teamContainer.toggle(this.teamMode);
+
+        // send the packet to sync our local configs when joining
+        this.debugMenu?.sendPacket();
     }
 
     async endGame(): Promise<void> {
