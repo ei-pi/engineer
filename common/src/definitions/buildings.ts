@@ -6474,10 +6474,9 @@ export const Buildings = new ObjectDefinitions<BuildingDefinition>([
         spawnHitbox: RectangleHitbox.fromRect(53, 53, Vec.create(0, 20)),
         ceilingHitbox: RectangleHitbox.fromRect(10, 15, Vec.create(0, 20)),
         obstacles: [
-            { idString: { oak_tree: 1, birch_tree: 1 }, position: Vec.create(7.5, 9.8) },
-            { idString: { oak_tree: 1, birch_tree: 1 }, position: Vec.create(10, 23) },
-            { idString: { oak_tree: 1, birch_tree: 1 }, position: Vec.create(-10, 16) },
-            { idString: { oak_tree: 1, birch_tree: 1 }, position: Vec.create(-5, 37) }
+            { idString: { oak_tree: 1, birch_tree: 1 }, position: Vec.create(11, 27) },
+            { idString: { oak_tree: 1, birch_tree: 1 }, position: Vec.create(-11, 27) },
+            { idString: { oak_tree: 1, birch_tree: 1 }, position: Vec.create(2, 7) }
         ],
         bulletMask: RectangleHitbox.fromRect(11, 30, Vec.create(0, 30)),
         subBuildings: [
@@ -7719,9 +7718,23 @@ export const Buildings = new ObjectDefinitions<BuildingDefinition>([
         ],
         floorZIndex: ZIndexes.BuildingsFloor + 0.5,
         ceilingImages: [
-            { key: "plumpkin_bunker_main_entrance_ceiling", position: Vec.create(13.43, 101.5), scale: Vec.create(2, 2) },
-            { key: "plumpkin_bunker_entrance_ceiling", position: Vec.create(146.55, -32.85), rotation: Math.PI },
-            { key: "plumpkin_bunker_entrance_ceiling", position: Vec.create(-145.11, -52.85), rotation: Math.PI / 2 }
+            {
+                key: "plumpkin_bunker_main_entrance_ceiling",
+                position: Vec.create(13.43, 101.5),
+                scale: Vec.create(2, 2)
+            },
+            {
+                key: "small_bunker_entrance_ceiling",
+                position: Vec.create(146.55, -30.85),
+                scale: Vec.create(2.5, 2.5),
+                rotation: Math.PI
+            },
+            {
+                key: "small_bunker_entrance_ceiling",
+                position: Vec.create(-143.11, -52.85),
+                scale: Vec.create(2.5, 2.5),
+                rotation: Math.PI / 2
+            }
         ],
         obstacles: [
             { idString: "plumpkin_bunker_stair", position: Vec.create(0.39, 121.67), rotation: 0, layer: -1 },
@@ -7729,12 +7742,9 @@ export const Buildings = new ObjectDefinitions<BuildingDefinition>([
             { idString: "plumpkin_bunker_stair", position: Vec.create(-146.1, -52.88), rotation: 2, layer: -1 },
 
             // emergency entrance
-            { idString: "dormant_oak_tree", position: Vec.create(-144.44, -62.77) },
-            { idString: "dormant_oak_tree", position: Vec.create(-129.73, -51.34) },
-            { idString: "dormant_oak_tree", position: Vec.create(-139.02, -43.52) },
-            { idString: "dormant_oak_tree", position: Vec.create(-155.7, -43.14) },
-            { idString: "dormant_oak_tree", position: Vec.create(-156.96, -60.07) },
-            { idString: "dormant_oak_tree", position: Vec.create(-129.59, -61.37) },
+            { idString: "oak_tree", position: Vec.create(-150.44, -64.77) },
+            { idString: "oak_tree", position: Vec.create(-150.02, -41.52) },
+            { idString: "oak_tree", position: Vec.create(-131.74, -54.31) },
 
             // main entrance
             { idString: "box", position: Vec.create(6.76, 109.03) },
