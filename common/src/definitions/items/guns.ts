@@ -3599,6 +3599,44 @@ export const Guns = new InventoryItemDefinitions<GunDefinition>(([
                 }
             }
         }
+    },
+    {
+        idString: "grenade_launcher",
+        name: "Grenade Launcher",
+        defType: DefinitionType.Gun,
+        itemType: ItemType.Gun,
+        tier: Tier.S,
+        ammoType: "__special__",
+        ammoSpawnAmount: 0,
+        capacity: 4,
+        extendedCapacity: 6,
+        reloadTime: 0.76,
+        shotsPerReload: 1,
+        fireDelay: 600,
+        switchDelay: 500,
+        noMuzzleFlash: true,
+        noFlechettes: true,
+        speedMultiplier: 1,
+        recoilMultiplier: 0.5,
+        recoilDuration: 500,
+        fireMode: FireMode.Auto,
+        shotSpread: 0.5,
+        moveSpread: 3,
+        length: 7.7,
+        fists: {
+            left: Vec.create(115, -5),
+            right: Vec.create(40, 0),
+            rightZIndex: 4,
+            animationDuration: 100
+        },
+        image: { position: Vec.create(82.7, 0) },
+        ballistics: {
+            damage: 0,
+            obstacleMultiplier: 1,
+            tfBuildingMultiplier: 1,
+            speed: 0,
+            range: 1e-9
+        }
     }
     // #endregion
 ] satisfies readonly RawGunDefinition[]).flatMap((def: RawGunDefinition) => {

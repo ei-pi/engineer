@@ -2,6 +2,7 @@ import { type Layer } from "@common/constants";
 import { Guns } from "@common/definitions/items/guns";
 import { Throwables } from "@common/definitions/items/throwables";
 import { CircleHitbox } from "@common/utils/hitbox";
+import { equivLayer } from "@common/utils/layer";
 import { Angle, Geometry } from "@common/utils/math";
 import { randomFloat } from "@common/utils/random";
 import { areFriendlyPlayers, areFriendlyTeams } from "@common/utils/tfTeam";
@@ -105,8 +106,12 @@ export class TFScNrgBall extends Projectile {
 
             // ignore this object if…
             if (
-                object === this // …it's us
+                !(isBuilding || isObstacle || isPlayer || isTFBuilding || isProjectile)
+                || object === this // …it's us
                 || object.dead // …it's dead (duh)
+                || object.hitbox === undefined
+                || !equivLayer(object as { layer: Layer }, this)
+                || ((object.isObstacle || object.isTFBuilding) && object.definition.noCollisions)
                 || (
                     isProjectile && (
                         "tfTeam" in object.owner
@@ -116,22 +121,15 @@ export class TFScNrgBall extends Projectile {
                 ) // …it's a friendly building/projectile
                 || (isTFBuilding && areFriendlyPlayers(this.owner, object.owner))
                 || ( // or…
-                    (
-                        !(isObstacle || isBuilding || isTFBuilding || isProjectile) // if it's not an obstacle nor a building nor a throwable
-                        || (!isProjectile && !object.collidable) // or if it's not collidable
-                        || !object.hitbox // or if it doesn't have a hitbox
-                    )
+                    isPlayer // and it's not a player
                     && (
-                        !isPlayer // and it's not a player
-                        || !shouldDealImpactDamage // or impact damage isn't active
-                        || (!this._collideWithOwner && object === this.owner) // or collisions with owner are off
-                    )
+                        !shouldDealImpactDamage // or impact damage isn't active
+                        || (!this._collideWithOwner && object === this.owner)
+                    ) // or collisions with owner are off
                 )
             ) continue;
 
-            // do a little cfa above to see why the conditional does filter out null-ish hitboxes (left as an exercise to the reader)
-            // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-            const hitbox = object.hitbox!;
+            const hitbox = object.hitbox;
             const collidingWithInnerHitbox = hitbox.collidesWith(this.hitbox);
             const collidingWithOuterHitbox = hitbox.collidesWith(this.damageHitbox);
 

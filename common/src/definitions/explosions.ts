@@ -718,6 +718,7 @@ export const Explosions = new ObjectDefinitions<ExplosionDefinition>([
     {
         idString: "tf_sentry_rocket_explosion",
         name: "Sentry Gun",
+        defType: DefinitionType.Explosion,
         damage: 80,
         obstacleMultiplier: 1.25,
         radius: {
@@ -748,6 +749,7 @@ export const Explosions = new ObjectDefinitions<ExplosionDefinition>([
     {
         idString: "tf_sc_nrg_ball_explosion",
         name: "Short Circuit",
+        defType: DefinitionType.Explosion,
         damage: 15,
         obstacleMultiplier: 1,
         tfBuildingMultiplier: 0.1,
@@ -778,6 +780,7 @@ export const Explosions = new ObjectDefinitions<ExplosionDefinition>([
     {
         idString: "tf_caber_explosion",
         name: "Ullapool Caber",
+        defType: DefinitionType.Explosion,
         damage: 75,
         obstacleMultiplier: 2,
         radius: {
@@ -801,11 +804,13 @@ export const Explosions = new ObjectDefinitions<ExplosionDefinition>([
             obstacleMultiplier: 0,
             speed: 0,
             range: 0
-        }
+        },
+        decal: "frag_explosion_decal"
     },
     {
         idString: "cow_mangler_explosion",
         name: "Cow Mangler 5000",
+        defType: DefinitionType.Explosion,
         damage: 72,
         obstacleMultiplier: 0.2,
         tfBuildingMultiplier: 0.2,
@@ -859,11 +864,13 @@ export const Explosions = new ObjectDefinitions<ExplosionDefinition>([
                 lightness: 50
             },
             zIndex: 1
-        }
+        },
+        decal: "frag_explosion_decal"
     },
     {
         idString: "cow_mangler_charge_explosion",
         name: "Cow Mangler 5000",
+        defType: DefinitionType.Explosion,
         damage: 72,
         obstacleMultiplier: 0.2,
         tfBuildingMultiplier: 0.2,
@@ -873,8 +880,8 @@ export const Explosions = new ObjectDefinitions<ExplosionDefinition>([
             max: 15
         },
         cameraShake: {
-            duration: 200,
-            intensity: 8
+            duration: 300,
+            intensity: 40
         },
         animation: {
             duration: 1e3,
@@ -918,6 +925,69 @@ export const Explosions = new ObjectDefinitions<ExplosionDefinition>([
                 lightness: 50
             },
             zIndex: 1
-        }
+        },
+        decal: "frag_explosion_decal"
+    },
+    {
+        idString: "tf_stock_pill_explosion_direct",
+        name: "Grenade Launcher",
+        defType: DefinitionType.Explosion,
+        damage: 100,
+        obstacleMultiplier: 1.5,
+        tfBuildingMultiplier: 1,
+        radius: {
+            min: 4,
+            max: 13.4
+        },
+        cameraShake: {
+            duration: 200,
+            intensity: 20
+        },
+        animation: {
+            duration: 1e3,
+            tint: 0xA04412,
+            scale: 0.8
+        },
+        killfeedFrame: "grenade_launcher",
+        shrapnelCount: 0,
+        ballistics: {
+            shrapnel: true,
+            damage: 0,
+            obstacleMultiplier: 0,
+            speed: 0,
+            range: 0
+        },
+        decal: "explosion_decal"
+    },
+    {
+        idString: "tf_stock_pill_explosion_roller",
+        name: "Grenade Launcher",
+        defType: DefinitionType.Explosion,
+        damage: 60,
+        obstacleMultiplier: 1.5,
+        tfBuildingMultiplier: 1,
+        radius: {
+            min: 4,
+            max: 13.4
+        },
+        cameraShake: {
+            duration: 200,
+            intensity: 20
+        },
+        animation: {
+            duration: 1e3,
+            tint: 0xA04412,
+            scale: 0.8
+        },
+        killfeedFrame: "grenade_launcher",
+        shrapnelCount: 0,
+        ballistics: {
+            shrapnel: true,
+            damage: 0,
+            obstacleMultiplier: 0,
+            speed: 0,
+            range: 0
+        },
+        decal: "explosion_decal"
     }
 ]);

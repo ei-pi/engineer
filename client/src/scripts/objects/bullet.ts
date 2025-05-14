@@ -97,6 +97,8 @@ export class Bullet extends BaseBullet {
 
         let name: string;
 
+        const suffix = this.definition.tfTeamSensitive === "static" ? `_${this.tfTeam.imgSuffix}` : "";
+
         if (tracerStats?.image === undefined) {
             name = "base_trail";
         } else if (typeof tracerStats.image === "string") {
@@ -114,13 +116,11 @@ export class Bullet extends BaseBullet {
             const This = this;
             This._frameAnim = Game.addTimeout(function cb(): void {
                 idx = (idx + 1) % length;
-                This._image.setFrame(frames[idx]);
+                This._image.setFrame(frames[idx] + suffix);
 
                 This._frameAnim = Game.addTimeout(cb, interval);
             }, interval);
         }
-
-        const suffix = this.definition.tfTeamSensitive === "static" ? `_${this.tfTeam.imgSuffix}` : "";
 
         this._image = new SuroiSprite(name + suffix)
             .setRotation(this.rotation - Math.PI / 2)

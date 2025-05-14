@@ -25,7 +25,8 @@ import { TFBuilding, type TFBuildingForType } from "../objects/tfBuilding";
 import { GamePlugin } from "../pluginManager";
 import { TFCrossbowSyringe } from "./tf/crossbowSyringe";
 import { TFScNrgBall } from "./tf/scNrgBall";
-import { axtinguisherId, cowManglerChargeId, cowManglerId, crusadersCrossbowId, disciplinaryActionId, eurekaEffectId, flareGunId, frontierJusticeAusId, frontierJusticeId, gunslingerId, isFrontierJustice, jagId, neonAnnihilatorId, pomsonId, rescueRangerId, scExplosionId, shortCircuitId, southernHospitalityId, specialAmmoId, ullapoolCaberId, ullapoolCaberUsedId, widowmakerId, wranglerId } from "./tf/tfUtils";
+import { TFPill } from "./tf/tfPill";
+import { axtinguisherId, cowManglerChargeId, cowManglerId, crusadersCrossbowId, disciplinaryActionId, eurekaEffectId, flareGunId, frontierJusticeAusId, frontierJusticeId, grenadeLauncherId, gunslingerId, isFrontierJustice, jagId, neonAnnihilatorId, pomsonId, rescueRangerId, scExplosionId, shortCircuitId, southernHospitalityId, specialAmmoId, ullapoolCaberId, ullapoolCaberUsedId, widowmakerId, wranglerId } from "./tf/tfUtils";
 
 /**
  * Plugin to drive lots of the internal game logic
@@ -166,47 +167,55 @@ export class TFDriver extends GamePlugin {
         });
 
         this.on("bullet_will_spawn", (params, ev) => {
-            if (params.source.definition.idString !== pomsonId) return;
-
-            ev.cancel();
             const game = this.game;
             const { shooter, source, options } = params;
 
-            let timeouts = pomsonFireTimeouts.get(shooter);
-            if (timeouts === undefined) {
-                pomsonFireTimeouts.set(shooter, timeouts = new Set());
-            }
+            switch (params.source.definition.idString) {
+                case pomsonId: {
+                    ev.cancel();
 
-            const timeout = game.addTimeout(() => {
-                timeouts.delete(timeout);
-                if (shooter.dead || (shooter.isPlayer && shooter.activeItemDefinition.idString !== pomsonId)) return;
-
-                const reference = "itemType" in source.definition && source.definition.isDual
-                    ? Loots.fromString<SingleGunNarrowing>(source.definition.singleVariant)
-                    : source.definition;
-                const idString = options.idString ?? `${reference.idString}_bullet`;
-
-                const bullet = new Bullet(
-                    game,
-                    source,
-                    shooter,
-                    {
-                        ...options,
-                        idString
+                    let timeouts = pomsonFireTimeouts.get(shooter);
+                    if (timeouts === undefined) {
+                        pomsonFireTimeouts.set(shooter, timeouts = new Set());
                     }
-                );
 
-                game.bullets.add(bullet);
-                game.newBullets.push(bullet);
+                    const timeout = game.addTimeout(() => {
+                        timeouts.delete(timeout);
+                        if (shooter.dead || (shooter.isPlayer && shooter.activeItemDefinition.idString !== pomsonId)) return;
 
-                game.pluginManager.emit("bullet_did_spawn", bullet);
-            }, 100);
-            timeouts.add(timeout);
+                        const reference = "itemType" in source.definition && source.definition.isDual
+                            ? Loots.fromString<SingleGunNarrowing>(source.definition.singleVariant)
+                            : source.definition;
+                        const idString = options.idString ?? `${reference.idString}_bullet`;
+
+                        const bullet = new Bullet(
+                            game,
+                            source,
+                            shooter,
+                            {
+                                ...options,
+                                idString
+                            }
+                        );
+
+                        game.bullets.add(bullet);
+                        game.newBullets.push(bullet);
+
+                        game.pluginManager.emit("bullet_did_spawn", bullet);
+                    }, 100);
+                    timeouts.add(timeout);
+                    break;
+                }
+            }
         });
 
         this.on("bullet_did_spawn", bullet => {
-            if (bullet.sourceGun.definition.idString !== crusadersCrossbowId) return;
-            Object.setPrototypeOf(bullet, TFCrossbowSyringe.prototype);
+            switch (bullet.sourceGun.definition.idString) {
+                case crusadersCrossbowId: {
+                    Object.setPrototypeOf(bullet, TFCrossbowSyringe.prototype);
+                    break;
+                }
+            }
         });
 
         this.on("inv_item_use", (item, ev) => {
@@ -265,6 +274,17 @@ export class TFDriver extends GamePlugin {
                         ev.cancel();
                     }
                     break;
+                }
+                case grenadeLauncherId: {
+                    const proj = new TFPill(
+                        player.game,
+                        determineProjectileSpawn(item, player),
+                        player.layer,
+                        item,
+                        player
+                    );
+
+                    player.game.grid.addObject(proj);
                 }
             }
         });

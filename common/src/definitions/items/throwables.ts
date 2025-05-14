@@ -45,6 +45,7 @@ export type ThrowableDefinition = InventoryItemDefinition & {
             readonly ground: number
             readonly water: number
         }
+        readonly elasticity?: number
     }
 
     readonly image: {
@@ -69,7 +70,10 @@ export type ThrowableDefinition = InventoryItemDefinition & {
     }
     readonly animation: {
         readonly pinImage?: string
-        readonly liveImage: string
+        readonly liveImage: string | {
+            readonly frames: readonly string[]
+            readonly animTime: number
+        }
         readonly leverImage?: string
         readonly activatedImage?: string
         readonly cook: {
@@ -411,6 +415,71 @@ export const Throwables = new InventoryItemDefinitions<ThrowableDefinition>([
         animation: {
             pinImage: "",
             liveImage: "short_circuit_nrg_ball",
+            leverImage: "",
+            cook: {
+                cookingImage: "",
+                leftFist: DEFAULT_HAND_RIGGING.left,
+                rightFist: DEFAULT_HAND_RIGGING.right
+            },
+            throw: {
+                leftFist: DEFAULT_HAND_RIGGING.left,
+                rightFist: DEFAULT_HAND_RIGGING.right
+            }
+        }
+    },
+    {
+        idString: "tf_stock_pill",
+        name: "Grenade Launcher",
+        defType: DefinitionType.Throwable,
+        itemType: ItemType.Throwable,
+        tier: Tier.S,
+        speedMultiplier: 1,
+        cookable: false,
+        fuseTime: 0,
+        cookTime: 0,
+        throwTime: 0,
+        fireDelay: 0,
+        cookSpeedMultiplier: 1,
+        hitboxRadius: 1.5,
+        impactDamage: 0,
+        killfeedFrame: "grenade_launcher",
+        tfTeamSensitive: true,
+        image: {
+            position: Vec.create(0, 0),
+            zIndex: 5,
+            scale: 2
+        },
+        detonation: {
+            explosion: "tf_stock_pill_explosion_roller"
+        },
+        physics: {
+            maxThrowDistance: Infinity,
+            initialZVelocity: 1,
+            initialAngularVelocity: 0,
+            initialHeight: 0.5,
+            drag: {
+                air: 0.1,
+                ground: 1.7,
+                water: 3
+            },
+            elasticity: 0.4
+        },
+        animation: {
+            pinImage: "",
+            liveImage: {
+                frames: [
+                    "pill_0",
+                    "pill_1",
+                    "pill_2",
+                    "pill_3",
+                    "pill_3",
+                    "pill_3",
+                    "pill_2",
+                    "pill_1",
+                    "pill_0"
+                ],
+                animTime: 500
+            },
             leverImage: "",
             cook: {
                 cookingImage: "",

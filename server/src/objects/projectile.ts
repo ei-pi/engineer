@@ -272,7 +272,10 @@ export class Projectile extends BaseGameObject.derive(ObjectCategory.Projectile)
             !Vec.equals(this.position, initialLastPosition)
             || !Numeric.equals(this.rotation, lastRotation)
             || !Numeric.equals(this._height, lastHeight)
-        ) this.setPartialDirty();
+        ) {
+            this.game.grid.updateObject(this);
+            this.setPartialDirty();
+        }
     }
 
     detonated = false;
@@ -317,7 +320,7 @@ export class Projectile extends BaseGameObject.derive(ObjectCategory.Projectile)
         const direction = Vec.scale(this._velocity, 1 / length);
         const dot = Vec.dotProduct(direction, normal);
         const newDir = Vec.add(Vec.scale(normal, dot * -2), direction);
-        this._velocity = Vec.scale(newDir, length * 0.3);
+        this._velocity = Vec.scale(newDir, length * (this.definition.physics.elasticity ?? 0.3));
     }
 
     override get data(): FullData<ObjectCategory.Projectile> {

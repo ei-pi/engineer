@@ -18,6 +18,7 @@ import { DIFF_LAYER_HITBOX_OPACITY, HITBOX_COLORS, TEAMMATE_COLORS } from "../ut
 import { DebugRenderer } from "../utils/debugRenderer";
 import { SuroiSprite, toPixiCoords } from "../utils/pixi";
 import { GameObject } from "./gameObject";
+import type { Timeout } from "@common/utils/misc";
 
 export class Projectile extends GameObject.derive(ObjectCategory.Projectile) {
     definition!: ThrowableDefinition;
@@ -79,6 +80,8 @@ export class Projectile extends GameObject.derive(ObjectCategory.Projectile) {
         });
     }
 
+    private _frameAnim?: Timeout;
+
     constructor(id: number, data: ObjectsNetData[ObjectCategory.Projectile]) {
         super(id);
 
@@ -114,7 +117,8 @@ export class Projectile extends GameObject.derive(ObjectCategory.Projectile) {
                 this._tfCritParticlesEmitter.active = false;
             }
 
-            if (Game.teamMode
+            if (
+                Game.teamMode
                 && this.throwerTeamID !== undefined
                 && this.tintIndex !== undefined
                 && Game.teamID === this.throwerTeamID
@@ -122,18 +126,37 @@ export class Projectile extends GameObject.derive(ObjectCategory.Projectile) {
                 this.image.setTint(TEAMMATE_COLORS[this.tintIndex]);
             }
 
+            const halloween = this.halloweenSkin && !def.noSkin ? "_halloween" : "";
             const tfTeam = def.tfTeamSensitive ? `_${this.tfTeam.imgSuffix}` : "";
 
-            let sprite = def.animation.liveImage;
+            const suffix = halloween + tfTeam;
+
+            let sprite: string;
+
+            if (typeof def.animation.liveImage === "string") {
+                sprite = def.animation.liveImage;
+            } else {
+                const frames = def.animation.liveImage.frames;
+                const length = frames.length;
+                const interval = def.animation.liveImage.animTime / length;
+
+                let idx = 0;
+                sprite = frames[idx];
+
+                const This = this;
+                This._frameAnim = Game.addTimeout(function cb(): void {
+                    idx = (idx + 1) % length;
+                    This.image.setFrame(frames[idx] + suffix);
+
+                    This._frameAnim = Game.addTimeout(cb, interval);
+                }, interval);
+            }
+
             if (this.activated && def.animation.activatedImage) {
                 sprite = def.animation.activatedImage;
             }
 
-            if (this.halloweenSkin && !def.noSkin) {
-                sprite += "_halloween";
-            }
-
-            sprite += tfTeam;
+            sprite += suffix;
 
             this.image
                 .setAnchor(this.definition.image.anchor ?? Vec.create(0.5, 0.5))
@@ -244,6 +267,8 @@ export class Projectile extends GameObject.derive(ObjectCategory.Projectile) {
         super.destroy();
         this._tfCritParticlesEmitter?.destroy();
         this._tfCritParticlesEmitter = undefined;
+        this._frameAnim?.kill();
+        this._frameAnim = undefined;
         this.image.destroy();
     }
 }
