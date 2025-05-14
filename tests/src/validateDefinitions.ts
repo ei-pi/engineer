@@ -1984,7 +1984,15 @@ logger.indent("Validating guns", () => {
                 baseErrorPath: errorPath
             });
 
-            if (gun.bulletOffset) {
+            if (gun.consistentPatterning) {
+                tester.assertIsRealNumber({
+                    obj: gun,
+                    field: "patternDeviation",
+                    baseErrorPath: errorPath
+                });
+            }
+
+            if (gun.bulletOffset !== undefined) {
                 tester.assertIsFiniteRealNumber({
                     obj: gun,
                     field: "bulletOffset",

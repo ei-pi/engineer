@@ -9,7 +9,7 @@ import { adjacentOrEqualLayer, isStairLayer } from "@common/utils/layer";
 import { Angle, Geometry, HALF_PI } from "@common/utils/math";
 import type { DeepMutable, DeepRequired, Timeout } from "@common/utils/misc";
 import { ItemType, type ReifiableDef } from "@common/utils/objectDefinitions";
-import { randomFloat, randomPointInsideCircle } from "@common/utils/random";
+import { randomFloat, randomPointInsideCircle, randomSign } from "@common/utils/random";
 import { Vec, type Vector } from "@common/utils/vector";
 import type { ItemData } from "../objects/loot";
 import type { Player } from "../objects/player";
@@ -309,6 +309,10 @@ export class GunItem extends InventoryItemBase.derive(ItemType.Gun) {
             }
 
             rotation *= spread;
+
+            if (definition.consistentPatterning && definition.patternDeviation !== 0) {
+                rotation += randomSign() * Angle.degreesToRadians(definition.patternDeviation ?? 0);
+            }
 
             if (!doSplinterGrouping) {
                 spawn(finalSpawnPosition, rotation);

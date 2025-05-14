@@ -34,7 +34,6 @@ type BaseGunDefinition = InventoryItemDefinition & {
     readonly bulletOffset?: number
     readonly fsaReset?: number // first-shot-accuracy reset (ms)
     readonly jitterRadius?: number // Jitters the bullet position, mainly for shotguns
-    readonly consistentPatterning?: boolean
 
     readonly noQuickswitch?: boolean
     readonly bulletCount?: number
@@ -95,7 +94,7 @@ type BaseGunDefinition = InventoryItemDefinition & {
 
     readonly noMuzzleFlash?: boolean
     readonly ballistics: BaseBulletDefinition
-} & ReloadOnEmptyMixin & BurstFireMixin & DualDefMixin;
+} & ReloadOnEmptyMixin & BurstFireMixin & DualDefMixin & ConsistentPatterningMixin;
 
 type ReloadOnEmptyMixin = ({
     readonly reloadFullOnEmpty?: false
@@ -130,6 +129,19 @@ type DualDefMixin = ({
      * spawns, casing spawns and world images
      */
     readonly leftRightOffset: number
+});
+
+// tf_use_fixedweaponspread 1
+type ConsistentPatterningMixin = ({
+    readonly consistentPatterning?: false
+} | {
+    readonly consistentPatterning: true
+    /**
+     * For a given bullet, by how much (in degrees) is it allowed
+     * to deviate from its pre-assigned spread (as dictated by the pattern)?
+     * Is mostly used for cosmetic effect. Defaults to 0.3°
+     */
+    readonly patternDeviation?: number
 });
 
 export type SingleGunNarrowing = GunDefinition & { readonly isDual: false };
@@ -1448,6 +1460,7 @@ export const Guns = new InventoryItemDefinitions<GunDefinition>(([
         ammoType: "12g",
         ammoSpawnAmount: 15,
         consistentPatterning: true,
+        patternDeviation: 0.1,
         capacity: 5,
         extendedCapacity: 8,
         reloadTime: 0.75,
@@ -1501,6 +1514,7 @@ export const Guns = new InventoryItemDefinitions<GunDefinition>(([
         ammoType: "12g",
         ammoSpawnAmount: 15,
         consistentPatterning: true,
+        patternDeviation: 0.2,
         capacity: 5,
         extendedCapacity: 8,
         reloadTime: 0.725,
@@ -1547,6 +1561,7 @@ export const Guns = new InventoryItemDefinitions<GunDefinition>(([
         ammoType: "12g",
         ammoSpawnAmount: 10,
         consistentPatterning: true,
+        patternDeviation: 0.1,
         capacity: 2,
         reloadTime: 2.6,
         fireDelay: 250,
@@ -1645,6 +1660,7 @@ export const Guns = new InventoryItemDefinitions<GunDefinition>(([
         ammoType: "12g",
         ammoSpawnAmount: 20,
         consistentPatterning: true,
+        patternDeviation: 0.1,
         capacity: 5,
         extendedCapacity: 10,
         reloadTime: 2.4,
@@ -1689,6 +1705,7 @@ export const Guns = new InventoryItemDefinitions<GunDefinition>(([
         ammoType: "12g",
         ammoSpawnAmount: 10,
         consistentPatterning: true,
+        patternDeviation: 0.05,
         capacity: 2,
         reloadTime: 2.3,
         fireDelay: 300,
