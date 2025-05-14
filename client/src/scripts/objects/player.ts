@@ -617,7 +617,7 @@ export class Player extends GameObject.derive(ObjectCategory.Player) {
             if (this.downed && !this.beingRevived && !this.bleedEffectInterval) {
                 const bleed = (): void => this.hitEffect(this.position, randomRotation(), "bleed");
                 bleed();
-                this.bleedEffectInterval = setInterval(bleed, 1000);
+                this.bleedEffectInterval = window.setInterval(bleed, 1000);
             }
 
             if (this.dead || this.beingRevived) {
