@@ -200,7 +200,11 @@ export class Projectile extends BaseGameObject.derive(ObjectCategory.Projectile)
                 this.position = collision.position;
             }
 
-            if (this.inAir && (object.isObstacle || object.isPlayer || object.isTFBuilding) && this.definition.impactDamage) {
+            if (
+                this.inAir
+                && (object.isObstacle || object.isPlayer || object.isTFBuilding)
+                && this.definition.impactDamage
+            ) {
                 const damage = this.definition.impactDamage
                     * (object.isObstacle ? this.definition.obstacleMultiplier ?? 1 : 1);
                 object.damage({ amount: damage, source: this.owner, weaponUsed: this.source });
@@ -315,7 +319,7 @@ export class Projectile extends BaseGameObject.derive(ObjectCategory.Projectile)
         const direction = Vec.scale(this._velocity, 1 / length);
         const dot = Vec.dotProduct(direction, normal);
         const newDir = Vec.add(Vec.scale(normal, dot * -2), direction);
-        this._velocity = Vec.scale(newDir, length * 0.3);
+        this._velocity = Vec.scale(newDir, length * (this.definition.physics.elasticity ?? 0.3));
     }
 
     override get data(): FullData<ObjectCategory.Projectile> {
