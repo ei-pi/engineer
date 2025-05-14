@@ -4,7 +4,7 @@ import type { BooleanCVars, NumberCVars } from "../console/variables";
 
 class WindowManager {
     private readonly children = new Map<FloatingWindow, number>();
-    private topChild?: readonly [FloatingWindow, number];
+    private topChild?: readonly [FloatingWindow, number, ancestor?: FloatingWindow];
     static readonly defaultZIndex = 1000;
 
     addWindow(window: FloatingWindow): void {
@@ -21,10 +21,11 @@ class WindowManager {
     /**
      * Precondition: `this.children.has(window)`
      */
-    protected _setTopChild(window: FloatingWindow, zIndex: number): void {
-        this.topChild = [window, zIndex];
+    protected _setTopChild(window: FloatingWindow, zIndex: number, oldWin?: FloatingWindow): void {
+        this.topChild = [window, zIndex, oldWin];
         window.ui.globalContainer.css("z-index", zIndex);
         window.ui.globalContainer.addClass("floating-window-focused");
+        oldWin?.ui.globalContainer.removeClass("floating-window-focused");
     }
 
     bringToFront(window: FloatingWindow): void {
@@ -42,12 +43,22 @@ class WindowManager {
         const curZ = this.children.get(window)!;
 
         if (oldZ === curZ) {
-            this._setTopChild(window, curZ + 1);
+            this._setTopChild(window, curZ + 1, oldWin);
         } else {
-            this._setTopChild(window, oldZ);
+            this._setTopChild(window, oldZ, oldWin);
             oldWin.ui.globalContainer.css("z-index", curZ);
         }
         oldWin.ui.globalContainer.removeClass("floating-window-focused");
+    }
+
+    /**
+     * Precondition: `this.children.has(window)`, `window.isOpen === false`
+     */
+    notifyClosed(window: FloatingWindow): void {
+        window.ui.globalContainer.removeClass("floating-window-focused");
+        if (window === this.topChild?.[0] && this.topChild[2] !== undefined) {
+            this._setTopChild(this.topChild[2], this.topChild[1]);
+        }
     }
 }
 
@@ -81,6 +92,7 @@ export abstract class FloatingWindow<UiSupplements extends object = object> {
         this._isOpen = false;
         GameConsole.variables.get.builtIn(this.convars.open).setValue(false);
         this.ui.globalContainer.hide();
+        FloatingWindow.windowManager.notifyClosed(this);
     }
 
     toggle(): void {
@@ -288,7 +300,15 @@ export abstract class FloatingWindow<UiSupplements extends object = object> {
 
         // Bring window to top
         {
-            this.ui.globalContainer.on("mousedown", () => FloatingWindow.windowManager.bringToFront(this));
+            this.ui.globalContainer.on(
+                "mousedown",
+                ev => {
+                    if (!this.ui.closeButton[0].contains((ev.target as HTMLElement))) {
+                        // don't take focus if we click on the close button
+                        FloatingWindow.windowManager.bringToFront(this);
+                    }
+                }
+            );
         }
     }
 

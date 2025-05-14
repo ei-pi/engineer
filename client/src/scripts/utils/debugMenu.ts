@@ -245,9 +245,10 @@ export class DebugMenu extends FloatingWindow<{ readonly content: JQuery<HTMLDiv
             class: "debug-menu-item-label"
         });
 
+        const parent = params.parent ?? this.ui.content;
         if (params.dontAddContainer) {
-            (params.parent ?? this.ui.content).append(toggle);
-            (params.parent ?? this.ui.content).append(label);
+            parent.append(toggle);
+            parent.append(label);
         } else {
             const container = $("<div/>", {
                 class: "debug-menu-item"
@@ -255,7 +256,7 @@ export class DebugMenu extends FloatingWindow<{ readonly content: JQuery<HTMLDiv
             container.append(toggle);
             container.append(label);
 
-            (params.parent ?? this.ui.content).append(container);
+            parent.append(container);
         }
     }
 
