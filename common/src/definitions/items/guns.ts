@@ -518,7 +518,7 @@ export const Guns = new InventoryItemDefinitions<GunDefinition>(([
             damage: 60,
             obstacleMultiplier: 1,
             speed: 0.3,
-            range: 120,
+            range: 100,
             tracer: {
                 opacity: 0.3,
                 width: 1.5
@@ -528,7 +528,7 @@ export const Guns = new InventoryItemDefinitions<GunDefinition>(([
             tier: Tier.S,
             leftRightOffset: 1.3,
             ammoSpawnAmount: 60,
-            fireDelay: 200,
+            fireDelay: 250,
             shotSpread: 4,
             moveSpread: 8,
             capacity: 10,
