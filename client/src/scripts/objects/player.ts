@@ -12,8 +12,7 @@ import { Loots, type WeaponDefinition } from "@common/definitions/loots";
 import { MaterialSounds, type ObstacleDefinition } from "@common/definitions/obstacles";
 import { SpectatePacket } from "@common/packets/spectatePacket";
 import { CircleHitbox, type Hitbox } from "@common/utils/hitbox";
-import { adjacentOrEquivLayer } from "@common/utils/layer";
-import { Angle, EaseFunctions, Geometry, Numeric } from "@common/utils/math";
+import { Angle, EaseFunctions, Geometry } from "@common/utils/math";
 import { removeFrom, type Timeout } from "@common/utils/misc";
 import { ItemType, type ReferenceTo } from "@common/utils/objectDefinitions";
 import type { ObjectsNetData } from "@common/utils/objectsSerializations";
@@ -43,6 +42,7 @@ import { GameObject } from "./gameObject";
 import { Loot } from "./loot";
 import type { Obstacle } from "./obstacle";
 import type { Projectile } from "./projectile";
+import { getMeleeHitbox, getMeleeTargets } from "@common/utils/gameHelpers";
 
 export class Player extends GameObject.derive(ObjectCategory.Player) {
     teamID!: number;
@@ -868,15 +868,8 @@ export class Player extends GameObject.derive(ObjectCategory.Player) {
                 break;
             }
             case ItemType.Melee: {
-                DebugRenderer.addCircle(
-                    this.activeItem.radius * this.sizeMod,
-                    Vec.add(
-                        this.position,
-                        Vec.scale(
-                            Vec.rotate(this.activeItem.offset, this.rotation),
-                            this.sizeMod
-                        )
-                    ),
+                const hitbox = getMeleeHitbox(this, this.activeItem);
+                DebugRenderer.addHitbox(hitbox,
                     HITBOX_COLORS.playerWeapon,
                     alpha
                 );
@@ -898,6 +891,8 @@ export class Player extends GameObject.derive(ObjectCategory.Player) {
                         alpha
                     );
                 }
+
+                getMeleeTargets(hitbox, this.activeItem, this, Game.teamMode, Game.objects, DebugRenderer);
                 break;
             }
         }
@@ -1395,48 +1390,24 @@ export class Player extends GameObject.derive(ObjectCategory.Player) {
                 }
 
                 this.addTimeout(() => {
-                    // Play hit effect on closest object
-                    // TODO: share this logic with the server
-
                     type MeleeObject = (Player | Obstacle | Building | Projectile) & { hitbox: Hitbox };
 
-                    const position = Vec.add(
-                        this.position,
-                        Vec.scale(Vec.rotate(weaponDef.offset, this.rotation), this.sizeMod)
-                    );
-                    const hitbox = new CircleHitbox(weaponDef.radius * this.sizeMod, position);
-                    const targets: MeleeObject[] = [];
+                    const hitbox = getMeleeHitbox(this, weaponDef);
+                    const targets = getMeleeTargets<MeleeObject>(hitbox, weaponDef, this, Game.teamMode, Game.objects);
 
-                    for (const object of Game.objects) {
-                        if (
-                            (object.dead && !(object.isBuilding && object.definition.hasDamagedCeiling))
-                            || object === this
-                            || !(object.isPlayer || object.isObstacle || object.isBuilding || object.isProjectile)
-                            || !object.damageable
-                            || (object.isObstacle && (object.definition.isStair))
-                            || !adjacentOrEquivLayer(object, this.layer)
-                            || !object.hitbox?.collidesWith(hitbox)
-                        ) continue;
+                    for (const target of targets) {
+                        const object = target.object;
 
-                        targets.push(object as MeleeObject);
-                    }
-
-                    targets.sort((a, b) => {
-                        if (Game.teamMode && a.isPlayer && a.teamID === this.teamID) return Infinity;
-                        if (Game.teamMode && b.isPlayer && b.teamID === this.teamID) return -Infinity;
-
-                        return (hitbox.getIntersection(b.hitbox)?.pen ?? Infinity) - (hitbox.getIntersection(a.hitbox)?.pen ?? Infinity);
-                    });
-
-                    const angleToPos = Angle.betweenPoints(this.position, position);
-                    const numTargets = Numeric.min(targets.length, weaponDef.maxTargets ?? 1);
-                    for (let i = 0; i < numTargets; i++) {
-                        const target = targets[i];
-
-                        if (target.isPlayer) {
-                            target.hitEffect(position, angleToPos, (this.activeItem as MeleeDefinition).hitSound);
+                        if (object.isPlayer) {
+                            object.hitEffect(
+                                target.position,
+                                Vec.direction(target.direction),
+                                (this.activeItem as MeleeDefinition).hitSound);
                         } else {
-                            target.hitEffect(position, angleToPos);
+                            object.hitEffect(
+                                target.position,
+                                Vec.direction(target.direction)
+                            );
                         }
                     }
                 }, weaponDef.hitDelay ?? 50);

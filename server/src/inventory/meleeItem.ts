@@ -1,17 +1,15 @@
 import { AnimationType, FireMode } from "@common/constants";
 import type { MeleeDefinition } from "@common/definitions/items/melees";
 import { PerkIds } from "@common/definitions/items/perks";
-import { CircleHitbox, type Hitbox } from "@common/utils/hitbox";
-import { adjacentOrEquivLayer } from "@common/utils/layer";
-import { Numeric } from "@common/utils/math";
+import { type Hitbox } from "@common/utils/hitbox";
 import { ItemType, type ReifiableDef } from "@common/utils/objectDefinitions";
-import { Vec } from "@common/utils/vector";
 import type { Building } from "../objects/building";
 import type { ItemData } from "../objects/loot";
 import type { Obstacle } from "../objects/obstacle";
 import type { Player } from "../objects/player";
 import type { Projectile } from "../objects/projectile";
 import { InventoryItemBase } from "./inventoryItem";
+import { getMeleeHitbox, getMeleeTargets } from "@common/utils/gameHelpers";
 
 /**
  * A class representing a melee weapon
@@ -74,65 +72,41 @@ export class MeleeItem extends InventoryItemBase.derive(ItemType.Melee) {
 
             type MeleeObject = (Player | Obstacle | Building | Projectile) & { hitbox: Hitbox };
 
-            const position = Vec.add(
-                owner.position,
-                Vec.scale(Vec.rotate(definition.offset, owner.rotation), owner.sizeMod)
-            );
-            const hitbox = new CircleHitbox(definition.radius * owner.sizeMod, position);
-            const targets: MeleeObject[] = [];
+            const hitbox = getMeleeHitbox(owner, definition);
+            const objects = owner.game.grid.intersectsHitbox(hitbox);
+            const targets = getMeleeTargets<MeleeObject>(hitbox, definition, owner, owner.game.teamMode, objects);
 
-            for (const object of owner.game.grid.intersectsHitbox(hitbox)) {
-                if (
-                    (object.dead && !(object.isBuilding && object.definition.hasDamagedCeiling))
-                    || object === owner
-                    || !(object.isPlayer || object.isObstacle || object.isBuilding || object.isProjectile)
-                    || !object.damageable
-                    || (object.isObstacle && (object.definition.isStair || object.definition.noMeleeCollision))
-                    || !adjacentOrEquivLayer(object, owner.layer)
-                    || !object.hitbox?.collidesWith(hitbox)
-                ) continue;
+            for (const target of targets) {
+                const object = target.object;
 
-                targets.push(object as MeleeObject);
-            }
-
-            targets.sort((a, b) => {
-                if (owner.game.teamMode && a.isPlayer && a.teamID === owner.teamID) return Infinity;
-                if (owner.game.teamMode && b.isPlayer && b.teamID === owner.teamID) return -Infinity;
-
-                return (hitbox.getIntersection(b.hitbox)?.pen ?? Infinity) - (hitbox.getIntersection(a.hitbox)?.pen ?? Infinity);
-            });
-
-            const numTargets = Numeric.min(targets.length, definition.maxTargets ?? 1);
-            for (let i = 0; i < numTargets; i++) {
-                const target = targets[i];
                 let multiplier = 1;
 
                 multiplier *= this.owner.mapPerkOrDefault(PerkIds.Berserker, ({ damageMod }) => damageMod, 1);
                 multiplier *= this.owner.mapPerkOrDefault(PerkIds.Lycanthropy, ({ damageMod }) => damageMod, 1);
                 multiplier *= this.owner.mapPerkOrDefault(PerkIds.Infected, ({ damageMod }) => damageMod, 1);
 
-                if (target.isObstacle) {
-                    multiplier *= definition.piercingMultiplier !== undefined && target.definition.impenetrable
+                if (object.isObstacle) {
+                    multiplier *= definition.piercingMultiplier !== undefined && object.definition.impenetrable
                         ? definition.piercingMultiplier
                         : definition.obstacleMultiplier;
 
-                    if (target.definition.material === "ice") {
+                    if (object.definition.material === "ice") {
                         multiplier *= definition.iceMultiplier ?? 0.01;
                     }
                 }
 
-                if (target.isProjectile) {
+                if (object.isProjectile) {
                     multiplier *= definition.obstacleMultiplier;
                 }
 
-                target.damage({
+                object.damage({
                     amount: definition.damage * multiplier,
                     source: owner,
                     weaponUsed: this
                 });
 
-                if (target.isObstacle && !target.dead) {
-                    target.interact(this.owner);
+                if (object.isObstacle && !object.dead) {
+                    object.interact(this.owner);
                 }
             }
 

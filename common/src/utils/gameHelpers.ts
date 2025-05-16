@@ -1,8 +1,10 @@
 import type { ObjectCategory } from "../constants";
+import type { MeleeDefinition } from "../definitions/items/melees";
 import type { ObstacleDefinition } from "../definitions/obstacles";
 import type { Orientation } from "../typings";
 import type { CommonGameObject, CommonObjectMapping } from "./gameObject";
-import { RectangleHitbox } from "./hitbox";
+import { CircleHitbox, RectangleHitbox, type Hitbox } from "./hitbox";
+import { adjacentOrEquivLayer } from "./layer";
 import { Geometry, Numeric } from "./math";
 import { Vec, type Vector } from "./vector";
 
@@ -277,4 +279,102 @@ export function raycastSolids<T extends CommonGameObject>(
         res.distance = Math.sqrt(res.distance);
     }
     return res;
+}
+
+export function getMeleeHitbox(player: CommonObjectMapping[ObjectCategory.Player], definition: MeleeDefinition): CircleHitbox {
+    const position = Vec.add(
+        player.position,
+        Vec.scale(Vec.rotate(definition.offset, player.rotation), player.sizeMod)
+    );
+    return new CircleHitbox(definition.radius * player.sizeMod, position);
+}
+
+type MeleeObject = (
+    CommonObjectMapping[ObjectCategory.Player] |
+    CommonObjectMapping[ObjectCategory.Obstacle] |
+    CommonObjectMapping[ObjectCategory.Building] |
+    CommonObjectMapping[ObjectCategory.Projectile]
+) & { hitbox: Hitbox };
+
+interface MeleeTarget<T extends MeleeObject> {
+    object: T
+    position: Vector
+    direction: Vector
+    pen: number
+}
+
+export function getMeleeTargets<T extends MeleeObject>(
+    hitbox: CircleHitbox,
+    definition: MeleeDefinition,
+    player: CommonObjectMapping[ObjectCategory.Player],
+    teamMode: boolean,
+    objects: Iterable<CommonGameObject>,
+    debugRenderer?: { addLine: (a: Vector, b: Vector, color: number, alpha?: number) => void }
+): Array<MeleeTarget<T>> {
+    const targets: Array<MeleeTarget<T>> = [];
+
+    const raycastLength = Geometry.distance(player.position, hitbox.position) + hitbox.radius;
+
+    for (const object of objects) {
+        if (!(object.isPlayer || object.isObstacle || object.isBuilding || object.isProjectile)) continue;
+        if (object.dead || !object.damageable) continue;
+        if (object === player) continue;
+        if (object.isObstacle && (object.definition.isStair || object.definition.noMeleeCollision)) continue;
+        if (object.isProjectile && !object.definition.c4) continue;
+        if (!adjacentOrEquivLayer(object, player.layer)) continue;
+        if (!object.hitbox) continue;
+
+        const intersection = hitbox.getIntersection(object.hitbox);
+        if (!intersection) continue;
+
+        const hitPosition = Vec.add(
+            hitbox.position,
+            Vec.scale(intersection.dir, hitbox.radius - intersection.pen)
+        );
+
+        const direction = Vec.normalize(Vec.sub(hitPosition, player.position));
+        const raycastEnd = Vec.add(player.position, Vec.scale(direction, raycastLength));
+
+        debugRenderer?.addLine(player.position, raycastEnd, 0xff0000);
+
+        const raycast = raycastSolids(
+            objects,
+            player.position,
+            raycastEnd,
+            object => {
+                if (!adjacentOrEquivLayer(object, player.layer)) return false;
+                // ignore obstacles the player cant collide with for the raycasting only
+                // so eg bushes wont prevent hitting stuff inside them
+                if (object.isObstacle && (
+                    object.definition.noCollisions
+                    || object.definition.isStair
+                    || object.definition.noMeleeCollision
+                )) return false;
+
+                return true;
+            }
+        );
+
+        // if the raycast doesn't hit this object, it means its behind a wall / another object, so ignore it
+        if (raycast && raycast.object !== object) {
+            continue;
+        }
+
+        targets.push({
+            object: object as unknown as T,
+            // prefer the raycast position and direction since its more accurate
+            position: raycast?.position ?? hitPosition,
+            direction: raycast?.normal ? raycast.normal : Vec.invert(intersection.dir),
+            pen: intersection.pen
+        });
+    }
+
+    targets.sort((a, b) => {
+        if (teamMode && a.object.isPlayer && a.object.teamID === player.teamID) return Infinity;
+        if (teamMode && b.object.isPlayer && b.object.teamID === player.teamID) return -Infinity;
+
+        return b.pen - a.pen;
+    });
+
+    return targets.splice(0, definition.maxTargets ?? 1);
 }
