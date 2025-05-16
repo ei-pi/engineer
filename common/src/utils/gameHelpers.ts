@@ -300,7 +300,7 @@ interface MeleeTarget<T extends MeleeObject> {
     object: T
     position: Vector
     direction: Vector
-    pen: number
+    distance: number
 }
 
 export function getMeleeTargets<T extends MeleeObject>(
@@ -335,9 +335,11 @@ export function getMeleeTargets<T extends MeleeObject>(
         const direction = Vec.normalize(Vec.sub(hitPosition, player.position));
         const raycastEnd = Vec.add(player.position, Vec.scale(direction, raycastLength));
 
-        debugRenderer?.addLine(player.position, raycastEnd, 0xff0000);
+        debugRenderer?.addLine(player.position, raycastEnd, 0x0000ff);
 
-        const raycast = raycastSolids(
+        let raycast: { position: Vector, distance: number, normal: Vector } | null = null;
+
+        const obstacleRaycast = raycastSolids(
             objects,
             player.position,
             raycastEnd,
@@ -355,25 +357,53 @@ export function getMeleeTargets<T extends MeleeObject>(
             }
         );
 
-        // if the raycast doesn't hit this object, it means its behind a wall / another object, so ignore it
-        if (raycast && raycast.object !== object) {
-            continue;
+        raycast = obstacleRaycast;
+
+        if (obstacleRaycast) {
+            debugRenderer?.addLine(player.position, obstacleRaycast.position, 0xff0000);
+            // for players we must check if the obstacle raycast distance is lower than the player raycast distance
+            // to check if its behind a wall
+            if (object.isPlayer) {
+                const playerRaycast = object.hitbox.intersectsLine(player.position, raycastEnd);
+                if (!playerRaycast) continue;
+
+                debugRenderer?.addLine(player.position, playerRaycast.point, 0xffff00);
+
+                const toPlayerDist = Geometry.distance(playerRaycast.point, player.position);
+
+                raycast = {
+                    distance: toPlayerDist,
+                    normal: playerRaycast.normal,
+                    position: playerRaycast.point
+                };
+
+                // arbitrary 0.05 to fix a rare case where you can't hit players that are perfectly
+                // touching a wall because the distance between the player raycast and wall raycast is really similar
+                if (toPlayerDist - 0.05 > obstacleRaycast.distance) continue;
+
+                // otherwise just check if the obstacle we are hitting is the raycasted obstacle
+            } else if (obstacleRaycast.object !== object) {
+                continue;
+            }
         }
+        const finalHitPosition = raycast?.position ?? hitPosition;
 
         targets.push({
             object: object as unknown as T,
             // prefer the raycast position and direction since its more accurate
-            position: raycast?.position ?? hitPosition,
-            direction: raycast?.normal ? raycast.normal : Vec.invert(intersection.dir),
-            pen: intersection.pen
+            position: finalHitPosition,
+            direction: raycast?.normal ?? Vec.invert(intersection.dir),
+            distance: raycast?.distance ?? Geometry.distance(player.position, finalHitPosition)
         });
     }
 
     targets.sort((a, b) => {
+        // give teammates a lower priority
         if (teamMode && a.object.isPlayer && a.object.teamID === player.teamID) return Infinity;
         if (teamMode && b.object.isPlayer && b.object.teamID === player.teamID) return -Infinity;
 
-        return b.pen - a.pen;
+        // sort by closest to player
+        return a.distance - b.distance;
     });
 
     return targets.splice(0, definition.maxTargets ?? 1);

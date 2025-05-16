@@ -892,7 +892,9 @@ export class Player extends GameObject.derive(ObjectCategory.Player) {
                     );
                 }
 
-                getMeleeTargets(hitbox, this.activeItem, this, Game.teamMode, Game.objects, DebugRenderer);
+                if (this.isActivePlayer) {
+                    getMeleeTargets(hitbox, this.activeItem, this, Game.teamMode, Game.objects, DebugRenderer);
+                }
                 break;
             }
         }
