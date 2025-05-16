@@ -7,7 +7,7 @@ import type { ObstacleDefinition } from "../definitions/obstacles";
 import type { SyncedParticleDefinition } from "../definitions/syncedParticles";
 import type { ThrowableDefinition } from "../definitions/items/throwables";
 import type { Orientation } from "../typings";
-import type { CircleHitbox } from "./hitbox";
+import type { CircleHitbox, Hitbox } from "./hitbox";
 import type { AbstractConstructor, Constructor, PredicateFor } from "./misc";
 import type { Vector } from "./vector";
 
@@ -49,6 +49,7 @@ export type CommonObjectMapping = {
     }
     [ObjectCategory.Obstacle]: {
         readonly definition: ObstacleDefinition
+        hitbox: Hitbox
     }
     [ObjectCategory.DeathMarker]: object
     [ObjectCategory.Loot]: {
@@ -57,6 +58,7 @@ export type CommonObjectMapping = {
     [ObjectCategory.Building]: {
         readonly definition: BuildingDefinition
         orientation: Orientation
+        hitbox?: Hitbox
     }
     [ObjectCategory.Decal]: {
         readonly definition: DecalDefinition
