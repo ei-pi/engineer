@@ -276,6 +276,36 @@ export const Geometry = Object.freeze({
     isTriangleCounterClockWise(a: Vector, b: Vector, c: Vector): boolean {
         return b.x * a.y + c.x * b.y + a.x * c.y < a.x * b.y + b.x * c.y + c.x * a.y;
     },
+    /**
+     * Checks if a polygon is convex
+     * @param verts The polygon vertices
+     * @return true if the polygon is convex, false if concave
+     */
+    isPolygonConvex(verts: readonly Vector[]) {
+        let lastDirection = 0;
+
+        for (let i = 0; i < verts.length; i++) {
+            const prevIndex = i === 0 ? verts.length - 1 : i - 1;
+            const nextIndex = i === verts.length - 1 ? 0 : i + 1;
+
+            const currentToPrev = Vec.sub(verts[i], verts[prevIndex]);
+            const nextToCurrent = Vec.sub(verts[nextIndex], verts[i]);
+
+            const direction = Vec.crossProduct(currentToPrev, nextToCurrent) > 0 ? 1 : -1;
+
+            if (i !== 0 && direction !== lastDirection) {
+                return false;
+            }
+            lastDirection = direction;
+        }
+
+        return true;
+    },
+    /**
+     * Calculates the normals of a polygon (the direction each face is pointing)
+     * @param verts The polygon vertices
+     * @return An array of vectors representing the polygon faces directions
+     */
     polygonNormals(verts: readonly Vector[]): Vector[] {
         return verts.map((_, i) => {
             const va = verts[i];
