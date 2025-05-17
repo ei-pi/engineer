@@ -420,8 +420,7 @@ export class Obstacle extends GameObject.derive(ObjectCategory.Obstacle) {
             : this.definition.zIndex ?? ZIndexes.ObstaclesLayer1;
 
         if (this._door === undefined) {
-            if (definition.hitbox.type === HitboxType.Polygon
-                && definition.rotationMode === RotationMode.Full) {
+            if (definition.rotationMode === RotationMode.Full) {
                 this.hitbox = definition.hitbox.transformWithAngle(
                     this.position,
                     this.scale,

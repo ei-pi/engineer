@@ -555,6 +555,7 @@ export const ObjectSerializations: { [K in ObjectCategory]: ObjectSerialization<
             switch (definition.rotationMode) {
                 case RotationMode.Full: {
                     data.rotation.rotation = stream.readRotation2();
+                    data.rotation.orientation = Angle.rotationToOrientation(data.rotation.rotation);
                     break;
                 }
                 case RotationMode.Limited:
