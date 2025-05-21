@@ -3617,7 +3617,7 @@ export const Guns = new InventoryItemDefinitions<GunDefinition>(([
         noMuzzleFlash: true,
         noFlechettes: true,
         speedMultiplier: 1,
-        recoilMultiplier: 0.5,
+        recoilMultiplier: 0.7,
         recoilDuration: 500,
         fireMode: FireMode.Auto,
         shotSpread: 0.5,

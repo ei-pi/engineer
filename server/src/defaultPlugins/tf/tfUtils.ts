@@ -39,8 +39,10 @@ export const disciplinaryActionId = verifyIdExists("disciplinary_action", Melees
 export const specialAmmoId = verifyIdExists("__special__", Ammos, "__special__");
 
 export const scExplosionId = verifyIdExists("tf_sc_nrg_ball_explosion", Explosions, "Short Circuit explosion");
-export const cowManglerChargeId = verifyIdExists("cow_mangler_charge_explosion", Explosions, "Cow Mangler explosion");
+export const cowManglerExplosionId = verifyIdExists("cow_mangler_explosion", Explosions, "Cow Mangler explosion");
+export const cowManglerChargeId = verifyIdExists("cow_mangler_charge_explosion", Explosions, "Cow Mangler charge-shot explosion");
 export const directPillExplosionId = verifyIdExists("tf_stock_pill_explosion_direct", Explosions, "Direct pill explosion");
+export const rollerPillExplosionId = verifyIdExists("tf_stock_pill_explosion_roller", Explosions, "Roller pill explosion");
 
 export const shortCircuitProjectile = verifyIdExists("tf_short_circuit_nrg_ball", Throwables, "Short Circuit throwable");
 export const grenadeLauncherPill = verifyIdExists("tf_stock_pill", Throwables, "Grenade Launcher pill");
