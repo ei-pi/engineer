@@ -803,7 +803,7 @@ class TFTeleporterExit extends TFTeleporter<TFBuildingType.TeleExit> {
                     position: Vec.add(origin, Vec.fromPolar(angle, distStart)),
                     zIndex: ZIndexes.Players + 1,
                     lifetime: 3e3,
-                    tint: new Color({ h: this.tfTeam.hue + random(0, 30), s: random(70, 90), l: random(50, 80) }).toNumber(),
+                    tint: new Color({ h: this.tfTeam.hue + random(0, 20), s: random(70, 90), l: random(50, 80) }).toNumber(),
                     layer: this.layer,
                     onUpdate: (part, interp) => {
                         part.position = Vec.add(

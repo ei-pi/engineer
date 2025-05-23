@@ -14,8 +14,10 @@ import { type Game } from "../game";
 import type { GunItem } from "../inventory/gunItem";
 import type { MeleeItem } from "../inventory/meleeItem";
 import type { ThrowableItem } from "../inventory/throwableItem";
+import type { Building } from "./building";
 import { BaseGameObject, DamageParams, GameObject } from "./gameObject";
 import { Obstacle } from "./obstacle";
+import type { Player } from "./player";
 import type { TFBuilding } from "./tfBuilding";
 
 export interface ProjectileParams {
@@ -113,7 +115,6 @@ export class Projectile extends BaseGameObject.derive(ObjectCategory.Projectile)
         }
 
         const initialLastPosition = Vec.clone(this.position);
-
         const dt = this.game.dt / 1000;
 
         const objects = this.game.grid.intersectsHitbox(
@@ -124,7 +125,7 @@ export class Projectile extends BaseGameObject.derive(ObjectCategory.Projectile)
         const collisions: Array<{
             position: Vector
             normal: Vector
-            object: GameObject
+            object: Building | Obstacle | Player | TFBuilding
             distance: number
             isLine?: boolean
         }> = [];
@@ -160,15 +161,12 @@ export class Projectile extends BaseGameObject.derive(ObjectCategory.Projectile)
             const lineIntersection = hitbox.intersectsLine(this._lastPosition, this.position);
             if (lineIntersection) {
                 const position = Vec.add(
-                    lineIntersection.point, Vec.scale(
-                        Vec.normalize(
-                            Vec.sub(
-                                lineIntersection.point,
-                                this._lastPosition
-                            )
-                        ),
-                        -this.hitbox.radius / 5
-                    ));
+                    lineIntersection.point,
+                    Vec.scale(
+                        lineIntersection.normal,
+                        this.hitbox.radius + 0.1
+                    )
+                );
                 collisions.push({
                     position,
                     normal: lineIntersection.normal,
@@ -203,14 +201,14 @@ export class Projectile extends BaseGameObject.derive(ObjectCategory.Projectile)
                 this.position = collision.position;
             }
 
-            if (!this.inAir) continue;
-
-            if ((object.isObstacle || object.isPlayer || object.isTFBuilding) && this.definition.impactDamage) {
-                const damage = this.definition.impactDamage
-                    * (object.isObstacle ? this.definition.obstacleMultiplier ?? 1 : 1);
-                object.damage({ amount: damage, source: this.owner, weaponUsed: this.source });
+            if (!this.inAir) {
+                if ((object.isObstacle || object.isPlayer || object.isTFBuilding) && this.definition.impactDamage) {
+                    const damage = this.definition.impactDamage
+                        * (object.isObstacle ? this.definition.obstacleMultiplier ?? 1 : 1);
+                    object.damage({ amount: damage, source: this.owner, weaponUsed: this.source });
+                }
+                if (object.dead) continue;
             }
-            if (object.dead) continue;
 
             this.hitbox.resolveCollision(object.hitbox);
             this._reflect(collision.normal);
@@ -317,7 +315,7 @@ export class Projectile extends BaseGameObject.derive(ObjectCategory.Projectile)
 
     protected _reflect(normal: Vector): void {
         const length = Vec.length(this._velocity);
-        const direction = Vec.scale(this._velocity, 1 / length);
+        const direction = Vec.scale(this._velocity, length === 0 ? 0 : 1 / length);
         const dot = Vec.dotProduct(direction, normal);
         const newDir = Vec.add(Vec.scale(normal, dot * -2), direction);
         this._velocity = Vec.scale(newDir, length * (this.definition.physics.elasticity ?? 0.3));

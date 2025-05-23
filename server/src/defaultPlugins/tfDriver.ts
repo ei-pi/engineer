@@ -26,7 +26,8 @@ import { GamePlugin } from "../pluginManager";
 import { TFCrossbowSyringe } from "./tf/crossbowSyringe";
 import { TFScNrgBall } from "./tf/scNrgBall";
 import { TFPill } from "./tf/tfPill";
-import { axtinguisherId, cowManglerChargeId, cowManglerId, crusadersCrossbowId, directPillExplosionId, disciplinaryActionId, eurekaEffectId, flareGunId, frontierJusticeAusId, frontierJusticeId, grenadeLauncherId, gunslingerId, isFrontierJustice, jagId, neonAnnihilatorId, pomsonId, rescueRangerId, rollerPillExplosionId, scExplosionId, shortCircuitId, southernHospitalityId, specialAmmoId, ullapoolCaberId, ullapoolCaberUsedId, widowmakerId, wranglerId } from "./tf/tfUtils";
+import { axtinguisherId, cowManglerChargeId, cowManglerId, crusadersCrossbowId, directPillExplosionId, disciplinaryActionId, eurekaEffectId, flareGunId, frontierJusticeAusId, frontierJusticeId, grenadeLauncherId, grenadeLauncherPill, gunslingerId, isFrontierJustice, jagId, neonAnnihilatorId, pomsonId, rescueRangerId, rollerPillExplosionId, scExplosionId, shortCircuitId, southernHospitalityId, specialAmmoId, ullapoolCaberId, ullapoolCaberUsedId, widowmakerId, wranglerId } from "./tf/tfUtils";
+import { Throwables } from "@common/definitions/items/throwables";
 
 /**
  * Plugin to drive lots of the internal game logic
@@ -278,7 +279,7 @@ export class TFDriver extends GamePlugin {
                 case grenadeLauncherId: {
                     const proj = new TFPill(
                         player.game,
-                        determineProjectileSpawn(item, player),
+                        determineProjectileSpawn(item, player, Throwables.fromString(grenadeLauncherPill).hitboxRadius),
                         player.layer,
                         item,
                         player
@@ -290,7 +291,7 @@ export class TFDriver extends GamePlugin {
             }
         });
 
-        function determineProjectileSpawn(item: GunItem, owner: Player): Vector {
+        function determineProjectileSpawn(item: GunItem, owner: Player, padding = 0.2): Vector {
             const definition = item.definition;
             const jitter = definition.jitterRadius ?? 0;
 
@@ -323,7 +324,7 @@ export class TFDriver extends GamePlugin {
                 if (intersection === null) continue;
 
                 if (distToPos > Geometry.distanceSquared(startPosition, intersection.point)) {
-                    position = Vec.sub(intersection.point, Vec.rotate(Vec.create(0.2 + jitter, 0), owner.rotation));
+                    position = Vec.sub(intersection.point, Vec.rotate(Vec.create(padding + jitter, 0), owner.rotation));
                     distToPos = Geometry.distanceSquared(startPosition, position);
                 }
             }

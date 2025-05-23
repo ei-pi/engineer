@@ -12,9 +12,11 @@ import { areFriendlyPlayers } from "@common/utils/tfTeam";
 import { Vec } from "@common/utils/vector";
 import type { Vector } from "matter-js";
 import type { Game } from "../../game";
-import type { GameObject } from "../../objects/gameObject";
+import type { Building } from "../../objects/building";
+import type { Obstacle } from "../../objects/obstacle";
 import type { Player } from "../../objects/player";
 import { Projectile, type ProjectileParams } from "../../objects/projectile";
+import type { TFBuilding } from "../../objects/tfBuilding";
 import { directPillExplosionId, grenadeLauncherId, grenadeLauncherPill } from "./tfUtils";
 
 const glItem = Guns.fromString(grenadeLauncherId);
@@ -29,12 +31,14 @@ export class TFPill extends Projectile {
     // it therefore also uses the "weak" 60-damage explosion
     hasBounced = false;
 
+    declare readonly owner: Player;
+
     constructor(
         game: Game,
         position: Vector,
         layer: Layer,
         item: ProjectileParams["source"],
-        readonly owner: Player
+        owner: Player
     ) {
         super(
             game,
@@ -58,6 +62,7 @@ export class TFPill extends Projectile {
             }
         );
 
+        this.rotation = this.owner.rotation;
         this._angularVelocity = randomSign() * 5;
     }
 
@@ -116,7 +121,7 @@ export class TFPill extends Projectile {
         const collisions: Array<{
             position: Vector
             normal: Vector
-            object: GameObject
+            object: Building | Obstacle | Player | TFBuilding
             distance: number
             isLine?: boolean
         }> = [];
@@ -154,13 +159,8 @@ export class TFPill extends Projectile {
                 const position = Vec.add(
                     lineIntersection.point,
                     Vec.scale(
-                        Vec.normalize(
-                            Vec.sub(
-                                lineIntersection.point,
-                                this._lastPosition
-                            )
-                        ),
-                        -this.hitbox.radius / 5
+                        lineIntersection.normal,
+                        this.hitbox.radius + 0.1
                     )
                 );
                 collisions.push({
@@ -177,7 +177,7 @@ export class TFPill extends Projectile {
 
         for (const collision of collisions) {
             const { object } = collision;
-            if (!object.hitbox) continue;
+            if (object.hitbox === undefined) continue;
 
             if (object.isObstacle) {
                 if (object.definition.isStair) {
@@ -193,7 +193,7 @@ export class TFPill extends Projectile {
                 if (this._obstaclesBelow.has(object)) continue;
             }
 
-            // let pills slide through players & buildings
+            // let pills slide through players & engi buildings
             if (collision.isLine && !this.inAir && !(object.isPlayer || object.isTFBuilding)) {
                 this.position = collision.position;
             }
@@ -209,6 +209,12 @@ export class TFPill extends Projectile {
                 this._detonate(directPillExplosionId);
                 return;
             }
+
+            if (object.isObstacle && object.definition.isWindow) {
+                object.damage({ amount: Infinity });
+                continue;
+            }
+
             if (object.dead) continue;
 
             this.hasBounced = true;
@@ -254,7 +260,6 @@ export class TFPill extends Projectile {
         else if (onFloor || sittingOnObstacle) speedDrag = drag.ground;
 
         this.inAir = !onFloor && !sittingOnObstacle;
-
         this._velocity = Vec.scale(this._velocity, 1 / (1 + dt * speedDrag));
 
         this._lastPosition = Vec.clone(this.position);

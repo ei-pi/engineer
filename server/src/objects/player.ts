@@ -29,6 +29,7 @@ import { UpdatePacket, type PlayerData, type TFBuildingHudData, type UpdateDataC
 import { PlayerModifiers, type Orientation } from "@common/typings";
 import { CircleHitbox, RectangleHitbox, type Hitbox } from "@common/utils/hitbox";
 import { adjacentOrEqualLayer, isVisibleFromLayer } from "@common/utils/layer";
+import { Logger } from "@common/utils/logging";
 import { Angle, Collision, Geometry, HALF_PI, Numeric } from "@common/utils/math";
 import { type Mutable, type SDeepMutable, type Timeout } from "@common/utils/misc";
 import { DefinitionType, ItemType, type EventModifiers, type ExtendedWearerAttributes, type ReferenceTo, type ReifiableDef, type WearerAttributes } from "@common/utils/objectDefinitions";
@@ -61,7 +62,6 @@ import { type Obstacle } from "./obstacle";
 import { Projectile } from "./projectile";
 import { type SyncedParticle } from "./syncedParticle";
 import { TFBuilding, type TFBuildingForType } from "./tfBuilding";
-import { Logger } from "@common/utils/logging";
 
 export interface PlayerSocketData {
     player?: Player
@@ -753,7 +753,7 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
         };
 
         // {
-        //     const level = 2;
+        //     const level = 0;
         //     const teleEntrance = TFBuildings.fromString(TFBuildingType.TeleEntrance).levels[level].hitbox;
         //     const entrance = this.game.map.getRandomPosition(
         //         teleEntrance,
@@ -865,7 +865,7 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
             }
         }
 
-        if (fst) {
+        {
             const level = 2;
             const pos = this.game.map.getRandomPosition(
                 TFBuildings.fromString(TFBuildingType.Dispenser).levels[level].hitbox,
@@ -898,86 +898,87 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
         }
 
         if (fst) {
-            this.inventory.addOrReplaceWeapon(0, "grenade_launcher");
-            // this.inventory.addOrReplaceWeapon(1, "short_circuit");
-            this.inventory.addOrReplaceWeapon(2, "wrench_aus");
+            // this.inventory.addOrReplaceWeapon(0, "grenade_launcher");
+            // this.inventory.addOrReplaceWeapon(1, "rescue_ranger");
+            this.inventory.addOrReplaceWeapon(2, "jag");
 
             // this.inventory.items.setItem("gauze", Infinity);
             // this.inventory.items.setItem("medikit", Infinity);
             // this.inventory.items.setItem("cola", Infinity);
             // this.inventory.items.setItem("tablets", Infinity);
 
-            // this.minAdrenaline = this.maxAdrenaline;
-            // this.inventory.backpack = Loots.fromString("tactical_pack");
-            // this.inventory.vest = Loots.fromString("tactical_vest");
-            // this.inventory.helmet = Loots.fromString("tactical_helmet");
+            this.minAdrenaline = this.maxAdrenaline;
+            this.inventory.backpack = Loots.fromString("tactical_pack");
+            this.inventory.vest = Loots.fromString("tactical_vest");
+            this.inventory.helmet = Loots.fromString("tactical_helmet");
         } else {
-            // for (const ammo of Ammos) {
-            //     this.inventory.items.setItem(ammo.idString, Infinity);
-            // }
-            // this.inventory.backpack = Loots.fromString("tactical_pack");
-            // this.inventory.vest = Loots.fromString("tactical_vest");
-            // this.inventory.helmet = Loots.fromString("tactical_helmet");
+            for (const ammo of Ammos) {
+                this.inventory.items.setItem(ammo.idString, Infinity);
+            }
+            this.inventory.backpack = Loots.fromString("tactical_pack");
+            this.inventory.vest = Loots.fromString("tactical_vest");
+            this.inventory.helmet = Loots.fromString("tactical_helmet");
 
-            // const give = (idString: ReferenceTo<GunDefinition>): void => {
-            //     const primaryItem = this.inventory.getWeapon(this.inventory.appendWeapon(idString)) as GunItem;
-            //     const primaryDefinition = primaryItem.definition;
+            const give = (idString: ReferenceTo<GunDefinition>): void => {
+                const primaryItem = this.inventory.getWeapon(this.inventory.appendWeapon(idString)) as GunItem;
+                const primaryDefinition = primaryItem.definition;
 
-            //     primaryItem.ammo = primaryDefinition.capacity;
+                primaryItem.ammo = primaryDefinition.capacity;
 
-            //     if (!Ammos.fromString(primaryDefinition.ammoType).ephemeral) {
-            //         this.inventory.items.setItem(
-            //             primaryDefinition.ammoType,
-            //             this.inventory.backpack.maxCapacity[primaryDefinition.ammoType]
-            //         );
-            //     }
-            // };
+                if (!Ammos.fromString(primaryDefinition.ammoType).ephemeral) {
+                    this.inventory.items.setItem(
+                        primaryDefinition.ammoType,
+                        this.inventory.backpack.maxCapacity[primaryDefinition.ammoType]
+                    );
+                }
+            };
 
-            // this.tfMetal = Infinity;
+            this.tfMetal = Infinity;
 
-            // give(pickRandomInArray([
-            //     "model_37",
-            //     "m3k",
-            //     "flues",
-            //     "hp18",
-            //     "vepr12",
-            //     "m590m",
-            //     "usas12",
-            //     "dt11",
-            //     "shotgun",
-            //     "panic_attack",
-            //     "frontier_justice",
-            //     "frontier_justice_aus",
-            //     "widowmaker",
-            //     "pomson_6000",
-            //     "rescue_ranger",
-            //     "flare_gun",
-            //     "mcx_spear",
-            //     "stoner_63",
-            //     "mg36",
-            //     "sr25",
-            //     "grenade_launcher"
-            // ]));
+            give(pickRandomInArray([
+                "model_37",
+                "m3k",
+                "flues",
+                "hp18",
+                "vepr12",
+                "m590m",
+                "usas12",
+                "dt11",
+                "shotgun",
+                "panic_attack",
+                "frontier_justice",
+                "frontier_justice_aus",
+                "widowmaker",
+                "pomson_6000",
+                "rescue_ranger",
+                "flare_gun",
+                "mcx_spear",
+                "stoner_63",
+                "negev",
+                "mg36",
+                "sr25",
+                "grenade_launcher"
+            ]));
 
-            // give(pickRandomInArray([
-            //     "pistol",
-            //     "wrangler",
-            //     "short_circuit",
-            //     "g19",
-            //     "cz75a",
-            //     "deagle",
-            //     "rsh12"
-            // ]));
+            give(pickRandomInArray([
+                "pistol",
+                "wrangler",
+                "short_circuit",
+                "g19",
+                "cz75a",
+                "deagle",
+                "rsh12"
+            ]));
 
-            // this.inventory.addOrReplaceWeapon(2, pickRandomInArray([
-            //     "fists",
-            //     "wrench",
-            //     "wrench_aus",
-            //     "southern_hospitality",
-            //     "gunslinger",
-            //     "eureka_effect",
-            //     "jag"
-            // ]));
+            this.inventory.addOrReplaceWeapon(2, pickRandomInArray([
+                "fists",
+                "wrench",
+                "wrench_aus",
+                "southern_hospitality",
+                "gunslinger",
+                "eureka_effect",
+                "jag"
+            ]));
         }
 
         fst = false;

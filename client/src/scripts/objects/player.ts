@@ -127,6 +127,7 @@ export class Player extends GameObject.derive(ObjectCategory.Player) {
         tfPlacementHelper?: SuroiSprite
         tfWireframe?: SuroiSprite
         tfYoinkTracer?: SuroiSprite
+        tfBuildingClearance?: Graphics
         readonly backpack: SuroiSprite
         readonly helmet: SuroiSprite
         readonly weapon: SuroiSprite
@@ -1867,19 +1868,29 @@ export class Player extends GameObject.derive(ObjectCategory.Player) {
                 this.container.addChild(this.images.tfWireframe);
             }
 
+            if (this.images.tfBuildingClearance === undefined) {
+                this.images.tfBuildingClearance = new Graphics();
+                this.images.tfBuildingClearance
+                    .position = Vec.create(TFConstants.placementOffset * PIXI_SCALE, 0);
+
+                this.container.addChild(this.images.tfBuildingClearance);
+            }
+
             const building = this.tfHauling?.idString.replace("tf_", "");
             const miniPostfix = this.tfHaulingMini ? "_mini" : "";
             const level = this.tfHaulingMini || building?.includes("tele") ? "" : `_${this.tfMovingBuilding ?? 0}`;
             const name = building !== undefined ? `${building}${miniPostfix}` : undefined;
+            const isValidPlacement = this.tfPlacementValid && name !== undefined;
 
             this.images.tfBlueprint
                 .setFrame(`tf_blueprint_${name}`)
                 .setVisible(true)
+                .setAlpha(0.8)
                 .setRotation(this.tfPlacementOrientation * HALF_PI);
 
             this.images.tfWireframe
                 .setFrame(
-                    this.tfPlacementValid && name !== undefined
+                    isValidPlacement
                         ? `tf_wireframe_${name}${level}`
                         : "tf_wireframe_invalid"
                 )
@@ -1903,6 +1914,20 @@ export class Player extends GameObject.derive(ObjectCategory.Player) {
                     );
                 CameraManager.addObject(this.images.tfPlacementHelper);
             };
+
+            const color = isValidPlacement ? 0x00ff00 : 0x000000;
+            this.images.tfBuildingClearance
+                .clear()
+                .stroke({ width: isValidPlacement ? 3 : 1, color })
+                .fill({ color, alpha: isValidPlacement ? 0.2 : 0.1 })
+                .visible = this.tfHauling !== undefined;
+
+            if (this.tfHauling !== undefined) {
+                this.images.tfBuildingClearance
+                    .circle(0, 0, PIXI_SCALE * this.tfHauling.clearance.radius)
+                    .stroke()
+                    .fill();
+            }
 
             switch (this.tfHauling?.idString) {
                 case TFBuildingType.Sentry: {
@@ -1933,6 +1958,9 @@ export class Player extends GameObject.derive(ObjectCategory.Player) {
             this.images.tfBlueprint?.setVisible(false);
             this.images.tfWireframe?.setVisible(false);
             this.images.tfPlacementHelper?.setVisible(false);
+            if (this.images.tfBuildingClearance !== undefined) {
+                this.images.tfBuildingClearance.visible = false;
+            }
         }
     }
 
@@ -2561,6 +2589,9 @@ export class Player extends GameObject.derive(ObjectCategory.Player) {
                 }
 
                 let frame = def.animation.cook.cookingImage ?? def.animation.liveImage;
+                if (typeof frame !== "string") {
+                    frame = frame.frames[0];
+                }
 
                 if (this.halloweenThrowableSkin && !def.noSkin) {
                     frame += "_halloween";
@@ -2899,6 +2930,7 @@ export class Player extends GameObject.derive(ObjectCategory.Player) {
         images.tfPlacementHelper?.destroy();
         images.tfWireframe?.destroy();
         images.tfYoinkTracer?.destroy();
+        images.tfBuildingClearance?.destroy();
         images.backpack.destroy();
         images.helmet.destroy();
         images.weapon.destroy();
