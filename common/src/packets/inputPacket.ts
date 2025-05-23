@@ -9,6 +9,7 @@ import type { ScopeDefinition } from "../definitions/items/scopes";
 import type { ThrowableDefinition } from "../definitions/items/throwables";
 import { Loots } from "../definitions/loots";
 import { MapPings, type MapPingDefinition, type PlayerPing } from "../definitions/mapPings";
+import { Numeric } from "../utils/math";
 import type { DeepMutable } from "../utils/misc";
 import type { Vector } from "../utils/vector";
 import { Packet, PacketType } from "./packet";
@@ -119,7 +120,7 @@ export const InputPacket = new Packet<InputData>(PacketType.Input, {
         if (turning) {
             stream.writeRotation2(data.rotation);
             if (!isMobile) {
-                stream.writeFloat(data.distanceToMouse, 0, GameConstants.player.maxMouseDist, 2);
+                stream.writeFloat(Numeric.clamp(data.distanceToMouse, 0, GameConstants.player.maxMouseDist), 0, GameConstants.player.maxMouseDist, 2);
             }
         }
 

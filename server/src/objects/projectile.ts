@@ -151,15 +151,9 @@ export class Projectile extends BaseGameObject.derive(ObjectCategory.Projectile)
             const lineIntersection = hitbox.intersectsLine(this._lastPosition, this.position);
             if (lineIntersection) {
                 const position = Vec.add(
-                    lineIntersection.point, Vec.scale(
-                        Vec.normalize(
-                            Vec.sub(
-                                lineIntersection.point,
-                                this._lastPosition
-                            )
-                        ),
-                        -this.hitbox.radius / 5
-                    ));
+                    lineIntersection.point,
+                    Vec.scale(lineIntersection.normal, this.hitbox.radius + 0.1)
+                );
                 collisions.push({
                     position,
                     normal: lineIntersection.normal,
@@ -194,9 +188,7 @@ export class Projectile extends BaseGameObject.derive(ObjectCategory.Projectile)
                 this.position = collision.position;
             }
 
-            if (!this.inAir) continue;
-
-            if ((object.isObstacle || object.isPlayer) && this.definition.impactDamage) {
+            if (this.inAir && (object.isObstacle || object.isPlayer) && this.definition.impactDamage) {
                 const damage = this.definition.impactDamage
                     * (object.isPlayer ? 1 : this.definition.obstacleMultiplier ?? 1);
                 object.damage({ amount: damage, source: this.owner, weaponUsed: this.source });
@@ -266,7 +258,7 @@ export class Projectile extends BaseGameObject.derive(ObjectCategory.Projectile)
             || !Numeric.equals(this.rotation, lastRotation)
             || !Numeric.equals(this._height, lastHeight)
         ) {
-            this.game.grid.addObject(this);
+            this.game.grid.updateObject(this);
             this.setPartialDirty();
         }
     }
