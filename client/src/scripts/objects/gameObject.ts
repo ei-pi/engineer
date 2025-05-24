@@ -19,9 +19,9 @@ export abstract class GameObject<Cat extends ObjectCategory = ObjectCategory> ex
     layer: Layer = Layer.Ground;
 
     protected _oldPosition?: Vector;
-    private _lastPositionChange?: number;
-    private _position = Vec.create(0, 0);
-    private _positionManuallySet = false;
+    protected _lastPositionChange?: number;
+    protected _position = Vec.create(0, 0);
+    protected _positionManuallySet = false;
     get position(): Vector { return this._position; }
     set position(position: Vector) {
         if (this._positionManuallySet) {
@@ -53,9 +53,9 @@ export abstract class GameObject<Cat extends ObjectCategory = ObjectCategory> ex
     }
 
     protected _oldRotation?: number;
-    private _lastRotationChange?: number;
-    private _rotationManuallySet = false;
-    private _rotation = 0;
+    protected _lastRotationChange?: number;
+    protected _rotationManuallySet = false;
+    protected _rotation = 0;
     get rotation(): number { return this._rotation; }
     set rotation(rotation: number) {
         if (this._rotationManuallySet) {

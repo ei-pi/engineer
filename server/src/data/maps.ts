@@ -852,8 +852,8 @@ const maps = {
         ]
     },
     abcd: {
-        width: 512,
-        height: 512,
+        width: 128,
+        height: 128,
         spawn: { mode: SpawnMode.Center },
         oceanSize: 0,
         beachSize: 0

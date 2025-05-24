@@ -2,8 +2,7 @@ import { Explosions, type ExplosionDefinition } from "../definitions/explosions"
 import { Guns, type GunDefinition } from "../definitions/items/guns";
 import { Melees, type MeleeDefinition } from "../definitions/items/melees";
 import { Throwables, type ThrowableDefinition } from "../definitions/items/throwables";
-import { TFBuildings, type TFBuildingDefinition } from "../definitions/tfBuildings";
-import { DefinitionType } from "../utils/objectDefinitions";
+import { TFBuildings, type TFBuildingDefinition } from "../definitions/tf/tfBuildings";
 import { DataSplitTypes, Packet, PacketType } from "./packet";
 
 export enum DamageSources {
@@ -98,7 +97,7 @@ export const KillPacket = new Packet<KillData>(PacketType.Kill, {
 
         if (
             data.weaponUsed !== undefined
-            && data.weaponUsed.defType !== DefinitionType.Explosion
+            && "killstreak" in data.weaponUsed
             && data.weaponUsed.killstreak
         ) {
             strm.writeUint8(data.killstreak ?? 0);

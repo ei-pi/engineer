@@ -765,6 +765,7 @@ export class Inventory {
         item?.refreshModifiers();
         this.owner.updateAndApplyModifiers();
         this.owner.updateBackEquippedMelee();
+        this.owner.updateMetalCount();
 
         return old;
     }

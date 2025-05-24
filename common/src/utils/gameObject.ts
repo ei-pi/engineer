@@ -6,7 +6,7 @@ import { type ThrowableDefinition } from "../definitions/items/throwables";
 import { type LootDefinition, type WeaponDefinition } from "../definitions/loots";
 import { type ObstacleDefinition } from "../definitions/obstacles";
 import { type SyncedParticleDefinition } from "../definitions/syncedParticles";
-import type { TFBuildingDefinition } from "../definitions/tfBuildings";
+import { type TFBuildingDefinition } from "../definitions/tf/tfBuildings";
 import { type Orientation } from "../typings";
 import { type CircleHitbox } from "./hitbox";
 import { type AbstractConstructor, type Constructor, type PredicateFor } from "./misc";

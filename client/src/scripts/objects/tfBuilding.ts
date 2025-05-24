@@ -1,14 +1,15 @@
 import { ObjectCategory, ZIndexes } from "@common/constants";
 import { MaterialSounds } from "@common/definitions/obstacles";
-import { TFBuildings, TFBuildingType, TFSentryAnimation, tfSentryBulletWrangled, TFSentryConstants, TFSentryState, TFTeleporterConstants, TFTeleporterState, type TFBuildingDataMap, type TFBuildingDefinitionSpecific, type TFBuildingLevelData, type TFBuildingNetData } from "@common/definitions/tfBuildings";
-import { type Hitbox } from "@common/utils/hitbox";
+import { TFBuildings, tfSentryBulletWrangled, type TFBuildingDataMap, type TFBuildingDefinitionSpecific, type TFBuildingLevelData, type TFBuildingNetData } from "@common/definitions/tf/tfBuildings";
+import { TFBuildingType, TFDispenserConstants, TFSentryAnimation, TFSentryConstants, TFSentryState, TFTeleporterConstants, TFTeleporterState } from "@common/definitions/tf/tfConstants";
+import { RectangleHitbox, type Hitbox } from "@common/utils/hitbox";
 import { getEffectiveZIndex } from "@common/utils/layer";
-import { EaseFunctions, Geometry, Numeric, PI } from "@common/utils/math";
+import { Angle, EaseFunctions, Geometry, Numeric, PI } from "@common/utils/math";
 import type { Timeout } from "@common/utils/misc";
 import { pickRandomInArray, random, randomBoolean, randomFloat, randomPointInsideCircle, randomRotation, randomSign } from "@common/utils/random";
 import { teamForIdx, type TFTeamObj } from "@common/utils/tfTeam";
 import { Vec, type Vector } from "@common/utils/vector";
-import { Container } from "pixi.js";
+import { Color, Container, Graphics } from "pixi.js";
 import { Game } from "../game";
 import { CameraManager } from "../managers/cameraManager";
 import { ParticleManager } from "../managers/particleManager";
@@ -19,29 +20,6 @@ import { SuroiSprite, toPixiCoords } from "../utils/pixi";
 import type { Tween } from "../utils/tween";
 import { explosion } from "./explosion";
 import { GameObject } from "./gameObject";
-
-export interface TFBuildingClData {
-    [TFBuildingType.TeleEntrance]: {
-        state: TFTeleporterState
-        changeTime: number
-        glow: SuroiSprite
-        activate: SuroiSprite
-        indicator: SuroiSprite
-        rings: SuroiSprite[]
-        _indicatorUpdateTimeout?: Timeout
-    }
-    [TFBuildingType.TeleExit]: {
-        state: TFTeleporterState
-        changeTime: number
-        glow: SuroiSprite
-        activate: SuroiSprite
-        rings: SuroiSprite[]
-    }
-    [TFBuildingType.Sentry]: {
-        state: TFSentryState
-        changeTime: number
-    }
-}
 
 function withTeamName(name: string, tfTeam: TFTeamObj): string {
     return `${name}_${tfTeam.imgSuffix}`;
@@ -58,8 +36,6 @@ export class TFBuilding<Type extends TFBuildingType = TFBuildingType> extends Ga
     levelData!: TFBuildingLevelData<Type>;
     health!: number;
     specificData!: TFBuildingDataMap[Type];
-
-    clientSpecData!: TFBuildingClData[Type];
 
     readonly particleFrames = Array.from(
         { length: 6 },
@@ -81,7 +57,7 @@ export class TFBuilding<Type extends TFBuildingType = TFBuildingType> extends Ga
         this.fire = new SuroiSprite().setVisible(false).setVPos(randomPointInsideCircle(Vec.create(0, 0), 20));
         this.container.addChild(this.image, this.fire);
 
-        let target: typeof TFTeleporterEntrance | typeof TFTeleporterExit | typeof TFSentry;
+        let target: typeof TFTeleporterEntrance | typeof TFTeleporterExit | typeof TFSentry | typeof TFDispenser;
         switch (data.definition.idString) {
             case TFBuildingType.TeleEntrance: {
                 target = TFTeleporterEntrance;
@@ -93,6 +69,10 @@ export class TFBuilding<Type extends TFBuildingType = TFBuildingType> extends Ga
             }
             case TFBuildingType.Sentry: {
                 target = TFSentry;
+                break;
+            }
+            case TFBuildingType.Dispenser: {
+                target = TFDispenser;
                 break;
             }
         }
@@ -148,7 +128,6 @@ export class TFBuilding<Type extends TFBuildingType = TFBuildingType> extends Ga
 
         if (!this.dead && data.dead) {
             this.dead = true;
-            this.image.setVisible(false);
             this.fire.setVisible(false);
             this.updateZIndex();
 
@@ -315,6 +294,12 @@ abstract class TFTeleporter<TeleType extends TFBuildingType.TeleEntrance | TFBui
     static readonly tfRingAnimFctrIn = 1 - 1 / TFTeleporterConstants.teleportedAnimTme;
     static readonly tfRingAnimFctrOut = 1 + 1 / TFTeleporterConstants.teleportedAnimTme;
 
+    state = TFTeleporterState.Inactive;
+    changeTime = 0;
+    glow!: SuroiSprite;
+    activate!: SuroiSprite;
+    rings!: SuroiSprite[];
+
     isNew = true; // ! assignment ignored because of prototype manip hack
 
     protected override onInit(): void {
@@ -329,32 +314,31 @@ abstract class TFTeleporter<TeleType extends TFBuildingType.TeleEntrance | TFBui
         this.isNew = false;
 
         const isEntrance = this.definition.idString === TFBuildingType.TeleEntrance;
-        const clientSpecData = this.clientSpecData;
-        const { rings, glow, activate } = clientSpecData;
-        const delta = Date.now() - clientSpecData.changeTime;
+        const { rings, glow, activate } = this;
+        const delta = Date.now() - this.changeTime;
 
-        switch (clientSpecData.state) {
+        switch (this.state) {
             case TFTeleporterState.Inactive: {
                 if (isEntrance) {
-                    (this as unknown as TFTeleporterEntrance).clientSpecData.indicator.setVisible(false);
+                    (this as unknown as TFTeleporterEntrance).indicator.setVisible(false);
                 }
 
                 const opacityMul = 1 - Numeric.min(
-                    2 * (Date.now() - clientSpecData.changeTime) / TFTeleporter.tfFadeoutAnimTime,
+                    2 * (Date.now() - this.changeTime) / TFTeleporter.tfFadeoutAnimTime,
                     1
                 );
 
                 if (opacityMul <= 0 || this.dead) {
                     glow.setVisible(false);
                     activate.setVisible(false);
-                    for (const ring of clientSpecData.rings) {
+                    for (const ring of this.rings) {
                         ring.setVisible(false);
                     }
                 } else {
                     glow.setAlpha(opacityMul);
                     activate.setAlpha(opacityMul);
 
-                    for (const ring of clientSpecData.rings) {
+                    for (const ring of this.rings) {
                         ring.alpha *= 0.9;
                     }
                 }
@@ -362,7 +346,7 @@ abstract class TFTeleporter<TeleType extends TFBuildingType.TeleEntrance | TFBui
             }
             case TFTeleporterState.Active: {
                 const opacityMul = Numeric.min(
-                    (Date.now() - clientSpecData.changeTime) / TFTeleporter.tfRingAnimTime,
+                    (Date.now() - this.changeTime) / TFTeleporter.tfRingAnimTime,
                     1
                 );
 
@@ -373,8 +357,7 @@ abstract class TFTeleporter<TeleType extends TFBuildingType.TeleEntrance | TFBui
                     );
 
                 if (this.definition.idString === TFBuildingType.TeleEntrance) {
-                    (this as unknown as TFBuilding<TFBuildingType.TeleEntrance>)
-                        .clientSpecData
+                    (this as unknown as TFTeleporterEntrance)
                         .indicator
                         .setVisible(true)
                         .setAlpha(opacityMul);
@@ -430,11 +413,11 @@ abstract class TFTeleporter<TeleType extends TFBuildingType.TeleEntrance | TFBui
             }
             case TFTeleporterState.Teleported: {
                 if (isEntrance) {
-                    (this as unknown as TFTeleporterEntrance).clientSpecData.indicator.setVisible(false);
+                    (this as unknown as TFTeleporterEntrance).indicator.setVisible(false);
                 }
 
                 if (delta >= TFTeleporterConstants.teleportedAnimTme) {
-                    for (const ring of clientSpecData.rings) {
+                    for (const ring of this.rings) {
                         ring.setVisible(false);
                     }
                     break;
@@ -467,12 +450,12 @@ abstract class TFTeleporter<TeleType extends TFBuildingType.TeleEntrance | TFBui
             }
             case TFTeleporterState.Recharging: {
                 if (isEntrance) {
-                    (this as unknown as TFTeleporterEntrance).clientSpecData.indicator.setVisible(false);
+                    (this as unknown as TFTeleporterEntrance).indicator.setVisible(false);
                 }
 
                 const interp = delta / TFBuildings.fromString(TFBuildingType.TeleEntrance).levels[this.level].rechargeTime;
 
-                for (const ring of clientSpecData.rings) {
+                for (const ring of this.rings) {
                     ring.setVisible(false);
                 }
 
@@ -492,44 +475,46 @@ abstract class TFTeleporter<TeleType extends TFBuildingType.TeleEntrance | TFBui
         super.updateFromData(data, isNew);
 
         if (this.dead) {
-            this.image.setVisible(true).setFrame(this.withTeamName("tf_tele_residue"));
+            this.image.setFrame(this.withTeamName("tf_tele_residue"));
+        }
+
+        if (isNew) {
+            this.glow = new SuroiSprite(this.withTeamName("tf_tele_glow")).setVisible(false);
+            this.activate = new SuroiSprite(this.withTeamName("tf_tele_activate")).setAlpha(0);
+            this.rings = Array.from({ length: TFTeleporter.tfTeleRingCount }, () => new SuroiSprite(this.withTeamName("tf_tele_ring")).setVisible(false));
         }
     }
 
     override destroy(): void {
         super.destroy();
 
-        this.clientSpecData.glow.destroy();
-        this.clientSpecData.activate.destroy();
-        for (const ring of this.clientSpecData.rings) {
+        this.glow.destroy();
+        this.activate.destroy();
+        for (const ring of this.rings) {
             ring.destroy();
         }
     }
 }
 
 class TFTeleporterEntrance extends TFTeleporter<TFBuildingType.TeleEntrance> {
+    indicator!: SuroiSprite;
+    _indicatorUpdateTimeout?: Timeout;
+
     override updateFromData(data: TFBuildingNetData<TFBuildingType.TeleEntrance>, isNew: boolean): void {
         super.updateFromData(data, isNew);
 
         if (isNew) {
-            this.clientSpecData = {
-                glow: new SuroiSprite(this.withTeamName("tf_tele_glow")).setVisible(false),
-                activate: new SuroiSprite(this.withTeamName("tf_tele_activate")).setAlpha(0),
-                indicator: new SuroiSprite(this.withTeamName("tf_tele_indicator")).setVisible(false),
-                rings: Array.from({ length: TFTeleporter.tfTeleRingCount }, () => new SuroiSprite(this.withTeamName("tf_tele_ring")).setVisible(false)),
-                state: data.specificData.state,
-                changeTime: Date.now()
-            };
+            this.indicator = new SuroiSprite(this.withTeamName("tf_tele_indicator")).setVisible(false);
 
             this.container.addChild(
-                this.clientSpecData.glow,
-                this.clientSpecData.activate,
-                this.clientSpecData.indicator,
-                ...this.clientSpecData.rings
+                this.glow,
+                this.activate,
+                this.indicator,
+                ...this.rings
             );
         }
 
-        this.clientSpecData._indicatorUpdateTimeout?.kill();
+        this._indicatorUpdateTimeout?.kill();
 
         const otherPos = this.specificData.otherPos;
         const hasOther = otherPos !== undefined;
@@ -541,21 +526,21 @@ class TFTeleporterEntrance extends TFTeleporter<TFBuildingType.TeleEntrance> {
             const updateIndicator = (): void => {
                 if (otherPos !== undefined) {
                     const diff = Vec.sub(otherPos, this.position);
-                    this.clientSpecData.indicator.rotation = Math.atan2(diff.y, diff.x) - this.container.rotation;
-                    this.clientSpecData._indicatorUpdateTimeout = undefined;
+                    this.indicator.rotation = Math.atan2(diff.y, diff.x) - this.container.rotation;
+                    this._indicatorUpdateTimeout = undefined;
                     return;
                 }
 
-                this.clientSpecData._indicatorUpdateTimeout = Game.addTimeout(updateIndicator, 0);
+                this._indicatorUpdateTimeout = Game.addTimeout(updateIndicator, 0);
             };
 
             updateIndicator();
         }
 
-        if (this.clientSpecData.state !== data.specificData.state) {
-            this.clientSpecData.changeTime = Date.now();
+        if (this.state !== data.specificData.state) {
+            this.changeTime = Date.now();
         }
-        this.clientSpecData.state = data.specificData.state;
+        this.state = data.specificData.state;
     }
 
     override update(): void {
@@ -566,7 +551,7 @@ class TFTeleporterEntrance extends TFTeleporter<TFBuildingType.TeleEntrance> {
     override destroy(): void {
         super.destroy();
 
-        this.clientSpecData.indicator.destroy();
+        this.indicator.destroy();
     }
 }
 
@@ -575,18 +560,10 @@ class TFTeleporterExit extends TFTeleporter<TFBuildingType.TeleExit> {
         super.updateFromData(data, isNew);
 
         if (isNew) {
-            this.clientSpecData = {
-                glow: new SuroiSprite(this.withTeamName("tf_tele_glow")).setVisible(false),
-                activate: new SuroiSprite(this.withTeamName("tf_tele_activate")).setAlpha(0),
-                rings: Array.from({ length: TFTeleporter.tfTeleRingCount }, () => new SuroiSprite(this.withTeamName("tf_tele_ring")).setVisible(false)),
-                state: data.specificData.state,
-                changeTime: Date.now()
-            };
-
             this.container.addChild(
-                this.clientSpecData.glow,
-                this.clientSpecData.activate,
-                ...this.clientSpecData.rings
+                this.glow,
+                this.activate,
+                ...this.rings
             );
         }
 
@@ -594,10 +571,10 @@ class TFTeleporterExit extends TFTeleporter<TFBuildingType.TeleExit> {
             this.image.setFrame(this.withTeamName(this.specificData.hasOther ? "tf_tele_active" : "tf_tele_inactive"));
         }
 
-        if (this.clientSpecData.state !== data.specificData.state) {
-            this.clientSpecData.changeTime = Date.now();
+        if (this.state !== data.specificData.state) {
+            this.changeTime = Date.now();
         }
-        this.clientSpecData.state = data.specificData.state;
+        this.state = data.specificData.state;
     }
 
     override update(): void {
@@ -608,6 +585,9 @@ class TFTeleporterExit extends TFTeleporter<TFBuildingType.TeleExit> {
 
 class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
     private readonly _adapter!: TFSentryCommonAdapter;
+
+    state = TFSentryState.Idle;
+    changeTime = 0;
 
     protected onInit(): void {
         this.fire
@@ -630,10 +610,7 @@ class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
 
         if (this.dead) {
             this.image
-                .setVisible(true)
                 .setFrame(this.withTeamName(`tf_sentry_${this.level}_residue`));
-            this.fire
-                .setVisible(false);
 
             this._adapter?.onDeath();
         } else {
@@ -665,11 +642,6 @@ class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
 
             this._adapter.updateZIndex(this.doOverlay());
             this._adapter.bodyContainer.addChild(this.fire);
-
-            this.clientSpecData = {
-                state: data.specificData.state,
-                changeTime: Date.now()
-            };
         }
 
         const adapter = this._adapter;
@@ -705,10 +677,10 @@ class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
             );
         }
 
-        if (this.clientSpecData.state !== data.specificData.state) {
-            this.clientSpecData.changeTime = Date.now();
+        if (this.state !== data.specificData.state) {
+            this.changeTime = Date.now();
         }
-        this.clientSpecData.state = data.specificData.state;
+        this.state = data.specificData.state;
 
         adapter.update();
 
@@ -731,6 +703,8 @@ class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
     }
 
     override updateDebugGraphics(): void {
+        if (!DEBUG_CLIENT) return;
+
         super.updateDebugGraphics();
 
         if (this.dead) return;
@@ -805,7 +779,7 @@ abstract class TFSentryCommonAdapter {
     disabled = false;
     wranglerShieldFadeOut?: Tween<SuroiSprite>;
     update(): void {
-        if (this.owner.clientSpecData.state === TFSentryState.Disabled) {
+        if (this.owner.state === TFSentryState.Disabled) {
             this.disable();
 
             if (this.owner.specificData.wrangled) {
@@ -1367,5 +1341,393 @@ class TFSentryRocketAdapter extends TFSentryGatlingAdapter {
         this.rocketLauncher.destroy();
         this.rocketReloadAnim?.kill();
         this.rocketReloadAnim = undefined;
+    }
+}
+
+const indicatorSegmentCount = 4;
+const iscM1 = indicatorSegmentCount - 1;
+const segmentWidth = 30;
+const beamAnimDuration = 500;
+
+const particleSpawnInterval = 300;
+const particleSpawnChance = 0.9;
+
+class TFDispenser extends TFBuilding<TFBuildingType.Dispenser> {
+    indicatorSegments!: SuroiSprite[];
+    healBeamGraphicsOuter!: Graphics;
+    healBeamGraphicsInner!: Graphics;
+    targets!: Map<number, [number, number | undefined]>;
+    //            ^^^^^^   ^^^^^^  ^^^^^^
+    //         object id   started   ended
+
+    lastParticleSpawn!: number;
+
+    protected override onInit(): void {
+        this.targets = new Map();
+
+        this.healBeamGraphicsOuter = new Graphics();
+        this.healBeamGraphicsOuter.zIndex = -2;
+        this.healBeamGraphicsOuter.scale = PIXI_SCALE;
+
+        this.healBeamGraphicsInner = new Graphics();
+        this.healBeamGraphicsInner.zIndex = -1;
+        this.healBeamGraphicsInner.scale = PIXI_SCALE;
+
+        this.lastParticleSpawn = 0;
+    }
+
+    override updateFromData(data: TFBuildingNetData<TFBuildingType.Dispenser>, isNew: boolean): void {
+        super.updateFromData(data, isNew);
+
+        if (data.full !== undefined) {
+            const orientation = this.rotation;
+            // directly set rotation without interp, because the old value is incorrect
+            this._rotation = this._oldRotation = Angle.orientationToRotation(orientation);
+
+            // rotate the hitbox if necessary
+            if ((orientation & 1) !== 0) {
+                const prototype = this.levelData.hitbox;
+                const width = prototype.max.x - prototype.min.x;
+                const height = prototype.max.y - prototype.min.y;
+
+                this.hitbox = RectangleHitbox.fromRect(height, width, this.position);
+            }
+            this.container.rotation = this.rotation;
+            this.fire.rotation = -this.rotation;
+        }
+
+        if (this.dead) {
+            this.image
+                .setFrame(this.withTeamName(`tf_dispenser_${this.level}_residue`));
+
+            this.fire.visible = false;
+
+            for (const segment of this.indicatorSegments ?? []) {
+                segment.visible = false;
+            }
+        } else {
+            this.image
+                .setFrame(this.withTeamName(`tf_dispenser_${this.level}`))
+                .setPos(-5.9, 0);
+
+            if (isNew) {
+                this.indicatorSegments = Array.from(
+                    { length: indicatorSegmentCount },
+                    (_, i) => {
+                        const sprt = new SuroiSprite();
+
+                        sprt.setFrame(this.withTeamName(`tf_dispenser_indicator_${i === 0 || i === iscM1 ? "edge" : "mid"}_0`))
+                            .setPos(segmentWidth * (i - iscM1 / 2), -33.08)
+                            .setAngle(i === iscM1 ? 180 : 0);
+
+                        return sprt;
+                    }
+                );
+
+                this.container.addChild(...this.indicatorSegments, this.healBeamGraphicsOuter, this.healBeamGraphicsInner);
+
+                this.healBeamGraphicsOuter.strokeStyle = {
+                    width: 15 / PIXI_SCALE,
+                    cap: "round",
+                    color: new Color({ h: this.tfTeam.hue, s: 100, l: 50, a: 0.2 })
+                };
+
+                this.healBeamGraphicsInner.strokeStyle = {
+                    width: 3 / PIXI_SCALE,
+                    cap: "round",
+                    color: new Color({ h: this.tfTeam.hue, s: 80, l: 60, a: 0.5 })
+                };
+            }
+        }
+
+        if (!this.dead) {
+            const indicatorScore = this.specificData.metal * indicatorSegmentCount / TFDispenserConstants.metalMaxCapacity;
+
+            for (let i = 0; i < indicatorSegmentCount; ++i) {
+                let light = 0;
+                if (indicatorScore > i + 0.5) {
+                    light = 2;
+                } else if (indicatorScore > i) {
+                    light = 1;
+                }
+
+                this.indicatorSegments[i].setFrame(
+                    this.withTeamName(
+                        `tf_dispenser_indicator_${i === 0 || i === iscM1 ? "edge" : "mid"}_${light}`
+                    )
+                );
+            }
+
+            const { ids, additions, removals } = this.specificData;
+            const total = additions + removals;
+
+            for (let i = 0; i < additions; ++i) {
+                this.targets.set(ids[i], [Date.now(), undefined]);
+            }
+
+            for (let i = additions; i < total; ++i) {
+                const record = this.targets.get(ids[i]);
+
+                if (record !== undefined) {
+                    record[1] = Date.now();
+                }
+            }
+        }
+    }
+
+    override update(): void {
+        super.update();
+
+        const gpxo = this.healBeamGraphicsOuter;
+        const gpxi = this.healBeamGraphicsInner;
+
+        if (this.dead && this.targets.size === 0) {
+            gpxo.clear();
+            gpxi.clear();
+            return;
+        }
+
+        const now = Date.now();
+
+        gpxo.clear()
+            .beginPath();
+        gpxi.clear()
+            .beginPath();
+
+        const p0x = 3.5;
+        const p0y = 0;
+
+        const p1x = p0x + 5;
+        const p1y = p0y;
+
+        const { lerp, max, clamp } = Numeric;
+        const { abs, sign } = Math;
+
+        const trailPoints: Vector[] = [];
+
+        if (this.dead) {
+            for (const [, times] of this.targets) {
+                times[1] ??= now;
+            }
+        }
+
+        for (const [id, times] of this.targets) {
+            const obj = Game.objects.get(id);
+            if (!obj?.isPlayer) {
+                if (obj !== undefined) {
+                    console.warn(`Non-player target found in dispenser target list (${ObjectCategory[obj.type]})`);
+                }
+                continue;
+            }
+
+            const start = times[0];
+            let end = times[1];
+
+            // sanity check
+            if (Geometry.distanceSquared(obj.position, this.position) > TFDispenserConstants.dispenserRange ** 2) {
+                if (times[1] === undefined) {
+                    end = times[1] = now;
+                }
+            }
+
+            const interpS = clamp((now - start) / beamAnimDuration, 0, 1);
+
+            const interpE = end !== undefined ? clamp((now - end) / beamAnimDuration, 0, 1) : 0;
+            if (interpE >= 1) {
+                this.targets.delete(id);
+                continue;
+            }
+
+            const absDiff = Vec.rotate(Vec.sub(obj.position, this.position), -this.rotation);
+            const p3x = absDiff.x;
+            const p3y = absDiff.y;
+
+            const diffX = p3x - p0x;
+            const diffY = p3y - p0y;
+
+            const p2x = p0x + (
+                diffX > 0
+                    ? max(abs(diffX), 5)
+                    : abs(diffY) < 4
+                        ? 5 - 2.5 * (4 - abs(diffY))
+                        : 5
+            );
+            const p2y = p0y + (
+                diffX > 0
+                    ? diffY
+                    : (
+                        abs(diffY) < 4
+                            ? -diffX + 2 * (4 - abs(diffY))
+                            : Numeric.max(-diffX, abs(diffY))
+                    ) * (sign(diffY) || 1)
+            );
+
+            // cubic curve
+            const getInterps = (
+                p0x: number, p0y: number, // start point
+                p1x: number, p1y: number, // control point 1
+                p2x: number, p2y: number, // control point 2
+                p3x: number, p3y: number, // end point
+                interp: number            // interp factor
+            // eslint-disable-next-line @typescript-eslint/explicit-function-return-type
+            ) => {
+                // first-order lerps between the 4 points
+                const i_01x = lerp(p0x, p1x, interp);
+                const i_01y = lerp(p0y, p1y, interp);
+                const i_12x = lerp(p1x, p2x, interp);
+                const i_12y = lerp(p1y, p2y, interp);
+                const i_23x = lerp(p2x, p3x, interp);
+                const i_23y = lerp(p2y, p3y, interp);
+
+                // second-order lerp between the 3 first-order lerp points
+                const ii_02x = lerp(i_01x, i_12x, interp);
+                const ii_02y = lerp(i_01y, i_12y, interp);
+                const ii_13x = lerp(i_12x, i_23x, interp);
+                const ii_13y = lerp(i_12y, i_23y, interp);
+
+                // third-order lerp between the 2 second-order lerp points
+                // this tells us where the curve's "head" is for this interp factor
+                const iii_03x = lerp(ii_02x, ii_13x, interp);
+                const iii_03y = lerp(ii_02y, ii_13y, interp);
+
+                return {
+                    // first-order lerps between the 4 points
+                    i_01x, i_01y,
+                    i_12x, i_12y,
+                    i_23x, i_23y,
+
+                    // second-order lerp between the 3 first-order lerp points
+                    ii_02x, ii_02y,
+                    ii_13x, ii_13y,
+
+                    // third-order lerp between the 2 second-order lerp points
+                    // this tells us where the curve's "head" is for this interp factor
+                    iii_03x, iii_03y
+                };
+            };
+
+            const {
+                i_01x: si_s1x, i_01y: si_s1y,
+                ii_02x: sii_02x, ii_02y: sii_02y,
+                iii_03x: siii_03x, iii_03y: siii_03y
+            } = getInterps(
+                p0x, p0y,
+                p1x, p1y,
+                p2x, p2y,
+                p3x, p3y,
+                interpS
+            );
+
+            // the above is for the "head" of the trail, aka the part going towards
+            // the player
+
+            // below, we do math to figure out the "tail" of the trail, aka the
+            // part originating from the dispenser
+            // this is to achieve the effect of the trail "leaving" and "following"
+            // the player when they leave the dispenser's range
+            // when they're in the dispenser's range, the interp factor is 0, meaning
+            // the tail is just at p0
+
+            // notice that the structure is identical to above, except that instead
+            // of interpolating from p0 -> p1 -> p2 -> p3, we're interpolating
+            // from p0 -> si_01 -> sii_02 -> siii_03
+            // to do this, we just have to change the definitions for the ei_* series
+            // everything else (eii_* and eiii_) follows
+
+            const {
+                i_23x: ei_23x, i_23y: ei_23y,
+                ii_13x: eii_13x, ii_13y: eii_13y,
+                iii_03x: eiii_03x, iii_03y: eiii_03y
+            } = getInterps(
+                p0x, p0y,
+                si_s1x, si_s1y,
+                sii_02x, sii_02y,
+                siii_03x, siii_03y,
+                interpE
+            );
+
+            if (Math.random() <= particleSpawnChance) {
+                const { iii_03x: particleX, iii_03y: particleY } = getInterps(
+                    p0x, p0y,
+                    p1x, p1y,
+                    p2x, p2y,
+                    p3x, p3y,
+                    randomFloat(interpE, interpS)
+                );
+
+                trailPoints.push(Vec.rotate(Vec.create(particleX, particleY), this.rotation));
+            }
+
+            gpxo.moveTo(eiii_03x, eiii_03y)
+                .bezierCurveTo(
+                    eii_13x, eii_13y,
+                    ei_23x, ei_23y,
+                    siii_03x, siii_03y,
+                    10
+                );
+            gpxi.moveTo(eiii_03x, eiii_03y)
+                .bezierCurveTo(
+                    eii_13x, eii_13y,
+                    ei_23x, ei_23y,
+                    siii_03x, siii_03y,
+                    10
+                );
+        }
+
+        if (
+            trailPoints.length !== 0
+            && now - this.lastParticleSpawn >= particleSpawnInterval
+        ) {
+            this.lastParticleSpawn = now;
+
+            for (const vec of trailPoints) {
+                ParticleManager.spawnParticle({
+                    frames: "tf_heal_particle",
+                    position: randomPointInsideCircle(
+                        Vec.add(this.position, vec),
+                        2
+                    ),
+                    tint: new Color({ h: this.tfTeam.hue, s: 90, l: 50 }).toNumber(),
+                    lifetime: 600,
+                    scale: {
+                        start: 1.1,
+                        end: 0.9
+                    },
+                    alpha: {
+                        start: 0.9,
+                        end: 0
+                    },
+                    rotation: 0,
+                    speed: Vec.create(0, -4),
+                    zIndex: ZIndexes.ObstaclesLayer3
+                });
+            }
+        }
+
+        gpxo.stroke();
+        gpxi.stroke();
+    }
+
+    override updateDebugGraphics(): void {
+        if (!DEBUG_CLIENT) return;
+
+        super.updateDebugGraphics();
+
+        DebugRenderer.addCircle(
+            TFDispenserConstants.dispenserRange,
+            this.position,
+            "lime",
+            this.specificData.enabled && !this.dead ? 1 : 0.5
+        );
+    }
+
+    override destroy(): void {
+        for (const segment of this.indicatorSegments ?? []) {
+            segment.destroy();
+        }
+
+        this.targets.clear();
+        this.healBeamGraphicsOuter.destroy();
+        this.healBeamGraphicsInner.destroy();
     }
 }

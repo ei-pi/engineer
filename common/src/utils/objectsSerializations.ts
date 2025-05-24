@@ -11,7 +11,8 @@ import { Loots, type LootDefinition, type WeaponDefinition } from "../definition
 import { Obstacles, type ObstacleDefinition } from "../definitions/obstacles";
 import { StatusFXs, type StatusFXDefinition } from "../definitions/statusFX";
 import { SyncedParticles, type SyncedParticleDefinition } from "../definitions/syncedParticles";
-import { TFBuildings, TFBuildingType, TFSentryAnimation, type TFBuildingDataMap, type TFBuildingNetData } from "../definitions/tfBuildings";
+import { TFBuildings, type TFBuildingDataMap, type TFBuildingNetData } from "../definitions/tf/tfBuildings";
+import { TFBuildingType, TFDispenserConstants, TFSentryAnimation } from "../definitions/tf/tfConstants";
 import { type Orientation, type Variation } from "../typings";
 import { Angle, halfπ } from "./math";
 import { type Mutable, type SDeepMutable } from "./misc";
@@ -979,14 +980,47 @@ export const ObjectSerializations: { [K in ObjectCategory]: ObjectSerialization<
                             animations.includes(TFSentryAnimation.DryRocketFire)
                         );
                     }
+                    break;
+                }
+                case TFBuildingType.Dispenser: {
+                    const specificData = data.specificData as TFBuildingDataMap[TFBuildingType.Dispenser];
+
+                    // e aaaa rrr
+                    //
+                    // e: enabled?
+                    // a: # of added players
+                    // r: # of removed players
+
+                    strm.writeUint8(
+                        (specificData.enabled ? 0x80 : 0)
+                        + ((specificData.additions & 0xF) << 3)
+                        + (specificData.removals & 0b111)
+                    );
+
+                    strm.writeFloat(specificData.metal, 0, TFDispenserConstants.metalMaxCapacity, 1);
+                    const total = specificData.additions + specificData.removals;
+
+                    for (let i = 0; i < total; ++i) {
+                        strm.writeObjectId(specificData.ids[i]);
+                    }
+
+                    break;
                 }
             }
         },
-        serializeFull(strm, { full }) {
+        serializeFull(strm, data) {
+            const { full } = data;
+
+            const useOrientation = data.definition.idString === TFBuildingType.Dispenser;
             strm.writePosition(full.position)
-                .writeRotation2(full.rotation)
                 .writeLayer(full.layer)
-                .writeUint8(full.tfTeamIdx);
+                .writeUint8((useOrientation ? 128 : 0) + full.tfTeamIdx);
+
+            if (useOrientation) {
+                strm.writeUint8(full.rotation);
+            } else {
+                strm.writeRotation2(full.rotation);
+            }
         },
         deserializePartial(stream) {
             const lvlAndDead = stream.readUint8();
@@ -1042,17 +1076,42 @@ export const ObjectSerializations: { [K in ObjectCategory]: ObjectSerialization<
                             TFSentryAnimation.DryRocketFire
                         ].filter((_, i) => mask[i]);
                     }
+                    break;
+                }
+                case TFBuildingType.Dispenser: {
+                    const specificData = partial.specificData as TFBuildingDataMap[TFBuildingType.Dispenser];
+                    const data = stream.readUint8();
+                    // see serialization comment
+
+                    specificData.enabled = (data & 0x80) !== 0;
+                    specificData.additions = (data >> 3) & 0xF;
+                    specificData.removals = data & 0b111;
+                    specificData.metal = stream.readFloat(0, TFDispenserConstants.metalMaxCapacity, 1);
+                    specificData.ids = [];
+
+                    const total = specificData.additions + specificData.removals;
+                    for (let i = 0; i < total; ++i) {
+                        specificData.ids.push(stream.readObjectId());
+                    }
+                    break;
                 }
             }
 
             return partial;
         },
         deserializeFull(stream) {
+            const position = stream.readPosition();
+            const layer = stream.readLayer();
+            const tfTeamIdx = stream.readUint8();
+            const rotation = (tfTeamIdx & 128) !== 0
+                ? stream.readUint8()
+                : stream.readRotation2();
+
             return {
-                position: stream.readPosition(),
-                rotation: stream.readRotation2(),
-                layer: stream.readLayer(),
-                tfTeamIdx: stream.readUint8()
+                position,
+                layer,
+                tfTeamIdx: tfTeamIdx & 127,
+                rotation
             };
         }
     }
