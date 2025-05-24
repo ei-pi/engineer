@@ -29,6 +29,7 @@ import { UpdatePacket, type PlayerData, type UpdateDataCommon } from "@common/pa
 import { PlayerModifiers } from "@common/typings";
 import { CircleHitbox, RectangleHitbox, type Hitbox } from "@common/utils/hitbox";
 import { adjacentOrEqualLayer, isVisibleFromLayer } from "@common/utils/layer";
+import { Logger } from "@common/utils/logging";
 import { Angle, Collision, Geometry, Numeric } from "@common/utils/math";
 import { type Mutable, type SDeepMutable, type Timeout } from "@common/utils/misc";
 import { DefinitionType, ItemType, type EventModifiers, type ExtendedWearerAttributes, type ReferenceTo, type ReifiableDef, type WearerAttributes } from "@common/utils/objectDefinitions";
@@ -495,6 +496,8 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
 
     tfAfterburn?: TFDotRecord & { readonly source: InventoryItem };
 
+    tfRevengeCrits = 0;
+
     private _pingSeq = 0;
 
     // key = proj, value = angle
@@ -654,55 +657,57 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
         //     this.build(TFBuildingType.TeleExit, pos, randomRotation(), level);
         // }
 
-        // {
-        //     const level = random(0, 2);
-        //     const pos = this.game.map.getRandomPosition(
-        //         TFBuildings.fromString(TFBuildingType.Sentry).levels[level].hitbox,
-        //         {
-        //             getPosition: () => Vec.add(this.position, Vec.fromPolar(randomRotation(), randomFloat(0, 25))),
-        //             collidableObjects: {
-        //                 [ObjectCategory.Building]: false
-        //             },
-        //             layer: Layer.Basement1,
-        //             ignoreClearings: true
-        //         }
-        //     );
+        {
+            const level = random(0, 2);
+            const pos = this.game.map.getRandomPosition(
+                TFBuildings.fromString(TFBuildingType.Sentry).levels[level].hitbox,
+                {
+                    getPosition: () => Vec.add(this.position, Vec.fromPolar(randomRotation(), randomFloat(0, 25))),
+                    collidableObjects: {
+                        [ObjectCategory.Building]: false
+                    },
+                    layer: Layer.Basement1,
+                    ignoreClearings: true
+                }
+            );
 
-        //     if (pos === undefined) {
-        //         Logger.error("Couldn't spawn sentry :<");
-        //     } else {
-        //         this.build(
-        //             TFBuildingType.Sentry,
-        //             pos,
-        //             randomRotation(),
-        //             level
-        //         );
+            if (pos === undefined) {
+                Logger.error("Couldn't spawn sentry :<");
+            } else {
+                this.build(
+                    TFBuildingType.Sentry,
+                    pos,
+                    randomRotation(),
+                    level
+                );
+            }
+        }
+
+        // const level = random(0, 2);
+        // const pos = this.game.map.getRandomPosition(
+        //     TFBuildings.fromString(TFBuildingType.Dispenser).levels[level].hitbox,
+        //     {
+        //         getPosition: () => Vec.add(this.position, Vec.fromPolar(randomRotation(), randomFloat(0, 10))),
+        //         collidableObjects: {
+        //             [ObjectCategory.Building]: false
+        //         },
+        //         layer: Layer.Basement1,
+        //         ignoreClearings: true
         //     }
+        // );
+
+        // if (pos === undefined) {
+        //     Logger.error("Couldn't spawn dispenser :<");
+        // } else {
+        //     this.build(
+        //         TFBuildingType.Dispenser,
+        //         pos,
+        //         0,
+        //         level
+        //     );
         // }
 
-        const level = random(0, 2);
-        const pos = this.game.map.getRandomPosition(
-            TFBuildings.fromString(TFBuildingType.Dispenser).levels[level].hitbox,
-            {
-                getPosition: () => Vec.add(this.position, Vec.fromPolar(randomRotation(), randomFloat(0, 10))),
-                collidableObjects: {
-                    [ObjectCategory.Building]: false
-                },
-                layer: Layer.Basement1,
-                ignoreClearings: true
-            }
-        );
-
-        if (pos === undefined) {
-            Logger.error("Couldn't spawn dispenser :<");
-        } else {
-            this.build(
-                TFBuildingType.Dispenser,
-                pos,
-                0,
-                level
-            );
-        }
+        this.giveGun("frontier_justice");
 
         this.updateAndApplyModifiers();
     }
@@ -1706,9 +1711,6 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
             for (
                 const tfb of Array.from(
                     game.grid.pool.getCategory(ObjectCategory.TFBuilding)
-                ).filter(
-                    tfb => tfb.definition.idString === TFBuildingType.Sentry
-                        && (tfb as TFBuildingForType<TFBuildingType.Sentry>).isWrangled
                 )
             ) {
                 switch (tfb.definition.idString) {
