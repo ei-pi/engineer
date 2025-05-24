@@ -1,6 +1,7 @@
 import { GameConstants, ObjectCategory } from "@common/constants";
 import { PerkData, PerkIds } from "@common/definitions/items/perks";
 import { ThrowableDefinition, Throwables } from "@common/definitions/items/throwables";
+import type { TFDamageConds } from "@common/definitions/statusFX";
 import { CircleHitbox, HitboxType, RectangleHitbox } from "@common/utils/hitbox";
 import { equivLayer } from "@common/utils/layer";
 import { Angle, Geometry, Numeric } from "@common/utils/math";
@@ -25,6 +26,7 @@ export interface ProjectileParams {
     readonly velocity: Vector
     readonly fuseTime?: number
     readonly halloweenSkin?: boolean
+    readonly tfAttributes?: TFDamageConds
 }
 
 export class Projectile extends BaseGameObject.derive(ObjectCategory.Projectile) {
@@ -61,6 +63,7 @@ export class Projectile extends BaseGameObject.derive(ObjectCategory.Projectile)
     private readonly _obstaclesBelow = new Set<Obstacle>();
 
     readonly tfTeam: TFTeamObj;
+    readonly tfAttributes: TFDamageConds;
 
     constructor(game: Game, params: ProjectileParams) {
         super(game, params.position);
@@ -74,6 +77,7 @@ export class Projectile extends BaseGameObject.derive(ObjectCategory.Projectile)
         this.hitbox.radius = this.definition.hitboxRadius;
 
         this.health = this.definition.health ?? Infinity;
+        this.tfAttributes = params.tfAttributes ?? { tfMiniCrit: false, tfCrit: false };
 
         this.owner = params.owner;
         this.source = params.source;
@@ -293,7 +297,8 @@ export class Projectile extends BaseGameObject.derive(ObjectCategory.Projectile)
                 {
                     weapon: this.source,
                     damageMod: this.halloweenSkin ? PerkData[PerkIds.PlumpkinBomb].damageMod : 1,
-                    objectsToIgnore: this._obstaclesBelow
+                    objectsToIgnore: this._obstaclesBelow,
+                    tfAttributes: this.tfAttributes
                 }
             );
         }
@@ -324,6 +329,8 @@ export class Projectile extends BaseGameObject.derive(ObjectCategory.Projectile)
                 halloweenSkin: this.halloweenSkin,
                 activated: this.activated,
                 tfTeamIdx: idxOfTeam(this.tfTeam),
+                tfMiniCritBoosted: this.tfAttributes.tfMiniCrit,
+                tfCritBoosted: this.tfAttributes.tfCrit,
                 c4: {
                     throwerTeamID: this.throwerTeamID,
                     tintIndex: this.tintIndex

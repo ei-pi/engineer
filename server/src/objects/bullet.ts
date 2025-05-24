@@ -1,5 +1,6 @@
 import { Bullets, type BulletDefinition } from "@common/definitions/bullets";
 import { PerkIds } from "@common/definitions/items/perks";
+import type { TFDamageConds } from "@common/definitions/statusFX";
 import { BaseBullet, type BulletOptions } from "@common/utils/baseBullet";
 import { RectangleHitbox } from "@common/utils/hitbox";
 import { Angle } from "@common/utils/math";
@@ -21,6 +22,7 @@ export type Weapon = GunItem | Explosion | TFBuilding;
 export interface DamageRecord {
     readonly object: Obstacle | Building | Player | TFBuilding
     readonly damage: number
+    readonly tfAttributes?: TFDamageConds
     readonly weapon: Weapon
     readonly source: GameObject
     readonly position: Vector
@@ -32,6 +34,7 @@ export interface ServerBulletOptions {
     readonly rotation: number
     readonly layer: number
     readonly tfTeam: TFTeamObj
+    readonly tfAttributes?: TFDamageConds
     readonly reflectionCount?: number
     readonly variance?: number
     readonly rangeOverride?: number
@@ -151,6 +154,7 @@ export class Bullet extends BaseBullet {
                     : definition.damage;
                 records.push({
                     object,
+                    tfAttributes: this.tfAttributes,
                     damage: damageMod * damageAmount * ((isObstacle || isTFBuilding) ? (this.modifiers?.dtc ?? 1) * definition.obstacleMultiplier : 1),
                     weapon: this.sourceGun,
                     source: this.shooter,
@@ -209,6 +213,7 @@ export class Bullet extends BaseBullet {
                 layer: this.layer,
                 reflectionCount: this.reflectionCount + 1,
                 tfTeam: this.tfTeam,
+                tfAttributes: this.tfAttributes,
                 variance: this.rangeVariance,
                 modifiers: this.modifiers,
                 rangeOverride: this.clipDistance,

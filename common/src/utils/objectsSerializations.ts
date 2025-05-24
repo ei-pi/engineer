@@ -10,7 +10,7 @@ import { Throwables, type ThrowableDefinition } from "../definitions/items/throw
 import { Loots, type LootDefinition, type WeaponDefinition } from "../definitions/loots";
 import { Obstacles, type ObstacleDefinition } from "../definitions/obstacles";
 import { SyncedParticles, type SyncedParticleDefinition } from "../definitions/syncedParticles";
-import { TFBuildingNetData, TFBuildings, TFBuildingType, TFSentryAnimation, type TFBuildingDataMap } from "../definitions/tfBuildings";
+import { TFBuildings, TFBuildingType, TFSentryAnimation, type TFBuildingDataMap, type TFBuildingNetData } from "../definitions/tfBuildings";
 import { type Orientation, type Variation } from "../typings";
 import { Angle, halfπ } from "./math";
 import { type Mutable, type SDeepMutable } from "./misc";
@@ -42,6 +42,9 @@ export interface ObjectsNetData extends BaseObjectsNetData {
             readonly type: PlayerActions.UseItem
             readonly item: HealingItemDefinition
         })
+        readonly tfMarkedForDeath: boolean
+        readonly tfMiniCritBoosted: boolean
+        readonly tfCritBoosted: boolean
         readonly full?: {
             readonly layer: Layer
             readonly dead: boolean
@@ -153,6 +156,8 @@ export interface ObjectsNetData extends BaseObjectsNetData {
             readonly definition: ThrowableDefinition
             readonly halloweenSkin: boolean
             readonly activated: boolean
+            readonly tfMiniCritBoosted: boolean
+            readonly tfCritBoosted: boolean
 
             readonly c4?: {
                 readonly throwerTeamID: number
@@ -201,9 +206,11 @@ export const ObjectSerializations: { [K in ObjectCategory]: ObjectSerialization<
     // Player serialization
     //
     [ObjectCategory.Player]: {
-        serializePartial(stream, { position, rotation, animation, action }): void {
+        serializePartial(stream, { position, rotation, tfCritBoosted, tfMiniCritBoosted, tfMarkedForDeath, animation, action }): void {
             stream.writePosition(position);
             stream.writeRotation2(rotation);
+
+            stream.writeBooleanGroup(tfCritBoosted, tfMiniCritBoosted, tfMarkedForDeath);
 
             /*
                 4 bits for animation, 2 for action
@@ -298,8 +305,16 @@ export const ObjectSerializations: { [K in ObjectCategory]: ObjectSerialization<
         deserializePartial(stream) {
             const data: Mutable<ObjectsNetData[ObjectCategory.Player]> = {
                 position: stream.readPosition(),
-                rotation: stream.readRotation2()
+                rotation: stream.readRotation2(),
+                tfMiniCritBoosted: false,
+                tfCritBoosted: false,
+                tfMarkedForDeath: false
             };
+
+            const [tfCritBoosted, tfMiniCritBoosted, tfMarkedForDeath] = stream.readBooleanGroup();
+            data.tfCritBoosted = tfCritBoosted;
+            data.tfMiniCritBoosted = tfMiniCritBoosted;
+            data.tfMarkedForDeath = tfMarkedForDeath;
 
             // see serialization comment
             const actAnim = stream.readUint8();
@@ -833,7 +848,12 @@ export const ObjectSerializations: { [K in ObjectCategory]: ObjectSerialization<
         },
         serializeFull(strm, { full }) {
             Throwables.writeToStream(strm, full.definition);
-            strm.writeBooleanGroup(full.halloweenSkin, full.activated)
+            strm.writeBooleanGroup(
+                full.halloweenSkin,
+                full.activated,
+                full.tfMiniCritBoosted,
+                full.tfCritBoosted
+            )
                 .writeUint8(full.tfTeamIdx);
 
             if (full.definition.c4 && full.c4) {
@@ -851,12 +871,14 @@ export const ObjectSerializations: { [K in ObjectCategory]: ObjectSerialization<
         },
         deserializeFull(stream) {
             const definition = Throwables.readFromStream(stream);
-            const [halloweenSkin, activated] = stream.readBooleanGroup();
+            const [halloweenSkin, activated, tfMiniCritBoosted, tfCritBoosted] = stream.readBooleanGroup();
 
             const data: Mutable<ObjectsNetData[ObjectCategory.Projectile]["full"]> = {
                 definition,
                 halloweenSkin,
                 activated,
+                tfMiniCritBoosted,
+                tfCritBoosted,
                 tfTeamIdx: stream.readUint8()
             };
 

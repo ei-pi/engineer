@@ -1,4 +1,5 @@
 import { Layer, ObjectCategory } from "@common/constants";
+import type { TFDamageConds } from "@common/definitions/statusFX";
 import { DamageSources } from "@common/packets/killPacket";
 import { makeGameObjectTemplate } from "@common/utils/gameObject";
 import { type Hitbox } from "@common/utils/hitbox";
@@ -39,6 +40,7 @@ export type GameObject = ObjectMapping[ObjectCategory];
 export interface DamageParams {
     readonly amount: number
     readonly source?: GameObject | DamageSources.Gas | DamageSources.Airdrop | DamageSources.BleedOut | DamageSources.FinallyKilled
+    readonly tfAttributes?: TFDamageConds
     readonly weaponUsed?: GunItem | MeleeItem | ThrowableItem | Explosion | TFBuilding
 }
 

@@ -1,6 +1,7 @@
 import { GameConstants, Layer, ObjectCategory } from "@common/constants";
 import { Explosions, type ExplosionDefinition } from "@common/definitions/explosions";
 import { PerkIds } from "@common/definitions/items/perks";
+import type { TFDamageConds } from "@common/definitions/statusFX";
 import { CircleHitbox } from "@common/utils/hitbox";
 import { Angle, Geometry } from "@common/utils/math";
 import { type ReifiableDef } from "@common/utils/objectDefinitions";
@@ -22,6 +23,7 @@ export class Explosion {
     readonly weapon?: GunItem | MeleeItem | ThrowableItem | TFBuilding;
     readonly damageMod: number;
     readonly objectsToIgnore: Set<GameObject>;
+    readonly tfAttributes?: TFDamageConds;
 
     constructor(
         readonly game: Game,
@@ -29,10 +31,11 @@ export class Explosion {
         readonly position: Vector,
         readonly source: GameObject,
         readonly layer: Layer,
-        { weapon, damageMod, objectsToIgnore }: {
+        { weapon, damageMod, objectsToIgnore, tfAttributes }: {
             weapon?: GunItem | MeleeItem | ThrowableItem | TFBuilding
             damageMod?: number
             objectsToIgnore?: Set<GameObject>
+            tfAttributes?: TFDamageConds
         }
     ) {
         this.definition = Explosions.reify(definition);
@@ -40,6 +43,7 @@ export class Explosion {
         this.weapon = weapon;
         this.damageMod = damageMod ?? 1;
         this.objectsToIgnore = objectsToIgnore ?? new Set<GameObject>();
+        this.tfAttributes = tfAttributes;
     }
 
     explode(): void {
@@ -111,6 +115,7 @@ export class Explosion {
                                 * ((dist > min) ? (max - dist) / (max - min) : 1),
 
                             source: this.source,
+                            tfAttributes: this.tfAttributes,
                             weaponUsed: this
                         });
 
@@ -156,6 +161,7 @@ export class Explosion {
                     position: this.position,
                     rotation: randomRotation(),
                     tfTeam: this.source.isPlayer ? this.source.tfTeam : TFTeam.FFA,
+                    tfAttributes: this.tfAttributes,
                     layer: this.layer
                 }
             );

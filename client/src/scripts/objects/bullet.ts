@@ -3,7 +3,7 @@ import { BaseBullet, type BulletOptions } from "@common/utils/baseBullet";
 import { RectangleHitbox } from "@common/utils/hitbox";
 import { adjacentOrEqualLayer, getEffectiveZIndex, isVisibleFromLayer } from "@common/utils/layer";
 import { EaseFunctions, Geometry, Numeric, resolveStairInteraction } from "@common/utils/math";
-import { random, randomFloat, randomRotation, randomSign } from "@common/utils/random";
+import { random, randomFloat, randomPointInsideCircle, randomRotation, randomSign } from "@common/utils/random";
 import { TFTeam } from "@common/utils/tfTeam";
 import { Vec } from "@common/utils/vector";
 import { colord } from "colord";
@@ -12,7 +12,7 @@ import { Color } from "pixi.js";
 import { GameConsole } from "../console/gameConsole";
 import { Game } from "../game";
 import { CameraManager } from "../managers/cameraManager";
-import { ParticleManager } from "../managers/particleManager";
+import { ParticleManager, type ParticleEmitter } from "../managers/particleManager";
 import { SoundManager } from "../managers/soundManager";
 import { PIXI_SCALE } from "../utils/constants";
 import { SuroiSprite, toPixiCoords } from "../utils/pixi";
@@ -33,6 +33,58 @@ export class Bullet extends BaseBullet {
 
     private _lastParticleTrail = Date.now();
     private _playBulletWhiz: boolean;
+
+    private _tfCritEmitter?: ParticleEmitter;
+    private get tfCritEmitter(): ParticleEmitter {
+        const width = this.definition.tracer?.width ?? 0.5;
+        const customImage = this.definition.tracer?.image !== undefined;
+
+        const [scaleStartMin, scaleStartMax] = customImage ? [1.4, 1.9] : [0.7, 1.3];
+        const [scaleEndMin, scaleEndMax] = customImage ? [1.1, 1.6] : [0.5, 1.1];
+        const [spawnMin, spawnMax] = customImage ? [15, 70] : [20, 100];
+
+        return this._tfCritEmitter ??= ParticleManager.addEmitter({
+            delay: {
+                min: spawnMin,
+                max: spawnMax
+            },
+            active: false,
+            spawnOptions: () => {
+                const rotation = randomRotation();
+
+                return {
+                    frames: `crit_${random(0, 1)}`,
+                    position: Vec.add(
+                        this.position,
+                        Vec.rotate(
+                            Vec.create(
+                                randomFloat(-width, width),
+                                randomFloat(0, this.tracerLength)
+                            ),
+                            this.rotation - Math.PI / 2
+                        )
+                    ),
+                    lifetime: random(100, 500),
+                    zIndex: ZIndexes.Bullets,
+                    layer: this.layer,
+                    tint: new Color({ h: this.tfTeam.hue, s: 100, l: random(40, 60) }).toNumber(),
+                    rotation: {
+                        start: rotation,
+                        end: rotation + randomFloat(-0.3, 0.3)
+                    },
+                    alpha: {
+                        start: randomFloat(0.5, 1),
+                        end: randomFloat(0, 0.5)
+                    },
+                    scale: {
+                        start: randomFloat(scaleStartMin, scaleStartMax),
+                        end: randomFloat(scaleEndMin, scaleEndMax)
+                    },
+                    speed: randomPointInsideCircle(Vec.create(0, 0), 0.5)
+                };
+            }
+        });
+    }
 
     constructor(options: BulletOptions) {
         super(options);
@@ -66,12 +118,17 @@ export class Bullet extends BaseBullet {
 
         if (!tracerStats?.particle) this._image.anchor.set(1, 0.5);
 
+        const tfTeamSensitive = this.definition.tfTeamSensitive;
         const color = new Color(
-            this.definition.tfTeamSensitive === "dynamic"
-                ? { h: this.tfTeam.hue, s: 100, l: 50 }
-                : tracerStats?.color === -1
+            typeof tfTeamSensitive === "object"
+                ? {
+                    h: this.tfTeam.hue,
+                    s: tfTeamSensitive?.color?.saturation ?? 100,
+                    l: tfTeamSensitive?.color?.lightness ?? 50
+                }
+                : this.definition.tracer?.color === -1
                     ? random(0, white)
-                    : tracerStats?.color ?? white
+                    : this.definition.tracer?.color ?? white
         );
 
         if (Game.mode.bulletTrailAdjust) color.multiply(Game.mode.bulletTrailAdjust);
@@ -82,6 +139,9 @@ export class Bullet extends BaseBullet {
 
         this._image.tint = color;
         this.setLayer(this.layer);
+        if (this.tfAttributes?.tfCrit) {
+            this.tfCritEmitter.active = true;
+        }
 
         // don't play bullet whiz if bullet originated within whiz hitbox
         this._playBulletWhiz = !Game.activePlayer?.bulletWhizHitbox.isPointInside(this.initialPosition);
@@ -119,7 +179,12 @@ export class Bullet extends BaseBullet {
                             layer: object.layer
                         });
                 } else {
-                    (object as Obstacle | Building | Player | TFBuilding).hitEffect(point, Math.atan2(normal.y, normal.x));
+                    (object as Obstacle | Building | Player | TFBuilding).hitEffect(
+                        point,
+                        Math.atan2(normal.y, normal.x),
+                        undefined,
+                        this.tfAttributes?.tfCrit ? "crit" : this.tfAttributes?.tfMiniCrit ? "mini" : undefined
+                    );
                 }
 
                 this.collidedIDs.add(object.id);
@@ -132,6 +197,7 @@ export class Bullet extends BaseBullet {
                 break;
             }
         }
+
         if (this._playBulletWhiz) {
             const intersection = Game.activePlayer?.bulletWhizHitbox.intersectsLine(this.initialPosition, this.position);
             if (intersection && Game.layer !== undefined && adjacentOrEqualLayer(this.layer, Game.layer)) {
@@ -291,6 +357,8 @@ export class Bullet extends BaseBullet {
 
     destroy(): void {
         this._image.destroy();
+        this._tfCritEmitter?.destroy();
+        this._tfCritEmitter = undefined;
         Game.bullets.delete(this);
     }
 }

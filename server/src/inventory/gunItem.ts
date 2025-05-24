@@ -277,6 +277,7 @@ export class GunItem extends InventoryItemBase.derive(ItemType.Gun) {
                     rotation: owner.rotation + HALF_PI + spread,
                     layer: getStartingLayer(position),
                     tfTeam: owner.tfTeam,
+                    tfAttributes: this.owner.statusFx.asDamageConds(),
                     rangeOverride,
                     modifiers: modifiersModified ? modifiers : undefined,
                     saturate,

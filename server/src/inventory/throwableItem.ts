@@ -2,12 +2,12 @@ import { AnimationType, GameConstants } from "@common/constants";
 import { PerkIds } from "@common/definitions/items/perks";
 import { type ThrowableDefinition } from "@common/definitions/items/throwables";
 import { Numeric } from "@common/utils/math";
+import { Timeout } from "@common/utils/misc";
 import { ItemType, type ReifiableDef } from "@common/utils/objectDefinitions";
 import { Vec } from "@common/utils/vector";
 import { type ItemData } from "../objects/loot";
 import { type Player } from "../objects/player";
 import { CountableInventoryItem } from "./inventoryItem";
-import { Timeout } from "@common/utils/misc";
 
 export class ThrowableItem extends CountableInventoryItem.derive(ItemType.Throwable) {
     count: number;
@@ -17,13 +17,18 @@ export class ThrowableItem extends CountableInventoryItem.derive(ItemType.Throwa
 
     private _cooking = false;
 
-    constructor(definition: ReifiableDef<ThrowableDefinition>, owner: Player, data?: ItemData<ThrowableDefinition>, count = 1) {
+    constructor(
+        definition: ReifiableDef<ThrowableDefinition>,
+        owner: Player,
+        data?: ItemData<ThrowableDefinition>,
+        count = 1
+    ) {
         super(definition, owner);
 
         this.count = count;
 
         if (this.category !== ItemType.Throwable) {
-            throw new TypeError(`Attempted to create a Throwable object based on a definition for a non-gun object (Received a ${this.category as unknown as string} definition)`);
+            throw new TypeError(`Attempted to create a Throwable object based on a definition for a non-throwable object (Received a ${this.category as unknown as string} definition)`);
         }
 
         if (data) {
@@ -147,7 +152,8 @@ export class ThrowableItem extends CountableInventoryItem.derive(ItemType.Throwa
             ),
             height: this.definition.physics.initialHeight,
             fuseTime: this.definition.fuseTime - time,
-            halloweenSkin: this.owner.hasPerk(PerkIds.PlumpkinBomb)
+            halloweenSkin: this.owner.hasPerk(PerkIds.PlumpkinBomb),
+            tfAttributes: this.owner.statusFx.asDamageConds()
         });
 
         if (definition.c4) {

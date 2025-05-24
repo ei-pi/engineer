@@ -127,6 +127,7 @@ export class MeleeItem extends InventoryItemBase.derive(ItemType.Melee) {
                     closestObject.damage({
                         amount: definition.damage * multiplier,
                         source: owner,
+                        tfAttributes: owner.statusFx.asDamageConds(),
                         weaponUsed: this
                     });
 

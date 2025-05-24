@@ -14,6 +14,7 @@ import { Throwables, type ThrowableDefinition } from "@common/definitions/items/
 import { Loots, type WeaponDefinition } from "@common/definitions/loots";
 import { type PlayerPing } from "@common/definitions/mapPings";
 import { Obstacles, type ObstacleDefinition } from "@common/definitions/obstacles";
+import { StatusFXData, StatusFXIds } from "@common/definitions/statusFX";
 import { type SyncedParticleDefinition } from "@common/definitions/syncedParticles";
 import { TFBuildings, TFBuildingType, type TFBuildingDefinition } from "@common/definitions/tfBuildings";
 import { GameOverPacket, TeammateGameOverData } from "@common/packets/gameOverPacket";
@@ -46,6 +47,7 @@ import { Inventory, type InventoryItem } from "../inventory/inventory";
 import { CountableInventoryItem, InventoryItemBase } from "../inventory/inventoryItem";
 import { MeleeItem } from "../inventory/meleeItem";
 import { ServerPerkManager, UpdatablePerkDefinition } from "../inventory/perkManager";
+import { ServerStatusFxManager } from "../inventory/statusFxManager";
 import { ThrowableItem } from "../inventory/throwableItem";
 import { type Team } from "../team";
 import { removeFrom } from "../utils/misc";
@@ -302,6 +304,7 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
         layer: true,
         activeC4s: true,
         perks: true,
+        statusFx: true,
         teamID: true
     };
 
@@ -467,8 +470,10 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
 
     backEquippedMelee?: MeleeDefinition;
 
-    readonly perks = new ServerPerkManager(this, []);
+    readonly perks = new ServerPerkManager(this);
     perkUpdateMap?: Map<UpdatablePerkDefinition, number>; // key = perk, value = last updated
+
+    readonly statusFx = new ServerStatusFxManager(this);
 
     private _pingSeq = 0;
 
@@ -1000,9 +1005,9 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
             this.game.addTFBuilding(
                 definition,
                 position,
+                rotation,
                 this,
                 level,
-                rotation,
                 this.layer
             )
         );
@@ -1634,6 +1639,11 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
                     : {}
             ),
             ...(
+                player.dirty.statusFx || forceInclude
+                    ? { statusFx: player.statusFx }
+                    : {}
+            ),
+            ...(
                 player.dirty.teamID || forceInclude
                     ? { teamID: player.teamID }
                     : {}
@@ -1975,11 +1985,20 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
             (this.inventory.helmet?.damageReduction ?? 0) + (this.inventory.vest?.damageReduction ?? 0)
         );
 
+        if (params.source !== this) {
+            if (params.tfAttributes?.tfCrit) {
+                amount *= StatusFXData[StatusFXIds.TFCritBoosted].damageMod;
+            } else if (params.tfAttributes?.tfMiniCrit || this.statusFx.hasItem(StatusFXIds.TFMarkedForDeath)) {
+                amount *= StatusFXData[StatusFXIds.TFMiniCritBoosted].damageMod;
+            }
+        }
+
         amount = this._clampDamageAmount(amount);
 
         this.piercingDamage({
             amount,
             source,
+            tfAttributes: params.tfAttributes,
             weaponUsed
         });
     }
@@ -2376,18 +2395,18 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
                         }
                     }
                 }
-            }
 
-            // Weapon swap
-            if (this.game.mode.weaponSwap && weaponUsed !== undefined && source.isPlayer) {
-                if (weaponUsed instanceof InventoryItemBase) {
-                    source.swapWeaponRandomly(weaponUsed, true);
-                } else if (weaponUsed instanceof Explosion && weaponUsed.weapon instanceof InventoryItemBase) {
-                    source.swapWeaponRandomly(weaponUsed.weapon, true);
+                // Weapon swap
+                if (this.game.mode.weaponSwap && weaponUsed !== undefined && source.isPlayer) {
+                    if (weaponUsed instanceof InventoryItemBase) {
+                        source.swapWeaponRandomly(weaponUsed, true);
+                    } else if (weaponUsed instanceof Explosion && weaponUsed.weapon instanceof InventoryItemBase) {
+                        source.swapWeaponRandomly(weaponUsed.weapon, true);
+                    }
                 }
-            }
 
-            player.updateAndApplyModifiers();
+                player.updateAndApplyModifiers();
+            }
         }
 
         this.game.packets.push(packet);
@@ -2822,6 +2841,9 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
         const data: SDeepMutable<FullData<ObjectCategory.Player>> = {
             position: this.position,
             rotation: this.rotation,
+            tfCritBoosted: this.statusFx.hasItem(StatusFXIds.TFCritBoosted),
+            tfMiniCritBoosted: this.statusFx.hasItem(StatusFXIds.TFMiniCritBoosted),
+            tfMarkedForDeath: this.statusFx.hasItem(StatusFXIds.TFMarkedForDeath),
             full: {
                 layer: this.layer,
                 dead: this.dead,

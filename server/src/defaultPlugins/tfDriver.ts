@@ -1,10 +1,8 @@
-import { AnimationType, MapObjectSpawnMode, ObjectCategory } from "@common/constants";
+import { AnimationType } from "@common/constants";
 import { Guns } from "@common/definitions/items/guns";
-import { TFBuildings, TFBuildingType } from "@common/definitions/tfBuildings";
+import { StatusFXIds } from "@common/definitions/statusFX";
 import { Logger } from "@common/utils/logging";
 import { Numeric } from "@common/utils/math";
-import { random, randomRotation } from "@common/utils/random";
-import { Vec } from "@common/utils/vector";
 import type { Player } from "../objects/player";
 import { GamePlugin } from "../pluginManager";
 
@@ -97,59 +95,60 @@ export class TFDriver extends GamePlugin {
         });
 
         // let p: Player | undefined;
+        let i = 0;
         this.on("player_did_emote", ({ player }) => {
-            // player.statusFx.removeItem(StatusFXIds.TFCritBoosted);
-            // player.statusFx.removeItem(StatusFXIds.TFMiniCritBoosted);
-            // player.statusFx.removeItem(StatusFXIds.TFMarkedForDeath);
+            player.statusFx.removeItem(StatusFXIds.TFCritBoosted);
+            player.statusFx.removeItem(StatusFXIds.TFMiniCritBoosted);
+            player.statusFx.removeItem(StatusFXIds.TFMarkedForDeath);
 
-            // switch (i = (i + 1) % 5) {
-            //     case 0: {
-            //         return;
-            //     }
-            //     case 1: {
-            //         player.statusFx.addItem(StatusFXIds.TFCritBoosted);
-            //         break;
-            //     }
-            //     case 2: {
-            //         player.statusFx.addItem(StatusFXIds.TFMiniCritBoosted);
-            //         break;
-            //     }
-            //     case 3: {
-            //         player.statusFx.addItem(StatusFXIds.TFMarkedForDeath);
-            //         break;
-            //     }
-            // }
+            switch (i = (i + 1) % 5) {
+                case 0: {
+                    return;
+                }
+                case 1: {
+                    player.statusFx.addItem(StatusFXIds.TFCritBoosted);
+                    break;
+                }
+                case 2: {
+                    player.statusFx.addItem(StatusFXIds.TFMiniCritBoosted);
+                    break;
+                }
+                case 3: {
+                    player.statusFx.addItem(StatusFXIds.TFMarkedForDeath);
+                    break;
+                }
+            }
             // if (player !== (p ??= player)) return;
 
-            const level = random(0, 2);
-            const pos = this.game.map.getRandomPosition(
-                TFBuildings.fromString(TFBuildingType.Sentry).levels[level].hitbox,
-                {
-                    getPosition: () => {
-                        return Vec.add(
-                            player.position,
-                            Vec.fromPolar(player.rotation, player.distanceToMouse)
-                        );
-                    },
-                    spawnMode: MapObjectSpawnMode.GrassAndSand,
-                    collidableObjects: {
-                        [ObjectCategory.Building]: false
-                    },
-                    layer: player.layer,
-                    ignoreClearings: true
-                }
-            );
+            // const level = random(0, 2);
+            // const pos = this.game.map.getRandomPosition(
+            //     TFBuildings.fromString(TFBuildingType.Sentry).levels[level].hitbox,
+            //     {
+            //         getPosition: () => {
+            //             return Vec.add(
+            //                 player.position,
+            //                 Vec.fromPolar(player.rotation, player.distanceToMouse)
+            //             );
+            //         },
+            //         spawnMode: MapObjectSpawnMode.GrassAndSand,
+            //         collidableObjects: {
+            //             [ObjectCategory.Building]: false
+            //         },
+            //         layer: player.layer,
+            //         ignoreClearings: true
+            //     }
+            // );
 
-            if (pos === undefined) {
-                Logger.error("Couldn't spawn sentry :<");
-            } else {
-                player.build(
-                    TFBuildingType.Sentry,
-                    pos,
-                    randomRotation(),
-                    level
-                );
-            }
+            // if (pos === undefined) {
+            //     Logger.error("Couldn't spawn sentry :<");
+            // } else {
+            //     player.build(
+            //         TFBuildingType.Sentry,
+            //         pos,
+            //         randomRotation(),
+            //         level
+            //     );
+            // }
         });
     }
 }

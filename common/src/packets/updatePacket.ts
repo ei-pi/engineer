@@ -7,10 +7,12 @@ import { Perks, type PerkDefinition } from "../definitions/items/perks";
 import { Scopes, type ScopeDefinition } from "../definitions/items/scopes";
 import { Loots, type WeaponDefinition } from "../definitions/loots";
 import { MapPings, type MapPing, type PlayerPing } from "../definitions/mapPings";
+import { StatusFXs, type StatusFXDefinition } from "../definitions/statusFX";
 import { BaseBullet, type BulletOptions } from "../utils/baseBullet";
 import { type SDeepMutable } from "../utils/misc";
 import { ObjectSerializations, type FullData, type ObjectsNetData } from "../utils/objectsSerializations";
 import type { PerkCollection } from "../utils/perkManager";
+import type { StatusFxCollection } from "../utils/statusFxManager";
 import { type SuroiByteStream } from "../utils/suroiByteStream";
 import { Vec, type Vector } from "../utils/vector";
 import { DataSplitTypes, getSplitTypeForCategory, Packet, PacketType } from "./packet";
@@ -31,8 +33,9 @@ function serializePlayerData(
         items,
         activeC4s,
         perks,
-        teamID,
-        blockEmoting
+        blockEmoting,
+        statusFx,
+        teamID
     }: PlayerData
 ): void {
     /* eslint-disable @stylistic/no-multi-spaces */
@@ -48,6 +51,7 @@ function serializePlayerData(
     const hasItems       = items !== undefined;
     const hasActiveC4s   = activeC4s !== undefined;
     const hasPerks       = perks !== undefined;
+    const hasStatusFx    = statusFx !== undefined;
     const hasTeamID      = teamID !== undefined;
     /* eslint-enable @stylistic/no-multi-spaces */
 
@@ -64,8 +68,9 @@ function serializePlayerData(
         hasItems,
         hasActiveC4s,
         hasPerks,
-        hasTeamID,
-        blockEmoting
+        blockEmoting,
+        hasStatusFx,
+        hasTeamID
     );
 
     strm.writeUint8(pingSeq);
@@ -235,6 +240,17 @@ function serializePlayerData(
         strm.writeUint8(activeC4s ? -1 : 0);
     }
 
+    if (hasStatusFx) {
+        let bitfield = statusFx.asBitfield();
+
+        const bytes = Math.ceil(StatusFXs.definitions.length / 8);
+        for (let i = 0; i < bytes; i++) {
+            // now write the bitfield in chunks of 8
+            strm.writeUint8(bitfield); // no need to do '& 255', only the 8 LSB's are taken anyways
+            bitfield >>= 8;
+        }
+    }
+
     if (hasPerks) {
         let bitfield = perks.asBitfield();
 
@@ -269,8 +285,9 @@ function deserializePlayerData(strm: SuroiByteStream): PlayerData {
         hasItems,
         hasActiveC4s,
         hasPerks,
-        hasTeamID,
-        blockEmoting
+        blockEmoting,
+        hasStatusFx,
+        hasTeamID
     ] = strm.readBooleanGroup2();
 
     const data: SDeepMutable<PlayerData> = {
@@ -410,6 +427,21 @@ function deserializePlayerData(strm: SuroiByteStream): PlayerData {
         data.activeC4s = strm.readUint8() !== 0;
     }
 
+    if (hasStatusFx) {
+        const bytes = Math.ceil(StatusFXs.definitions.length / 8);
+
+        let bitfield = 0;
+        for (let i = 0; i < bytes; i++) {
+            bitfield += strm.readUint8() << (8 * i);
+        }
+
+        let list: StatusFXDefinition[] | undefined;
+        data.statusFx = {
+            asBitfield: () => bitfield,
+            asList: () => [...(list ??= StatusFXs.definitions.filter((_, i) => (bitfield & (1 << i)) !== 0))]
+        };
+    }
+
     if (hasPerks) {
         const bytes = Math.ceil(Perks.definitions.length / 8);
 
@@ -527,6 +559,7 @@ export interface PlayerData {
     }
     readonly activeC4s?: boolean
     readonly perks?: PerkCollection
+    readonly statusFx?: StatusFxCollection
     readonly teamID?: number
     readonly blockEmoting: boolean
 }

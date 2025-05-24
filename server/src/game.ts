@@ -21,6 +21,7 @@ import { Bullets, type BulletDefinition } from "@common/definitions/bullets";
 import type { SingleGunNarrowing } from "@common/definitions/items/guns";
 import { PerkData, PerkIds, Perks } from "@common/definitions/items/perks";
 import { ModeDefinition, ModeName, Modes } from "@common/definitions/modes";
+import type { TFDamageConds } from "@common/definitions/statusFX";
 import { type TFBuildingDefinition } from "@common/definitions/tfBuildings";
 import { ColorStyles, Logger, styleText } from "@common/utils/logging";
 import type { WebSocket } from "uWebSockets.js";
@@ -338,7 +339,10 @@ export class Game implements GameData {
                             bullet.position,
                             bullet.shooter,
                             bullet.layer,
-                            { weapon: bullet.sourceGun instanceof GunItem ? bullet.sourceGun : undefined }
+                            {
+                                weapon: bullet.sourceGun instanceof GunItem ? bullet.sourceGun : undefined,
+                                tfAttributes: bullet.tfAttributes
+                            }
                         );
                     }
                 }
@@ -356,10 +360,11 @@ export class Game implements GameData {
             bullets to pass through unhindered since the crate would have been destroyed by the
             first pellets.
         */
-        for (const { object, damage, source, weapon, position } of records) {
+        for (const { object, damage, source, tfAttributes, weapon, position } of records) {
             object.damage({
                 amount: damage,
                 source,
+                tfAttributes,
                 weaponUsed: weapon,
                 position: position
             });
@@ -1019,6 +1024,7 @@ export class Game implements GameData {
             weapon?: GunItem | MeleeItem | ThrowableItem | TFBuilding
             damageMod?: number
             objectsToIgnore?: Set<GameObject>
+            tfAttributes?: TFDamageConds
         } = {}
     ): Explosion {
         const explosion = new Explosion(this, type, position, source, layer, otherParams);
@@ -1090,9 +1096,9 @@ export class Game implements GameData {
     addTFBuilding(
         definition: ReifiableDef<TFBuildingDefinition>,
         position: Vector,
+        rotation: number,
         owner: Player,
         level: number,
-        rotation: number,
         layer?: Layer | number
     ): TFBuilding {
         const idString = typeof definition === "string" ? definition : definition.idString;
