@@ -112,7 +112,7 @@ class CameraManagerClass {
         this.shockwaves.add(new Shockwave(duration, position, amplitude, wavelength, speed, layer));
     }
 
-    addObject(...objects: Container[]): void {
+    addObject(...objects: readonly Container[]): void {
         this.container.addChild(...objects);
     }
 

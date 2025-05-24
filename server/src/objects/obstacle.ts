@@ -13,6 +13,7 @@ import { getLootFromTable, LootItem } from "../utils/lootHelpers";
 import { getRandomIDString } from "../utils/misc";
 import { type Building } from "./building";
 import { type Bullet } from "./bullet";
+import { Explosion } from "./explosion";
 import { BaseGameObject, DamageParams, type GameObject } from "./gameObject";
 import { type Player } from "./player";
 
@@ -196,8 +197,16 @@ export class Obstacle extends BaseGameObject.derive(ObjectCategory.Obstacle) {
         if (dead) {
             this.health = 0;
             this.dead = true;
-            if (definition.weaponSwap && source instanceof BaseGameObject && source.isPlayer) {
-                source.swapWeaponRandomly(weaponIsItem ? weaponUsed : weaponUsed?.weapon, true);
+
+            const swapTarget = weaponIsItem ? weaponUsed : weaponUsed instanceof Explosion ? weaponUsed?.weapon : undefined;
+
+            if (
+                definition.weaponSwap
+                && source instanceof BaseGameObject
+                && source.isPlayer
+                && swapTarget instanceof InventoryItemBase
+            ) {
+                source.swapWeaponRandomly(swapTarget, true);
             }
 
             if (
@@ -216,7 +225,19 @@ export class Obstacle extends BaseGameObject.derive(ObjectCategory.Obstacle) {
             if (definition.explosion !== undefined && source instanceof BaseGameObject) {
                 //                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
                 // FIXME This is implying that obstacles won't explode if destroyed by non–game objects
-                this.game.addExplosion(definition.explosion, this.position, source, source.layer, weaponIsItem ? weaponUsed : weaponUsed?.weapon);
+                this.game.addExplosion(
+                    definition.explosion,
+                    this.position,
+                    source,
+                    source.layer,
+                    {
+                        weapon: weaponIsItem
+                            ? weaponUsed
+                            : weaponUsed instanceof Explosion
+                                ? weaponUsed?.weapon
+                                : weaponUsed
+                    }
+                );
             }
 
             if (source instanceof BaseGameObject && source.isPlayer) {

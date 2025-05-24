@@ -14,9 +14,14 @@ import { type ThrowableItem } from "../inventory/throwableItem";
 import { removeFrom } from "../utils/misc";
 import { Decal } from "./decal";
 import { type GameObject } from "./gameObject";
+import type { TFBuilding } from "./tfBuilding";
 
 export class Explosion {
     readonly definition: ExplosionDefinition;
+
+    readonly weapon?: GunItem | MeleeItem | ThrowableItem | TFBuilding;
+    readonly damageMod: number;
+    readonly objectsToIgnore: Set<GameObject>;
 
     constructor(
         readonly game: Game,
@@ -24,11 +29,17 @@ export class Explosion {
         readonly position: Vector,
         readonly source: GameObject,
         readonly layer: Layer,
-        readonly weapon?: GunItem | MeleeItem | ThrowableItem,
-        readonly damageMod = 1,
-        readonly objectsToIgnore = new Set<GameObject>()
+        { weapon, damageMod, objectsToIgnore }: {
+            weapon?: GunItem | MeleeItem | ThrowableItem | TFBuilding
+            damageMod?: number
+            objectsToIgnore?: Set<GameObject>
+        }
     ) {
         this.definition = Explosions.reify(definition);
+
+        this.weapon = weapon;
+        this.damageMod = damageMod ?? 1;
+        this.objectsToIgnore = objectsToIgnore ?? new Set<GameObject>();
     }
 
     explode(): void {

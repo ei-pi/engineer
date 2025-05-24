@@ -669,5 +669,35 @@ export const Explosions = new ObjectDefinitions<ExplosionDefinition>([
             range: 20,
             rangeVariance: 1
         }
+    },
+    {
+        idString: "tf_sentry_rocket_explosion",
+        name: "Sentry Gun",
+        damage: 50,
+        obstacleMultiplier: 1,
+        radius: {
+            min: 9,
+            max: 19
+        },
+        cameraShake: {
+            duration: 160,
+            intensity: 10
+        },
+        animation: {
+            duration: 1500,
+            tint: 0xA04412,
+            scale: 0.8
+        },
+        killfeedFrame: "tf_sentry_2",
+        shrapnelCount: 15,
+        ballistics: {
+            shrapnel: true,
+            damage: 0,
+            obstacleMultiplier: 1.5,
+            speed: 0.06,
+            range: 10
+        },
+        sound: "tf_sentry_rocket_explode",
+        decal: "explosion_decal"
     }
 ]);

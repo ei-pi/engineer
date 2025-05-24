@@ -2,6 +2,7 @@ import { Explosions, type ExplosionDefinition } from "../definitions/explosions"
 import { Guns, type GunDefinition } from "../definitions/items/guns";
 import { Melees, type MeleeDefinition } from "../definitions/items/melees";
 import { Throwables, type ThrowableDefinition } from "../definitions/items/throwables";
+import { TFBuildings, type TFBuildingDefinition } from "../definitions/tfBuildings";
 import { DefinitionType } from "../utils/objectDefinitions";
 import { DataSplitTypes, Packet, PacketType } from "./packet";
 
@@ -10,6 +11,7 @@ export enum DamageSources {
     Melee,
     Throwable,
     Explosion,
+    TFBuilding,
     Gas,
     Airdrop,
     BleedOut,
@@ -23,14 +25,15 @@ export interface KillData {
     readonly creditedId?: number
     readonly kills?: number
     readonly damageSource: DamageSources
-    readonly weaponUsed?: GunDefinition | MeleeDefinition | ThrowableDefinition | ExplosionDefinition
+    readonly weaponUsed?: GunDefinition | MeleeDefinition | ThrowableDefinition | ExplosionDefinition | TFBuildingDefinition
+    readonly tfBuildingLevel?: number
     readonly killstreak?: number
     readonly downed: boolean
     readonly killed: boolean
 }
 
 export const KillPacket = new Packet<KillData>(PacketType.Kill, {
-    serialize(stream, data) {
+    serialize(strm, data) {
         const hasAttackerId = data.attackerId !== undefined;
         const victimIsCreditedId = data.victimId === data.creditedId;
         const hasCreditedId = data.creditedId !== undefined;
@@ -56,34 +59,40 @@ export const KillPacket = new Packet<KillData>(PacketType.Kill, {
         }
         if (data.downed) kfData += 16;
         if (data.killed) kfData += 8;
-        stream.writeUint8(kfData);
 
-        stream.writeObjectId(data.victimId);
+        strm.writeUint8(kfData)
+            .writeObjectId(data.victimId)
+            .writeUint8(
+                (data.tfBuildingLevel !== undefined ? 0x80 : 0) + (data.tfBuildingLevel ?? 0)
+            );
 
         if (hasAttackerId) {
-            stream.writeObjectId(data.attackerId);
+            strm.writeObjectId(data.attackerId);
         }
 
         if (hasCreditedId && !victimIsCreditedId) {
-            stream.writeObjectId(data.creditedId);
+            strm.writeObjectId(data.creditedId);
         }
 
         if (hasAttackerId || hasCreditedId) {
-            stream.writeUint8(data.kills ?? 0);
+            strm.writeUint8(data.kills ?? 0);
         }
 
         switch (data.damageSource) {
             case DamageSources.Gun:
-                Guns.writeToStream(stream, data.weaponUsed as GunDefinition);
+                Guns.writeToStream(strm, data.weaponUsed as GunDefinition);
                 break;
             case DamageSources.Melee:
-                Melees.writeToStream(stream, data.weaponUsed as MeleeDefinition);
+                Melees.writeToStream(strm, data.weaponUsed as MeleeDefinition);
                 break;
             case DamageSources.Throwable:
-                Throwables.writeToStream(stream, data.weaponUsed as ThrowableDefinition);
+                Throwables.writeToStream(strm, data.weaponUsed as ThrowableDefinition);
                 break;
             case DamageSources.Explosion:
-                Explosions.writeToStream(stream, data.weaponUsed as ExplosionDefinition);
+                Explosions.writeToStream(strm, data.weaponUsed as ExplosionDefinition);
+                break;
+            case DamageSources.TFBuilding:
+                TFBuildings.writeToStream(strm, data.weaponUsed as TFBuildingDefinition);
                 break;
         }
 
@@ -92,7 +101,7 @@ export const KillPacket = new Packet<KillData>(PacketType.Kill, {
             && data.weaponUsed.defType !== DefinitionType.Explosion
             && data.weaponUsed.killstreak
         ) {
-            stream.writeUint8(data.killstreak ?? 0);
+            strm.writeUint8(data.killstreak ?? 0);
         }
     },
 
@@ -112,6 +121,8 @@ export const KillPacket = new Packet<KillData>(PacketType.Kill, {
         data.killed = (kfData & 8) !== 0;
 
         data.victimId = stream.readObjectId();
+        const tfbLevel = stream.readUint8();
+        data.tfBuildingLevel = (tfbLevel & 0x80) === 0 ? undefined : (tfbLevel & 0x7F);
 
         if (hasAttackerId) {
             data.attackerId = stream.readObjectId();
@@ -139,6 +150,9 @@ export const KillPacket = new Packet<KillData>(PacketType.Kill, {
                 break;
             case DamageSources.Explosion:
                 data.weaponUsed = Explosions.readFromStream(stream);
+                break;
+            case DamageSources.TFBuilding:
+                data.weaponUsed = TFBuildings.readFromStream(stream);
                 break;
         }
 

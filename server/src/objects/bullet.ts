@@ -5,6 +5,7 @@ import { RectangleHitbox } from "@common/utils/hitbox";
 import { Angle } from "@common/utils/math";
 import { DefinitionType, type ReferenceTo } from "@common/utils/objectDefinitions";
 import { randomFloat } from "@common/utils/random";
+import type { TFTeamObj } from "@common/utils/tfTeam";
 import { Vec, type Vector } from "@common/utils/vector";
 import { type Game } from "../game";
 import { GunItem } from "../inventory/gunItem";
@@ -14,9 +15,8 @@ import { type GameObject } from "./gameObject";
 import { Obstacle } from "./obstacle";
 import { type Player } from "./player";
 import type { TFBuilding } from "./tfBuilding";
-import type { TFTeamObj } from "@common/utils/tfTeam";
 
-type Weapon = GunItem | Explosion;
+export type Weapon = GunItem | Explosion | TFBuilding;
 
 export interface DamageRecord {
     readonly object: Obstacle | Building | Player | TFBuilding

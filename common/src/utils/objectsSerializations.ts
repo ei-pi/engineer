@@ -10,7 +10,7 @@ import { Throwables, type ThrowableDefinition } from "../definitions/items/throw
 import { Loots, type LootDefinition, type WeaponDefinition } from "../definitions/loots";
 import { Obstacles, type ObstacleDefinition } from "../definitions/obstacles";
 import { SyncedParticles, type SyncedParticleDefinition } from "../definitions/syncedParticles";
-import { TFBuildings, TFBuildingType, type TFBuildingDataMap, type TFBuildingNetData } from "../definitions/tfBuildings";
+import { TFBuildingNetData, TFBuildings, TFBuildingType, TFSentryAnimation, type TFBuildingDataMap } from "../definitions/tfBuildings";
 import { type Orientation, type Variation } from "../typings";
 import { Angle, halfπ } from "./math";
 import { type Mutable, type SDeepMutable } from "./misc";
@@ -895,6 +895,36 @@ export const ObjectSerializations: { [K in ObjectCategory]: ObjectSerialization<
                         .writeUint8(specificData.state);
                     break;
                 }
+                case TFBuildingType.Sentry: {
+                    const specificData = data.specificData as TFBuildingDataMap[TFBuildingType.Sentry];
+                    strm.writeUint8(specificData.state)
+                        .writeRotation2(specificData.angle);
+
+                    const aimPoint = specificData.aimPoint;
+                    const hasAimPoint = aimPoint !== undefined;
+
+                    const animations = specificData.animations;
+                    const hasAnims = animations !== undefined && animations.length > 0;
+
+                    strm.writeBooleanGroup(hasAimPoint, hasAnims);
+
+                    if (hasAimPoint) {
+                        strm.writePosition(aimPoint);
+                    }
+
+                    strm.writeRotation2(specificData.angleTarget);
+
+                    if (hasAnims) {
+                        strm.writeBooleanGroup(
+                            animations.includes(TFSentryAnimation.Firing),
+                            animations.includes(TFSentryAnimation.FiringAlt),
+                            animations.includes(TFSentryAnimation.DryFiring),
+                            animations.includes(TFSentryAnimation.DryFiringAlt),
+                            animations.includes(TFSentryAnimation.RocketFire),
+                            animations.includes(TFSentryAnimation.DryRocketFire)
+                        );
+                    }
+                }
             }
         },
         serializeFull(strm, { full }) {
@@ -930,6 +960,32 @@ export const ObjectSerializations: { [K in ObjectCategory]: ObjectSerialization<
                     specificData.hasOther = hasOther;
                     specificData.state = stream.readUint8();
                     break;
+                }
+                case TFBuildingType.Sentry: {
+                    const specificData = partial.specificData as TFBuildingDataMap[TFBuildingType.Sentry];
+                    specificData.state = stream.readUint8();
+                    specificData.angle = stream.readRotation2();
+
+                    const [hasAimPoint, hasAnimations] = stream.readBooleanGroup();
+
+                    if (hasAimPoint) {
+                        specificData.aimPoint = stream.readPosition();
+                    }
+
+                    specificData.angleTarget = stream.readRotation2();
+
+                    if (hasAnimations) {
+                        const mask = stream.readBooleanGroup();
+
+                        specificData.animations = [
+                            TFSentryAnimation.Firing,
+                            TFSentryAnimation.FiringAlt,
+                            TFSentryAnimation.DryFiring,
+                            TFSentryAnimation.DryFiringAlt,
+                            TFSentryAnimation.RocketFire,
+                            TFSentryAnimation.DryRocketFire
+                        ].filter((_, i) => mask[i]);
+                    }
                 }
             }
 

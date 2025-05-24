@@ -1,19 +1,22 @@
 import { ObjectCategory, ZIndexes } from "@common/constants";
 import { MaterialSounds } from "@common/definitions/obstacles";
-import { TFBuildings, TFBuildingType, TFTeleporterConstants, TFTeleporterState, type TFBuildingDataMap, type TFBuildingDefinitionSpecific, type TFBuildingLevelData, type TFBuildingNetData } from "@common/definitions/tfBuildings";
+import { TFBuildings, TFBuildingType, TFSentryAnimation, TFSentryConstants, TFTeleporterConstants, TFTeleporterState, type TFBuildingDataMap, type TFBuildingDefinitionSpecific, type TFBuildingLevelData, type TFBuildingNetData, type TFSentryState } from "@common/definitions/tfBuildings";
 import { type Hitbox } from "@common/utils/hitbox";
 import { getEffectiveZIndex } from "@common/utils/layer";
-import { EaseFunctions, Numeric } from "@common/utils/math";
+import { EaseFunctions, Numeric, PI } from "@common/utils/math";
 import type { Timeout } from "@common/utils/misc";
 import { pickRandomInArray, random, randomBoolean, randomFloat, randomPointInsideCircle, randomRotation, randomSign } from "@common/utils/random";
 import { teamForIdx, type TFTeamObj } from "@common/utils/tfTeam";
 import { Vec, type Vector } from "@common/utils/vector";
+import { Container } from "pixi.js";
 import { Game } from "../game";
+import { CameraManager } from "../managers/cameraManager";
 import { ParticleManager } from "../managers/particleManager";
 import { SoundManager, type GameSound } from "../managers/soundManager";
-import { HITBOX_COLORS } from "../utils/constants";
+import { HITBOX_COLORS, PIXI_SCALE } from "../utils/constants";
 import { DebugRenderer } from "../utils/debugRenderer";
 import { SuroiSprite, toPixiCoords } from "../utils/pixi";
+import type { Tween } from "../utils/tween";
 import { explosion } from "./explosion";
 import { GameObject } from "./gameObject";
 
@@ -34,6 +37,14 @@ export interface TFBuildingClData {
         activate: SuroiSprite
         rings: SuroiSprite[]
     }
+    [TFBuildingType.Sentry]: {
+        state: TFSentryState
+        changeTime: number
+    }
+}
+
+function withTeamName(name: string, tfTeam: TFTeamObj): string {
+    return `${name}_${tfTeam.imgSuffix}`;
 }
 
 export class TFBuilding<Type extends TFBuildingType = TFBuildingType> extends GameObject.derive(ObjectCategory.TFBuilding) {
@@ -70,7 +81,7 @@ export class TFBuilding<Type extends TFBuildingType = TFBuildingType> extends Ga
         this.fire = new SuroiSprite().setVisible(false).setVPos(randomPointInsideCircle(Vec.create(0, 0), 20));
         this.container.addChild(this.image, this.fire);
 
-        let target: typeof TFTeleporterEntrance | typeof TFTeleporterExit;
+        let target: typeof TFTeleporterEntrance | typeof TFTeleporterExit | typeof TFSentry;
         switch (data.definition.idString) {
             case TFBuildingType.TeleEntrance: {
                 target = TFTeleporterEntrance;
@@ -78,6 +89,10 @@ export class TFBuilding<Type extends TFBuildingType = TFBuildingType> extends Ga
             }
             case TFBuildingType.TeleExit: {
                 target = TFTeleporterExit;
+                break;
+            }
+            case TFBuildingType.Sentry: {
+                target = TFSentry;
                 break;
             }
         }
@@ -109,8 +124,14 @@ export class TFBuilding<Type extends TFBuildingType = TFBuildingType> extends Ga
             this.container.position.copyFrom(toPixiCoords(this.position));
             this.hitbox = this.levelData.hitbox.transform(full.position);
             this.rotation = full.rotation;
+            this.container.rotation = this.rotation;
+            this.fire.rotation = -this.rotation;
             this.layer = full.layer;
             this.tfTeam = teamForIdx(full.tfTeamIdx);
+
+            if (isNew) {
+                this.updateZIndex();
+            }
         }
 
         if (data.definition !== this.definition) {
@@ -129,6 +150,7 @@ export class TFBuilding<Type extends TFBuildingType = TFBuildingType> extends Ga
             this.dead = true;
             this.image.setVisible(false);
             this.fire.setVisible(false);
+            this.updateZIndex();
 
             if (!isNew) {
                 ParticleManager.spawnParticles(10, () => ({
@@ -165,8 +187,8 @@ export class TFBuilding<Type extends TFBuildingType = TFBuildingType> extends Ga
                             max: 25
                         },
                         cameraShake: {
-                            duration: 100,
-                            intensity: 20
+                            duration: 0,
+                            intensity: 0
                         },
                         animation: {
                             duration: 1000,
@@ -233,7 +255,7 @@ export class TFBuilding<Type extends TFBuildingType = TFBuildingType> extends Ga
             ? this.doOverlay()
                 ? ZIndexes.UnderWaterDeadObstacles
                 : ZIndexes.DeadObstacles
-            : /* this.definition.zIndex ??  */ZIndexes.ObstaclesLayer1;
+            : this.definition.zIndex ?? ZIndexes.ObstaclesLayer3;
 
         this.container.zIndex = getEffectiveZIndex(zIndex, this.layer, Game.layer);
     }
@@ -252,7 +274,7 @@ export class TFBuilding<Type extends TFBuildingType = TFBuildingType> extends Ga
     }
 
     protected withTeamName(name: string): string {
-        return `${name}_${this.tfTeam.imgSuffix}`;
+        return withTeamName(name, this.tfTeam);
     }
 
     hitEffect(position: Vector, angle: number): void {
@@ -479,6 +501,9 @@ abstract class TFTeleporter<TeleType extends TFBuildingType.TeleEntrance | TFBui
 
         this.clientSpecData.glow.destroy();
         this.clientSpecData.activate.destroy();
+        for (const ring of this.clientSpecData.rings) {
+            ring.destroy();
+        }
     }
 }
 
@@ -493,10 +518,8 @@ class TFTeleporterEntrance extends TFTeleporter<TFBuildingType.TeleEntrance> {
                 indicator: new SuroiSprite(this.withTeamName("tf_tele_indicator")).setVisible(false),
                 rings: Array.from({ length: TFTeleporter.tfTeleRingCount }, () => new SuroiSprite(this.withTeamName("tf_tele_ring")).setVisible(false)),
                 state: data.specificData.state,
-                changeTime: -1
+                changeTime: Date.now()
             };
-
-            this.clientSpecData.changeTime = Date.now();
 
             this.container.addChild(
                 this.clientSpecData.glow,
@@ -518,7 +541,7 @@ class TFTeleporterEntrance extends TFTeleporter<TFBuildingType.TeleEntrance> {
             const updateIndicator = (): void => {
                 if (otherPos !== undefined) {
                     const diff = Vec.sub(otherPos, this.position);
-                    this.clientSpecData.indicator.rotation = Math.atan2(diff.y, diff.x);
+                    this.clientSpecData.indicator.rotation = Math.atan2(diff.y, diff.x) - this.container.rotation;
                     this.clientSpecData._indicatorUpdateTimeout = undefined;
                     return;
                 }
@@ -557,7 +580,7 @@ class TFTeleporterExit extends TFTeleporter<TFBuildingType.TeleExit> {
                 activate: new SuroiSprite(this.withTeamName("tf_tele_activate")).setAlpha(0),
                 rings: Array.from({ length: TFTeleporter.tfTeleRingCount }, () => new SuroiSprite(this.withTeamName("tf_tele_ring")).setVisible(false)),
                 state: data.specificData.state,
-                changeTime: -1
+                changeTime: Date.now()
             };
 
             this.container.addChild(
@@ -565,8 +588,6 @@ class TFTeleporterExit extends TFTeleporter<TFBuildingType.TeleExit> {
                 this.clientSpecData.activate,
                 ...this.clientSpecData.rings
             );
-
-            this.clientSpecData.changeTime = Date.now();
         }
 
         if (!this.dead) {
@@ -582,5 +603,620 @@ class TFTeleporterExit extends TFTeleporter<TFBuildingType.TeleExit> {
     override update(): void {
         super.update();
         super._updateRingAndGlow(true);
+    }
+}
+
+class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
+    private readonly _adapter!: TFSentryCommonAdapter;
+
+    protected onInit(): void {
+        this.fire
+            .setAnchor(Vec.create(0.5, 0.75))
+            .setZIndex(10)
+            .setVPos(
+                Vec.fromPolar(
+                    randomFloat(6 / 7, 1) * PI,
+                    randomFloat(40, 120)
+                )
+            );
+
+        this.container.removeChild(this.fire);
+        // @ts-expect-error init code
+        this.anims = {};
+    }
+
+    override updateFromData(data: TFBuildingNetData<TFBuildingType.Sentry>, isNew: boolean): void {
+        super.updateFromData(data, isNew);
+
+        if (this.dead) {
+            this.image
+                .setVisible(true)
+                .setFrame(this.withTeamName(`tf_sentry_${this.level}_residue`));
+            this.fire
+                .setVisible(false);
+
+            this._adapter?.onDeath();
+        } else {
+            this.image
+                .setFrame(this.withTeamName(`tf_sentry_${this.level}_base`));
+        }
+
+        if (isNew) {
+            switch (this.level) {
+                case 0: {
+                    // @ts-expect-error init code
+                    this._adapter = new TFSentrySingleAdapter(this);
+                    break;
+                }
+                case 1: {
+                    // @ts-expect-error init code
+                    this._adapter = new TFSentryGatlingAdapter(this);
+                    break;
+                }
+                case 2: {
+                    // @ts-expect-error init code
+                    this._adapter = new TFSentryRocketAdapter(this);
+                    break;
+                }
+                default: {
+                    throw new Error(`No known adapter for TF Sentry level ${this.level}`);
+                }
+            }
+
+            this._adapter.updateZIndex(this.doOverlay());
+            this._adapter.bodyContainer.addChild(this.fire);
+
+            this.clientSpecData = {
+                state: data.specificData.state,
+                changeTime: Date.now()
+            };
+        }
+
+        this._adapter.bodyContainer.rotation = this.specificData.angle + this.container.rotation;
+        this.fire.setRotation(-this._adapter.bodyContainer.rotation);
+
+        if (this.clientSpecData.state !== data.specificData.state) {
+            this.clientSpecData.changeTime = Date.now();
+        }
+        this.clientSpecData.state = data.specificData.state;
+
+        for (const anim of data.specificData.animations ?? []) {
+            this._adapter.playAnimation(anim);
+        }
+    }
+
+    override updateZIndex(): void {
+        const doOverlay = this.doOverlay();
+        const zIndex = this.dead
+            ? doOverlay
+                ? ZIndexes.UnderWaterDeadObstacles
+                : ZIndexes.DeadObstacles
+            : this.definition.zIndex ?? ZIndexes.ObstaclesLayer1;
+
+        this.container.zIndex = getEffectiveZIndex(zIndex, this.layer, Game.layer);
+
+        this._adapter?.updateZIndex(doOverlay);
+    }
+
+    override updateDebugGraphics(): void {
+        super.updateDebugGraphics();
+
+        DebugRenderer.addCircle(TFSentryConstants.detectionRadius, this.position);
+
+        if (this.specificData.angleTarget !== undefined) {
+            DebugRenderer.addLine(
+                this.position,
+                Vec.add(this.position, Vec.fromPolar(this.specificData.angleTarget + this.rotation, TFSentryConstants.detectionRadius)),
+                0x3333ff
+            );
+        }
+
+        this._adapter.updateDebugGraphics();
+    }
+
+    override destroy(): void {
+        super.destroy();
+
+        this._adapter.destroy();
+    }
+}
+
+abstract class TFSentryCommonAdapter {
+    bodyContainer = new Container();
+    body: SuroiSprite;
+
+    constructor(
+        readonly owner: TFSentry
+    ) {
+        this.body = new SuroiSprite(
+            withTeamName(`tf_sentry_${this.owner.level}_body`, this.owner.tfTeam)
+        ).setZIndex(2);
+
+        this.bodyContainer.addChild(this.body);
+        this.bodyContainer.position.copyFrom(this.owner.container.position);
+        CameraManager.addObject(this.bodyContainer);
+        if (this.owner.dead) {
+            this.bodyContainer.visible = false;
+        }
+    }
+
+    playAnimation(anim: TFSentryAnimation): void {
+        switch (anim) {
+            case TFSentryAnimation.Firing:
+            case TFSentryAnimation.DryFiring:
+            case TFSentryAnimation.FiringAlt:
+            case TFSentryAnimation.DryFiringAlt: {
+                const isDry = anim === TFSentryAnimation.DryFiring || anim === TFSentryAnimation.DryFiringAlt;
+                const isAlt = anim === TFSentryAnimation.FiringAlt || anim === TFSentryAnimation.DryFiringAlt;
+
+                this.playFiringAnimation(isDry, isAlt);
+                break;
+            }
+            case TFSentryAnimation.RocketFire:
+            case TFSentryAnimation.DryRocketFire: {
+                this.playRocketAnimation(anim === TFSentryAnimation.DryRocketFire);
+            }
+        }
+    }
+
+    protected abstract playFiringAnimation(isDry: boolean, isAlt: boolean): void;
+    protected abstract playRocketAnimation(isDry: boolean): void;
+
+    onDeath(): void {
+        this.bodyContainer.visible = false;
+    }
+
+    updateZIndex(doOverlay: boolean): void {
+        this.bodyContainer.zIndex = getEffectiveZIndex(
+            doOverlay
+                ? ZIndexes.ObstaclesLayer1
+                : ZIndexes.ObstaclesLayer3,
+            this.owner.layer,
+            Game.layer
+        );
+    }
+
+    abstract updateDebugGraphics(): void;
+
+    destroy(): void {
+        this.bodyContainer.destroy();
+        this.body.destroy();
+    }
+}
+
+class TFSentrySingleAdapter extends TFSentryCommonAdapter {
+    barrel: SuroiSprite;
+    muzzleFlash: SuroiSprite;
+
+    readonly anims: {
+        muzzleFlash?: Tween<SuroiSprite>
+        muzzleRecoil?: Tween<SuroiSprite>
+    } = {};
+
+    constructor(
+        owner: TFSentry
+    ) {
+        super(owner);
+
+        this.owner.image.setPos(-13.98, 0);
+        this.body.setPivot(Vec.create(44.61, 0));
+
+        this.barrel = new SuroiSprite(withTeamName(`tf_sentry_${this.owner.level}_barrel`, this.owner.tfTeam)).setPivot(Vec.create(-78.01, 12.32)).setZIndex(1);
+        this.muzzleFlash = new SuroiSprite("tf_sentry_flash_0").setVisible(false).setAnchor(Vec.create(0, 0.5)).setZIndex(3);
+
+        this.bodyContainer.addChild(this.barrel, this.muzzleFlash);
+    }
+
+    protected playFiringAnimation(isDry: boolean, isAlt: boolean): void {
+        if (isAlt) {
+            console.warn("Alt fire animation dispatched to Single adapter");
+        }
+
+        const recoilAmount = 5;
+        const sentry = this.owner;
+        const duration = sentry.levelData.fireDelay / 2;
+        const start = Date.now();
+
+        if (isDry) {
+            sentry.playSound(
+                "gun_click",
+                {
+                    falloff: 0.9,
+                    maxRange: 300
+                }
+            );
+        } else {
+            const muzzleFlash = this.muzzleFlash;
+            muzzleFlash.setFrame("tf_sentry_flash_0");
+
+            const initial = sentry.levelData.spawnLocation.x * PIXI_SCALE;
+            muzzleFlash.x = initial;
+            muzzleFlash.y = (isAlt ? -1 : 1) * sentry.levelData.spawnLocation.y * PIXI_SCALE;
+            muzzleFlash.setVisible(true).setAlpha(1);
+            muzzleFlash.scale = Vec.create(
+                randomFloat(0.75, 1.25),
+                randomFloat(0.5, 1.5) * (randomBoolean() ? 1 : -1)
+            );
+
+            this.anims.muzzleFlash?.kill();
+            this.anims.muzzleFlash = Game.addTween({
+                target: muzzleFlash,
+                to: { x: initial - recoilAmount, alpha: 0 },
+                yoyo: true,
+                duration,
+                onUpdate: () => {
+                    if (Date.now() - start >= duration) {
+                        muzzleFlash.setFrame("tf_sentry_flash_1");
+                    }
+                },
+                onComplete: () => {
+                    muzzleFlash.setVisible(false);
+                    muzzleFlash.x = initial;
+                }
+            });
+        }
+
+        this.anims.muzzleRecoil?.kill();
+        const barrel = this.barrel;
+        const initial = barrel.x = 0;
+        this.anims.muzzleRecoil = Game.addTween({
+            target: barrel,
+            to: { x: initial - recoilAmount },
+            duration,
+            yoyo: true,
+            onComplete: () => {
+                barrel.x = initial;
+                this.anims.muzzleRecoil = undefined;
+            }
+        });
+    }
+
+    override onDeath(): void {
+        super.onDeath();
+
+        this.owner.image.setPos(-16.07, 1.23);
+    }
+
+    protected override playRocketAnimation(isDry: boolean): void {
+        console.error("Rocket animation called on Single adapter");
+    }
+
+    override updateDebugGraphics(): void {
+        const sentry = this.owner;
+        if (sentry.specificData.aimPoint !== undefined) {
+            DebugRenderer.addCircle(0.3, sentry.specificData.aimPoint)
+                .addLine(
+                    Vec.add(
+                        sentry.position,
+                        Vec.rotate(sentry.levelData.spawnLocation, sentry.specificData.angle + sentry.rotation)
+                    ),
+                    sentry.specificData.aimPoint
+                );
+        }
+    }
+
+    override destroy(): void {
+        super.destroy();
+
+        this.barrel.destroy();
+        this.muzzleFlash.destroy();
+
+        this.anims.muzzleRecoil?.kill();
+        this.anims.muzzleFlash?.kill();
+        this.anims.muzzleRecoil = undefined;
+        this.anims.muzzleFlash = undefined;
+    }
+}
+
+class TFSentryGatlingAdapter extends TFSentryCommonAdapter {
+    barrelLhs: SuroiSprite;
+    barrelRhs: SuroiSprite;
+    beltLhs: SuroiSprite;
+    beltRhs: SuroiSprite;
+    muzzleFlashLhs: SuroiSprite;
+    muzzleFlashRhs: SuroiSprite;
+
+    readonly anims: {
+        muzzleFlashLhs?: Tween<SuroiSprite>
+        muzzleFlashRhs?: Tween<SuroiSprite>
+        cycleLhs?: Timeout
+        cycleRhs?: Timeout
+    } = {};
+
+    constructor(
+        owner: TFSentry
+    ) {
+        super(owner);
+
+        this.owner.image.setPos(-13.85, 0);
+        this.body.setPivot(Vec.create(66.45, 0));
+
+        const barrel = (sign: 1 | -1): SuroiSprite => {
+            return new SuroiSprite(withTeamName("tf_sentry_gatling_0", this.owner.tfTeam)).setPivot(Vec.create(-98.99, sign * 72.76)).setZIndex(1);
+        };
+
+        const belt = (sign: 1 | -1): SuroiSprite => {
+            return new SuroiSprite(withTeamName("tf_sentry_belt_0", this.owner.tfTeam)).setScale(1, sign).setPivot(Vec.create(5.96, 110.4)).setZIndex(3);
+        };
+
+        const flash = (): SuroiSprite => {
+            return new SuroiSprite("tf_sentry_flash_0").setVisible(false).setAnchor(Vec.create(0, 0.5)).setZIndex(3);
+        };
+
+        this.barrelLhs = barrel(1);
+        this.barrelRhs = barrel(-1);
+        this.beltLhs = belt(1);
+        this.beltRhs = belt(-1);
+        this.muzzleFlashLhs = flash();
+        this.muzzleFlashRhs = flash();
+
+        this.bodyContainer.addChild(
+            this.barrelLhs, this.beltLhs, this.muzzleFlashLhs,
+            this.barrelRhs, this.beltRhs, this.muzzleFlashRhs
+        );
+    }
+
+    protected playFiringAnimation(isDry: boolean, isAlt: boolean): void {
+        const sentry = this.owner;
+        const duration = sentry.levelData.fireDelay;
+        const start = Date.now();
+
+        if (isDry) {
+            sentry.playSound(
+                "gun_click",
+                {
+                    falloff: 0.9,
+                    maxRange: 300
+                }
+            );
+        } else {
+            const muzzleFlash = isAlt ? this.muzzleFlashLhs : this.muzzleFlashRhs;
+            muzzleFlash.setFrame("tf_sentry_flash_0");
+
+            const initial = sentry.levelData.spawnLocation.x * PIXI_SCALE;
+            muzzleFlash.x = initial;
+            muzzleFlash.y = (isAlt ? 1 : -1) * sentry.levelData.spawnLocation.y * PIXI_SCALE;
+            muzzleFlash.setVisible(true).setAlpha(1);
+            muzzleFlash.scale = Vec.create(
+                randomFloat(0.75, 1.25),
+                randomFloat(0.5, 1.5) * (randomBoolean() ? 1 : -1)
+            );
+
+            (isAlt ? this.anims.muzzleFlashLhs : this.anims.muzzleFlashRhs)?.kill();
+            this.anims[isAlt ? "muzzleFlashLhs" : "muzzleFlashRhs"] = Game.addTween({
+                target: muzzleFlash,
+                to: { alpha: 0 },
+                yoyo: true,
+                duration,
+                onUpdate: () => {
+                    if (Date.now() - start >= duration) {
+                        muzzleFlash.setFrame("tf_sentry_flash_1");
+                    }
+                },
+                onComplete: () => {
+                    muzzleFlash.setVisible(false);
+                }
+            });
+        }
+
+        const barrel = isAlt ? this.barrelLhs : this.barrelRhs;
+        const belt = isAlt ? this.beltLhs : this.beltRhs;
+        barrel.setFrame(withTeamName("tf_sentry_gatling_0", this.owner.tfTeam));
+        belt.setFrame(withTeamName("tf_sentry_belt_0", this.owner.tfTeam));
+
+        (isAlt ? this.anims.cycleLhs : this.anims.cycleRhs)?.kill();
+        this.anims[isAlt ? "cycleLhs" : "cycleRhs"] = Game.addTimeout(() => {
+            barrel.setFrame(withTeamName("tf_sentry_gatling_1", this.owner.tfTeam));
+            belt.setFrame(withTeamName("tf_sentry_belt_1", this.owner.tfTeam));
+        }, duration);
+    }
+
+    override onDeath(): void {
+        super.onDeath();
+
+        this.owner.image.setPos(9.99, -19.8);
+    }
+
+    protected override playRocketAnimation(isDry: boolean): void {
+        console.error("Rocket animation called on Gatling adapter");
+    }
+
+    override updateDebugGraphics(): void {
+        const sentry = this.owner;
+
+        if (sentry.specificData.aimPoint !== undefined) {
+            const spawnLocationLhs = Vec.clone(sentry.levelData.spawnLocation);
+            const spawnLocationRhs: Vector = { x: spawnLocationLhs.x, y: -spawnLocationLhs.y };
+
+            DebugRenderer.addCircle(0.3, sentry.specificData.aimPoint)
+                .addLine(
+                    Vec.add(
+                        sentry.position,
+                        Vec.rotate(spawnLocationLhs, sentry.specificData.angle + sentry.rotation)
+                    ),
+                    sentry.specificData.aimPoint
+                )
+                .addLine(
+                    Vec.add(
+                        sentry.position,
+                        Vec.rotate(spawnLocationRhs, sentry.specificData.angle + sentry.rotation)
+                    ),
+                    sentry.specificData.aimPoint
+                );
+        }
+    }
+
+    override destroy(): void {
+        super.destroy();
+
+        this.barrelLhs.destroy();
+        this.barrelRhs.destroy();
+        this.beltLhs.destroy();
+        this.beltRhs.destroy();
+        this.muzzleFlashLhs.destroy();
+        this.muzzleFlashRhs.destroy();
+
+        this.anims.muzzleFlashLhs?.kill();
+        this.anims.muzzleFlashRhs?.kill();
+        this.anims.muzzleFlashLhs = undefined;
+        this.anims.muzzleFlashRhs = undefined;
+        this.anims.cycleLhs?.kill();
+        this.anims.cycleRhs?.kill();
+        this.anims.cycleLhs = undefined;
+        this.anims.cycleRhs = undefined;
+    }
+}
+
+const enum TFSentryRocketLauncherFrames {
+    Idle = "tf_sentry_2_rocket_launcher",
+    Empty = "tf_sentry_2_rocket_launcher_empty",
+    Reload = "tf_sentry_2_rocket_launcher_reload"
+}
+
+const reloadFrames = 8;
+const pivots: readonly number[] & { readonly length: typeof reloadFrames } = [
+    83.2,
+    90.5,
+    95.2,
+    101.13,
+    101.13,
+    95.2,
+    90.5,
+    83.2
+];
+
+class TFSentryRocketAdapter extends TFSentryGatlingAdapter {
+    rocketLauncher: SuroiSprite;
+    rocketReloadAnim?: Tween<object>;
+
+    constructor(
+        owner: TFSentry
+    ) {
+        super(owner);
+
+        this.owner.image.setPos(-29.51, 0);
+        this.body.setPivot(Vec.create(55.57, 0));
+
+        this.rocketLauncher = new SuroiSprite(
+            withTeamName(TFSentryRocketLauncherFrames.Idle, this.owner.tfTeam)
+        ).setPivot(Vec.create(73.96, 0)).setZIndex(4);
+
+        this.bodyContainer.addChild(this.rocketLauncher);
+    }
+
+    override onDeath(): void {
+        super.onDeath();
+
+        this.owner.image.setPos(-53.74, 4.77);
+    }
+
+    protected override playRocketAnimation(isDry: boolean): void {
+        const sentry = this.owner;
+        const rockets = sentry.levelData.rockets;
+
+        if (rockets === undefined) {
+            console.error("Tried to play rocket anim. for sentry without rockets");
+            return;
+        }
+
+        this.rocketLauncher.setFrame(
+            withTeamName(TFSentryRocketLauncherFrames.Empty, sentry.tfTeam)
+        ).setPivot(Vec.create(78.35, 0));
+
+        if (!isDry) {
+            const doBackblast = (sign: 1 | -1): void => {
+                ParticleManager.spawnParticles(
+                    5,
+                    () => ({
+                        frames: "small_gas",
+                        lifetime: randomFloat(500, 1000),
+                        position: Vec.add(
+                            sentry.position,
+                            Vec.rotate(
+                                Vec.create(-7, sign * rockets.location.y),
+                                sentry.specificData.angle + sentry.container.rotation
+                            )
+                        ),
+                        speed: Vec.rotate(
+                            Vec.create(-randomFloat(1, 16), randomFloat(-2, 2)),
+                            sentry.specificData.angle + sentry.container.rotation
+                        ),
+                        zIndex: ZIndexes.ObstaclesLayer2,
+                        scale: {
+                            start: 0.2,
+                            end: 0
+                        },
+                        alpha: {
+                            start: 0.3,
+                            end: 0
+                        },
+                        tint: 0x606060
+                    })
+                );
+            };
+
+            doBackblast(1);
+            doBackblast(-1);
+        }
+
+        const start = Date.now();
+        const duration = (rockets?.fireDelay ?? 3e3) * 0.8;
+        const refX = this.rocketLauncher.x;
+        let frame = -1;
+
+        this.rocketReloadAnim?.kill();
+        this.rocketReloadAnim = Game.addTween({
+            target: {},
+            to: {},
+            duration,
+            onUpdate: () => {
+                const i = (Date.now() - start) / duration;
+                const interp = Math.floor(((i - 0.1) / 0.9) * (reloadFrames + 1)) - 1;
+
+                if (i < 0.1) {
+                    this.rocketLauncher.x = refX - 20 * (1 - ((i / 0.05) - 1) ** 2);
+                    return;
+                } else {
+                    this.rocketLauncher.x = refX;
+                    if (isDry) {
+                        this.rocketReloadAnim?.kill();
+                        return;
+                    }
+                }
+
+                if (interp === frame) return;
+                frame = interp;
+
+                if (interp === reloadFrames) {
+                    this.rocketLauncher.setFrame(
+                        withTeamName(TFSentryRocketLauncherFrames.Idle, sentry.tfTeam)
+                    );
+                    return;
+                }
+
+                this.rocketLauncher
+                    .setFrame(
+                        withTeamName(
+                            `${TFSentryRocketLauncherFrames.Reload}_${frame}`,
+                            sentry.tfTeam
+                        )
+                    )
+                    .setPivot(Vec.create(pivots[frame], 0));
+            },
+            onComplete: () => {
+                this.rocketReloadAnim = undefined;
+                this.rocketLauncher.setFrame(
+                    withTeamName(TFSentryRocketLauncherFrames.Idle, sentry.tfTeam)
+                ).setPivot(Vec.create(73.96, 0));
+            }
+        });
+    }
+
+    override destroy(): void {
+        super.destroy();
+
+        this.rocketLauncher.destroy();
+        this.rocketReloadAnim?.kill();
+        this.rocketReloadAnim = undefined;
     }
 }

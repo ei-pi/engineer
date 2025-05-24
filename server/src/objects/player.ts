@@ -57,7 +57,7 @@ import { type Loot } from "./loot";
 import { type Obstacle } from "./obstacle";
 import { Projectile } from "./projectile";
 import { type SyncedParticle } from "./syncedParticle";
-import type { TFBuilding } from "./tfBuilding";
+import { TFBuilding } from "./tfBuilding";
 
 export interface PlayerSocketData {
     player?: Player
@@ -459,6 +459,7 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
     get movementVector(): Vector { return Vec.clone(this._movementVector); }
 
     spawnPosition: Vector = Vec.create(this.game.map.width / 2, this.game.map.height / 2);
+    oldPosition = Vec.clone(this.spawnPosition);
 
     private readonly _mapPings: Game["mapPings"] = [];
 
@@ -478,6 +479,7 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
 
     tfMetal = 200;
     readonly tfTeam = teamForIdx(random(0, 3));
+    // readonly tfTeam = TFTeam.RED;
 
     constructor(game: Game, socket: WebSocket<PlayerSocketData> | undefined, position: Vector, layer?: Layer, team?: Team) {
         super(game, position);
@@ -529,8 +531,8 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
         this.inventory.addOrReplaceWeapon(2, "fists");
 
         // TODO make a constant for this or something
-        this.inventory.scope = "2x_scope";
-        this.effectiveScope = "2x_scope";
+        this.inventory.scope = "1x_scope";
+        this.effectiveScope = "1x_scope";
 
         // Weapon preset
         if (
@@ -610,12 +612,36 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
 
         const level = random(0, 2);
         const entrance = Vec.add(this.position, Vec.fromPolar(randomRotation(), randomFloat(0, 10)));
-        this.build(TFBuildingType.TeleEntrance, entrance, level);
+        this.build(TFBuildingType.TeleEntrance, entrance, randomRotation(), level);
         let pos: Vector;
         do {
             pos = Vec.add(this.position, Vec.fromPolar(randomRotation(), randomFloat(10, 25)));
         } while (Geometry.distanceSquared(pos, entrance) < 100);
-        this.build(TFBuildingType.TeleExit, pos, level);
+        this.build(TFBuildingType.TeleExit, pos, randomRotation(), level);
+
+        // const level = 2;
+        // const pos = this.game.map.getRandomPosition(
+        //     TFBuildings.fromString(TFBuildingType.Sentry).levels[level].hitbox,
+        //     {
+        //         getPosition: () => Vec.add(this.position, Vec.fromPolar(randomRotation(), randomFloat(0, 10))),
+        //         collidableObjects: {
+        //             [ObjectCategory.Building]: false
+        //         },
+        //         layer: Layer.Basement1,
+        //         ignoreClearings: true
+        //     }
+        // );
+
+        // if (pos === undefined) {
+        //     Logger.error("Couldn't spawn sentry :<");
+        // } else {
+        //     this.build(
+        //         TFBuildingType.Sentry,
+        //         pos,
+        //         randomRotation(),
+        //         level
+        //     );
+        // }
 
         this.updateAndApplyModifiers();
     }
@@ -964,6 +990,7 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
     build(
         definition: ReifiableDef<TFBuildingDefinition>,
         position: Vector,
+        rotation: number,
         level: number
     ): void {
         definition = TFBuildings.reify(definition);
@@ -975,6 +1002,7 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
                 position,
                 this,
                 level,
+                rotation,
                 this.layer
             )
         );
@@ -1200,6 +1228,7 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
         const oldPosition = Vec.clone(this.position);
         const movementVector = Vec.scale(movement, speed);
         this._movementVector = movementVector;
+        this.oldPosition = this.position;
 
         this.position = Vec.add(
             this.position,
@@ -1227,14 +1256,15 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
             let collided = false;
 
             for (const potential of this.nearObjects) {
-                const { isObstacle, isBuilding } = potential;
+                const { isObstacle, isBuilding, isTFBuilding } = potential;
 
                 if (
-                    (isObstacle || isBuilding)
+                    (isObstacle || isBuilding || isTFBuilding)
                     && this.mapPerkOrDefault(
                         PerkIds.AdvancedAthletics,
                         () => {
-                            return potential.definition.material !== "tree"
+                            return !isTFBuilding
+                                && potential.definition.material !== "tree"
                                 && (
                                     !isObstacle
                                     || !potential.definition.isWindow
@@ -2224,6 +2254,7 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
 
     private static _itemToDamageSource(item: NonNullable<DamageParams["weaponUsed"]>): DamageSources {
         if (item instanceof Explosion) return DamageSources.Explosion;
+        if (item instanceof TFBuilding) return DamageSources.TFBuilding;
         else if (item.isGun) return DamageSources.Gun;
         else if (item.isMelee) return DamageSources.Melee;
         else /* if (item.isThrowable) */ return DamageSources.Throwable;
@@ -2276,80 +2307,87 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
                 if (downedBy !== this) packet.kills = ++downedBy.kills;
             }
 
-            if (this.game.mode.weaponSwap && downedBy !== undefined) {
-                if (!(weaponUsed instanceof Explosion)) {
+            if (this.game.mode.weaponSwap && downedBy !== undefined && weaponUsed !== undefined) {
+                if (weaponUsed instanceof InventoryItemBase) {
                     downedBy.swapWeaponRandomly(weaponUsed, true);
-                } else if (weaponUsed.weapon) {
+                } else if (weaponUsed instanceof Explosion && weaponUsed.weapon instanceof InventoryItemBase) {
                     downedBy.swapWeaponRandomly(weaponUsed.weapon, true);
                 }
             }
-        } else if (source instanceof Player && source !== this) {
-            this.killedBy = source;
+        } else if ((source?.isPlayer || source?.isTFBuilding) && source !== this) {
+            const player = source?.isPlayer ? source : source.owner;
 
-            packet.attackerId = source.id;
-
-            // Give kill credit to the player who downed if they're on the same team as the killer.
-            // Otherwise, the killer always gets credit.
-            if (downedBy && downedBy.teamID === source.teamID) {
-                packet.creditedId = downedBy.id;
-                packet.kills = ++downedBy.kills;
-            } else {
-                packet.kills = ++source.kills;
+            if (source.isTFBuilding) {
+                packet.tfBuildingLevel = source.level;
             }
 
-            // Killstreak credit always goes to the killer regardless of the above.
-            if (
-                weaponUsed !== undefined
-                && weaponUsed.definition.defType !== DefinitionType.Explosion
-                && weaponUsed instanceof InventoryItemBase
-            ) {
-                packet.killstreak = weaponUsed.stats.kills;
-            }
+            if (player !== this) {
+                this.killedBy = player;
+                packet.attackerId = player.id;
 
-            // Apply perk effects. Perk effects are also always applied to the killer.
-            for (const perk of source.perks) {
-                switch (perk.idString) {
-                    case PerkIds.BabyPlumpkinPie: {
-                        source.swapWeaponRandomly(undefined, true);
-                        break;
-                    }
+                // Give kill credit to the player who downed if they're on the same team as the killer.
+                // Otherwise, the killer always gets credit.
+                if (downedBy && downedBy.teamID === player.teamID) {
+                    packet.creditedId = downedBy.id;
+                    packet.kills = ++downedBy.kills;
+                } else {
+                    packet.kills = ++player.kills;
+                }
 
-                    case PerkIds.Engorged: {
-                        if (source.kills <= perk.killsLimit) {
-                            source.sizeMod *= perk.sizeMod;
-                            source.maxHealth *= perk.healthMod;
-                            source.updateAndApplyModifiers();
+                // Killstreak credit always goes to the killer regardless of the above.
+                if (
+                    weaponUsed !== undefined
+                    && weaponUsed.definition.defType !== DefinitionType.Explosion
+                    && weaponUsed instanceof InventoryItemBase
+                ) {
+                    packet.killstreak = weaponUsed.stats.kills;
+                }
+
+                // Apply perk effects. Perk effects are also always applied to the killer.
+                for (const perk of player.perks) {
+                    switch (perk.idString) {
+                        case PerkIds.BabyPlumpkinPie: {
+                            player.swapWeaponRandomly(undefined, true);
+                            break;
                         }
-                        break;
-                    }
 
-                    case PerkIds.Bloodthirst: {
-                        if (source.activeBloodthirstEffect) break;
+                        case PerkIds.Engorged: {
+                            if (player.kills <= perk.killsLimit) {
+                                player.sizeMod *= perk.sizeMod;
+                                player.maxHealth *= perk.healthMod;
+                                player.updateAndApplyModifiers();
+                            }
+                            break;
+                        }
 
-                        source.activeBloodthirstEffect = true;
-                        source.health += perk.healBonus;
-                        source.adrenaline += perk.adrenalineBonus;
-                        source.baseSpeed *= perk.speedMod;
+                        case PerkIds.Bloodthirst: {
+                            if (player.activeBloodthirstEffect) break;
 
-                        this.game.addTimeout(() => {
-                            source.baseSpeed /= perk.speedMod;
-                            source.activeBloodthirstEffect = false;
-                        }, perk.speedBoostDuration);
-                        break;
+                            player.activeBloodthirstEffect = true;
+                            player.health += perk.healBonus;
+                            player.adrenaline += perk.adrenalineBonus;
+                            player.baseSpeed *= perk.speedMod;
+
+                            this.game.addTimeout(() => {
+                                player.baseSpeed /= perk.speedMod;
+                                player.activeBloodthirstEffect = false;
+                            }, perk.speedBoostDuration);
+                            break;
+                        }
                     }
                 }
             }
 
             // Weapon swap
-            if (this.game.mode.weaponSwap) {
-                if (!(weaponUsed instanceof Explosion)) {
+            if (this.game.mode.weaponSwap && weaponUsed !== undefined && source.isPlayer) {
+                if (weaponUsed instanceof InventoryItemBase) {
                     source.swapWeaponRandomly(weaponUsed, true);
-                } else if (weaponUsed.weapon) {
+                } else if (weaponUsed instanceof Explosion && weaponUsed.weapon instanceof InventoryItemBase) {
                     source.swapWeaponRandomly(weaponUsed.weapon, true);
                 }
             }
 
-            source.updateAndApplyModifiers();
+            player.updateAndApplyModifiers();
         }
 
         this.game.packets.push(packet);
@@ -2498,7 +2536,7 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
 
     down(
         source?: GameObject | (typeof DamageSources)["Gas" | "Airdrop" | "BleedOut" | "FinallyKilled"],
-        weaponUsed?: GunItem | MeleeItem | ThrowableItem | Explosion
+        weaponUsed?: GunItem | MeleeItem | ThrowableItem | Explosion | TFBuilding
     ): void {
         const packet = KillPacket.create();
         packet.victimId = this.id;

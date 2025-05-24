@@ -1,23 +1,23 @@
 import { TeamSize } from "@common/constants";
 import { type Maps } from "./data/maps";
+import { TFDriver } from "./defaultPlugins/tfDriver";
 import { type Game } from "./game";
 import { type GamePlugin } from "./pluginManager";
-import { TFDriver } from "./defaultPlugins/tfDriver";
 
 export const Config = {
     host: "127.0.0.1",
     port: 8000,
 
-    map: "arena",
+    map: "abcd",
 
     spawn: { mode: SpawnMode.Normal },
 
     teamSize: TeamSize.Solo,
 
-    maxPlayersPerGame: 80,
-    maxGames: 5,
+    maxPlayersPerGame: Infinity,
+    maxGames: 1,
 
-    gas: { mode: GasMode.Normal },
+    gas: { mode: GasMode.Disabled },
 
     tps: 40,
 
