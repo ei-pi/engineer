@@ -14,7 +14,7 @@ import { ReloadAction } from "../inventory/action";
 import type { GunItem } from "../inventory/gunItem";
 import type { DamageParams } from "../objects/gameObject";
 import type { Player } from "../objects/player";
-import type { TFBuildingForType } from "../objects/tfBuilding";
+import { TFBuilding, type TFBuildingForType } from "../objects/tfBuilding";
 import { GamePlugin } from "../pluginManager";
 import { TFScNrgBall } from "./tf/scNrgBall";
 
@@ -23,11 +23,15 @@ import { TFScNrgBall } from "./tf/scNrgBall";
  */
 export class TFDriver extends GamePlugin {
     protected override initListeners(): void {
+        const frontierJusticeId = "frontier_justice";
+        const frontierJusticeAusId = "frontier_justice_aus";
         const widowmakerId = "widowmaker";
         const rescueRangerId = "rescue_ranger";
         const wranglerId = "wrangler";
         const shortCircuitId = "short_circuit";
         const flareGunId = "flare_gun";
+        if (!Guns.hasString(frontierJusticeId)) { Logger.warn("Couldn't find Frontier Justice item"); }
+        if (!Guns.hasString(frontierJusticeAusId)) { Logger.warn("Couldn't find Australium Frontier Justice item"); }
         if (!Guns.hasString(widowmakerId)) { Logger.warn("Couldn't find Widowmaker item"); }
         if (!Guns.hasString(rescueRangerId)) { Logger.warn("Couldn't find Rescue Ranger item"); }
         if (!Guns.hasString(wranglerId)) { Logger.warn("Couldn't find Wrangler item"); }
@@ -36,6 +40,10 @@ export class TFDriver extends GamePlugin {
 
         const specialAmmoId = "__special__";
         if (!Ammos.hasString(specialAmmoId)) { Logger.warn("Couldn't find __special__ ammo"); }
+
+        const isFrontierJustice = (str?: string): str is typeof frontierJusticeId | typeof frontierJusticeAusId => {
+            return str === frontierJusticeId || str === frontierJusticeAusId;
+        };
 
         const updateSentryAmmoCount = (player: Player): void => {
             const sentry = player.tfBuildings.get(TFBuildingType.Sentry);
@@ -111,6 +119,14 @@ export class TFDriver extends GamePlugin {
                     item.ammo++; // off-by-one error
                 }
                 return;
+            }
+
+            if (
+                isFrontierJustice(item.definition.idString)
+                && player.tfRevengeCrits > 0
+                && --player.tfRevengeCrits <= 0
+            ) {
+                player.statusFx.removeItem(StatusFXIds.TFCritBoosted);
             }
         });
 
@@ -237,6 +253,15 @@ export class TFDriver extends GamePlugin {
                 player.dirty.items = true;
             }
 
+            if (
+                isFrontierJustice(player.activeItemDefinition.idString)
+                && player.tfRevengeCrits > 0
+            ) {
+                player.statusFx.addItem(StatusFXIds.TFCritBoosted);
+            } else {
+                player.statusFx.removeItem(StatusFXIds.TFCritBoosted);
+            }
+
             const sentry = player.tfBuildings.get(TFBuildingType.Sentry);
             if (oldVal === isWrangler || sentry === undefined) return;
 
@@ -265,7 +290,7 @@ export class TFDriver extends GamePlugin {
             wranglerTimeouts.delete(player);
         });
 
-        this.on("player_did_die", ({ player }) => {
+        this.on("player_did_die", ({ player, params }) => {
             // for wrangled sentry kills, find the kill packet and change the weapon to the wrangler
             const toModify: Mutable<KillData> | undefined = player.game.packets.find(
                 p => p.type === PacketType.Kill
@@ -300,6 +325,11 @@ export class TFDriver extends GamePlugin {
                     sentry?.stopWranglerAttackingAlt();
                     sentry?.endWrangle();
                 }
+            }
+
+            const { source } = params;
+            if (source instanceof TFBuilding) {
+                ++source.kills;
             }
         });
 
@@ -337,6 +367,17 @@ export class TFDriver extends GamePlugin {
             tfBuilding.setPartialDirty();
             source.dirty.weapons = true;
             source.setPartialDirty();
+        });
+
+        this.on("tf_building_did_destroy", ({ tfBuilding: { definition, kills, owner } }) => {
+            if (
+                definition.idString !== TFBuildingType.Sentry
+                || !owner.inventory.weapons.some(item => isFrontierJustice(item?.definition.idString))
+            ) return;
+
+            owner.tfRevengeCrits = Math.floor(kills * TFSentryConstants.frontierJusticeCritsPerKill);
+            owner.dirty.statusFx = true;
+            owner.setPartialDirty();
         });
 
         this.on("player_damage", ({ player, params }) => {

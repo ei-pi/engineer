@@ -78,6 +78,8 @@ export abstract class TFBuilding<Type extends TFBuildingType = TFBuildingType> e
     private _levelData!: TFBuildingLevelData<Type>;
     get levelData(): TFBuildingLevelData<Type> { return this._levelData; }
 
+    kills = 0;
+
     static create<Type extends TFBuildingType = TFBuildingType>(
         type: Type,
         ...args: Rest<ConstructorParameters<typeof TFBuilding<Type>>>
@@ -151,6 +153,13 @@ export abstract class TFBuilding<Type extends TFBuildingType = TFBuildingType> e
             tfBuilding: this,
             params
         });
+
+        if (this.dead) {
+            this.game.pluginManager.emit("tf_building_did_destroy", {
+                tfBuilding: this,
+                params
+            });
+        }
     }
 
     die(): void {

@@ -543,7 +543,11 @@ export const Events = {
     /**
      * Emitted analogously to when {@link Events.obstacle_did_damage} is emitted
      */
-    tf_building_did_damage: makeEvent(true)
+    tf_building_did_damage: makeEvent(true),
+    /**
+     * Emitted analogously to when {@link Events.obstacle_did_destroy} is emitted
+     */
+    tf_building_did_destroy: makeEvent(true)
     // #endregion
 };
 
@@ -752,6 +756,7 @@ export interface EventDataMap {
 
     readonly tf_building_will_damage: TFBuildingDamageEvent
     readonly tf_building_did_damage: TFBuildingDamageEvent
+    readonly tf_building_did_destroy: TFBuildingDamageEvent
 }
 
 export type EventTypes = keyof typeof Events;
