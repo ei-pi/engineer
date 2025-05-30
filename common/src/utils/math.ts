@@ -250,27 +250,6 @@ export const Geometry = Object.freeze({
         });
     },
     /**
-     * Finds the closest point to a position on a polygon
-     * @param position The position to search
-     * @param points The polygon vertices
-     */
-    findClosestPointOnPolygon(position: Vector, points: readonly Vector[]): number {
-        let result = -1;
-        let minDistance = Number.MAX_VALUE;
-
-        for (let i = 0; i < points.length; i++) {
-            const v = points[i];
-            const distance = Geometry.distanceSquared(v, position);
-
-            if (distance < minDistance) {
-                minDistance = distance;
-                result = i;
-            }
-        }
-
-        return result;
-    },
-    /**
      * Checks if a triangle points are in counter clock wise order
      */
     isTriangleCounterClockWise(a: Vector, b: Vector, c: Vector): boolean {
@@ -325,8 +304,7 @@ export const Geometry = Object.freeze({
         radius: number,
         normal: Vector
     ): { min: number, max: number } {
-        const direction = Vec.normalize(normal);
-        const directionAndRadius = Vec.scale(direction, radius);
+        const directionAndRadius = Vec.scale(normal, radius);
 
         const p1 = Vec.add(center, directionAndRadius);
         const p2 = Vec.sub(center, directionAndRadius);
@@ -352,7 +330,7 @@ export const Geometry = Object.freeze({
         center: Vector = Geometry.polygonCenter(points)
     ): { min: number, max: number } {
         let min = Number.MAX_VALUE;
-        let max = Number.MIN_VALUE;
+        let max = -Number.MAX_VALUE;
 
         for (let i = 0; i < points.length; i++) {
             const v = points[i];
@@ -478,8 +456,11 @@ export const Collision = Object.freeze({
         center: Vector = Geometry.polygonCenter(points)
     ): boolean {
         let normal = Vec.create(0, 0);
-
         const circToPoly = Vec.sub(center, position);
+
+        let closestPoint: Vector = Vec.create(0, 0);
+        let minDistance = Number.MAX_VALUE;
+
         for (let i = 0; i < normals.length; i++) {
             normal = normals[i];
 
@@ -493,10 +474,17 @@ export const Collision = Object.freeze({
             if (minA >= maxB || minB >= maxA) {
                 return false;
             }
+
+            const point = points[i];
+            const distance = Geometry.distanceSquared(point, position);
+
+            if (distance < minDistance) {
+                minDistance = distance;
+                closestPoint = point;
+            }
         }
 
-        const cpIndex = Geometry.findClosestPointOnPolygon(position, points);
-        normal = Vec.normalize(Vec.sub(points[cpIndex], position));
+        normal = Vec.normalize(Vec.sub(closestPoint, position));
 
         const { min: minA, max: maxA } = Geometry.projectVertices(points, normal, center);
         const { min: minB, max: maxB } = Geometry.projectCircle(
@@ -966,6 +954,10 @@ export const Collision = Object.freeze({
         let normal = Vec.create(0, 0);
         let axisDepth = 0;
 
+        // HAAAAAAAAAAAAANK DONT ABBREVIATE THIS
+        let closestPoint: Vector = Vec.create(0, 0);
+        let minDistance = Number.MAX_VALUE;
+
         const circToPoly = Vec.sub(center, position);
         for (let i = 0; i < normals.length; i++) {
             normal = normals[i];
@@ -987,12 +979,19 @@ export const Collision = Object.freeze({
                 pen = axisDepth;
                 dir = normal;
             }
+
+            const point = points[i];
+            const distance = Geometry.distanceSquared(point, position);
+
+            if (distance < minDistance) {
+                minDistance = distance;
+                closestPoint = point;
+            }
         }
 
-        const cpIndex = Geometry.findClosestPointOnPolygon(position, points);
-        normal = Vec.normalize(Vec.sub(points[cpIndex], position));
+        normal = Vec.normalize(Vec.sub(closestPoint, position));
 
-        const { min: minA, max: maxA } = Geometry.projectVertices(points, normal);
+        const { min: minA, max: maxA } = Geometry.projectVertices(points, normal, center);
         const { min: minB, max: maxB } = Geometry.projectCircle(
             circToPoly,
             radius,
