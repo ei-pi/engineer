@@ -230,7 +230,7 @@ export abstract class TFSentryCommonAdapter {
             this.owner.playSound(
                 "gun_click",
                 {
-                    falloff: 0.9,
+                    falloff: 0.3,
                     maxRange: 300
                 }
             );
@@ -238,8 +238,8 @@ export abstract class TFSentryCommonAdapter {
             this.owner.playSound(
                 "sentry_fire",
                 {
-                    falloff: 0.9,
-                    maxRange: Numeric.remap(this.owner.level, 0, 2, 300, 400)
+                    falloff: 0.3,
+                    maxRange: Numeric.remap(this.owner.level, 0, 2, 250, 300)
                 }
             );
         }

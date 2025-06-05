@@ -3,7 +3,6 @@ import { Buildings, type BuildingDefinition } from "@common/definitions/building
 import { Armors } from "@common/definitions/items/armors";
 import { Backpacks } from "@common/definitions/items/backpacks";
 import { Guns } from "@common/definitions/items/guns";
-import { PerkCategories } from "@common/definitions/items/perks";
 import { Loots } from "@common/definitions/loots";
 import { ModeName } from "@common/definitions/modes";
 import { Obstacles, type ObstacleDefinition } from "@common/definitions/obstacles";
@@ -963,7 +962,7 @@ const maps = {
                         ((item.itemType === ItemType.Melee || item.itemType === ItemType.Scope) && item.noDrop)
                         || (item.itemType === ItemType.Ammo && item.ephemeral)
                         || (item.itemType === ItemType.Backpack && item.level === 0)
-                        || (item.itemType === ItemType.Perk && item.category === PerkCategories.Halloween)
+                        || (item.itemType === ItemType.Perk/*  && item.category === PerkCategories.Halloween */)
                         || item.itemType === ItemType.Skin
                         || item.devItem
                     ) continue;

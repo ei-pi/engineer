@@ -1062,7 +1062,8 @@ export const ObjectSerializations: { [K in ObjectCategory]: ObjectSerialization<
                         hasAnims,
                         specificData.activeWranglerShield,
                         specificData.isWrangled,
-                        hasRockets
+                        hasRockets,
+                        specificData.doBeep
                     );
 
                     if (hasAimPoint) {
@@ -1176,12 +1177,14 @@ export const ObjectSerializations: { [K in ObjectCategory]: ObjectSerialization<
                         hasAnimations,
                         activeShield,
                         wrangled,
-                        hasRockets
+                        hasRockets,
+                        doBeep
                     ] = stream.readBooleanGroup();
 
                     specificData.isMini = isMini;
                     specificData.activeWranglerShield = activeShield;
                     specificData.isWrangled = wrangled;
+                    specificData.doBeep = doBeep;
 
                     if (hasAimPoint) {
                         specificData.aimPoint = stream.readPosition();

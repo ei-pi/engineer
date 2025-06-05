@@ -493,7 +493,10 @@ export class Game implements GameData {
         for (const obj of this.grid.pool) {
             switch (true) {
                 case obj.isTFBuilding: {
-                    if (obj.tag === TFBuildingType.Sentry) (obj as TFBuildingForType<TFBuildingType.Sentry>).clearAnims();
+                    if (obj.tag === TFBuildingType.Sentry) {
+                        (obj as TFBuildingForType<TFBuildingType.Sentry>).clearAnims();
+                        (obj as TFBuildingForType<TFBuildingType.Sentry>).doBeep = false;
+                    }
                     break;
                 }
                 case obj.isPlayer: {

@@ -921,6 +921,7 @@ export class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
     override updateFromData(data: TFBuildingNetData<TFBuildingType.Sentry>, isNew: boolean): void {
         const oldLevel = this.level;
         const oldUpgradeStatus = this.upgrading;
+        const oldState = this.specificData?.state;
         const wasWrangled = this.specificData?.isWrangled ?? false;
         super.updateFromData(data, isNew);
 
@@ -1030,8 +1031,26 @@ export class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
         adapter.rotation = this.specificData.angle + this.container.rotation;
         if (noMovementSmoothing || isNew) adapter.bodyContainer.rotation = adapter.rotation;
 
-        this.fire.setRotation(-adapter.bodyContainer.rotation);
         const isWrangled = this.specificData.isWrangled;
+        if (this.specificData.state === TFSentryState.Targeting && oldState === TFSentryState.Idle && !isWrangled) {
+            this.playSound(
+                "sentry_detection",
+                {
+                    falloff: 0.2,
+                    maxRange: 300
+                }
+            );
+        } else if (this.specificData.doBeep) {
+            this.playSound(
+                `sentry_beep_${this.specificData.isMini ? "mini" : this.level}`,
+                {
+                    falloff: 0.4,
+                    maxRange: Numeric.remap(this.level, 0, 2, 200, 300)
+                }
+            );
+        }
+
+        this.fire.setRotation(-adapter.bodyContainer.rotation);
 
         if (!this.specificData.activeWranglerShield) {
             this.killWranglerFX();
