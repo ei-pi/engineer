@@ -438,6 +438,7 @@ export const Guns = new InventoryItemDefinitions<GunDefinition>(([
         ballistics: {
             damage: 37,
             obstacleMultiplier: 1.25,
+            tfBuildingMultiplier: 0.8,
             speed: 0.22,
             range: 130,
             tracer: {
@@ -507,6 +508,7 @@ export const Guns = new InventoryItemDefinitions<GunDefinition>(([
         ballistics: {
             damage: 60,
             obstacleMultiplier: 1,
+            tfBuildingMultiplier: 0.8,
             speed: 0.3,
             range: 120,
             tracer: {
@@ -750,6 +752,7 @@ export const Guns = new InventoryItemDefinitions<GunDefinition>(([
         ballistics: {
             damage: 9,
             obstacleMultiplier: 1,
+            tfBuildingMultiplier: 0.75,
             speed: 0.27,
             range: 80
         }
@@ -788,6 +791,7 @@ export const Guns = new InventoryItemDefinitions<GunDefinition>(([
         ballistics: {
             damage: 10.5,
             obstacleMultiplier: 1,
+            tfBuildingMultiplier: 0.8,
             speed: 0.25,
             range: 160,
             tracer: {
@@ -834,6 +838,7 @@ export const Guns = new InventoryItemDefinitions<GunDefinition>(([
         ballistics: {
             damage: 14,
             obstacleMultiplier: 1.5,
+            tfBuildingMultiplier: 0.6,
             speed: 0.26,
             range: 160
         }
@@ -872,6 +877,7 @@ export const Guns = new InventoryItemDefinitions<GunDefinition>(([
         ballistics: {
             damage: 16,
             obstacleMultiplier: 1.5,
+            tfBuildingMultiplier: 0.6,
             speed: 0.3,
             range: 180,
             tracer: {
@@ -917,6 +923,7 @@ export const Guns = new InventoryItemDefinitions<GunDefinition>(([
         ballistics: {
             damage: 19,
             obstacleMultiplier: 1.5,
+            tfBuildingMultiplier: 0.6,
             speed: 0.3,
             range: 180
         }
@@ -955,6 +962,7 @@ export const Guns = new InventoryItemDefinitions<GunDefinition>(([
         ballistics: {
             damage: 10.5,
             obstacleMultiplier: 1.5,
+            tfBuildingMultiplier: 0.6,
             speed: 0.28,
             range: 160
         }
@@ -994,6 +1002,7 @@ export const Guns = new InventoryItemDefinitions<GunDefinition>(([
         ballistics: {
             damage: 12.25,
             obstacleMultiplier: 1.5,
+            tfBuildingMultiplier: 0.5,
             speed: 0.26,
             range: 160
         }
@@ -1032,6 +1041,7 @@ export const Guns = new InventoryItemDefinitions<GunDefinition>(([
         ballistics: {
             damage: 14.5,
             obstacleMultiplier: 1.5,
+            tfBuildingMultiplier: 0.5,
             speed: 0.3,
             range: 160,
             tracer: {
@@ -1078,6 +1088,7 @@ export const Guns = new InventoryItemDefinitions<GunDefinition>(([
         ballistics: {
             damage: 16.5,
             obstacleMultiplier: 2,
+            tfBuildingMultiplier: 0.6,
             speed: 0.3,
             range: 180,
             tracer: {
@@ -1142,6 +1153,7 @@ export const Guns = new InventoryItemDefinitions<GunDefinition>(([
         ballistics: {
             damage: 14.25,
             obstacleMultiplier: 2,
+            tfBuildingMultiplier: 0.6,
             speed: 0.28,
             range: 180,
             tracer: {
@@ -1200,6 +1212,7 @@ export const Guns = new InventoryItemDefinitions<GunDefinition>(([
         ballistics: {
             damage: 16.5,
             obstacleMultiplier: 1.5,
+            tfBuildingMultiplier: 0.6,
             speed: 0.26,
             range: 180,
             tracer: {
@@ -1258,6 +1271,7 @@ export const Guns = new InventoryItemDefinitions<GunDefinition>(([
         ballistics: {
             damage: 13.25,
             obstacleMultiplier: 1.5,
+            tfBuildingMultiplier: 0.6,
             speed: 0.28,
             range: 160,
             tracer: {
@@ -1300,6 +1314,7 @@ export const Guns = new InventoryItemDefinitions<GunDefinition>(([
         ballistics: {
             damage: 11,
             obstacleMultiplier: 2,
+            tfBuildingMultiplier: 0.6,
             speed: 0.28,
             range: 160
         }
@@ -1345,6 +1360,7 @@ export const Guns = new InventoryItemDefinitions<GunDefinition>(([
         ballistics: {
             damage: 17,
             obstacleMultiplier: 2,
+            tfBuildingMultiplier: 0.6,
             speed: 0.32,
             range: 250,
             tracer: {
@@ -1769,6 +1785,7 @@ export const Guns = new InventoryItemDefinitions<GunDefinition>(([
         ballistics: {
             damage: 78,
             obstacleMultiplier: 1,
+            tfBuildingMultiplier: 0.6,
             speed: 0.25,
             range: 120,
             tracer: {
@@ -2093,6 +2110,7 @@ export const Guns = new InventoryItemDefinitions<GunDefinition>(([
         ballistics: {
             damage: 22,
             obstacleMultiplier: 1.5,
+            tfBuildingMultiplier: 0.6,
             speed: 0.22,
             range: 160,
             tracer: {
@@ -2135,6 +2153,7 @@ export const Guns = new InventoryItemDefinitions<GunDefinition>(([
         ballistics: {
             damage: 33,
             obstacleMultiplier: 1.5,
+            tfBuildingMultiplier: 0.6,
             speed: 0.3,
             range: 230,
             tracer: {
@@ -2182,6 +2201,7 @@ export const Guns = new InventoryItemDefinitions<GunDefinition>(([
         ballistics: {
             damage: 25.5,
             obstacleMultiplier: 1.5,
+            tfBuildingMultiplier: 0.6,
             speed: 0.3,
             range: 230,
             tracer: {
@@ -2248,6 +2268,7 @@ export const Guns = new InventoryItemDefinitions<GunDefinition>(([
         ballistics: {
             damage: 48,
             obstacleMultiplier: 1,
+            tfBuildingMultiplier: 0.6,
             speed: 0.35,
             range: 230,
             tracer: {
@@ -2294,6 +2315,7 @@ export const Guns = new InventoryItemDefinitions<GunDefinition>(([
         ballistics: {
             damage: 55,
             obstacleMultiplier: 1.5,
+            tfBuildingMultiplier: 0.6,
             speed: 0.31,
             range: 250,
             tracer: {
@@ -2346,6 +2368,7 @@ export const Guns = new InventoryItemDefinitions<GunDefinition>(([
         ballistics: {
             damage: 23,
             obstacleMultiplier: 1.5,
+            tfBuildingMultiplier: 0.6,
             speed: 0.27,
             range: 180,
             tracer: {
@@ -2387,6 +2410,7 @@ export const Guns = new InventoryItemDefinitions<GunDefinition>(([
         ballistics: {
             damage: 45,
             obstacleMultiplier: 1,
+            tfBuildingMultiplier: 0.6,
             speed: 0.32,
             range: 200,
             tracer: {
@@ -2431,6 +2455,7 @@ export const Guns = new InventoryItemDefinitions<GunDefinition>(([
         ballistics: {
             damage: 90,
             obstacleMultiplier: 1.5,
+            tfBuildingMultiplier: 0.6,
             speed: 0.4,
             tracer: {
                 width: 1.8,
@@ -2763,6 +2788,7 @@ export const Guns = new InventoryItemDefinitions<GunDefinition>(([
         ballistics: {
             damage: 2,
             obstacleMultiplier: 0.5,
+            tfBuildingMultiplier: 0.5,
             speed: 0.1,
             range: 70,
             tracer: {
@@ -3669,3 +3695,133 @@ export const Guns = new InventoryItemDefinitions<GunDefinition>(([
 
     return [def, dualDef];
 }));
+
+// console.table(Object.fromEntries(
+//     Guns.definitions.map(e => {
+//         const perProj = e.ballistics.damage;
+//         const bulletCount = e.bulletCount ?? 1;
+
+//         let explosionDmg = 0;
+//         let shrapnelDmg = 0;
+//         const explosionId = e.ballistics.onHitExplosion;
+//         const def = explosionId === undefined ? undefined : Explosions.fromStringSafe(explosionId);
+//         if (def !== undefined) {
+//             explosionDmg = def.damage;
+//             shrapnelDmg = def.shrapnelCount * def.ballistics.damage;
+//         }
+
+//         const totalExp = (perProj + explosionDmg + shrapnelDmg) * bulletCount;
+//         const vsBuildings = (
+//             perProj * (e.ballistics.tfBuildingMultiplier ?? 1)
+//             + explosionDmg * (def?.tfBuildingMultiplier ?? 1)
+//             + shrapnelDmg * (def?.ballistics.tfBuildingMultiplier ?? 1)
+//         ) * bulletCount;
+
+//         let dps = 0;
+//         if (e.fireMode !== FireMode.Burst) {
+//             dps = vsBuildings / e.fireDelay;
+//         } else {
+//             dps = vsBuildings / (e.fireDelay * e.burstProperties.shotsPerBurst + e.burstProperties.burstCooldown);
+//         }
+//         dps *= 1e3;
+
+//         // eslint-disable-next-line @typescript-eslint/explicit-function-return-type
+//         const determineHitsAndTime = (hp: number) => {
+//             const htk = Math.ceil(hp / vsBuildings);
+//             let ttkEff: number | undefined;
+//             let ttk = 0;
+//             const { capacity, fireDelay } = e;
+
+//             if (e.fireMode !== FireMode.Burst) {
+//                 ttk = (htk - 1) * fireDelay;
+
+//                 if (htk > capacity) {
+//                     const fullMags = (htk / capacity) | 0;
+//                     const left = htk % capacity;
+
+//                     let reloadTime = 0;
+//                     const shotsPerReload = e.shotsPerReload ?? Infinity;
+//                     if (shotsPerReload >= left) {
+//                         reloadTime = e.reloadTime;
+//                     } else {
+//                         reloadTime = e.reloadTime * Math.ceil(capacity / shotsPerReload);
+//                     }
+
+//                     reloadTime *= 1e3;
+//                     ttkEff = (capacity * fireDelay + reloadTime) * fullMags + (left - 1) * fireDelay;
+//                 }
+//             } else {
+//                 const { burstCooldown, shotsPerBurst } = e.burstProperties;
+
+//                 const bursts = (htk / shotsPerBurst) | 0;
+//                 const leftover = htk % shotsPerBurst;
+
+//                 const fullBurstTime = shotsPerBurst * fireDelay + burstCooldown;
+
+//                 if (leftover === 0) {
+//                     ttk = fullBurstTime * (bursts - 1) + shotsPerBurst * fireDelay;
+//                 } else {
+//                     ttk = fullBurstTime * bursts + (leftover - 1) * fireDelay;
+//                 }
+
+//                 if (htk > capacity) {
+//                     const fullMags = (htk / capacity) | 0;
+//                     const left = htk % capacity;
+
+//                     let magDumpTime = 0;
+//                     const fullBursts = (capacity / shotsPerBurst) | 0;
+//                     const leftover = capacity % shotsPerBurst;
+
+//                     if (leftover === 0) {
+//                         magDumpTime = fullBursts * fullBurstTime;
+//                     } else {
+//                         magDumpTime = (fullBursts - 1) * fullBurstTime + leftover * fireDelay + burstCooldown;
+//                     }
+
+//                     let reloadTime = 0;
+//                     const shotsPerReload = e.shotsPerReload ?? Infinity;
+//                     if (e.reloadFullOnEmpty || shotsPerReload > left) {
+//                         reloadTime = e.reloadTime;
+//                     } else {
+//                         reloadTime = e.reloadTime * Math.ceil(shotsPerReload / left);
+//                     }
+
+//                     reloadTime *= 1e3;
+
+//                     ttkEff = fullMags * (magDumpTime + reloadTime);
+//                 }
+//             }
+
+//             if (ttkEff !== undefined) {
+//                 ttkEff /= 1e3;
+//             }
+//             ttk /= 1e3;
+
+//             return { htk, ttkEff, ttk };
+//         };
+
+//         const htkm = determineHitsAndTime(100);
+//         const htk1 = determineHitsAndTime(150);
+//         const htk2 = determineHitsAndTime(180);
+//         const htk3 = determineHitsAndTime(216);
+
+//         // eslint-disable-next-line @typescript-eslint/explicit-function-return-type
+//         const expand = (name: string, arg: ReturnType<typeof determineHitsAndTime>) => ({
+//             [`htk (${name})`]: arg.htk,
+//             [`ttk (${name})`]: arg.ttkEff === undefined ? arg.ttk : `${arg.ttkEff} (${arg.ttk})`
+//         });
+
+//         return [
+//             e.name,
+//             {
+//                 "per shot": `${perProj * bulletCount}${explosionDmg ? ` (${totalExp})` : ""}`,
+//                 "vs. buildings": vsBuildings,
+//                 "dps": dps.toFixed(1),
+//                 ...expand("mini", htkm),
+//                 ...expand("1", htk1),
+//                 ...expand("2", htk2),
+//                 ...expand("3", htk3)
+//             }
+//         ];
+//     })
+// ));
