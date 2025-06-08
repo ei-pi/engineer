@@ -345,7 +345,7 @@
         [x] Level 3
         [x] Mini sentry
       [ ] Target alert
-        [xs] Normal
+        [x] Normal
         [ ] Personal
       [x] Firing sound
       [x] Rocket fire

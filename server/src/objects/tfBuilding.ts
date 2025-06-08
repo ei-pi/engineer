@@ -1608,7 +1608,11 @@ class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
                     position: origin,
                     rotation: Math.atan2(_aimPoint.y - origin.y, _aimPoint.x - origin.x) + HALF_PI + (wrangled ? Angle.degreesToRadians(randomFloat(-1, 1)) : 0),
                     layer: this.layer,
-                    tfTeam: this.tfTeam
+                    tfTeam: this.tfTeam,
+                    tfAttributes: {
+                        tfMiniCrit: this.owner.statusFx.hasItem(StatusFXIds.TFMiniCritBoosted),
+                        tfCrit: false
+                    }
                 }
             );
         }
@@ -1691,7 +1695,11 @@ class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
                         : undefined,
                     rotation: fireAngle,
                     layer: this.layer,
-                    tfTeam: this.tfTeam
+                    tfTeam: this.tfTeam,
+                    tfAttributes: {
+                        tfMiniCrit: this.owner.statusFx.hasItem(StatusFXIds.TFMiniCritBoosted),
+                        tfCrit: false
+                    }
                 }
             );
         }
