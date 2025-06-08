@@ -86,6 +86,7 @@ export interface TFDotRecord {
     lastUpdate: number
 };
 
+let cnt = 0;
 let fst = true;
 export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
     private static readonly baseHitbox = new CircleHitbox(GameConstants.player.radius);
@@ -990,7 +991,10 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
             ]));
         }
 
-        fst = false;
+        ++cnt;
+        if (fst) {
+            fst = cnt >= 2;
+        }
 
         this.updateAndApplyModifiers();
     }
