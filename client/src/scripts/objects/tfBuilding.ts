@@ -917,6 +917,7 @@ export class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
         if (isMini) {
             // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
             this.levelData = this.definition.mini!;
+            this.hitbox = this.levelData.hitbox.transform(this.position);
         }
 
         if (this.dead) {
