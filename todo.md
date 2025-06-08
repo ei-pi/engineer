@@ -268,6 +268,7 @@
   [x] Self-damage resistance for pipes
   [x] Investigate shooting pipes through walls
   [x] Where the repair indicators at
+  [x] Make repair indicator show up for low sentry ammo
   [x] Pills don't break glass
   [x] Redeploying a teleporter pair occasionally doesn't activate them
   [ ] Rescue Ranger bolts stick into buildings?
@@ -275,7 +276,7 @@
     [ ] Dispenser rock
     [ ] Dispenser healing w/ armor
     [ ] Smokes & fire
-    [ ] Damage resistance against certain weapons
+    [x] Damage resistance against certain weapons
     [ ] Buildings from dead & disconnected players
     [ ] Shift damage of explosive projectiles to be 100% based on the explosion
     [ ] When redeploying an upgraded building, use the correct max hp for the hud bar

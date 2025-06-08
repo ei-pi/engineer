@@ -256,6 +256,8 @@ class TFProgressBar<Tag extends HTMLElement = HTMLImageElement> implements TFBui
     readonly barBackground: JQuery<HTMLDivElement>;
     readonly bar: JQuery<HTMLDivElement>;
 
+    criticalThreshold = 0.3;
+
     /**
      * @param container The health bar's container, should have class `tf-hud-bar-container` as per
      * this class' expected structure
@@ -291,7 +293,7 @@ class TFProgressBar<Tag extends HTMLElement = HTMLImageElement> implements TFBui
 
         this.bar
             .width(`${100 * Numeric.clamp(amount, 0, 1)}%`)
-            .toggleClass("critical", this.doCritical && amount < 0.3);
+            .toggleClass("critical", this.doCritical && amount < this.criticalThreshold);
     }
 
     reset(): void {
@@ -467,7 +469,19 @@ class TFSentryHUD extends TFBuildingHUD {
 
         this.levelIcon.parent = this;
 
-        this.ammoBar = new TFProgressBar(
+        const This = this;
+
+        class TFSentryAmmoBar extends TFProgressBar {
+            override displayValue(amount: number): void {
+                super.displayValue(amount);
+
+                if (this.doCritical && this.value < this.criticalThreshold) {
+                    This.setRepairNoticeVis(!This.dead);
+                }
+            }
+        }
+
+        this.ammoBar = new TFSentryAmmoBar(
             $<HTMLDivElement>(
                 '<div class="tf-hud-bar-container"></div>'
             )
