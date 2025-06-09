@@ -459,6 +459,16 @@ export class TFDriver extends GamePlugin {
                         player.tfChargingShot = false;
                         player.setDirty();
 
+                        // @ts-expect-error silli
+                        item._consecutiveShots = 0;
+                        // @ts-expect-error silli
+                        item._reloadTimeout?.kill();
+                        // @ts-expect-error silli
+                        item._reloadTimeout = this.game.addTimeout(
+                            () => item.reload(true),
+                            item.definition.fireDelay
+                        );
+
                         this.game.addBullet(
                             item,
                             player,

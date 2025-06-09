@@ -8,7 +8,7 @@ import { Angle, Geometry } from "@common/utils/math";
 import { removeFrom } from "@common/utils/misc";
 import type { ReifiableDef } from "@common/utils/objectDefinitions";
 import { randomRotation } from "@common/utils/random";
-import { TFTeam, type TFTeamObj } from "@common/utils/tfTeam";
+import { areFriendlyPlayers, areFriendlyTeams, TFTeam, type TFTeamObj } from "@common/utils/tfTeam";
 import { Vec, type Vector } from "@common/utils/vector";
 import type { Game } from "../game";
 import type { GunItem } from "../inventory/gunItem";
@@ -126,7 +126,17 @@ export class Explosion {
                             weaponUsed: this
                         });
 
-                        if (isPlayer) {
+                        if (
+                            isPlayer
+                            && (
+                                !(
+                                    this.source.isPlayer
+                                        ? areFriendlyPlayers(this.source, object)
+                                        : areFriendlyTeams(this.tfTeam ?? TFTeam.FFA, object.tfTeam)
+                                )
+                                || this.source === object
+                            )
+                        ) {
                             const bleedDuration = definition.tfInflictBleed;
                             if (bleedDuration !== undefined) {
                                 const record = object.tfBleedSources.get(this);

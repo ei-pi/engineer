@@ -158,6 +158,9 @@
         [x] Upgrade progress (lvl 1 & 2)
         [x] Recharge level
         [x] Teleport count
+  [ ] An actual HUD for creating/destroying buildings
+    [ ] Construction PDA
+    [ ] Destruction PDA
 [ ] Wrenches
   [x] Stock wrench
     [x] Basic melee
@@ -272,14 +275,19 @@
   [x] Pills don't break glass
   [x] Redeploying a teleporter pair occasionally doesn't activate them
   [ ] Rescue Ranger bolts stick into buildings?
+  [x] Add alt-attack to binds screen
+  [x] Cow Mangler charge shot doesn't trigger reload
+  [x] Explosions can set teammates on fire
+  [x] Dispensers can instantly extinguish fire
+  [x] Disciplinary Action doesn't work in non-solo
+  [x] When redeploying an upgraded building, use the correct max hp for the hud bar
   [ ] Misc. balancing stuffs
     [ ] Dispenser rock
     [ ] Dispenser healing w/ armor
-    [ ] Smokes & fire
+    [x] Smokes & fire
     [x] Damage resistance against certain weapons
     [ ] Buildings from dead & disconnected players
-    [ ] Shift damage of explosive projectiles to be 100% based on the explosion
-    [ ] When redeploying an upgraded building, use the correct max hp for the hud bar
+    [x] Shift damage of explosive projectiles to be 100% based on the explosion
 [ ] Sounds
   [ ] Weapons
     [ ] Primaries

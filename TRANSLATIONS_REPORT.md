@@ -48,6 +48,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `interact_monument` is not defined
 - Key `loading_fetching_data_failed` is not defined
 - Key `retry` is not defined
+- Key `bindings_+attack2` is not defined
 - Key `bindings_explode_c4` is not defined
 - Key `bindings_screen_record` is not defined
 - Key `bindings_toggle pf_net_graph 0 1 2` is not defined
@@ -170,6 +171,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `action_haul` is not defined
 - Key `action_vaccine_syringe_use` is not defined
 - Key `interact_monument` is not defined
+- Key `bindings_+attack2` is not defined
 - Key `bindings_screen_record` is not defined
 - Key `kf_tf_telefrag_kill` is not defined
 - Key `kf_tf_telefrag_down` is not defined
@@ -231,6 +233,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `interact_monument` is not defined
 - Key `loading_fetching_data_failed` is not defined
 - Key `retry` is not defined
+- Key `bindings_+attack2` is not defined
 - Key `bindings_explode_c4` is not defined
 - Key `bindings_screen_record` is not defined
 - Key `bindings_toggle pf_net_graph 0 1 2` is not defined
@@ -351,6 +354,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `interact_monument` is not defined
 - Key `loading_fetching_data_failed` is not defined
 - Key `retry` is not defined
+- Key `bindings_+attack2` is not defined
 - Key `bindings_screen_record` is not defined
 - Key `bindings_toggle pf_net_graph 0 1 2` is not defined
 - Key `kf_tf_telefrag_kill` is not defined
@@ -460,6 +464,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `interact_monument` is not defined
 - Key `loading_fetching_data_failed` is not defined
 - Key `retry` is not defined
+- Key `bindings_+attack2` is not defined
 - Key `bindings_screen_record` is not defined
 - Key `bindings_toggle pf_net_graph 0 1 2` is not defined
 - Key `kf_suicide_finished_off` is not defined
@@ -579,6 +584,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `interact_monument` is not defined
 - Key `loading_fetching_data_failed` is not defined
 - Key `retry` is not defined
+- Key `bindings_+attack2` is not defined
 - Key `bindings_screen_record` is not defined
 - Key `bindings_toggle pf_net_graph 0 1 2` is not defined
 - Key `kf_suicide_finished_off` is not defined
@@ -665,7 +671,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `partners` is not defined
 - Key `username_placeholder` is not defined
 
-## 🇫🇮 suomi (69% Complete) - fi.hjson
+## 🇫🇮 suomi (68% Complete) - fi.hjson
 
 ### Invalid Keys
 
@@ -702,6 +708,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `interact_monument` is not defined
 - Key `loading_fetching_data_failed` is not defined
 - Key `retry` is not defined
+- Key `bindings_+attack2` is not defined
 - Key `bindings_screen_record` is not defined
 - Key `bindings_toggle pf_net_graph 0 1 2` is not defined
 - Key `kf_suicide_finished_off` is not defined
@@ -788,7 +795,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `partners` is not defined
 - Key `username_placeholder` is not defined
 
-## 🇫🇷 Français (87% Complete) - fr.hjson
+## 🇫🇷 Français (86% Complete) - fr.hjson
 
 ### Invalid Keys
 
@@ -819,6 +826,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `interact_monument` is not defined
 - Key `loading_fetching_data_failed` is not defined
 - Key `retry` is not defined
+- Key `bindings_+attack2` is not defined
 - Key `bindings_screen_record` is not defined
 - Key `kf_suicide_finished_off` is not defined
 - Key `kf_tf_telefrag_kill` is not defined
@@ -874,6 +882,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `action_haul` is not defined
 - Key `action_vaccine_syringe_use` is not defined
 - Key `interact_monument` is not defined
+- Key `bindings_+attack2` is not defined
 - Key `bindings_screen_record` is not defined
 - Key `kf_tf_telefrag_kill` is not defined
 - Key `kf_tf_telefrag_down` is not defined
@@ -996,6 +1005,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `interact_monument` is not defined
 - Key `loading_fetching_data_failed` is not defined
 - Key `retry` is not defined
+- Key `bindings_+attack2` is not defined
 - Key `bindings_explode_c4` is not defined
 - Key `bindings_screen_record` is not defined
 - Key `bindings_toggle pf_net_graph 0 1 2` is not defined
@@ -1100,6 +1110,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `action_haul` is not defined
 - Key `action_vaccine_syringe_use` is not defined
 - Key `interact_monument` is not defined
+- Key `bindings_+attack2` is not defined
 - Key `kf_suicide_finished_off` is not defined
 - Key `kf_tf_telefrag_kill` is not defined
 - Key `kf_tf_telefrag_down` is not defined
@@ -1247,6 +1258,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `interact_monument` is not defined
 - Key `loading_fetching_data_failed` is not defined
 - Key `retry` is not defined
+- Key `bindings_+attack2` is not defined
 - Key `bindings_explode_c4` is not defined
 - Key `bindings_screen_record` is not defined
 - Key `bindings_toggle pf_net_graph 0 1 2` is not defined
@@ -1386,6 +1398,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `interact_monument` is not defined
 - Key `loading_fetching_data_failed` is not defined
 - Key `retry` is not defined
+- Key `bindings_+attack2` is not defined
 - Key `bindings_explode_c4` is not defined
 - Key `bindings_screen_record` is not defined
 - Key `bindings_toggle pf_net_graph 0 1 2` is not defined
@@ -1522,6 +1535,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `interact_monument` is not defined
 - Key `loading_fetching_data_failed` is not defined
 - Key `retry` is not defined
+- Key `bindings_+attack2` is not defined
 - Key `bindings_explode_c4` is not defined
 - Key `bindings_screen_record` is not defined
 - Key `bindings_toggle pf_net_graph 0 1 2` is not defined
@@ -1658,6 +1672,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `interact_monument` is not defined
 - Key `loading_fetching_data_failed` is not defined
 - Key `retry` is not defined
+- Key `bindings_+attack2` is not defined
 - Key `bindings_explode_c4` is not defined
 - Key `bindings_screen_record` is not defined
 - Key `bindings_toggle pf_net_graph 0 1 2` is not defined
@@ -1746,7 +1761,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `partners` is not defined
 - Key `username_placeholder` is not defined
 
-## 🇳🇱 Nederlands (97% Complete) - nl.hjson
+## 🇳🇱 Nederlands (96% Complete) - nl.hjson
 
 ### (No Invalid Keys)
 
@@ -1754,6 +1769,7 @@ This file is a report of all errors and missing keys in the translation files of
 
 - Key `action_haul` is not defined
 - Key `action_vaccine_syringe_use` is not defined
+- Key `bindings_+attack2` is not defined
 - Key `kf_tf_telefrag_kill` is not defined
 - Key `kf_tf_telefrag_down` is not defined
 - Key `kf_struck` is not defined
@@ -1765,7 +1781,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `partners` is not defined
 - Key `username_placeholder` is not defined
 
-## 🇵🇱 Polski (69% Complete) - pl.hjson
+## 🇵🇱 Polski (68% Complete) - pl.hjson
 
 ### Invalid Keys
 
@@ -1802,6 +1818,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `interact_monument` is not defined
 - Key `loading_fetching_data_failed` is not defined
 - Key `retry` is not defined
+- Key `bindings_+attack2` is not defined
 - Key `bindings_screen_record` is not defined
 - Key `bindings_toggle pf_net_graph 0 1 2` is not defined
 - Key `kf_suicide_finished_off` is not defined
@@ -1910,6 +1927,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `action_haul` is not defined
 - Key `action_vaccine_syringe_use` is not defined
 - Key `interact_monument` is not defined
+- Key `bindings_+attack2` is not defined
 - Key `bindings_explode_c4` is not defined
 - Key `bindings_screen_record` is not defined
 - Key `kf_suicide_finished_off` is not defined
@@ -2006,6 +2024,7 @@ This file is a report of all errors and missing keys in the translation files of
 
 - Key `action_haul` is not defined
 - Key `action_vaccine_syringe_use` is not defined
+- Key `bindings_+attack2` is not defined
 - Key `kf_tf_telefrag_kill` is not defined
 - Key `kf_tf_telefrag_down` is not defined
 - Key `kf_struck` is not defined
@@ -2085,6 +2104,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `settings_show_inout` is not defined
 - Key `action_haul` is not defined
 - Key `action_vaccine_syringe_use` is not defined
+- Key `bindings_+attack2` is not defined
 - Key `kf_tf_telefrag_kill` is not defined
 - Key `kf_tf_telefrag_down` is not defined
 - Key `kf_struck` is not defined
@@ -2109,6 +2129,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `settings_alt_texture_loading` is not defined
 - Key `action_haul` is not defined
 - Key `action_vaccine_syringe_use` is not defined
+- Key `bindings_+attack2` is not defined
 - Key `kf_suicide_finished_off` is not defined
 - Key `kf_tf_telefrag_kill` is not defined
 - Key `kf_tf_telefrag_down` is not defined
@@ -2204,6 +2225,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `msg_error_kicked_team` is not defined
 - Key `action_haul` is not defined
 - Key `action_vaccine_syringe_use` is not defined
+- Key `bindings_+attack2` is not defined
 - Key `kf_tf_telefrag_kill` is not defined
 - Key `kf_tf_telefrag_down` is not defined
 - Key `kf_struck` is not defined
@@ -2286,6 +2308,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `settings_alt_texture_loading` is not defined
 - Key `action_haul` is not defined
 - Key `action_vaccine_syringe_use` is not defined
+- Key `bindings_+attack2` is not defined
 - Key `kf_suicide_finished_off` is not defined
 - Key `kf_tf_telefrag_kill` is not defined
 - Key `kf_tf_telefrag_down` is not defined
@@ -2397,6 +2420,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `action_haul` is not defined
 - Key `action_vaccine_syringe_use` is not defined
 - Key `interact_monument` is not defined
+- Key `bindings_+attack2` is not defined
 - Key `bindings_screen_record` is not defined
 - Key `kf_suicide_finished_off` is not defined
 - Key `kf_tf_telefrag_kill` is not defined
@@ -2736,6 +2760,7 @@ This file is a report of all errors and missing keys in the translation files of
 ### Undefined Keys
 
 - Key `action_haul` is not defined
+- Key `bindings_+attack2` is not defined
 - Key `kf_tf_telefrag_kill` is not defined
 - Key `kf_tf_telefrag_down` is not defined
 - Key `kf_struck` is not defined

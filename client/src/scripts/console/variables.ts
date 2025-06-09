@@ -423,6 +423,7 @@ export const defaultBinds = Object.freeze({
     "cycle_items -1": ["MWheelUp"],
     "cycle_items 1": ["MWheelDown"],
     "+attack": ["Mouse0"],
+    "+attack2": ["Mouse1"],
     "drop": [],
     "reload": ["R"],
     "explode_c4": ["Z"],

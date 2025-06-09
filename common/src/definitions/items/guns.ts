@@ -3590,7 +3590,7 @@ export const Guns = new InventoryItemDefinitions<GunDefinition>(([
             zIndex: 4
         },
         ballistics: {
-            damage: 18,
+            damage: 0,
             obstacleMultiplier: 0.2,
             tfBuildingMultiplier: 0.2,
             speed: 0.1,

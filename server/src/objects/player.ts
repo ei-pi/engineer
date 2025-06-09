@@ -993,7 +993,7 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
 
         ++cnt;
         if (fst) {
-            fst = cnt >= 2;
+            fst = cnt < 1;
         }
 
         this.updateAndApplyModifiers();
@@ -1626,6 +1626,10 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
                 && adjacentOrEqualLayer(object.layer, this.layer)
             ) {
                 depleters.add(object);
+
+                if ((object.definition as SyncedParticleDefinition & { readonly hitbox: CircleHitbox }).tfExtinguishFire) {
+                    this.statusFx.removeItem(StatusFXIds.TFOnFire);
+                }
             }
         }
 
@@ -2430,16 +2434,20 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
                             const teleEntrance = this.tfBuildings.get(TFBuildingType.TeleEntrance);
                             const teleExit = this.tfBuildings.get(TFBuildingType.TeleExit);
 
-                            const getBaseData = (target: TFBuilding): TFBuildingHudData => ({
-                                level: target.level,
-                                health: Numeric.clamp(target.health / target.levelData.maxHealth, 0, 1),
-                                upgradeProgress: target.constructing
-                                    ? target.constructionProgress / target.constructionTimeTarget
-                                    : target.level < target.maxLevel
-                                        ? Numeric.clamp(target.upgradeProgress / target.upgradeTarget, 0, 1)
-                                        : undefined,
-                                isUpgrading: target.upgrading
-                            });
+                            const getBaseData = (target: TFBuilding): TFBuildingHudData => {
+                                const levelData = target.redeployData !== undefined ? target.definition.levels[target.redeployData.level] : target.levelData;
+
+                                return {
+                                    level: target.level,
+                                    health: Numeric.clamp(target.health / levelData.maxHealth, 0, 1),
+                                    upgradeProgress: target.constructing
+                                        ? target.constructionProgress / target.constructionTimeTarget
+                                        : target.level < target.maxLevel
+                                            ? Numeric.clamp(target.upgradeProgress / target.upgradeTarget, 0, 1)
+                                            : undefined,
+                                    isUpgrading: target.upgrading
+                                };
+                            };
 
                             return {
                                 sentry: sentry !== undefined
@@ -2842,18 +2850,6 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
         const { source, weaponUsed } = params;
         let amount = params.amount;
 
-        if (
-            this.invulnerable
-            || (
-                this.game.teamMode
-                && source instanceof Player
-                && source.teamID === this.teamID
-                && source.id !== this.id
-                && !this.disconnected
-                && amount > 0
-            )
-        ) return;
-
         if (amount < 0) {
             return this.heal(-amount);
         }
@@ -2865,10 +2861,22 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
         ) {
             const player = source.isPlayer ? source : source.owner;
 
-            if ((player !== this || this.tfTeam === TFTeam.BLU) && areFriendlyPlayers(player, this)) {
+            if (player !== this && areFriendlyPlayers(player, this)) {
                 friendlyFire = true;
             }
         }
+
+        if (
+            this.invulnerable
+            || (
+                this.game.teamMode
+                && source instanceof Player
+                && source.teamID === this.teamID
+                && source.id !== this.id
+                && !this.disconnected
+                && amount > 0
+            )
+        ) friendlyFire = true;
 
         // let the plugin handle the event even if it's friendly fire
         // (and inform listeners of when they're dealing with friendly fire)

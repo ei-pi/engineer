@@ -677,7 +677,7 @@ export const Explosions = new ObjectDefinitions<ExplosionDefinition>([
         idString: "tf_sentry_rocket_explosion",
         name: "Sentry Gun",
         defType: DefinitionType.Explosion,
-        damage: 80,
+        damage: 100,
         obstacleMultiplier: 1.25,
         radius: {
             min: 9,
@@ -769,7 +769,7 @@ export const Explosions = new ObjectDefinitions<ExplosionDefinition>([
         idString: "cow_mangler_explosion",
         name: "Cow Mangler 5000",
         defType: DefinitionType.Explosion,
-        damage: 72,
+        damage: 90,
         obstacleMultiplier: 0.2,
         tfBuildingMultiplier: 0.2,
         radius: {
@@ -829,7 +829,7 @@ export const Explosions = new ObjectDefinitions<ExplosionDefinition>([
         idString: "cow_mangler_charge_explosion",
         name: "Cow Mangler 5000",
         defType: DefinitionType.Explosion,
-        damage: 72,
+        damage: 90,
         obstacleMultiplier: 0.2,
         tfBuildingMultiplier: 0.2,
         tfInflictAfterburn: 6e3,

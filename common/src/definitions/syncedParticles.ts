@@ -57,6 +57,7 @@ export type SyncedParticleDefinition = ObjectDefinition & {
     readonly hitbox?: undefined
 } | {
     readonly hitbox: CircleHitbox
+    readonly tfExtinguishFire?: boolean
     readonly snapScopeTo?: ReferenceTo<ScopeDefinition>
     /**
      * How long before the particle disappears do players zoom back out.
@@ -142,6 +143,7 @@ export const SyncedParticles = new ObjectDefinitions<SyncedParticleDefinition>([
         idString: "smoke_grenade_particle",
         name: "Smoke Grenade Particle",
         hitbox: new CircleHitbox(5),
+        tfExtinguishFire: true,
         snapScopeTo: "1x_scope",
         velocity: {
             duration: 4000,
@@ -161,6 +163,7 @@ export const SyncedParticles = new ObjectDefinitions<SyncedParticleDefinition>([
         name: "Plumpkin Smoke Grenade Particle",
         tint: 0x854770,
         hitbox: new CircleHitbox(5),
+        tfExtinguishFire: true,
         snapScopeTo: "1x_scope",
         velocity: {
             duration: 4000,
@@ -180,6 +183,7 @@ export const SyncedParticles = new ObjectDefinitions<SyncedParticleDefinition>([
         name: "Shrouded Particle",
         tint: 0xaaaaaa,
         hitbox: new CircleHitbox(5),
+        tfExtinguishFire: true,
         snapScopeTo: "1x_scope",
         alpha: {
             start: 0.5,
@@ -201,6 +205,7 @@ export const SyncedParticles = new ObjectDefinitions<SyncedParticleDefinition>([
         name: "Tear Gas Particle",
         tint: 0xa0e6ff,
         hitbox: new CircleHitbox(5),
+        tfExtinguishFire: true,
         snapScopeTo: "1x_scope",
         depletePerMs: {
             adrenaline: 0.0055
@@ -221,6 +226,7 @@ export const SyncedParticles = new ObjectDefinitions<SyncedParticleDefinition>([
     smokeLike({
         idString: "airdrop_smoke_particle",
         name: "Airdrop Smoke Particle",
+        tfExtinguishFire: true,
         velocity: {
             duration: 2000,
             easing: "circOut"

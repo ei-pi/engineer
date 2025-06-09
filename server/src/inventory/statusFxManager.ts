@@ -6,6 +6,9 @@ import type { ReifiableDef } from "@common/utils/objectDefinitions";
 export type UpdatableStatusFXDefinition = StatusFXDefinition & { readonly updateInterval: number };
 
 export class ServerStatusFxManager extends StatusFxManager {
+    readonly effectStartTimes = new Map<StatusFXIds, number>();
+    //                                               ^^^^^^ timestamp
+
     constructor(
         readonly owner: Player,
         fx?: number | readonly StatusFXDefinition[]
@@ -23,8 +26,10 @@ export class ServerStatusFxManager extends StatusFxManager {
     addItem(item: ReifiableDef<StatusFXDefinition>): boolean {
         const res = super.addItem(item);
         if (res) {
+            const def = StatusFXs.reify(item);
+            this.effectStartTimes.set(def.idString, this.owner.game.now);
             this.owner.dirty.statusFx = true;
-            this._addToMap(item);
+            this._addToMap(def);
         }
         return res;
     }
@@ -33,8 +38,11 @@ export class ServerStatusFxManager extends StatusFxManager {
         const res = super.toggleItem(item);
         this.owner.dirty.statusFx = true;
 
-        if (res) this._addToMap(item);
-        else this._removeFromMap(item);
+        if (res) {
+            const def = StatusFXs.reify(item);
+            this.effectStartTimes.set(def.idString, this.owner.game.now);
+            this._addToMap(def);
+        } else this._removeFromMap(item);
 
         return res;
     }
@@ -42,8 +50,13 @@ export class ServerStatusFxManager extends StatusFxManager {
     setItem(item: ReifiableDef<StatusFXDefinition>, value: boolean): boolean {
         const res = super.setItem(item, value);
 
-        if (value) this._addToMap(item);
-        else this._removeFromMap(item);
+        if (value) {
+            const def = StatusFXs.reify(item);
+            if (res) {
+                this.effectStartTimes.set(def.idString, this.owner.game.now);
+            }
+            this._addToMap(def);
+        } else this._removeFromMap(item);
 
         this.owner.dirty.statusFx ||= res;
         return res;

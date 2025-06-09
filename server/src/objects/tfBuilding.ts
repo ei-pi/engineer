@@ -2111,9 +2111,16 @@ class TFDispenser extends TFBuilding<TFBuildingType.Dispenser> {
                 if (target.statusFx.hasItem(StatusFXIds.TFOnFire)) {
                     toRegen *= 1 - this.levelData.fireRegenDecrease;
 
+                    const extinguishTimeout = 1e3;
                     // consistently assigned above
-                    // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-                    if (now - this.targetStartTimes.get(target)! > 1e3) {
+                    /* eslint-disable @typescript-eslint/no-non-null-assertion */
+                    if (
+                        now - Numeric.max(
+                            this.targetStartTimes.get(target)!,
+                            target.statusFx.effectStartTimes.get(StatusFXIds.TFOnFire)!
+                        ) > extinguishTimeout
+                    ) {
+                        /* eslint-enable @typescript-eslint/no-non-null-assertion */
                         target.statusFx.removeItem(StatusFXIds.TFOnFire);
                         target.dirty.statusFx = true;
                         target.setPartialDirty();
