@@ -33,7 +33,7 @@ import { body, createDropdown } from "./uiHelpers";
 import { EMOTE_SLOTS, PIXI_SCALE, UI_DEBUG_MODE } from "./utils/constants";
 import { Crosshairs, getCrosshair } from "./utils/crosshairs";
 import { html, humanDate, requestFullscreen } from "./utils/misc";
-import { spritesheetLoad } from "./utils/pixi";
+import { spritesheetLoadPromise } from "./utils/pixi";
 import { TRANSLATIONS, getTranslatedString } from "./utils/translations/translations";
 import type { TranslationKeys } from "./utils/translations/typings";
 
@@ -431,7 +431,7 @@ export async function setUpUI(): Promise<void> {
         ui.loaderText.text(getTranslatedString("loading_finding_game"));
         // ui.cancelFindingGame.css("display", "");
 
-        await spritesheetLoad();
+        await spritesheetLoadPromise();
 
         type GetGameResponse = { success: true, gameID: number } | { success: false };
         let response: GetGameResponse | undefined;
@@ -1721,7 +1721,6 @@ export async function setUpUI(): Promise<void> {
     // High resolution toggle
     $("#toggle-high-res").parent().parent().toggle(!InputManager.isMobile);
     addCheckboxListener("#toggle-high-res", "cv_high_res_textures");
-    $("#alt-texture-loading-item").toggle("chrome" in window); // this workaround only helps in chromium based browsers
     addCheckboxListener("#toggle-alt-texture-loading", "cv_alt_texture_loading");
     addCheckboxListener("#toggle-cooler-graphics", "cv_cooler_graphics");
 
