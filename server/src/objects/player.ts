@@ -617,7 +617,7 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
 
     // tfTeam: TFTeamObj = teamForIdx(random(0, 2));
     tfTeam: TFTeamObj = fst ? TFTeam.RED : TFTeam.BLU;
-    // tfTeam: TFTeamObj = TFTeam.RED;
+    // tfTeam: TFTeamObj = TFTeam.FFA;
 
     tfIncomingMetalPenalty = 1;
 
@@ -3972,6 +3972,7 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
             forceRotation: this.forceRotation,
             doHitEffect: this.forcedHitEffect,
             tfRescueRangerYoinkTarget: this.tfYoinkTarget,
+            hasMetal: this.tfMetal > 0,
             full: {
                 layer: this.layer,
                 dead: this.dead,

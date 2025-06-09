@@ -621,9 +621,9 @@ export class TFDispenserUpgrader_12 extends TFBuildingAnimator<TFBuildingType.Di
             .setZIndex(2)
             .setScale(1, 0)
             .position.x = ({
-                [TFTeam.RED.imgSuffix]: 2.41,
-                [TFTeam.BLU.imgSuffix]: 0.73,
-                [TFTeam.FFA.imgSuffix]: -1.32
+                [TFTeam.RED.imgSuffix]: 0,
+                [TFTeam.BLU.imgSuffix]: -0.73,
+                [TFTeam.FFA.imgSuffix]: 1.32
             })[owner.tfTeam.imgSuffix];
 
         this.coverAlignment = coverAlignments[owner.tfTeam.imgSuffix];

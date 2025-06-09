@@ -23,7 +23,7 @@ import { ItemType, type ReferenceTo } from "@common/utils/objectDefinitions";
 import type { ObjectsNetData } from "@common/utils/objectsSerializations";
 import { random, randomBoolean, randomFloat, randomPointInsideCircle, randomRotation, randomSign, randomVector } from "@common/utils/random";
 import { FloorNames, FloorTypes } from "@common/utils/terrain";
-import { teamForIdx, TFTeam, withTeamName, type TFTeamObj } from "@common/utils/tfTeam";
+import { areFriendlyTeams, teamForIdx, TFTeam, withTeamName, type TFTeamObj } from "@common/utils/tfTeam";
 import { Vec, type Vector } from "@common/utils/vector";
 import $ from "jquery";
 import type { ObservablePoint } from "pixi.js";
@@ -163,6 +163,8 @@ export class Player extends GameObject.derive(ObjectCategory.Player) {
     tfMarkedForDeath = false;
 
     tfYoinkVanishTimer?: Tween<SuroiSprite>;
+
+    tfHasMetal = false;
 
     tfOnFire = false;
     protected _tfFireParticlesEmitter?: ParticleEmitter;
@@ -1328,6 +1330,8 @@ export class Player extends GameObject.derive(ObjectCategory.Player) {
             );
         }
 
+        this.tfHasMetal = data.hasMetal ?? false;
+
         if (data.action !== undefined) {
             const action = data.action;
 
@@ -2253,6 +2257,8 @@ export class Player extends GameObject.derive(ObjectCategory.Player) {
                 }
 
                 this.addTimeout(() => {
+                    if (this.activeItem !== weaponDef) return;
+
                     // Play hit effect on closest object
                     // TODO: share this logic with the server
 
@@ -2292,16 +2298,24 @@ export class Player extends GameObject.derive(ObjectCategory.Player) {
                         const target = targets[i];
 
                         if (target.isPlayer || target.isTFBuilding || target.isObstacle) {
-                            target.hitEffect(
-                                position,
-                                angleToPos,
-                                (this.activeItem as MeleeDefinition).hitSound,
-                                this.tfCritBoosted
-                                    ? "crit"
-                                    : this.tfMiniCritBoosted
-                                        ? "mini"
-                                        : undefined
-                            );
+                            if (
+                                target.isTFBuilding
+                                && areFriendlyTeams(this.tfTeam, target.tfTeam)
+                                && weaponDef.tfIsWrench
+                            ) {
+                                target.doWrenchHitEffect(position, angleToPos, this);
+                            } else {
+                                target.hitEffect(
+                                    position,
+                                    angleToPos,
+                                    weaponDef.hitSound,
+                                    this.tfCritBoosted
+                                        ? "crit"
+                                        : this.tfMiniCritBoosted
+                                            ? "mini"
+                                            : undefined
+                                );
+                            }
                         }
                     }
                 }, weaponDef.hitDelay ?? 50);

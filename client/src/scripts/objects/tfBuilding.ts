@@ -48,6 +48,10 @@ export class TFBuilding<Type extends TFBuildingType = TFBuildingType> extends Ga
     health!: number;
     specificData!: TFBuildingDataMap[Type];
 
+    // from last update, used to resolve race conditions when doing wrench hit logic
+    lastLevel!: number;
+    lastHealth!: number;
+
     deathTime?: number;
 
     readonly particleFrames = Array.from(
@@ -66,6 +70,9 @@ export class TFBuilding<Type extends TFBuildingType = TFBuildingType> extends Ga
     upgradeStart?: number;
     get upgrading(): boolean { return this.upgradeStart !== undefined; }
     get constructing(): boolean { return this.upgrading && this.level === 0; }
+
+    upgradeTarget?: number;
+    get redeploying(): boolean { return this.upgradeTarget !== undefined; }
 
     lastUpgradeUpdate?: [time: number, progress: number, length: number];
 
@@ -163,6 +170,8 @@ export class TFBuilding<Type extends TFBuildingType = TFBuildingType> extends Ga
         this.container.zIndex = this.definition.zIndex ?? ZIndexes.ObstaclesLayer1;
         this.updateLayer();
 
+        this.upgradeTarget = data.upgradeTarget;
+
         if (data.definition !== this.definition) {
             console.warn(`TF Building id ${this.id} received a definition change request (${this.definition.idString} -> ${data.definition.idString})`);
         }
@@ -181,6 +190,7 @@ export class TFBuilding<Type extends TFBuildingType = TFBuildingType> extends Ga
             this.lastUpgradeUpdate = undefined;
         }
 
+        this.lastLevel = this.level;
         if (this.level !== data.level) {
             this.level = data.level;
             this.levelData = this.definition.levels[data.level];
@@ -276,6 +286,7 @@ export class TFBuilding<Type extends TFBuildingType = TFBuildingType> extends Ga
 
         const health = data.health;
         const oldHealth = this.health;
+        this.lastHealth = oldHealth;
         this.health = health * this.levelData.maxHealth;
 
         if (
@@ -369,7 +380,54 @@ export class TFBuilding<Type extends TFBuildingType = TFBuildingType> extends Ga
         ParticleManager.spawnParticle({
             frames: this.particleFrames,
             position,
-            zIndex: Numeric.max((/* this.definition.zIndex */ZIndexes.ObstaclesLayer1) + 1, 4),
+            zIndex: Numeric.max((this.definition.zIndex ?? ZIndexes.ObstaclesLayer1) + 1, 4),
+            lifetime: 600,
+            layer: this.layer,
+            scale: { start: 0.9, end: 0.2 },
+            alpha: { start: 1, end: 0.65 },
+            speed: Vec.fromPolar((angle + randomFloat(-0.3, 0.3)), randomFloat(2.5, 4.5))
+        });
+    }
+
+    protected hitDidWork(player: Player): boolean {
+        return (
+            this.constructing // construction boosting
+            || (
+                !this.constructing
+                && !this.redeploying // can't do anything while redeploying
+                && (
+                    player.tfHasMetal
+                    && (
+                        this.upgrading // upgrading
+                            ? this.lastLevel < this.definition.levels.length - 1
+                            : this.level < this.definition.levels.length - 1
+                    )
+                )
+            )
+            || ( // healing
+                player.tfHasMetal
+                && this.lastHealth < this.levelData.maxHealth
+            )
+        );
+    }
+
+    doWrenchHitEffect(position: Vector, angle: number, player: Player): void {
+        this.hitSound?.stop();
+
+        this.hitSound = SoundManager.play(
+            this.hitDidWork(player) ? `tf_wrench_hit_${randomBoolean() ? "1" : "2"}` : "tf_wrench_dink",
+            {
+                position,
+                falloff: 0.2,
+                maxRange: 96,
+                layer: this.layer
+            }
+        );
+
+        ParticleManager.spawnParticle({
+            frames: this.particleFrames,
+            position,
+            zIndex: Numeric.max((this.definition.zIndex ?? ZIndexes.ObstaclesLayer1) + 1, 4),
             lifetime: 600,
             layer: this.layer,
             scale: { start: 0.9, end: 0.2 },
@@ -870,6 +928,9 @@ export class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
     delayedWranglerLaser = false;
     wranglerShieldFadeOut?: Tween<SuroiSprite>;
 
+    lastAmmo = 0;
+    lastRocket: number | undefined = 0;
+
     protected onInit(): void {
         this.fire
             .setAnchor(Vec.create(0.5, 0.75))
@@ -909,6 +970,12 @@ export class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
         const oldUpgradeStatus = this.upgrading;
         const oldState = this.specificData?.state;
         const wasWrangled = this.specificData?.isWrangled ?? false;
+
+        if (this.specificData !== undefined) {
+            this.lastAmmo = this.specificData.ammo;
+            this.lastRocket = this.specificData.rockets;
+        }
+
         super.updateFromData(data, isNew);
 
         const isMini = data.specificData.isMini;
@@ -1069,6 +1136,40 @@ export class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
         for (const anim of data.specificData.animations ?? []) {
             adapter.playAnimation(anim);
         }
+    }
+
+    protected hitDidWork(player: Player): boolean {
+        return (
+            this.constructing // construction boosting
+            || (
+                !this.constructing
+                && !this.redeploying // can't do anything while redeploying
+                && (
+                    !this.specificData.isMini
+                    && player.tfHasMetal
+                    && (
+                        this.upgrading // upgrading
+                            ? this.lastLevel < this.definition.levels.length - 1
+                            : this.level < this.definition.levels.length - 1
+                    )
+                )
+            )
+            || (
+                player.tfHasMetal
+                && (
+                    ( // healing
+                        this.lastHealth < this.levelData.maxHealth
+                    )
+                    || ( // sentry ammo
+                        this.lastAmmo < 1
+                    )
+                    || ( // sentry rockets
+                        this.levelData.rockets !== undefined
+                        && (this.lastRocket ?? Infinity) < 1
+                    )
+                )
+            )
+        );
     }
 
     protected _aimLaser(): void {

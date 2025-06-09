@@ -263,7 +263,7 @@
   [ ] Building placement across layers
   [x] (fix) moving level 1 buildings shows construction rigging
   [x] (fix) building hud persisting during games
-  [ ] different sounds for wrench hits onto buildings, both those that "did work" and those that didn't
+  [x] different sounds for wrench hits onto buildings, both those that "did work" and those that didn't
   [x] Cow Mangler charge shot delay + effects
   [x] Cow Mangler charge shot line of fire
   [x] Short Circuit ball explodes on enemy buildings

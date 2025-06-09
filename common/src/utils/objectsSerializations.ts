@@ -52,6 +52,7 @@ export interface ObjectsNetData extends BaseObjectsNetData {
         readonly tfDoTeleportFx: boolean
         readonly doHitEffect?: 0 | 1 | 2
         readonly tfRescueRangerYoinkTarget?: Vector
+        readonly hasMetal: boolean
         readonly full?: {
             readonly layer: Layer
             readonly dead: boolean
@@ -228,6 +229,7 @@ export const ObjectSerializations: { [K in ObjectCategory]: ObjectSerialization<
                 forceRotation,
                 tfDoTeleportFx,
                 tfRescueRangerYoinkTarget,
+                hasMetal,
                 doHitEffect,
                 animation,
                 action
@@ -245,7 +247,8 @@ export const ObjectSerializations: { [K in ObjectCategory]: ObjectSerialization<
                 hasHitEffect,
                 tfDoTeleportFx,
                 forceRotation,
-                hasYoinkTarget
+                hasYoinkTarget,
+                hasMetal
             );
 
             if (hasYoinkTarget) {
@@ -374,7 +377,8 @@ export const ObjectSerializations: { [K in ObjectCategory]: ObjectSerialization<
                 rotation: stream.readRotation2(),
                 tfDoBleedTick: false,
                 tfDoTeleportFx: false,
-                forceRotation: false
+                forceRotation: false,
+                hasMetal: false
             };
 
             const [
@@ -383,7 +387,8 @@ export const ObjectSerializations: { [K in ObjectCategory]: ObjectSerialization<
                 doHitEffect,
                 tfDoTeleportFx,
                 forceRotation,
-                hasYoinkTarget
+                hasYoinkTarget,
+                hasMetal
             ] = stream.readBooleanGroup();
 
             if (hasYoinkTarget) {
@@ -412,6 +417,7 @@ export const ObjectSerializations: { [K in ObjectCategory]: ObjectSerialization<
             data.tfDoBleedTick = tfDoBleedTick;
             data.tfDoTeleportFx = tfDoTeleportFx;
             data.forceRotation = forceRotation;
+            data.hasMetal = hasMetal;
 
             // see serialization comment
             const actAnim = stream.readUint8();
