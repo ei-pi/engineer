@@ -1770,8 +1770,9 @@ class TFMiniSentry extends TFSentry {
         super(definition, game, owner, position, rotation, level, layer);
         // @ts-expect-error init code
         this.maxTurnSpeed *= 1.35;
-        this.health = this.startHealth = 50;
+        this.startHealth = 50;
         this.level = 0;
+        this.health = level === undefined ? this.startHealth : this.levelData.maxHealth;
 
         // asserted pre-call
         // eslint-disable-next-line @typescript-eslint/no-non-null-assertion

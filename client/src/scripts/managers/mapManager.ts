@@ -578,16 +578,18 @@ class MapManagerClass {
         }
 
         this.gasRender.update();
+        const inactive = GasManager.state === GasState.Inactive;
+        const noPositionChange = this._position.x === this._lastPosition.x
+            && this._position.y === this._lastPosition.y
+            && GasManager.newRadius === this._gasRadius
+            && GasManager.newPosition.x === this._gasPos.x
+            && GasManager.newPosition.y === this._gasPos.y;
+
         // only re-render gas line and circle if something changed
-        if (
-            GasManager.state === GasState.Inactive || (
-                this._position.x === this._lastPosition.x
-                && this._position.y === this._lastPosition.y
-                && GasManager.newRadius === this._gasRadius
-                && GasManager.newPosition.x === this._gasPos.x
-                && GasManager.newPosition.y === this._gasPos.y
-            )
-        ) return;
+        if (inactive || noPositionChange) {
+            if (!noPositionChange) { this.safeZone.clear(); }
+            return;
+        }
 
         this._lastPosition = this._position;
         this._gasPos = GasManager.newPosition;
@@ -604,7 +606,8 @@ class MapManagerClass {
         // draw line from player to gas center
         this.safeZone.moveTo(this._position.x, this._position.y)
             .lineTo(this._gasPos.x, this._gasPos.y)
-            .closePath().stroke();
+            .closePath()
+            .stroke();
 
         // draw circle
         this.safeZone.beginPath()

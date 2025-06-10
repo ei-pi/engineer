@@ -2,12 +2,12 @@ import { GameConstants, InputActions, ObjectCategory } from "@common/constants";
 import { EmoteCategory, Emotes, type EmoteDefinition } from "@common/definitions/emotes";
 import { Scopes } from "@common/definitions/items/scopes";
 import { Skins, type SkinDefinition } from "@common/definitions/items/skins";
-import { InputPacket, areDifferent, type InputAction, type InputData } from "@common/packets/inputPacket";
+import { areDifferent, InputPacket, type InputAction, type InputData } from "@common/packets/inputPacket";
 import { JoinPacket } from "@common/packets/joinPacket";
 import type { PacketDataIn, PacketDataOut } from "@common/packets/packet";
 import { PacketType } from "@common/packets/packet";
 import { PacketStream } from "@common/packets/packetStream";
-import { π, τ } from "@common/utils/math";
+import { Geometry, π, τ } from "@common/utils/math";
 import { ItemType, type ReferenceTo } from "@common/utils/objectDefinitions";
 import { type FullData } from "@common/utils/objectsSerializations";
 import { pickRandomInArray, random, randomBoolean, randomFloat, randomSign } from "@common/utils/random";
@@ -21,7 +21,7 @@ const config = {
     mainAddress: "http://127.0.0.1:8000",
     gameAddress: "ws://127.0.0.1:<gameID>",
     offset: 8001,
-    botCount: 50,
+    botCount: 100,
     joinDelay: 0,
     rejoinOnDeath: false
 };
@@ -228,10 +228,10 @@ class Bot {
                 //                 && bot._connected
                 //         ) as (entry: [number, Bot | undefined]) => entry is [number, Bot]
                 //     )
-                //     .sort(
-                //         ([, a], [, b]) => Geometry.distanceSquared(this.position, a.position) - Geometry.distanceSquared(this.position, b.position)
-                //     )[0]?.[1].position
-                target = pickRandomInArray([...badGuys.values()])
+                target = [...badGuys.values()]
+                    .sort(
+                        (a, b) => Geometry.distanceSquared(this.position, a) - Geometry.distanceSquared(this.position, )
+                    )[0]
             )
         ) {
             const diff = Vec.sub(target, this.position);

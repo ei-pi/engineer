@@ -1,5 +1,6 @@
 import { AnimationType } from "@common/constants";
 import { Guns, type SingleGunNarrowing } from "@common/definitions/items/guns";
+import { Throwables } from "@common/definitions/items/throwables";
 import { Loots } from "@common/definitions/loots";
 import { StatusFXIds, type TFDamageConds } from "@common/definitions/statusFX";
 import { cowManglerChargeShot, tfSentryRockets } from "@common/definitions/tf/tfBuildings";
@@ -8,6 +9,7 @@ import { DamageSources, type KillData } from "@common/packets/killPacket";
 import { PacketType } from "@common/packets/packet";
 import { RectangleHitbox } from "@common/utils/hitbox";
 import { adjacentOrEqualLayer } from "@common/utils/layer";
+import { ColorStyles, Logger, styleText } from "@common/utils/logging";
 import { Angle, Geometry, HALF_PI, Numeric } from "@common/utils/math";
 import type { Mutable, Timeout } from "@common/utils/misc";
 import { ItemType } from "@common/utils/objectDefinitions";
@@ -24,10 +26,12 @@ import { type Player } from "../objects/player";
 import { TFBuilding, type TFBuildingForType } from "../objects/tfBuilding";
 import { GamePlugin } from "../pluginManager";
 import { TFCrossbowSyringe } from "./tf/crossbowSyringe";
+import { vsBots } from "./tf/gamemodes/vsBotsDefense";
 import { TFScNrgBall } from "./tf/scNrgBall";
 import { TFPill } from "./tf/tfPill";
 import { axtinguisherId, cowManglerChargeId, cowManglerId, crusadersCrossbowId, directPillExplosionId, disciplinaryActionId, eurekaEffectId, flareGunId, frontierJusticeAusId, frontierJusticeId, grenadeLauncherId, grenadeLauncherPill, gunslingerId, isFrontierJustice, jagId, neonAnnihilatorId, pomsonId, rescueRangerId, rollerPillExplosionId, scExplosionId, shortCircuitId, southernHospitalityId, specialAmmoId, ullapoolCaberId, ullapoolCaberUsedId, widowmakerId, wranglerId } from "./tf/tfUtils";
-import { Throwables } from "@common/definitions/items/throwables";
+
+export type TFGamemode = (plugin: TFDriver) => void;
 
 /**
  * Plugin to drive lots of the internal game logic
@@ -1312,5 +1316,9 @@ export class TFDriver extends GamePlugin {
                 return;
             }
         });
+
+        const gamemode: TFGamemode = vsBots;
+        Logger.log(`${styleText("[TFDriver]", ColorStyles.foreground.yellow.bright)} Loading gamemode '${gamemode.name}'`);
+        gamemode(this);
     }
 }
