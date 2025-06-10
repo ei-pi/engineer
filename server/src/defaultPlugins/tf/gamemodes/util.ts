@@ -13,9 +13,10 @@ import { pickRandomInArray, randomFloat, randomRotation } from "@common/utils/ra
 import type { TFTeamObj } from "@common/utils/tfTeam";
 import { Vec, Vector } from "@common/utils/vector";
 import type { GunItem } from "../../../inventory/gunItem";
+import { InventoryItemBase } from "../../../inventory/inventoryItem";
 import type { GameMap } from "../../../map";
 import type { Player } from "../../../objects/player";
-import type { TFBuildingForType } from "../../../objects/tfBuilding";
+import { TFBuilding, type TFBuildingForType } from "../../../objects/tfBuilding";
 import type { GamePlugin } from "../../../pluginManager";
 
 export function clampVector<V extends Vector>({ width, height }: GameMap, vector: V): V {
@@ -165,16 +166,15 @@ export function giveGear(player: Player, level: 1 | 2 | 3, maxBackpack = true): 
     player.inventory.helmet = Armors.fromString(`${prefix}_helmet`);
 }
 
-export function disableNonWeaponLootDrop(plugin: GamePlugin): void {
+export function disableLootDrop(plugin: GamePlugin, allowedTypes = [ItemType.Gun, ItemType.Melee, ItemType.Throwable]): void {
     const playerDeathSpots: Array<[Vector, number]> = [];
-    const weaponTypes = [ItemType.Gun, ItemType.Melee, ItemType.Throwable];
 
     plugin.on("player_will_die", ({ player }) => {
         playerDeathSpots.push([player.position, plugin.game.now]);
     });
 
     plugin.on("loot_will_generate", ({ definition, position }, ev) => {
-        if (weaponTypes.includes(definition.itemType)) return;
+        if (allowedTypes.includes(definition.itemType)) return;
 
         let spot: (typeof playerDeathSpots[number]) | undefined;
         if (spot = playerDeathSpots.find(s => Vec.equals(s[0], position))) {
@@ -193,6 +193,17 @@ export function disableNonWeaponLootDrop(plugin: GamePlugin): void {
             }
         }
     }, 10e3);
+}
+
+export function preventSelfDamage(plugin: GamePlugin, tfTeam: TFTeamObj): void {
+    plugin.on("player_will_piercing_damaged", ({ player, params: { source, weaponUsed } }, ev) => {
+        if (player.tfTeam !== tfTeam) return;
+
+        if (source === player) ev.cancel();
+        if ((
+            weaponUsed instanceof InventoryItemBase || weaponUsed instanceof TFBuilding ? weaponUsed : weaponUsed?.weapon
+        )?.owner === player) ev.cancel();
+    });
 }
 
 export const engiPrimaries = [

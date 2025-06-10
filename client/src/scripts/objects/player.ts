@@ -2300,7 +2300,11 @@ export class Player extends GameObject.derive(ObjectCategory.Player) {
                         if (target.isPlayer || target.isTFBuilding || target.isObstacle) {
                             if (
                                 target.isTFBuilding
-                                && areFriendlyTeams(this.tfTeam, target.tfTeam)
+                                && (
+                                    areFriendlyTeams(this.tfTeam, target.tfTeam)
+                                    || target.ownerId === this.id
+                                    || target.teamId === this.teamID
+                                )
                                 && weaponDef.tfIsWrench
                             ) {
                                 target.doWrenchHitEffect(position, angleToPos, this);

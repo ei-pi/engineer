@@ -725,7 +725,8 @@ Here is a list of changes made to mechanics/items when porting them from TF2.
 
     These penalties are applied on a case-by-case basis. That being said:
     - The .50 pistols have a 20% penalty
-    - Most assault rifles and all LMGs have a 40% penalty
+    - Most assault rifles have a 40% penalty
+    - LMGs have a 30% penalty
     - Shotguns have no penalty (except explosive shotguns—see next section—and the MP-153, at 40%)
     - Sniper rifles have no penalty
     - DMRs have a 40% penalty

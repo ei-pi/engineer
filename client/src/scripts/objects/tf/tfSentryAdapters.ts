@@ -102,7 +102,7 @@ export abstract class TFSentryCommonAdapter {
         if (takeOwnership) {
             const selfName = new.target.name;
             const ancestorName = _ancestor.constructor.name;
-            if (owner !== _ancestor?.owner) {
+            if (owner !== _ancestor.owner) {
                 console.warn(
                     `Adapter '${selfName}' was instructed to take ownership of other adapter '${ancestorName}', `
                     + "but the two adapters belong to different sentries. Ownership transfer cancelled."

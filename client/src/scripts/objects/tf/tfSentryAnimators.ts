@@ -75,6 +75,7 @@ export abstract class TFSentryUpgradeAnimator extends TFSentryCommonAdapter {
     }
 
     destroy(): void {
+        super.destroy();
         Game.pixi.ticker.remove(this._bound);
     }
 }

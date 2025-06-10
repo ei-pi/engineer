@@ -4,18 +4,18 @@ import { Vec } from "@common/utils/vector";
 import { fork } from "node:child_process";
 import { resolve } from "node:path";
 import type { TFDriver } from "../../tfDriver";
-import { assignToTeam, disableNonWeaponLootDrop as disableNonWeaponLootDropOnDeath, engiMelees, engiPrimaries, engiSecondaries, giveGear, giveGunFromPool, giveMeleeFromPool, spawnDispenser, spawnSentry, standardMelees as standardMeleePool, standardPrimaryPool, standardSecondaryPool } from "./util";
+import { assignToTeam, disableLootDrop, engiMelees, engiPrimaries, engiSecondaries, giveGear, giveGunFromPool, giveMeleeFromPool, preventSelfDamage, spawnDispenser, spawnSentry, standardMelees as standardMeleePool, standardPrimaryPool, standardSecondaryPool } from "./util";
 
 const setupTime = 60; // seconds
 
-export function vsBots(driver: TFDriver): void {
+export function vsBotsDefense(driver: TFDriver): void {
     const game = driver.game;
     const teamSize = game.teamSize;
 
     let playerCount = 0;
     let setupStarted = false;
 
-    disableNonWeaponLootDropOnDeath(driver);
+    disableLootDrop(driver);
 
     driver.on("player_did_connect", p => {
         const mapHalf = Vec.create(game.map.width / 2, game.map.height / 2);
@@ -80,9 +80,7 @@ export function vsBots(driver: TFDriver): void {
 
     driver.on("gas_will_advance", (_, ev) => ev.cancel());
 
-    driver.on("player_will_piercing_damaged", ({ player, params: { source } }, ev) => {
-        if (source === player && player.tfTeam === TFTeam.BLU) ev.cancel();
-    });
+    preventSelfDamage(driver, TFTeam.BLU);
 
     driver.on("player_disconnect", p => {
         if (p.canDespawn) --playerCount;

@@ -1141,7 +1141,7 @@ export const Guns = new InventoryItemDefinitions<GunDefinition>(([
         ballistics: {
             damage: 16.5,
             obstacleMultiplier: 2,
-            tfBuildingMultiplier: 0.6,
+            tfBuildingMultiplier: 0.7,
             speed: 0.3,
             range: 180,
             tracer: {
@@ -1206,7 +1206,7 @@ export const Guns = new InventoryItemDefinitions<GunDefinition>(([
         ballistics: {
             damage: 14.25,
             obstacleMultiplier: 2,
-            tfBuildingMultiplier: 0.6,
+            tfBuildingMultiplier: 0.7,
             speed: 0.28,
             range: 180,
             tracer: {
@@ -1265,7 +1265,7 @@ export const Guns = new InventoryItemDefinitions<GunDefinition>(([
         ballistics: {
             damage: 16.5,
             obstacleMultiplier: 1.5,
-            tfBuildingMultiplier: 0.6,
+            tfBuildingMultiplier: 0.7,
             speed: 0.26,
             range: 180,
             tracer: {
@@ -1324,7 +1324,7 @@ export const Guns = new InventoryItemDefinitions<GunDefinition>(([
         ballistics: {
             damage: 13.25,
             obstacleMultiplier: 1.5,
-            tfBuildingMultiplier: 0.6,
+            tfBuildingMultiplier: 0.7,
             speed: 0.28,
             range: 160,
             tracer: {
@@ -1367,7 +1367,7 @@ export const Guns = new InventoryItemDefinitions<GunDefinition>(([
         ballistics: {
             damage: 11,
             obstacleMultiplier: 2,
-            tfBuildingMultiplier: 0.6,
+            tfBuildingMultiplier: 0.7,
             speed: 0.28,
             range: 160
         }
@@ -1413,7 +1413,7 @@ export const Guns = new InventoryItemDefinitions<GunDefinition>(([
         ballistics: {
             damage: 17,
             obstacleMultiplier: 2,
-            tfBuildingMultiplier: 0.6,
+            tfBuildingMultiplier: 0.7,
             speed: 0.32,
             range: 250,
             tracer: {
@@ -3296,8 +3296,8 @@ export const Guns = new InventoryItemDefinitions<GunDefinition>(([
         recoilMultiplier: 0.8,
         recoilDuration: 90,
         fireMode: FireMode.Auto,
-        shotSpread: 4,
-        moveSpread: 8,
+        shotSpread: 6,
+        moveSpread: 10,
         length: 4.8,
         fsaReset: 1250,
         fists: {

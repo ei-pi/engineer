@@ -230,7 +230,7 @@ class Bot {
                 //     )
                 target = [...badGuys.values()]
                     .sort(
-                        (a, b) => Geometry.distanceSquared(this.position, a) - Geometry.distanceSquared(this.position, )
+                        (a, b) => Geometry.distanceSquared(this.position, a) - Geometry.distanceSquared(this.position, b)
                     )[0]
             )
         ) {

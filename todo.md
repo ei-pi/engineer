@@ -245,8 +245,8 @@
   [x] Fix warnings in console about upgrade spam when redeploying teles
   [x] Fix lvl 1 dispenser bar thingy
   [x] how are sentries leaving random things all over the place
-    [ ] it still happens rarely when across layers, man i love the layer system
-    [ ] and also randomly on the same layer—i think related to objects being created/deleted from view?
+    [x] it still happens rarely when across layers, man i love the layer system
+    [x] and also randomly on the same layer—i think related to objects being created/deleted from view?
   [x] how are the bots picking up their sentry from 10 miles away
   [x] Make building gibs fade after some time
   [x] Teleporter trail & particles
