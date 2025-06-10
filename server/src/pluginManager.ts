@@ -25,6 +25,8 @@ import type { ItemData, Loot } from "./objects/loot";
 import type { Obstacle } from "./objects/obstacle";
 import type { Player } from "./objects/player";
 import type { TFBuilding, TFBuildingForType } from "./objects/tfBuilding";
+import type { Gas } from "./gas";
+import type { GasStage } from "./data/gasStages";
 
 interface PlayerDamageEvent {
     readonly player: Player
@@ -515,6 +517,27 @@ export const Events = {
     airdrop_landed: makeEvent(),
 
     /**
+     * Emitted when the toxic gas has run its logic
+     */
+    gas_did_tick: makeEvent(),
+    /**
+     * Emitted when the gas is set to advance. If this event is
+     * emitted, then the config has not disabled the gas (which is
+     * to say, `COnfig.gas.mode !== GasMode.Disabled`) and there
+     * exists a "next stage" to transition to.
+     *
+     * Cancelling this event prevents the transition from occurring.
+     * Note that if this event is cancelled, the next gas stage
+     * transition is not scheduled; you must therefore do that
+     * yourself if you wish
+     */
+    gas_will_advance: makeEvent(true),
+    /**
+     * Emitted when the gas has finished transitioning to a new stage
+     */
+    gas_did_advance: makeEvent(),
+
+    /**
      * Emitted when a game is created, near the end of
      * {@link Game}'s constructor. Relevant websocket
      * listeners will have been set up, plugins will have been
@@ -816,6 +839,22 @@ export interface EventDataMap {
         readonly position: Vector
     }
     readonly airdrop_landed: Airdrop
+
+    readonly gas_did_tick: Gas
+    readonly gas_will_advance: {
+        readonly gas: Gas
+        /**
+         * The stage that is being transitioned to
+         */
+        readonly nextStage: GasStage
+    }
+    readonly gas_did_advance: {
+        readonly gas: Gas
+        /**
+         * The stage that was transitioned from
+         */
+        readonly prevStage: GasStage
+    }
 
     readonly game_created: Game
     readonly game_tick: Game

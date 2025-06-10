@@ -67,6 +67,7 @@ export class Gas {
                 this.currentRadius = Numeric.lerp(this.oldRadius, this.newRadius, this.completionRatio);
             }
         }
+        this.game.pluginManager.emit("gas_did_tick", this);
     }
 
     scaledDamage(position: Vector): number {
@@ -80,6 +81,13 @@ export class Gas {
 
         const currentStage = GasStages[this.stage + 1];
         if (currentStage === undefined) return;
+
+        if (
+            this.game.pluginManager.emit(
+                "gas_will_advance",
+                { gas: this, nextStage: currentStage }
+            ) !== undefined
+        ) return;
 
         const isDebug = gas.mode === GasMode.Debug;
         const duration = isDebug && gas.overrideDuration !== undefined && currentStage.duration !== 0
@@ -140,6 +148,8 @@ export class Gas {
         if (duration !== 0) {
             this.game.addTimeout(() => this.advanceGasStage(), duration * 1000);
         }
+
+        this.game.pluginManager.emit("gas_did_advance", { gas: this, prevStage: GasStages[this.stage - 1] });
     }
 
     isInGas(position: Vector): boolean {
