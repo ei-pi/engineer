@@ -38,7 +38,7 @@ import { ParticleManager } from "./managers/particleManager";
 import { ScreenRecordManager } from "./managers/screenRecordManager";
 import type { GameSound } from "./managers/soundManager";
 import { SoundManager } from "./managers/soundManager";
-import { TFBuildingHUDManager } from "./managers/tfBuildingHudManager";
+import { TFBuildingHUDManager } from "./managers/tf/tfBuildingHudManager";
 import { UIManager } from "./managers/uiManager";
 import { Building } from "./objects/building";
 import { Bullet } from "./objects/bullet";
@@ -661,10 +661,16 @@ export const Game = new (class Game {
                 CameraManager.reset();
                 GasManager.reset();
                 MapManager.reset();
+                InputManager.reset();
                 ParticleManager.reset();
                 ScreenRecordManager.reset();
                 UIManager.reset();
                 TFBuildingHUDManager.reset();
+
+                for (const key in this.activePlayerBuildings) {
+                    this.activePlayerBuildings[key as TFBuildingType] = false;
+                }
+                this.activePlayerHasWrench = false;
 
                 updateDisconnectTime();
                 resetPlayButtons();
@@ -1027,7 +1033,7 @@ export const Game = new (class Game {
 
             for (const object of this.objects) {
                 const { isLoot, isObstacle, isPlayer, isBuilding, isTFBuilding } = object;
-                const isInteractable = (isLoot || isObstacle || isPlayer || isTFBuilding) && object.canInteract(player);
+                const isInteractable = (isLoot || isObstacle || isPlayer || isTFBuilding) && !player.tfPdaActive && object.canInteract(player);
 
                 if (
                     (isLoot || isInteractable)

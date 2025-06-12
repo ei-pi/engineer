@@ -15,7 +15,7 @@ import { GameConsole } from "../console/gameConsole";
 import { Game } from "../game";
 import { ParticleManager, type ParticleOptions } from "../managers/particleManager";
 import { SoundManager, type GameSound } from "../managers/soundManager";
-import { TFBuildingHUDManager } from "../managers/tfBuildingHudManager";
+import { TFBuildingHUDManager } from "../managers/tf/tfBuildingHudManager";
 import { HITBOX_COLORS, PIXI_SCALE } from "../utils/constants";
 import { DebugRenderer } from "../utils/debugRenderer";
 import { SuroiSprite, toPixiCoords } from "../utils/pixi";
@@ -28,6 +28,7 @@ import { TFDispenserConstructor, TFDispenserUpgrader_01, TFDispenserUpgrader_12 
 import { TFSentryGatlingAdapter, TFSentryMiniAdapter, TFSentryRocketAdapter, TFSentrySingleAdapter, type TFSentryCommonAdapter } from "./tf/tfSentryAdapters";
 import { TFSentryConstructor, TFSentryGatlingToRocketAdapter, TFSentrySingleToGatlingAdapter, TFSentryUpgradeAnimator } from "./tf/tfSentryAnimators";
 import { TFTeleporterConstructor } from "./tf/tfTeleporterAnimator";
+import { TFPdaHUD } from "../managers/tf/tfPdaHudManager";
 
 export type TFBuildingForType<Type extends TFBuildingType> = {
     [TFBuildingType.TeleEntrance]: TFTeleporterEntrance
@@ -128,6 +129,7 @@ export class TFBuilding<Type extends TFBuildingType = TFBuildingType> extends Ga
             && !this.constructing
             && !player.downed
             && !player.dead
+            && !player.tfPdaActive
             && player.tfHauling === undefined
             && player.action.type === PlayerActions.None
             && this.ownerId === player.id;
@@ -202,6 +204,7 @@ export class TFBuilding<Type extends TFBuildingType = TFBuildingType> extends Ga
 
         if (this.ownedByActivePlayer) {
             Game.activePlayerBuildings[this.definition.idString] = !data.dead;
+            TFPdaHUD.updateIcons();
         }
 
         if (!this.dead && data.dead) {
@@ -395,13 +398,10 @@ export class TFBuilding<Type extends TFBuildingType = TFBuildingType> extends Ga
             || (
                 !this.constructing
                 && !this.redeploying // can't do anything while redeploying
+                && !this.upgrading
                 && (
                     player.tfHasMetal
-                    && (
-                        this.upgrading // upgrading
-                            ? this.lastLevel < this.definition.levels.length - 1
-                            : this.level < this.definition.levels.length - 1
-                    )
+                    && this.level < this.definition.levels.length - 1
                 )
             )
             || ( // healing

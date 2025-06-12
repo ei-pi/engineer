@@ -158,9 +158,9 @@
         [x] Upgrade progress (lvl 1 & 2)
         [x] Recharge level
         [x] Teleport count
-  [ ] An actual HUD for creating/destroying buildings
-    [ ] Construction PDA
-    [ ] Destruction PDA
+  [x] An actual HUD for creating/destroying buildings
+    [x] Construction PDA
+    [x] Destruction PDA
 [ ] Wrenches
   [x] Stock wrench
     [x] Basic melee
@@ -281,12 +281,15 @@
   [x] Dispensers can instantly extinguish fire
   [x] Disciplinary Action doesn't work in non-solo
   [x] When redeploying an upgraded building, use the correct max hp for the hud bar
+  [ ] Teleporter recharge doesn't show up in HUD
+  [ ] Building one tele with E.E. and the other without
   [ ] Misc. balancing stuffs
     [ ] Dispenser rock
     [ ] Dispenser healing w/ armor
     [x] Smokes & fire
     [x] Damage resistance against certain weapons
     [ ] Buildings from dead & disconnected players
+    [ ] Breaking metal obstacles with melee grants metal?
     [x] Shift damage of explosive projectiles to be 100% based on the explosion
 [ ] Sounds
   [ ] Weapons
@@ -336,9 +339,9 @@
         [ ] Switch
         [ ] Zap
     [ ] Melees
-      [ ] Wrench-like
-        [ ] Building hit ("did work")
-        [ ] Building hit ("no work")
+      [x] Wrench-like
+        [x] Building hit ("did work")
+        [x] Building hit ("no work")
       [ ] Disciplinary Action
         [ ] Attacking
         [ ] Switch

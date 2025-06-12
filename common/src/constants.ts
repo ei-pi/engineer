@@ -261,7 +261,9 @@ export const enum InputActions {
     Loot,
     ExplodeC4,
     TFStartConstruct,
-    TFDestruct
+    TFDestruct,
+    TFConstructionPDA,
+    TFDestructionPDA
 }
 
 export const enum SpectateActions {

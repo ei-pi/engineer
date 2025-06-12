@@ -20,6 +20,7 @@ import { UIManager } from "./uiManager";
 import { SoundManager } from "./soundManager";
 import { CameraManager } from "./cameraManager";
 import { defaultBinds } from "../console/variables";
+import type { MeleeDefinition } from "@common/definitions/items/melees";
 
 class InputMapper {
     // These two maps must be kept in sync!!
@@ -222,6 +223,37 @@ class InputManagerClass {
             action = { type: action } as InputAction;
         }
 
+        if (this.tfBuildPdaActive || this.tfDestroyPdaActive) {
+            // disallow certain actions when the PDA's are active
+            switch (action.type) {
+                case InputActions.EquipItem:
+                case InputActions.UseItem:
+                case InputActions.DropWeapon:
+                case InputActions.DropItem:
+                case InputActions.Reload:
+                    return;
+            }
+            this.attacking = false;
+            this.attackingAlt = false;
+        }
+
+        switch (action.type) {
+            case InputActions.TFConstructionPDA:
+            case InputActions.TFDestructionPDA: {
+                if (!(UIManager.inventory.weapons[2]?.definition as MeleeDefinition).tfIsWrench) return;
+
+                if (action.type === InputActions.TFConstructionPDA) {
+                    this.tfBuildPdaActive = true;
+                } else {
+                    this.tfDestroyPdaActive = true;
+                }
+
+                this.actions.length = 0;
+                this.actions.push({ type: InputActions.Cancel }, action);
+                return;
+            }
+        }
+
         if (action.type === InputActions.DropItem || action.type === InputActions.DropWeapon) {
             const inventory = UIManager.inventory;
 
@@ -268,6 +300,11 @@ class InputManagerClass {
 
     resetAttacking = false;
     resetAttackingAlt = false;
+
+    tfBuildPdaActive = false;
+    tfDestroyPdaActive = false;
+
+    get tfPdaActive(): boolean { return this.tfBuildPdaActive || this.tfDestroyPdaActive; }
 
     shootOnReleaseAngle = 0;
 
@@ -334,6 +371,11 @@ class InputManagerClass {
         }
 
         this.actions.length = 0;
+    }
+
+    reset(): void {
+        this.tfBuildPdaActive = false;
+        this.tfDestroyPdaActive = false;
     }
 
     private mWheelStopTimer: number | undefined;

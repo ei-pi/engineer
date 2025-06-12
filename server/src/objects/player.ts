@@ -612,6 +612,13 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
         this._tfMetal = value;
     }
 
+    tfBuildPdaActive = false;
+    tfDestroyPdaActive = false;
+
+    get tfPdaActive(): boolean {
+        return this.tfBuildPdaActive || this.tfDestroyPdaActive;
+    }
+
     tfTeam: TFTeamObj = TFTeam.FFA;
 
     tfIncomingMetalPenalty = 1;
@@ -1905,6 +1912,7 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
      * @returns `true` if such a building existed and was destroyed; `false` otherwise (aka the player had no such building)
      */
     destroyTFBuilding(target: TFBuildingType): boolean {
+        this.stowTFPdas();
         const tfb = this.tfBuildings.get(target);
         if (tfb === undefined || this.tfHaulingDef?.idString === target) return false;
 
@@ -1914,6 +1922,7 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
 
     enterTFConstruction(target: TFBuildingDefinition): void {
         const currentMelee = this.getCurrentMelee();
+        this.stowTFPdas();
 
         if (!currentMelee.definition.tfIsWrench || this.downed || this.tfChargingShot || this.dead || this.tfIsMovingBuilding) return;
 
@@ -1946,8 +1955,15 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
         this.tfHaulingMini = false;
         this.tfPlacementOrientation = 0;
         this.tfPlacementValid = true;
+        this.stowTFPdas();
         this.dirty.tfPlacing = true;
         this.dirty.tfPlacementValid = true;
+        this.setDirty();
+    }
+
+    stowTFPdas(): void {
+        this.tfBuildPdaActive = false;
+        this.tfDestroyPdaActive = false;
         this.setDirty();
     }
 
@@ -3356,6 +3372,10 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
 
     canInteract(player: Player): boolean {
         return !player.downed
+            && !player.tfIsBeingTeleported
+            && !player.tfIsHauling
+            && !player.tfIsMovingBuilding
+            && !player.tfPdaActive
             && this.downed
             && !this.beingRevivedBy
             && this !== player
@@ -3404,10 +3424,10 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
         this._pingSeq = packet.pingSeq;
 
         const wasAttacking = this.attacking;
-        const isAttacking = packet.attacking;
+        const isAttacking = !this.tfPdaActive && packet.attacking;
 
         const wasAttackingAlt = this.attackingAlt;
-        const isAttackingAlt = packet.attackingAlt;
+        const isAttackingAlt = !this.tfPdaActive && packet.attackingAlt;
 
         this.attacking = isAttacking;
         this.startedAttacking ||= !wasAttacking && isAttacking;
@@ -3436,7 +3456,7 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
 
             switch (type) {
                 case InputActions.UseItem: {
-                    if ((this.tfIsHauling || this.tfChargingShot) && action.item.itemType !== ItemType.Scope) break;
+                    if ((this.tfIsHauling || this.tfChargingShot || this.tfPdaActive) && action.item.itemType !== ItemType.Scope) break;
 
                     inventory.useItem(action.item);
                     break;
@@ -3444,6 +3464,10 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
                 case InputActions.EquipLastItem:
                 case InputActions.EquipItem: {
                     if (this.tfIsMovingBuilding || this.tfChargingShot) break;
+                    if (this.tfPdaActive && type === InputActions.EquipLastItem) {
+                        this.stowTFPdas();
+                        break;
+                    }
 
                     if (this.tfIsHauling) {
                         this.exitTFHaulingState();
@@ -3501,6 +3525,8 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
                 }
                 case InputActions.Loot:
                 case InputActions.Interact: {
+                    if (this.tfPdaActive) break;
+
                     interface CloseObject {
                         object: Obstacle | Player | Loot | TFBuilding | undefined
                         dist: number
@@ -3586,6 +3612,9 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
                     if (this.tfIsHauling && !this.tfIsMovingBuilding) {
                         this.exitTFHaulingState();
                     }
+                    if (this.tfPdaActive) {
+                        this.stowTFPdas();
+                    }
                     this.action?.cancel();
                     break;
                 case InputActions.Emote: {
@@ -3615,6 +3644,30 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
                 }
                 case InputActions.TFDestruct: {
                     this.destroyTFBuilding(action.building.idString);
+                    break;
+                }
+                case InputActions.TFConstructionPDA: {
+                    if (!this.tfIsHauling) {
+                        this.action?.cancel();
+                        this.action = undefined;
+                        this.tfBuildPdaActive = true;
+                        this.tfDestroyPdaActive = false;
+                        this.inventory.setActiveWeaponIndex(2);
+                    }
+
+                    this.setDirty();
+                    break;
+                }
+                case InputActions.TFDestructionPDA: {
+                    if (!this.tfIsHauling) {
+                        this.action?.cancel();
+                        this.action = undefined;
+                        this.tfBuildPdaActive = false;
+                        this.tfDestroyPdaActive = true;
+                        this.inventory.setActiveWeaponIndex(2);
+                    }
+
+                    this.setDirty();
                     break;
                 }
             }
@@ -3713,7 +3766,7 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
     }
 
     executeAction(action: Action): void {
-        if (this.downed || this.tfIsHauling) return;
+        if (this.downed || this.tfIsHauling || this.tfPdaActive) return;
         this.action?.cancel();
         this.action = action;
     }
@@ -3744,6 +3797,8 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
                 tfIsHauling: this.tfIsHauling,
                 tfMovingBuildingLevel: this.tfIsMovingBuilding ? (this.tfHaulingBuilding as TFBuilding).level : undefined,
                 tfChargingShot: this.tfChargingShot,
+                tfBuildPdaActive: this.tfBuildPdaActive,
+                tfDestroyPdaActive: this.tfDestroyPdaActive,
                 halloweenThrowableSkin: this.halloweenThrowableSkin,
                 activeDisguise: this.activeDisguise,
                 infected: this.perks.hasItem(PerkIds.Infected),

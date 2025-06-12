@@ -3,7 +3,7 @@ import { Guns, type SingleGunNarrowing } from "@common/definitions/items/guns";
 import { Throwables } from "@common/definitions/items/throwables";
 import { Loots } from "@common/definitions/loots";
 import { StatusFXIds, type TFDamageConds } from "@common/definitions/statusFX";
-import { cowManglerChargeShot, tfSentryRockets } from "@common/definitions/tf/tfBuildings";
+import { cowManglerChargeShot, TFBuildings, tfSentryRockets } from "@common/definitions/tf/tfBuildings";
 import { TFBuildingType, TFConstants, TFSentryConstants } from "@common/definitions/tf/tfConstants";
 import { DamageSources, type KillData } from "@common/packets/killPacket";
 import { PacketType } from "@common/packets/packet";
@@ -97,6 +97,10 @@ export class TFDriver extends GamePlugin {
                     if (sentry !== undefined && !sentry.isMini) {
                         sentry.die();
                     }
+
+                    if (player.tfHaulingBuilding === TFBuildings.fromString(TFBuildingType.Sentry)) {
+                        player.exitTFHaulingState();
+                    }
                     break;
                 }
                 case rescueRangerId: {
@@ -123,6 +127,10 @@ export class TFDriver extends GamePlugin {
                     const sentry = player.tfBuildings.get(TFBuildingType.Sentry);
                     if (sentry?.isMini) {
                         sentry.die();
+                    }
+
+                    if (player.tfHaulingBuilding === TFBuildings.fromString(TFBuildingType.Sentry)) {
+                        player.exitTFHaulingState();
                     }
                 }
                 // yes, this *does* mean that if you drop a wrench/gunslinger, your sentry will not be destroyed

@@ -36,7 +36,8 @@ import { MapManager } from "./mapManager";
 import { ClientPerkManager } from "./schemaManagers";
 import { ScreenRecordManager } from "./screenRecordManager";
 import { SoundManager } from "./soundManager";
-import { TFBuildingHUDManager } from "./tfBuildingHudManager";
+import { TFBuildingHUDManager } from "./tf/tfBuildingHudManager";
+import { TFPdaHUD } from "./tf/tfPdaHudManager";
 
 function safeRound(value: number): number {
     if (0 < value && value <= 1) return 1;
@@ -54,7 +55,7 @@ class UIManagerClass {
     private minAdrenaline = 0;
     private adrenaline = 0;
 
-    private tfMetal = 0;
+    tfMetal = 0;
 
     readonly inventory: {
         activeWeaponIndex: number
@@ -885,6 +886,10 @@ class UIManagerClass {
 
             this.tfMetal = tfMetal;
             this.ui.tfMetalAmount.text(tfMetal);
+
+            if (Game.activePlayer?.tfPdaActive) {
+                TFPdaHUD.updateIcons();
+            }
         }
 
         if (tfRevengeCrits !== undefined) {

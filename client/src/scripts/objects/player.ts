@@ -37,7 +37,7 @@ import type { Particle, ParticleEmitter, ParticleOptions } from "../managers/par
 import { ParticleManager } from "../managers/particleManager";
 import { ClientPerkManager, ClientStatusFxManager } from "../managers/schemaManagers";
 import { SoundManager, type GameSound } from "../managers/soundManager";
-import { TFBuildingHUDManager } from "../managers/tfBuildingHudManager";
+import { TFBuildingHUDManager } from "../managers/tf/tfBuildingHudManager";
 import { UIManager } from "../managers/uiManager";
 import { BULLET_WHIZ_SCALE, DIFF_LAYER_HITBOX_OPACITY, HITBOX_COLORS, PIXI_SCALE, TEAMMATE_COLORS, UI_DEBUG_MODE } from "../utils/constants";
 import { DebugRenderer } from "../utils/debugRenderer";
@@ -51,6 +51,7 @@ import { Loot } from "./loot";
 import type { Obstacle } from "./obstacle";
 import type { Projectile } from "./projectile";
 import { type TFBuilding } from "./tfBuilding";
+import { TFPdaHUD } from "../managers/tf/tfPdaHudManager";
 
 const tfCritEffectColors: Record<string, number> = {};
 const tfMiniCritEffectColors: Record<string, number> = {};
@@ -452,6 +453,11 @@ export class Player extends GameObject.derive(ObjectCategory.Player) {
     tfHaulingMini?: boolean;
     tfPlacementOrientation: Orientation = 0;
     tfPlacementValid?: boolean;
+
+    tfBuildPdaActive = false;
+    tfDestroyPdaActive = false;
+
+    get tfPdaActive(): boolean { return this.tfBuildPdaActive || this.tfDestroyPdaActive; }
 
     constructor(id: number, data: ObjectsNetData[ObjectCategory.Player]) {
         super(id);
@@ -974,7 +980,9 @@ export class Player extends GameObject.derive(ObjectCategory.Player) {
                     tfTeamIdx,
                     tfIsHauling,
                     tfMovingBuildingLevel: tfMovingBuilding,
-                    tfChargingShot
+                    tfChargingShot,
+                    tfBuildPdaActive,
+                    tfDestroyPdaActive
                 }
             } = data;
 
@@ -1098,6 +1106,20 @@ export class Player extends GameObject.derive(ObjectCategory.Player) {
                 this.updateFistsPosition(!isNew);
                 this.updateWeapon(isNew);
                 this.updateTFBlueprint();
+            }
+
+            if (this.tfBuildPdaActive !== tfBuildPdaActive || this.tfDestroyPdaActive !== tfDestroyPdaActive) {
+                this.tfBuildPdaActive = tfBuildPdaActive;
+                this.tfDestroyPdaActive = tfDestroyPdaActive;
+
+                this.updateFistsPosition(!isNew);
+                this.updateWeapon(isNew);
+            }
+
+            if (this.isActivePlayer) {
+                InputManager.tfBuildPdaActive = tfBuildPdaActive;
+                InputManager.tfDestroyPdaActive = tfDestroyPdaActive;
+                TFPdaHUD.refresh();
             }
 
             if (this.beingRevived !== beingRevived) {
@@ -1627,11 +1649,19 @@ export class Player extends GameObject.derive(ObjectCategory.Player) {
             return;
         }
 
-        if (this.tfIsHauling) {
+        if (this.tfIsHauling || this.tfPdaActive) { // special rigging
             const { left, right } = (
-                this.tfMovingBuilding !== undefined
-                    ? TFConstants.toolboxRedeploymentRigging
-                    : TFConstants.toolboxConstructionRigging
+                this.tfIsHauling
+                    ? (
+                        this.tfMovingBuilding !== undefined
+                            ? TFConstants.toolboxRedeploymentRigging
+                            : TFConstants.toolboxConstructionRigging
+                    )
+                    : (
+                        this.tfBuildPdaActive
+                            ? TFConstants.buildPdaRigging
+                            : TFConstants.destroyPdaRigging
+                    )
             ).fists;
 
             this.anims.leftFist?.kill();
@@ -1661,7 +1691,6 @@ export class Player extends GameObject.derive(ObjectCategory.Player) {
                 this.images.leftFist.setVPos(left);
                 this.images.rightFist.setVPos(right);
             }
-
             return;
         }
 
@@ -1723,11 +1752,19 @@ export class Player extends GameObject.derive(ObjectCategory.Player) {
             return;
         }
 
-        if (this.tfIsHauling) {
+        if (this.tfIsHauling || this.tfPdaActive) { // special rigging
             const { fists, image: rigging } = (
-                this.tfMovingBuilding !== undefined
-                    ? TFConstants.toolboxRedeploymentRigging
-                    : TFConstants.toolboxConstructionRigging
+                this.tfIsHauling
+                    ? (
+                        this.tfMovingBuilding !== undefined
+                            ? TFConstants.toolboxRedeploymentRigging
+                            : TFConstants.toolboxConstructionRigging
+                    )
+                    : (
+                        this.tfBuildPdaActive
+                            ? TFConstants.buildPdaRigging
+                            : TFConstants.destroyPdaRigging
+                    )
             );
 
             this.anims.weapon?.kill();
@@ -1737,13 +1774,22 @@ export class Player extends GameObject.derive(ObjectCategory.Player) {
             this.images.leftFist.setZIndex(fists.left.zIndex);
             this.images.body.setZIndex(3);
 
+            let frame: string;
+
+            if (this.tfIsHauling) {
+                frame = withTeamName("tf_toolbox", this.tfTeam);
+            } else {
+                frame = `${this.tfBuildPdaActive ? "construction" : "destruction"}_pda_world`;
+            }
+
             this.images.weapon
-                .setFrame(withTeamName("tf_toolbox", this.tfTeam))
+                .setFrame(frame)
                 .setAngle(rigging.angle)
                 .setVPos(rigging.position)
                 .setZIndex(rigging.zIndex)
                 .setVisible(true);
             this.images.altWeapon.setVisible(false);
+
             return;
         }
 
@@ -2051,6 +2097,7 @@ export class Player extends GameObject.derive(ObjectCategory.Player) {
     canInteract(player: Player): boolean {
         return Game.teamMode
             && !player.downed
+            && !player.tfIsHauling
             && this.downed
             && !this.beingRevived
             && this !== player
@@ -2303,7 +2350,7 @@ export class Player extends GameObject.derive(ObjectCategory.Player) {
                                 && (
                                     areFriendlyTeams(this.tfTeam, target.tfTeam)
                                     || target.ownerId === this.id
-                                    || target.teamId === this.teamID
+                                    || (Game.teamMode && target.teamId === this.teamID)
                                 )
                                 && weaponDef.tfIsWrench
                             ) {

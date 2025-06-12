@@ -222,6 +222,51 @@ export const TFConstants = {
     placementOffset: 14,
 
     /**
+     * Rigging for the construction PDA
+     */
+    buildPdaRigging: {
+        fists: {
+            left: {
+                x: 63,
+                y: -18,
+                zIndex: 8
+            },
+            right: {
+                x: 43,
+                y: 31,
+                zIndex: 4
+            }
+        },
+        image: {
+            angle: 0,
+            zIndex: 7,
+            position: { x: 75, y: 14 }
+        }
+    },
+    /**
+     * Rigging for the destruction PDA
+     */
+    destroyPdaRigging: {
+        fists: {
+            left: {
+                x: 63,
+                y: -18,
+                zIndex: 8
+            },
+            right: {
+                x: 43,
+                y: 31,
+                zIndex: 4
+            }
+        },
+        image: {
+            angle: 0,
+            zIndex: 7,
+            position: { x: 85, y: 14 }
+        }
+    },
+
+    /**
      * The time—in milliseconds—it takes for the Cow Mangler's charge shot to
      * charge up and fire
      */

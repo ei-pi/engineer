@@ -270,6 +270,7 @@ export abstract class TFBuilding<Type extends TFBuildingType = TFBuildingType> e
             && !this.isBeingHauled
             && !player.downed
             && !player.dead
+            && !player.tfPdaActive
             && player.tfHaulingBuilding === undefined
             && player.action === undefined
             && this.owner === player;

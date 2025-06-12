@@ -499,7 +499,7 @@ export function setUpCommands(): void {
         "attack",
         function() {
             if (InputManager.attacking) return;
-            InputManager.attacking = true;
+            InputManager.attacking = !InputManager.tfPdaActive;
         },
         function() {
             if (!InputManager.attacking) return;
@@ -523,7 +523,7 @@ export function setUpCommands(): void {
         "attack2",
         function() {
             if (InputManager.attackingAlt) return;
-            InputManager.attackingAlt = true;
+            InputManager.attackingAlt = !InputManager.tfPdaActive;
         },
         function() {
             if (!InputManager.attackingAlt) return;
@@ -1002,6 +1002,46 @@ export function setUpCommands(): void {
                         type: ["string"]
                     }],
                     noexcept: false
+                }
+            ]
+        }
+    );
+
+    Command.createCommand(
+        "tf_construction_pda",
+        () => {
+            InputManager.addAction({
+                type: InputActions.TFConstructionPDA
+            });
+        },
+        {
+            short: "Causes the player to pull out the construction PDA",
+            long: "When invoked, the player will take out the construction PDA and a menu will allow the user to pick which building they want to build",
+            allowOnlyWhenGameStarted: true,
+            signatures: [
+                {
+                    args: [],
+                    noexcept: true
+                }
+            ]
+        }
+    );
+
+    Command.createCommand(
+        "tf_destruction_pda",
+        () => {
+            InputManager.addAction({
+                type: InputActions.TFDestructionPDA
+            });
+        },
+        {
+            short: "Causes the player to pull out the destruction PDA",
+            long: "When invoked, the player will take out the destruction PDA and a menu will allow the user to pick which building they want to destruction",
+            allowOnlyWhenGameStarted: true,
+            signatures: [
+                {
+                    args: [],
+                    noexcept: true
                 }
             ]
         }

@@ -3,7 +3,7 @@ import type { PlayerData, TFBuildingHudData } from "@common/packets/updatePacket
 import { Numeric } from "@common/utils/math";
 import { TFTeam } from "@common/utils/tfTeam";
 import $ from "jquery";
-import { Game } from "../game";
+import { Game } from "../../game";
 
 /**
  * Class responsible for representing and animating the common aspects of a building's hud

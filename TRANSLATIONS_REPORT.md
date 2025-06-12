@@ -49,6 +49,8 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `loading_fetching_data_failed` is not defined
 - Key `retry` is not defined
 - Key `bindings_+attack2` is not defined
+- Key `bindings_tf_construction_pda` is not defined
+- Key `bindings_tf_destruction_pda` is not defined
 - Key `bindings_explode_c4` is not defined
 - Key `bindings_screen_record` is not defined
 - Key `bindings_toggle pf_net_graph 0 1 2` is not defined
@@ -172,6 +174,8 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `action_vaccine_syringe_use` is not defined
 - Key `interact_monument` is not defined
 - Key `bindings_+attack2` is not defined
+- Key `bindings_tf_construction_pda` is not defined
+- Key `bindings_tf_destruction_pda` is not defined
 - Key `bindings_screen_record` is not defined
 - Key `kf_tf_telefrag_kill` is not defined
 - Key `kf_tf_telefrag_down` is not defined
@@ -234,6 +238,8 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `loading_fetching_data_failed` is not defined
 - Key `retry` is not defined
 - Key `bindings_+attack2` is not defined
+- Key `bindings_tf_construction_pda` is not defined
+- Key `bindings_tf_destruction_pda` is not defined
 - Key `bindings_explode_c4` is not defined
 - Key `bindings_screen_record` is not defined
 - Key `bindings_toggle pf_net_graph 0 1 2` is not defined
@@ -355,6 +361,8 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `loading_fetching_data_failed` is not defined
 - Key `retry` is not defined
 - Key `bindings_+attack2` is not defined
+- Key `bindings_tf_construction_pda` is not defined
+- Key `bindings_tf_destruction_pda` is not defined
 - Key `bindings_screen_record` is not defined
 - Key `bindings_toggle pf_net_graph 0 1 2` is not defined
 - Key `kf_tf_telefrag_kill` is not defined
@@ -432,7 +440,7 @@ This file is a report of all errors and missing keys in the translation files of
 
 ### (No Undefined Keys)
 
-## 🇪🇸 Español (70% Complete) - es.hjson
+## 🇪🇸 Español (69% Complete) - es.hjson
 
 ### Invalid Keys
 
@@ -465,6 +473,8 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `loading_fetching_data_failed` is not defined
 - Key `retry` is not defined
 - Key `bindings_+attack2` is not defined
+- Key `bindings_tf_construction_pda` is not defined
+- Key `bindings_tf_destruction_pda` is not defined
 - Key `bindings_screen_record` is not defined
 - Key `bindings_toggle pf_net_graph 0 1 2` is not defined
 - Key `kf_suicide_finished_off` is not defined
@@ -551,7 +561,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `partners` is not defined
 - Key `username_placeholder` is not defined
 
-## 🇪🇪 eesti (70% Complete) - et.hjson
+## 🇪🇪 eesti (69% Complete) - et.hjson
 
 ### Invalid Keys
 
@@ -585,6 +595,8 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `loading_fetching_data_failed` is not defined
 - Key `retry` is not defined
 - Key `bindings_+attack2` is not defined
+- Key `bindings_tf_construction_pda` is not defined
+- Key `bindings_tf_destruction_pda` is not defined
 - Key `bindings_screen_record` is not defined
 - Key `bindings_toggle pf_net_graph 0 1 2` is not defined
 - Key `kf_suicide_finished_off` is not defined
@@ -709,6 +721,8 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `loading_fetching_data_failed` is not defined
 - Key `retry` is not defined
 - Key `bindings_+attack2` is not defined
+- Key `bindings_tf_construction_pda` is not defined
+- Key `bindings_tf_destruction_pda` is not defined
 - Key `bindings_screen_record` is not defined
 - Key `bindings_toggle pf_net_graph 0 1 2` is not defined
 - Key `kf_suicide_finished_off` is not defined
@@ -827,6 +841,8 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `loading_fetching_data_failed` is not defined
 - Key `retry` is not defined
 - Key `bindings_+attack2` is not defined
+- Key `bindings_tf_construction_pda` is not defined
+- Key `bindings_tf_destruction_pda` is not defined
 - Key `bindings_screen_record` is not defined
 - Key `kf_suicide_finished_off` is not defined
 - Key `kf_tf_telefrag_kill` is not defined
@@ -883,6 +899,8 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `action_vaccine_syringe_use` is not defined
 - Key `interact_monument` is not defined
 - Key `bindings_+attack2` is not defined
+- Key `bindings_tf_construction_pda` is not defined
+- Key `bindings_tf_destruction_pda` is not defined
 - Key `bindings_screen_record` is not defined
 - Key `kf_tf_telefrag_kill` is not defined
 - Key `kf_tf_telefrag_down` is not defined
@@ -955,7 +973,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `partners` is not defined
 - Key `username_placeholder` is not defined
 
-## 🇭🇰 🇲🇴 廣東話(香港/澳門) (64% Complete) - hk_mo.hjson
+## 🇭🇰 🇲🇴 廣東話(香港/澳門) (63% Complete) - hk_mo.hjson
 
 ### Invalid Keys
 
@@ -1006,6 +1024,8 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `loading_fetching_data_failed` is not defined
 - Key `retry` is not defined
 - Key `bindings_+attack2` is not defined
+- Key `bindings_tf_construction_pda` is not defined
+- Key `bindings_tf_destruction_pda` is not defined
 - Key `bindings_explode_c4` is not defined
 - Key `bindings_screen_record` is not defined
 - Key `bindings_toggle pf_net_graph 0 1 2` is not defined
@@ -1096,7 +1116,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `partners` is not defined
 - Key `username_placeholder` is not defined
 
-## 🇭🇺 Magyar (76% Complete) - hu.hjson
+## 🇭🇺 Magyar (75% Complete) - hu.hjson
 
 ### Invalid Keys
 
@@ -1111,6 +1131,8 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `action_vaccine_syringe_use` is not defined
 - Key `interact_monument` is not defined
 - Key `bindings_+attack2` is not defined
+- Key `bindings_tf_construction_pda` is not defined
+- Key `bindings_tf_destruction_pda` is not defined
 - Key `kf_suicide_finished_off` is not defined
 - Key `kf_tf_telefrag_kill` is not defined
 - Key `kf_tf_telefrag_down` is not defined
@@ -1259,6 +1281,8 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `loading_fetching_data_failed` is not defined
 - Key `retry` is not defined
 - Key `bindings_+attack2` is not defined
+- Key `bindings_tf_construction_pda` is not defined
+- Key `bindings_tf_destruction_pda` is not defined
 - Key `bindings_explode_c4` is not defined
 - Key `bindings_screen_record` is not defined
 - Key `bindings_toggle pf_net_graph 0 1 2` is not defined
@@ -1399,6 +1423,8 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `loading_fetching_data_failed` is not defined
 - Key `retry` is not defined
 - Key `bindings_+attack2` is not defined
+- Key `bindings_tf_construction_pda` is not defined
+- Key `bindings_tf_destruction_pda` is not defined
 - Key `bindings_explode_c4` is not defined
 - Key `bindings_screen_record` is not defined
 - Key `bindings_toggle pf_net_graph 0 1 2` is not defined
@@ -1536,6 +1562,8 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `loading_fetching_data_failed` is not defined
 - Key `retry` is not defined
 - Key `bindings_+attack2` is not defined
+- Key `bindings_tf_construction_pda` is not defined
+- Key `bindings_tf_destruction_pda` is not defined
 - Key `bindings_explode_c4` is not defined
 - Key `bindings_screen_record` is not defined
 - Key `bindings_toggle pf_net_graph 0 1 2` is not defined
@@ -1673,6 +1701,8 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `loading_fetching_data_failed` is not defined
 - Key `retry` is not defined
 - Key `bindings_+attack2` is not defined
+- Key `bindings_tf_construction_pda` is not defined
+- Key `bindings_tf_destruction_pda` is not defined
 - Key `bindings_explode_c4` is not defined
 - Key `bindings_screen_record` is not defined
 - Key `bindings_toggle pf_net_graph 0 1 2` is not defined
@@ -1770,6 +1800,8 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `action_haul` is not defined
 - Key `action_vaccine_syringe_use` is not defined
 - Key `bindings_+attack2` is not defined
+- Key `bindings_tf_construction_pda` is not defined
+- Key `bindings_tf_destruction_pda` is not defined
 - Key `kf_tf_telefrag_kill` is not defined
 - Key `kf_tf_telefrag_down` is not defined
 - Key `kf_struck` is not defined
@@ -1819,6 +1851,8 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `loading_fetching_data_failed` is not defined
 - Key `retry` is not defined
 - Key `bindings_+attack2` is not defined
+- Key `bindings_tf_construction_pda` is not defined
+- Key `bindings_tf_destruction_pda` is not defined
 - Key `bindings_screen_record` is not defined
 - Key `bindings_toggle pf_net_graph 0 1 2` is not defined
 - Key `kf_suicide_finished_off` is not defined
@@ -1905,7 +1939,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `partners` is not defined
 - Key `username_placeholder` is not defined
 
-## 🎀 Cute Engwish (73% Complete) - qen.hjson
+## 🎀 Cute Engwish (72% Complete) - qen.hjson
 
 ### Invalid Keys
 
@@ -1928,6 +1962,8 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `action_vaccine_syringe_use` is not defined
 - Key `interact_monument` is not defined
 - Key `bindings_+attack2` is not defined
+- Key `bindings_tf_construction_pda` is not defined
+- Key `bindings_tf_destruction_pda` is not defined
 - Key `bindings_explode_c4` is not defined
 - Key `bindings_screen_record` is not defined
 - Key `kf_suicide_finished_off` is not defined
@@ -2014,7 +2050,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `partners` is not defined
 - Key `username_placeholder` is not defined
 
-## 🇷🇴 Română (81% Complete) - ro.hjson
+## 🇷🇴 Română (80% Complete) - ro.hjson
 
 ### Invalid Keys
 
@@ -2025,6 +2061,8 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `action_haul` is not defined
 - Key `action_vaccine_syringe_use` is not defined
 - Key `bindings_+attack2` is not defined
+- Key `bindings_tf_construction_pda` is not defined
+- Key `bindings_tf_destruction_pda` is not defined
 - Key `kf_tf_telefrag_kill` is not defined
 - Key `kf_tf_telefrag_down` is not defined
 - Key `kf_struck` is not defined
@@ -2093,7 +2131,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `partners` is not defined
 - Key `username_placeholder` is not defined
 
-## 🇷🇺 Русский (96% Complete) - ru.hjson
+## 🇷🇺 Русский (95% Complete) - ru.hjson
 
 ### Invalid Keys
 
@@ -2105,6 +2143,8 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `action_haul` is not defined
 - Key `action_vaccine_syringe_use` is not defined
 - Key `bindings_+attack2` is not defined
+- Key `bindings_tf_construction_pda` is not defined
+- Key `bindings_tf_destruction_pda` is not defined
 - Key `kf_tf_telefrag_kill` is not defined
 - Key `kf_tf_telefrag_down` is not defined
 - Key `kf_struck` is not defined
@@ -2130,6 +2170,8 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `action_haul` is not defined
 - Key `action_vaccine_syringe_use` is not defined
 - Key `bindings_+attack2` is not defined
+- Key `bindings_tf_construction_pda` is not defined
+- Key `bindings_tf_destruction_pda` is not defined
 - Key `kf_suicide_finished_off` is not defined
 - Key `kf_tf_telefrag_kill` is not defined
 - Key `kf_tf_telefrag_down` is not defined
@@ -2226,6 +2268,8 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `action_haul` is not defined
 - Key `action_vaccine_syringe_use` is not defined
 - Key `bindings_+attack2` is not defined
+- Key `bindings_tf_construction_pda` is not defined
+- Key `bindings_tf_destruction_pda` is not defined
 - Key `kf_tf_telefrag_kill` is not defined
 - Key `kf_tf_telefrag_down` is not defined
 - Key `kf_struck` is not defined
@@ -2309,6 +2353,8 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `action_haul` is not defined
 - Key `action_vaccine_syringe_use` is not defined
 - Key `bindings_+attack2` is not defined
+- Key `bindings_tf_construction_pda` is not defined
+- Key `bindings_tf_destruction_pda` is not defined
 - Key `kf_suicide_finished_off` is not defined
 - Key `kf_tf_telefrag_kill` is not defined
 - Key `kf_tf_telefrag_down` is not defined
@@ -2421,6 +2467,8 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `action_vaccine_syringe_use` is not defined
 - Key `interact_monument` is not defined
 - Key `bindings_+attack2` is not defined
+- Key `bindings_tf_construction_pda` is not defined
+- Key `bindings_tf_destruction_pda` is not defined
 - Key `bindings_screen_record` is not defined
 - Key `kf_suicide_finished_off` is not defined
 - Key `kf_tf_telefrag_kill` is not defined
@@ -2506,7 +2554,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `partners` is not defined
 - Key `username_placeholder` is not defined
 
-## 🇨🇳 中文（简体） (98% Complete) - zh.hjson
+## 🇨🇳 中文（简体） (97% Complete) - zh.hjson
 
 ### Invalid Keys
 
@@ -2761,6 +2809,8 @@ This file is a report of all errors and missing keys in the translation files of
 
 - Key `action_haul` is not defined
 - Key `bindings_+attack2` is not defined
+- Key `bindings_tf_construction_pda` is not defined
+- Key `bindings_tf_destruction_pda` is not defined
 - Key `kf_tf_telefrag_kill` is not defined
 - Key `kf_tf_telefrag_down` is not defined
 - Key `kf_struck` is not defined

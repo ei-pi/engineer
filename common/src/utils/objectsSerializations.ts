@@ -69,6 +69,8 @@ export interface ObjectsNetData extends BaseObjectsNetData {
             readonly tfIsHauling: boolean
             readonly tfMovingBuildingLevel?: number
             readonly tfChargingShot: boolean
+            readonly tfBuildPdaActive: boolean
+            readonly tfDestroyPdaActive: boolean
             readonly halloweenThrowableSkin: boolean
             readonly activeDisguise?: ObstacleDefinition
             readonly infected: boolean
@@ -319,6 +321,8 @@ export const ObjectSerializations: { [K in ObjectCategory]: ObjectSerialization<
                 tfIsHauling,
                 tfMovingBuildingLevel,
                 tfChargingShot,
+                tfBuildPdaActive,
+                tfDestroyPdaActive,
                 halloweenThrowableSkin,
                 activeDisguise,
                 infected,
@@ -348,7 +352,9 @@ export const ObjectSerializations: { [K in ObjectCategory]: ObjectSerialization<
                 hasBackEquippedMelee,
                 tfIsHauling,
                 tfMovingBuilding,
-                tfChargingShot
+                tfChargingShot,
+                tfBuildPdaActive,
+                tfDestroyPdaActive
             );
             stream.writeUint8(teamID);
             Loots.writeToStream(stream, activeItem);
@@ -457,7 +463,9 @@ export const ObjectSerializations: { [K in ObjectCategory]: ObjectSerialization<
                 hasBackEquippedMelee,
                 tfHauling,
                 tfMovingBuilding,
-                tfChargingShot
+                tfChargingShot,
+                tfBuildPdaActive,
+                tfDestroyPdaActive
             ] = stream.readBooleanGroup2();
 
             return {
@@ -477,6 +485,8 @@ export const ObjectSerializations: { [K in ObjectCategory]: ObjectSerialization<
                 tfIsHauling: tfHauling,
                 tfMovingBuildingLevel: tfMovingBuilding ? stream.readUint8() : undefined,
                 tfChargingShot,
+                tfBuildPdaActive,
+                tfDestroyPdaActive,
                 activeDisguise: hasDisguise ? Obstacles.readFromStream(stream) : undefined,
                 infected,
                 backEquippedMelee: hasBackEquippedMelee ? Melees.readFromStream(stream) : undefined,
