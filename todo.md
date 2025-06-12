@@ -281,7 +281,7 @@
   [x] Dispensers can instantly extinguish fire
   [x] Disciplinary Action doesn't work in non-solo
   [x] When redeploying an upgraded building, use the correct max hp for the hud bar
-  [ ] Teleporter recharge doesn't show up in HUD
+  [x] Teleporter recharge doesn't show up in HUD
   [ ] Building one tele with E.E. and the other without
   [ ] Misc. balancing stuffs
     [ ] Dispenser rock

@@ -762,6 +762,11 @@ class TFTeleporterEntrance extends TFTeleporter<TFBuildingType.TeleEntrance> {
             }
         }
 
+        if (this.ownedByActivePlayer) {
+            TFBuildingHUDManager.teleEntranceHud.teleports.displayValue(data.specificData.teleportCount);
+            TFBuildingHUDManager.teleEntranceHud.setRechargeState(this.state === TFTeleporterState.Recharging);
+        }
+
         this.state = data.specificData.state;
     }
 
@@ -769,13 +774,18 @@ class TFTeleporterEntrance extends TFTeleporter<TFBuildingType.TeleEntrance> {
         super.update();
         super._updateRingAndGlow(false);
 
-        if (this.state === TFTeleporterState.Recharging && this.ownedByActivePlayer) {
-            // the reason this is done client-side is because the server doesn't really
-            // keep track of recharge status as a numerical value; it just says "in x seconds, go to the 'active' state",
-            // it doesn't say "ok i'm at 60% recharge state rn"
-            // so it'd be a lot of mildly pointless work to get the server to send a decimal amount when we can just calculate that
+        if (this.ownedByActivePlayer) {
+            const recharging = this.state === TFTeleporterState.Recharging;
 
-            TFBuildingHUDManager.teleEntranceHud.recharge.displayValue((Date.now() - this.changeTime) / this.levelData.rechargeTime);
+            TFBuildingHUDManager.teleEntranceHud.setRechargeState(recharging);
+            if (recharging) {
+                // the reason this is done client-side is because the server doesn't really
+                // keep track of recharge status as a numerical value; it just says "in x seconds, go to the 'active' state",
+                // it doesn't say "ok i'm at 60% recharge state rn"
+                // so it'd be a lot of mildly pointless work to get the server to send a decimal amount when we can just calculate that
+
+                TFBuildingHUDManager.teleEntranceHud.recharge.displayValue((Date.now() - this.changeTime) / this.levelData.rechargeTime);
+            }
         }
     }
 
