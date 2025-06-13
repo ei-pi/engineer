@@ -697,6 +697,8 @@ abstract class TFTeleporter<
             if (!redeploying) {
                 other.specificData.other = this as unknown as TFTeleporterExit;
                 this.specificData.other = other;
+
+                this.reducedCost = other.reducedCost = (this._reducedCost || other._reducedCost);
             }
 
             if (this.level < other.level) {
@@ -860,6 +862,7 @@ abstract class TFTeleporter<
             other.specificData.state = TFTeleporterState.Inactive;
             other.specificData.other = undefined;
             other.level = 0;
+            other.reducedCost = false;
             other.upgradeProgress = 0;
             other.health = Numeric.min(other.health, other.levelData.maxHealth);
             this.specificData.other = undefined;
