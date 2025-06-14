@@ -1,4 +1,5 @@
-import { Layer, ZIndexes } from "../constants";
+import type { Layer } from "../constants";
+import { ZIndexes } from "../constants";
 import { CircleHitbox, type Hitbox } from "../utils/hitbox";
 import { Angle } from "../utils/math";
 import { DefinitionType, ObjectDefinitions } from "../utils/objectDefinitions";

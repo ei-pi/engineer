@@ -4,6 +4,7 @@ import type { ExplosionDefinition } from "../definitions/explosions";
 import type { MeleeDefinition } from "../definitions/items/melees";
 import type { PerkDefinition } from "../definitions/items/perks";
 import type { ThrowableDefinition } from "../definitions/items/throwables";
+import type { TFDamageConds } from "../definitions/statusFX";
 import type { CommonGameObject } from "./gameObject";
 import type { Hitbox } from "./hitbox";
 import { adjacentOrEqualLayer, equivLayer } from "./layer";
@@ -120,6 +121,7 @@ export interface BulletOptions {
     readonly layer: Layer
     readonly source: ReifiableDef<BulletDefinition>
     readonly tfTeam: TFTeamObj
+    readonly tfAttributes?: TFDamageConds
     readonly modifiers?: {
         // all multiplicative
         readonly damage?: number
@@ -188,6 +190,8 @@ export class BaseBullet {
     readonly canHitShooter: boolean;
 
     readonly tfTeam: TFTeamObj;
+    readonly tfAttributes?: TFDamageConds;
+
     readonly modifiers?: BulletOptions["modifiers"];
 
     readonly saturate: boolean;
@@ -202,6 +206,7 @@ export class BaseBullet {
         this.sourceID = options.sourceID;
         this.rangeVariance = options.variance ?? 0;
         this.tfTeam = options.tfTeam;
+        this.tfAttributes = options.tfAttributes;
 
         this.definition = Bullets.reify(options.source);
 
@@ -375,8 +380,10 @@ export class BaseBullet {
 
         stream.writeUint8(idxOfTeam(this.tfTeam));
 
-        stream.writeBooleanGroup(
+        stream.writeBooleanGroup2(
             hasMods,
+            this.tfAttributes?.tfCrit,
+            this.tfAttributes?.tfMiniCrit,
             speedMod,
             rangeMod,
             traceOpacityMod,
@@ -431,6 +438,8 @@ export class BaseBullet {
 
         const [
             hasMods,
+            tfCrit,
+            tfMiniCrit,
             speedMod,
             rangeMod,
             traceOpacityMod,
@@ -438,7 +447,7 @@ export class BaseBullet {
             traceLengthMod,
             saturate,
             thin
-        ] = stream.readBooleanGroup();
+        ] = stream.readBooleanGroup2();
 
         const modifiers = hasMods
             ? {
@@ -469,6 +478,10 @@ export class BaseBullet {
             layer,
             variance,
             reflectionCount,
+            tfAttributes: {
+                tfCrit,
+                tfMiniCrit
+            },
             sourceID,
             rangeOverride,
             tfTeam,

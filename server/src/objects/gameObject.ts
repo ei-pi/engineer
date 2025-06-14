@@ -21,6 +21,7 @@ import type { Player } from "./player";
 import type { Projectile } from "./projectile";
 import type { SyncedParticle } from "./syncedParticle";
 import type { TFBuilding } from "./tfBuilding";
+import type { TFDamageConds } from "@common/definitions/statusFX";
 
 export interface ObjectMapping {
     [ObjectCategory.Player]: Player
@@ -40,6 +41,7 @@ export type GameObject = ObjectMapping[ObjectCategory];
 export interface DamageParams {
     readonly amount: number
     readonly source?: GameObject | DamageSources.Gas | DamageSources.Airdrop | DamageSources.BleedOut | DamageSources.FinallyKilled
+    readonly tfAttributes?: TFDamageConds
     readonly weaponUsed?: GunItem | MeleeItem | ThrowableItem | Explosion | TFBuilding
 }
 

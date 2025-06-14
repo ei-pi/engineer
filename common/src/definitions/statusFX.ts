@@ -1,0 +1,57 @@
+import { ObjectDefinitions, DefinitionType, type ObjectDefinition } from "../utils/objectDefinitions";
+
+interface BaseStatusFXDefinition extends ObjectDefinition {
+    readonly defType: DefinitionType.StatusFX
+}
+
+/**
+ * As the name implies, loosens numeric literal type (e.g. 1.2) to be `number`
+ */
+type LoosenNumerics<T> = T extends object
+    ? {
+        [K in keyof T]: LoosenNumerics<T[K]>
+    }
+    : (
+        T extends number
+            ? number extends T
+                ? T
+                : number
+            : T
+    );
+
+export type StatusFXDefinition = LoosenNumerics<typeof statusFxs[number]> & BaseStatusFXDefinition;
+
+export const enum StatusFXIds {
+    TFCritBoosted = "tf_crit_boosted",
+    TFMiniCritBoosted = "tf_mini_crit_boosted",
+    TFMarkedForDeath = "tf_marked_for_death",
+    TFBleeding = "tf_bleeding"
+}
+
+export interface TFDamageConds {
+    readonly tfCrit: boolean
+    readonly tfMiniCrit: boolean
+}
+
+const statusFxs = [
+    {
+        idString: StatusFXIds.TFCritBoosted,
+        name: "Crits",
+        defType: DefinitionType.StatusFX,
+        damageMod: 3
+    },
+    {
+        idString: StatusFXIds.TFMiniCritBoosted,
+        name: "Minicrits",
+        defType: DefinitionType.StatusFX,
+        damageMod: 1.35
+    },
+    {
+        idString: StatusFXIds.TFMarkedForDeath,
+        name: "Marked for Death",
+        defType: DefinitionType.StatusFX
+    }
+] as const satisfies ReadonlyArray<BaseStatusFXDefinition & Record<string, unknown>>;
+
+export const StatusFXs = new ObjectDefinitions<StatusFXDefinition>(statusFxs);
+export const StatusFXData = StatusFXs.idStringToDef as { [K in StatusFXIds]: Extract<StatusFXDefinition, { idString: K }> };

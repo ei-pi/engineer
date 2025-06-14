@@ -129,7 +129,8 @@ export class MeleeItem extends InventoryItemBase.derive(ItemType.Melee) {
                 target.damage({
                     amount: definition.damage * multiplier,
                     source: owner,
-                    weaponUsed: this
+                    weaponUsed: this,
+                    tfAttributes: owner.statusFx.asDamageConds()
                 });
 
                 if (target.isObstacle && !target.dead) {

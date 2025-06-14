@@ -23,7 +23,7 @@ import { teamForIdx, TFTeam, type TFTeamObj } from "@common/utils/tfTeam";
 import { Vec, type Vector } from "@common/utils/vector";
 import $ from "jquery";
 import type { ObservablePoint } from "pixi.js";
-import { Container, Graphics, Text } from "pixi.js";
+import { Color, Container, Graphics, Text } from "pixi.js";
 import { GameConsole } from "../console/gameConsole";
 import { Game } from "../game";
 import { CameraManager } from "../managers/cameraManager";
@@ -45,6 +45,9 @@ import { Loot } from "./loot";
 import type { Obstacle } from "./obstacle";
 import type { Projectile } from "./projectile";
 import type { TFBuilding } from "./tfBuilding";
+
+const tfCritEffectColors: Record<string, number> = {};
+const tfMiniCritEffectColors: Record<string, number> = {};
 
 export class Player extends GameObject.derive(ObjectCategory.Player) {
     teamID!: number;
@@ -138,7 +141,67 @@ export class Player extends GameObject.derive(ObjectCategory.Player) {
         container: Container
     };
 
+    readonly tfMarkedForDeathEffect: {
+        readonly container: Container
+        readonly image: SuroiSprite
+    };
+
     healingParticlesEmitter: ParticleEmitter;
+
+    tfMiniCritBoosted = false;
+    tfMarkedForDeath = false;
+
+    tfCritBoosted = false;
+    private _tfCritParticlesEmitter?: ParticleEmitter | undefined;
+    get tfCritParticlesEmitter(): ParticleEmitter {
+        return this._tfCritParticlesEmitter ??= ParticleManager.addEmitter({
+            delay: {
+                min: 200,
+                max: 400
+            },
+            active: false,
+            spawnOptions: () => {
+                const rotation = randomRotation();
+
+                const isGun = this.activeItemDefinition.itemType === ItemType.Gun;
+                return {
+                    frames: `crit_${random(0, 1)}`,
+                    position: Vec.add(
+                        this.position,
+                        Vec.rotate(
+                            Vec.create(
+                                randomFloat(-1.5, 1.5) - (isGun ? this.activeItemDefinition.bulletOffset ?? 0 : 0),
+                                randomFloat(
+                                    0,
+                                    isGun
+                                        ? this.activeItemDefinition.length
+                                        : 3
+                                )
+                            ),
+                            this.rotation - Math.PI / 2
+                        )
+                    ),
+                    lifetime: random(800, 1200),
+                    zIndex: ZIndexes.Players,
+                    layer: this.layer,
+                    tint: new Color({ h: this.tfTeam.hue, s: 100, l: random(40, 60) }).toNumber(),
+                    rotation: {
+                        start: rotation,
+                        end: rotation + randomFloat(-0.3, 0.3)
+                    },
+                    alpha: {
+                        start: randomFloat(0.5, 1),
+                        end: randomFloat(0, 0.5)
+                    },
+                    scale: {
+                        start: randomFloat(1.05, 1.95),
+                        end: randomFloat(0.75, 2.25)
+                    },
+                    speed: randomPointInsideCircle(Vec.create(0, 0), 0.5)
+                };
+            }
+        });
+    }
 
     readonly anims: {
         emote?: Tween<ObservablePoint>
@@ -226,6 +289,15 @@ export class Player extends GameObject.derive(ObjectCategory.Player) {
 
         this.container.zIndex = ZIndexes.Players;
 
+        let tfMarkedForDeathEffect: this["tfMarkedForDeathEffect"];
+        this.tfMarkedForDeathEffect = tfMarkedForDeathEffect = {
+            image: new SuroiSprite("tf_marked_for_death").setPos(0, 0),
+            container: new Container()
+        };
+        tfMarkedForDeathEffect.container.addChild(this.tfMarkedForDeathEffect.image);
+        tfMarkedForDeathEffect.container.zIndex = ZIndexes.Emotes;
+        tfMarkedForDeathEffect.container.visible = false;
+
         const emote = this.emote = {
             background: new SuroiSprite("emote_background").setPos(0, 0),
             image: new SuroiSprite().setPos(0, 0),
@@ -235,7 +307,7 @@ export class Player extends GameObject.derive(ObjectCategory.Player) {
         emote.container.addChild(emote.background, emote.image);
         emote.container.zIndex = ZIndexes.Emotes;
         emote.container.visible = false;
-        this.containers.push(emote.container);
+        this.containers.push(emote.container, this.tfMarkedForDeathEffect.container);
 
         this.updateFistsPosition(false);
         this.updateWeapon();
@@ -291,6 +363,7 @@ export class Player extends GameObject.derive(ObjectCategory.Player) {
         if (this.destroyed) return;
 
         this.emote.container.position = Vec.addComponent(this.container.position, 0, -175);
+        this.tfMarkedForDeathEffect.container.position = Vec.addComponent(this.container.position, 0, -80);
         if (this.teammateName) {
             this.teammateName.container.position = Vec.addComponent(this.container.position, 0, 95);
         }
@@ -402,6 +475,20 @@ export class Player extends GameObject.derive(ObjectCategory.Player) {
         this.position = data.position;
         this._hitbox.position = this.position;
         this._bulletWhizHitbox.position = this.position;
+        this.tfMiniCritBoosted = data.tfMiniCritBoosted;
+        this.tfCritBoosted = this.tfCritParticlesEmitter.active = data.tfCritBoosted;
+        this.tfMarkedForDeath = data.tfMarkedForDeath;
+
+        this.tfMarkedForDeathEffect.container.visible = this.tfMarkedForDeath;
+
+        const critTint = this.tfCritBoosted
+            ? tfCritEffectColors[this.tfTeam.imgSuffix] ??= new Color({ h: this.tfTeam.hue, s: 100, l: 80 }).toNumber()
+            : this.tfMiniCritBoosted
+                ? tfMiniCritEffectColors[this.tfTeam.imgSuffix] ??= new Color({ h: this.tfTeam.hue, s: 30, l: 80 }).toNumber()
+                : 0xFFFFFF;
+
+        this.images.weapon.setTint(critTint);
+        this.images.altWeapon.setTint(critTint);
 
         this.rotation = data.rotation;
 
@@ -1501,7 +1588,16 @@ export class Player extends GameObject.derive(ObjectCategory.Player) {
                         const target = targets[i];
 
                         if (target.isPlayer || target.isTFBuilding || target.isObstacle) {
-                            target.hitEffect(position, angleToPos, (this.activeItem as MeleeDefinition).hitSound);
+                            target.hitEffect(
+                                position,
+                                angleToPos,
+                                (this.activeItem as MeleeDefinition).hitSound,
+                                this.tfCritBoosted
+                                    ? "crit"
+                                    : this.tfMiniCritBoosted
+                                        ? "mini"
+                                        : undefined
+                            );
                         }
                     }
                 }, weaponDef.hitDelay ?? 50);
@@ -1936,7 +2032,7 @@ export class Player extends GameObject.derive(ObjectCategory.Player) {
     private readonly _bloodDecals = new Set<Particle>();
     get bloodDecals(): Set<Particle> { return this._bloodDecals; }
 
-    hitEffect(position: Vector, angle: number, sound?: string): void {
+    hitEffect(position: Vector, angle: number, sound?: string, critType?: "mini" | "crit"): void {
         if (!Game.gameOver) {
             SoundManager.play(
                 sound ?? `${
@@ -1958,6 +2054,58 @@ export class Player extends GameObject.derive(ObjectCategory.Player) {
             : "blood_particle";
 
         if (this.activeDisguise?.particleVariations) particle += `_${random(1, this.activeDisguise.particleVariations)}`;
+
+        if (critType !== undefined) {
+            let frame: string;
+            switch (critType) {
+                case "mini": {
+                    frame = "minicrit_text";
+                    break;
+                }
+                case "crit": {
+                    frame = "crit_text";
+                    break;
+                }
+            }
+
+            const This = this;
+            const offset = -5;
+            const speed = -2;
+            ParticleManager.spawnParticle({
+                frames: frame,
+                zIndex: ZIndexes.Players + 0.5,
+                rotation: 0,
+                layer: this.layer,
+                position: Vec.addComponent(this.position, 0, offset),
+                lifetime: 1000,
+                tint: 0xffff00,
+                scale: {
+                    start: 3,
+                    end: 2.7
+                },
+                alpha: {
+                    start: 1,
+                    end: 0
+                },
+                speed: Vec.create(0, speed),
+                ...(critType === "crit"
+                    ? {
+                        onUpdate(particle, interp) {
+                            particle.image.tint = new Color({ h: Numeric.lerp(120, 0, interp ** 0.8), s: 100, l: 50 });
+                            particle.position.x = This.position.x;
+                            particle.position.y = This.position.y + offset + speed * interp;
+                        }
+                    }
+                    : {
+                        onUpdate(particle, interp) {
+                            particle.image.tint = new Color({ h: Numeric.lerp(60, 30, interp ** 0.8), s: 100, l: 50 });
+                            particle.position.x = This.position.x;
+                            particle.position.y = This.position.y + offset + speed * interp;
+                        }
+                    }
+                )
+            });
+        }
 
         ParticleManager.spawnParticle({
             frames: particle,
@@ -2017,7 +2165,7 @@ export class Player extends GameObject.derive(ObjectCategory.Player) {
     destroy(): void {
         super.destroy();
 
-        const { images, emote, teammateName, anims } = this;
+        const { images, emote, teammateName, anims, tfMarkedForDeathEffect } = this;
 
         images.aimTrail?.destroy();
         images.vest.destroy();
@@ -2043,6 +2191,9 @@ export class Player extends GameObject.derive(ObjectCategory.Player) {
         teammateName?.badge?.destroy();
         teammateName?.container.destroy();
 
+        tfMarkedForDeathEffect.container.destroy();
+        tfMarkedForDeathEffect.image.destroy();
+
         anims.emoteHide?.kill();
         anims.waterOverlay?.kill();
         anims.emote?.kill();
@@ -2055,6 +2206,8 @@ export class Player extends GameObject.derive(ObjectCategory.Player) {
         images.backMeleeSprite?.destroy();
 
         this.healingParticlesEmitter.destroy();
+        this._tfCritParticlesEmitter?.destroy();
+        this._tfCritParticlesEmitter = undefined;
         this.actionSound?.stop();
         clearInterval(this.bleedEffectInterval);
         if (this.isActivePlayer) $("#action-container").hide();

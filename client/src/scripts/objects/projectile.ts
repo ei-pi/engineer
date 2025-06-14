@@ -3,14 +3,15 @@ import type { ThrowableDefinition } from "@common/definitions/items/throwables";
 import { CircleHitbox } from "@common/utils/hitbox";
 import { Numeric } from "@common/utils/math";
 import type { ObjectsNetData } from "@common/utils/objectsSerializations";
-import { randomBoolean, randomFloat, randomPointInsideCircle } from "@common/utils/random";
+import { random, randomBoolean, randomFloat, randomPointInsideCircle, randomRotation } from "@common/utils/random";
 import { FloorTypes } from "@common/utils/terrain";
 import { teamForIdx, type TFTeamObj } from "@common/utils/tfTeam";
 import { Vec, type Vector } from "@common/utils/vector";
+import { Color } from "pixi.js";
 import { GameConsole } from "../console/gameConsole";
 import { Game } from "../game";
 import { MapManager } from "../managers/mapManager";
-import { ParticleManager } from "../managers/particleManager";
+import { ParticleManager, type ParticleEmitter } from "../managers/particleManager";
 import { SoundManager, type GameSound } from "../managers/soundManager";
 import { DIFF_LAYER_HITBOX_OPACITY, HITBOX_COLORS, TEAMMATE_COLORS } from "../utils/constants";
 import { DebugRenderer } from "../utils/debugRenderer";
@@ -36,6 +37,46 @@ export class Projectile extends GameObject.derive(ObjectCategory.Projectile) {
     onWater = false;
 
     tfTeam!: TFTeamObj;
+
+    tfCritBoosted = false;
+    private _tfCritParticlesEmitter?: ParticleEmitter | undefined;
+    get tfCritParticlesEmitter(): ParticleEmitter {
+        return this._tfCritParticlesEmitter ??= ParticleManager.addEmitter({
+            delay: {
+                min: 200,
+                max: 400
+            },
+            active: false,
+            spawnOptions: () => {
+                const rotation = randomRotation();
+
+                return {
+                    frames: `crit_${random(0, 1)}`,
+                    position: Vec.add(
+                        this.position,
+                        randomPointInsideCircle(Vec.create(0, 0), this.definition.hitboxRadius)
+                    ),
+                    lifetime: random(800, 1200),
+                    zIndex: ZIndexes.Players,
+                    layer: this.layer,
+                    tint: new Color({ h: this.tfTeam.hue, s: 100, l: random(40, 60) }).toNumber(),
+                    rotation: {
+                        start: rotation,
+                        end: rotation + randomFloat(-0.3, 0.3)
+                    },
+                    alpha: {
+                        start: randomFloat(0.7, 1),
+                        end: randomFloat(0, 0.3)
+                    },
+                    scale: {
+                        start: randomFloat(1.05, 1.95),
+                        end: randomFloat(0.75, 2.25)
+                    },
+                    speed: randomPointInsideCircle(Vec.create(0, 0), 0.3)
+                };
+            }
+        });
+    }
 
     constructor(id: number, data: ObjectsNetData[ObjectCategory.Projectile]) {
         super(id);
@@ -64,6 +105,12 @@ export class Projectile extends GameObject.derive(ObjectCategory.Projectile) {
             this.tintIndex = full.c4?.tintIndex;
 
             this.hitbox.radius = def.hitboxRadius;
+
+            if (this.tfCritBoosted = full.tfCritBoosted) {
+                this.tfCritParticlesEmitter.active = true;
+            } else if (this._tfCritParticlesEmitter !== undefined) {
+                this._tfCritParticlesEmitter.active = false;
+            }
 
             if (Game.teamMode
                 && this.throwerTeamID !== undefined
@@ -179,6 +226,9 @@ export class Projectile extends GameObject.derive(ObjectCategory.Projectile) {
     }
 
     override destroy(): void {
+        super.destroy();
+        this._tfCritParticlesEmitter?.destroy();
+        this._tfCritParticlesEmitter = undefined;
         this.image.destroy();
     }
 }

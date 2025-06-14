@@ -105,6 +105,7 @@ export enum DefinitionType {
     Scope,
     Skin,
     SyncedParticle,
+    StatusFX,
     Throwable,
     TFBuilding
 }
