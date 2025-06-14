@@ -1,14 +1,15 @@
 import { ObjectCategory } from "@common/constants";
-import { TFBuildings, TFBuildingType, TFTeleporterConstants, TFTeleporterState, type TFBuildingDataMap, type TFBuildingDefinitionSpecific, type TFBuildingLevelData } from "@common/definitions/tfBuildings";
-import { type Hitbox } from "@common/utils/hitbox";
+import { TFBuildings, TFBuildingType, TFSentryAnimation, tfSentryBullet, TFSentryConstants, TFSentryState, TFTeleporterConstants, TFTeleporterState, type TFBuildingDataMap, type TFBuildingDefinitionSpecific, type TFBuildingLevelData } from "@common/definitions/tfBuildings";
+import { CircleHitbox, RectangleHitbox, type Hitbox } from "@common/utils/hitbox";
+import { adjacentOrEqualLayer } from "@common/utils/layer";
 import { Logger } from "@common/utils/logging";
-import { Numeric } from "@common/utils/math";
+import { Angle, Geometry, HALF_PI, Numeric } from "@common/utils/math";
 import type { Rest, Timeout } from "@common/utils/misc";
 import type { FullData } from "@common/utils/objectsSerializations";
 import { idxOfTeam, type TFTeamObj } from "@common/utils/tfTeam";
 import { Vec, type Vector } from "@common/utils/vector";
 import type { Game } from "../game";
-import { BaseGameObject, type DamageParams } from "./gameObject";
+import { BaseGameObject, type DamageParams, type GameObject } from "./gameObject";
 import type { Player } from "./player";
 
 export interface TFBuildingSvData {
@@ -23,11 +24,17 @@ export interface TFBuildingSvData {
         other?: TFTeleporterEntrance
         state: TFTeleporterState
     }
+    [TFBuildingType.Sentry]: {
+        state: TFSentryState
+        angle: number
+        target?: Player
+        aimPoint?: Vector
+    }
 }
 
 export abstract class TFBuilding<Type extends TFBuildingType = TFBuildingType> extends BaseGameObject.derive(ObjectCategory.TFBuilding) {
-    override readonly fullAllocBytes = 16;
-    override readonly partialAllocBytes = 16;
+    override readonly fullAllocBytes = 20;
+    override readonly partialAllocBytes = 20;
     override readonly damageable = true;
     collidable = true;
 
@@ -67,6 +74,10 @@ export abstract class TFBuilding<Type extends TFBuildingType = TFBuildingType> e
                 // @ts-expect-error silly
                 return new TFTeleporterExit(def, ...args);
             }
+            case TFBuildingType.Sentry: {
+                // @ts-expect-error silly
+                return new TFSentry(def, ...args);
+            }
         }
         throw new Error("Shouldn't get here!");
     }
@@ -77,6 +88,7 @@ export abstract class TFBuilding<Type extends TFBuildingType = TFBuildingType> e
         readonly owner: Player,
         level: number,
         position: Vector,
+        rotation: number,
         layer?: number
     ) {
         super(game, position);
@@ -85,7 +97,7 @@ export abstract class TFBuilding<Type extends TFBuildingType = TFBuildingType> e
         this.level = level;
 
         this.tfTeam = this.owner.tfTeam;
-        this.rotation = 0;
+        this.rotation = rotation;
 
         this.hitbox = this.levelData.hitbox.transform(position);
         this.health = this.levelData.maxHealth;
@@ -99,7 +111,12 @@ export abstract class TFBuilding<Type extends TFBuildingType = TFBuildingType> e
 
     damage(params: DamageParams): void {
         if (
-            this.game.pluginManager.emit("tf_building_will_damage", {
+            (
+                params.source instanceof BaseGameObject
+                && (params.source.isPlayer || params.source.isTFBuilding || params.source.isProjectile)
+                && params.source.tfTeam === this.tfTeam
+            )
+            || this.game.pluginManager.emit("tf_building_will_damage", {
                 tfBuilding: this,
                 ...params
             }) !== undefined
@@ -157,9 +174,10 @@ abstract class TFTeleporter<
         owner: Player,
         level: number,
         position: Vector,
+        rotation: number,
         layer?: number
     ) {
-        super(definition, game, owner, level, position, layer);
+        super(definition, game, owner, level, position, rotation, layer);
 
         const other = this.owner.buildings.get(
             this.definition.idString === TFBuildingType.TeleEntrance
@@ -313,7 +331,7 @@ class TFTeleporterEntrance extends TFTeleporter<TFBuildingType.TeleEntrance> {
             this.specificData.teleportTarget = undefined;
         }
 
-        for (const entity of this.game.grid.intersectsHitbox(this.hitbox)) {
+        for (const entity of this.game.grid.intersectsHitbox(this.hitbox, this.layer)) {
             if (
                 !entity.isPlayer
                 || !this._isValidTeleportTarget(entity)
@@ -334,4 +352,324 @@ class TFTeleporterExit extends TFTeleporter<TFBuildingType.TeleExit> {
     }
 
     override update(): void { /* noop */ };
+}
+
+class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
+    private _lastFire = -1;
+    private _lastRocketFire = -1;
+
+    private _aimPoint?: Vector;
+    private _target?: readonly [Player | TFBuilding, number];
+    //                          ^^^^^^^^^^^^^^^^^^^  ^^^^^^
+    //                        target obj              sq. dist.
+
+    private _angleTarget = 0;
+    private _reachedAngleTarget = false;
+
+    private _targetLastSeen?: number;
+    private _transitioningToIdle = false;
+
+    private _currentAngularSpeed = TFSentryConstants.maxTurnSpeed;
+
+    private readonly _detectionHitbox = new CircleHitbox(TFSentryConstants.detectionRadius, this.position);
+    private readonly _animationsToPlay: TFSentryAnimation[] = [];
+
+    private readonly _sqDetection = TFSentryConstants.detectionRadius ** 2;
+
+    private useAlt = false;
+
+    override update(): void {
+        this._animationsToPlay.length = 0;
+        if (this.dead || this.specificData.state === TFSentryState.Disabled) return;
+
+        this.setPartialDirty();
+
+        const targets = [
+            ...this.game.grid.intersectsHitbox(this._detectionHitbox, this.layer)
+        ].filter(
+            (
+                cand => (cand.isPlayer || cand.isTFBuilding)
+                    && !cand.dead
+                    && cand !== this.owner
+                    && cand !== this
+            ) as (cand: GameObject) => cand is Player | TFBuilding
+        ).map(
+            cand => [cand, Geometry.distanceSquared(cand.position, this.position)] as const
+        ).filter(
+            // filter targets by those which are in-range and enemies
+            ([cand, dist]) => dist <= this._sqDetection && (
+                (
+                    this.game.teamMode
+                        ? this.owner.teamID !== (cand.isPlayer ? cand : cand.owner).teamID
+                        : this.owner !== cand
+                ) && (
+                    this.tfTeam !== cand.tfTeam
+                )
+            )
+        ).filter(([cand]) => {
+            // do a second filtration to remove any targets which we don't have line-of-sight to
+            for (const object of this.game.grid.intersectsHitbox(RectangleHitbox.fromLine(this.position, cand.position))) {
+                if (                                    // remove the target from the list if the object…
+                    !object.dead                                                           // isn't dead
+                    && object.hitbox !== undefined                                         // has a hitbox
+                    && (                                                                   // is one of the following:
+                        (object.isObstacle && !object.definition.isStair)                  // a non-stair obstacle
+                        || object.isBuilding                                               // a building
+                        || (
+                            object.isTFBuilding                                            // a tf building
+                            && object.tfTeam === this.tfTeam                               // which is friendly
+                            && object !== this                                             // but not us
+                        )
+                    )
+                    && adjacentOrEqualLayer(this.layer, object.layer)                      // is on an adjacent or equal layer
+                    && !object.definition.noCollisions                                     // has collisions
+                    && object.hitbox.intersectsLine(this.position, cand.position) !== null // and blocks our line-of-sight
+                ) return false;
+            }
+            return true;
+        }).sort(([candA, distA], [candB, distB]) => {
+            // prioritize players over everything
+            if (candA.isPlayer && !candB.isPlayer) return -Infinity;
+            if (!candA.isPlayer && candB.isPlayer) return Infinity;
+
+            // if both players, prioritize non-disconnected player
+            if (candA.isPlayer && candB.isPlayer) {
+                if (candA.disconnected && !candB.disconnected) return Infinity;
+                if (!candA.disconnected && candB.disconnected) return -Infinity;
+            }
+
+            // if both buildings, prioritize sentries
+            if (candA.isTFBuilding && candB.isTFBuilding) {
+                if (
+                    candA.definition.idString === TFBuildingType.Sentry
+                    && candB.definition.idString !== TFBuildingType.Sentry
+                ) return -Infinity;
+                if (
+                    candA.definition.idString !== TFBuildingType.Sentry
+                    && candB.definition.idString === TFBuildingType.Sentry
+                ) return Infinity;
+            }
+
+            // same type -> sort by distance
+            return distA - distB;
+        });
+
+        let lostTarget = false;
+        if (targets.length === 0) {
+            lostTarget = this._target !== undefined;
+            if (lostTarget) {
+                this._targetLastSeen = this.game.now;
+                this._transitioningToIdle = true;
+                this._reachedAngleTarget = false;
+            }
+
+            this.specificData.state = TFSentryState.Idle;
+            this._target = undefined;
+            this._aimPoint = undefined;
+            this.setPartialDirty();
+        } else {
+            if (this.specificData.state === TFSentryState.Idle) {
+                this.specificData.state = TFSentryState.Targeting;
+            }
+            this._target = targets[0];
+        }
+
+        if (this.specificData.state === TFSentryState.Attacking && this._aimPoint === undefined) {
+            Logger.warn("Sentry set to Attacking state with no aim point");
+            this.specificData.state = TFSentryState.Targeting;
+        }
+
+        if (this.specificData.state === TFSentryState.Targeting && this._target === undefined) {
+            Logger.warn("Sentry set to Targeting state with no target");
+            this.specificData.state = TFSentryState.Idle;
+        }
+
+        switch (this.specificData.state) {
+            case TFSentryState.Idle: {
+                const doLinger = lostTarget || (this.game.now - (this._targetLastSeen ?? -Infinity) <= TFSentryConstants.lingerTime);
+
+                const baseIdle = Numeric.min(TFSentryConstants.maxTurnSpeed, 2 * TFSentryConstants.scanArc / TFSentryConstants.scanTime);
+                if (!doLinger) {
+                    if (this._transitioningToIdle) {
+                        this._angleTarget = Math.sign(this.specificData.angle) * TFSentryConstants.scanArc;
+                        this._transitioningToIdle = this.specificData.angle !== this._angleTarget;
+                        this._currentAngularSpeed = Numeric.min(TFSentryConstants.maxTurnSpeed, 2 * baseIdle);
+                    } else {
+                        this._currentAngularSpeed = baseIdle;
+                        if (this._reachedAngleTarget) {
+                            if (this._angleTarget === TFSentryConstants.scanArc) {
+                                this._angleTarget = -TFSentryConstants.scanArc;
+                            } else {
+                                this._angleTarget = TFSentryConstants.scanArc;
+                            }
+                        }
+                    }
+                }
+                break;
+            }
+            case TFSentryState.Targeting:
+            case TFSentryState.Attacking: {
+                this._currentAngularSpeed = TFSentryConstants.maxTurnSpeed;
+
+                // there are a few inaccuracies here (discrepancy between sentry rotation and axis of fire)
+                // but they're only noticeable when you're right up next to sentry, and at that point, it
+                // doesn't matter cause you're right up next to the sentry (i.e. barrels are probably literally
+                // inside you so who cares)
+
+                // fixing it introduces a circular constraint
+                // (aiming angle -> target distance -> projectile spawn point -> aiming angle)
+
+                // validated above
+                // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+                const [obj, sqDist] = this._target!;
+                const targetCenter = obj.position;
+                const distToTarget = Math.sqrt(sqDist);
+
+                // buildings don't move, so don't shot-lead them
+                const target = obj.isTFBuilding
+                    ? targetCenter
+                    : Vec.add(
+                        targetCenter,
+                        Vec.scale(
+                            Vec.sub(obj.position, obj.oldPosition),
+                            distToTarget / (tfSentryBullet.speed * this.game.dt)
+                        )
+                    );
+
+                this._angleTarget = Math.atan2(target.y - this.position.y, target.x - this.position.x) - this.rotation;
+
+                this._aimPoint = target;
+
+                // where are we aiming right now? if it's close enough to the target, fire; otherwise don't
+                // more specifically, consider the circle of our detection radius, and draw two radii, one
+                // towards the target and another towards where we're currently aiming
+                // now draw a chord between the end of those two radii
+                // if that chord's length is short enough, then fire
+                this.specificData.state = TFSentryConstants.detectionRadius * Math.SQRT2 * Math.sqrt(
+                    1 - Math.cos(Angle.minimize(this._angleTarget, this.specificData.angle))
+                ) <= 10
+                    ? TFSentryState.Attacking
+                    : TFSentryState.Targeting;
+
+                this.setPartialDirty();
+                break;
+            }
+        }
+
+        this._reachedAngleTarget = this.specificData.angle === this._angleTarget;
+        if (!this._reachedAngleTarget) {
+            const maxDisplacement = this._currentAngularSpeed * this.game.dt;
+            const diff = Angle.minimize(this.specificData.angle, this._angleTarget);
+
+            if (Math.abs(diff) <= maxDisplacement) {
+                this.specificData.angle = this._angleTarget;
+            } else {
+                this.specificData.angle += Math.sign(diff) * maxDisplacement;
+            }
+            this.setPartialDirty();
+        }
+
+        if (this.specificData.state === TFSentryState.Attacking) {
+            // validated above
+            // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+            const _aimPoint = this._aimPoint!;
+
+            if (this.game.now - this._lastFire > this.levelData.fireDelay) {
+                this._lastFire = this.game.now;
+                if (this.levelData.alternateBarrels) {
+                    this.useAlt = !this.useAlt;
+                }
+
+                this._animationsToPlay.push(this.useAlt ? TFSentryAnimation.FiringAlt : TFSentryAnimation.Firing);
+
+                const spawnLocation = Vec.clone(this.levelData.spawnLocation);
+
+                if (this.useAlt) {
+                    spawnLocation.y *= -1;
+                }
+
+                const origin = Vec.add(
+                    this.position,
+                    Vec.rotate(
+                        spawnLocation,
+                        this.rotation + this.specificData.angle
+                    )
+                );
+
+                this.game.addBullet(
+                    this,
+                    this,
+                    {
+                        position: origin,
+                        rotation: Math.atan2(_aimPoint.y - origin.y, _aimPoint.x - origin.x) + HALF_PI,
+                        layer: this.layer,
+                        tfTeam: this.tfTeam
+                    }
+                );
+                this.setPartialDirty();
+            }
+
+            if (this.levelData.rockets !== undefined) {
+                if (this.game.now - this._lastRocketFire > this.levelData.rockets.fireDelay) {
+                    this._lastRocketFire = this.game.now;
+
+                    this._animationsToPlay.push(TFSentryAnimation.RocketFire);
+
+                    const spawnLocation = this.levelData.rockets.location;
+                    const fireAngle = Math.atan2(_aimPoint.y - this.position.y, _aimPoint.x - this.position.x) + HALF_PI;
+
+                    const spawnRocket = (sign: number): void => {
+                        this.game.addBullet(
+                            this,
+                            this,
+                            {
+                                idString: "tf_sentry_rocket",
+                                position: Vec.add(
+                                    this.position,
+                                    Vec.rotate(
+                                        { x: spawnLocation.x, y: sign * spawnLocation.y },
+                                        this.rotation + this.specificData.angle
+                                    )
+                                ),
+                                rotation: fireAngle,
+                                layer: this.layer,
+                                tfTeam: this.tfTeam
+                            }
+                        );
+                    };
+
+                    spawnRocket(1);
+                    spawnRocket(-1);
+
+                    this.setPartialDirty();
+                }
+            }
+        }
+    }
+
+    override die(): void {
+        super.die();
+        this._aimPoint = undefined;
+        this._angleTarget = 0;
+        this._animationsToPlay.length = 0;
+        this._target = undefined;
+        this._targetLastSeen = undefined;
+    }
+
+    getSpecificData(): TFBuildingSvData[TFBuildingType.Sentry] {
+        return {
+            state: TFSentryState.Idle,
+            angle: 0
+        };
+    }
+
+    protected getSerializationSpecificData(): TFBuildingDataMap[TFBuildingType.Sentry] {
+        return {
+            state: this.specificData.state,
+            angle: this.specificData.angle,
+            aimPoint: this._aimPoint,
+            angleTarget: this._angleTarget,
+            animations: this._animationsToPlay.length !== 0 ? this._animationsToPlay : undefined
+        };
+    }
 }

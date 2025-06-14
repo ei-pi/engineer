@@ -3223,7 +3223,10 @@ export const Guns = new InventoryItemDefinitions<GunDefinition>(([
             obstacleMultiplier: 1,
             speed: 0.1,
             range: 90,
-            tfTeamSensitive: "dynamic",
+            tfTeamSensitive: {
+                color: { saturation: 100, lightness: 50 },
+                saturatedColor: { saturation: 100, lightness: 50 }
+            },
             tracer: {
                 image: "pomson_trail"
             },

@@ -355,7 +355,7 @@ export class Game implements GameData {
                             bullet.position,
                             bullet.shooter,
                             bullet.layer,
-                            bullet.sourceGun instanceof GunItem ? bullet.sourceGun : undefined
+                            { weapon: bullet.sourceGun instanceof GunItem ? bullet.sourceGun : undefined }
                         );
                     }
                 }
@@ -380,6 +380,8 @@ export class Game implements GameData {
                 weaponUsed: weapon,
                 position: position
             });
+
+            if (weapon instanceof TFBuilding) continue;
 
             const { onHitProjectile, enemySpeedMultiplier, removePerk } = weapon.definition.ballistics;
 
@@ -982,7 +984,7 @@ export class Game implements GameData {
     }
 
     addBullet(
-        source: GunItem | Explosion,
+        source: GunItem | Explosion | TFBuilding,
         shooter: GameObject,
         options: Omit<ServerBulletOptions, "idString"> & { readonly idString?: ReferenceTo<BulletDefinition> }
     ): Bullet | undefined {
@@ -1030,11 +1032,13 @@ export class Game implements GameData {
         position: Vector,
         source: GameObject,
         layer: Layer,
-        weapon?: GunItem | MeleeItem | ThrowableItem,
-        damageMod = 1,
-        objectsToIgnore?: Set<GameObject>
+        otherParams: {
+            weapon?: GunItem | MeleeItem | ThrowableItem | TFBuilding
+            damageMod?: number
+            objectsToIgnore?: Set<GameObject>
+        } = {}
     ): Explosion {
-        const explosion = new Explosion(this, type, position, source, layer, weapon, damageMod, objectsToIgnore);
+        const explosion = new Explosion(this, type, position, source, layer, otherParams);
         this.explosions.push(explosion);
         return explosion;
     }
@@ -1105,10 +1109,11 @@ export class Game implements GameData {
         position: Vector,
         owner: Player,
         level: number,
+        rotation: number,
         layer?: Layer | number
     ): TFBuilding {
         const idString = typeof definition === "string" ? definition : definition.idString;
-        const tfBuilding = TFBuilding.create(idString, this, owner, level, position, layer);
+        const tfBuilding = TFBuilding.create(idString, this, owner, level, position, rotation, layer);
         this.grid.addObject(tfBuilding);
         return tfBuilding;
     }

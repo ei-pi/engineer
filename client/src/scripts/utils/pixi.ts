@@ -273,8 +273,8 @@ export class SuroiSprite extends Sprite {
         return this;
     }
 
-    setScale(scaleX?: number, scaleY?: number): this {
-        this.scale = Vec.create(scaleX ?? 1, scaleY ?? scaleX ?? 1);
+    setScale(scaleX = 1, scaleY = scaleX): this {
+        this.scale = Vec.create(scaleX, scaleY);
         return this;
     }
 

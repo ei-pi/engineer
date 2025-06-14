@@ -288,9 +288,11 @@ export class Projectile extends BaseGameObject.derive(ObjectCategory.Projectile)
                 this.position,
                 this.owner,
                 this.layer,
-                this.source,
-                this.halloweenSkin ? PerkData[PerkIds.PlumpkinBomb].damageMod : 1,
-                this._obstaclesBelow
+                {
+                    weapon: this.source,
+                    damageMod: this.halloweenSkin ? PerkData[PerkIds.PlumpkinBomb].damageMod : 1,
+                    objectsToIgnore: this._obstaclesBelow
+                }
             );
         }
 

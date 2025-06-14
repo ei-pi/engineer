@@ -24,7 +24,10 @@ export type BaseBulletDefinition = {
     readonly lastShotFX?: boolean
     readonly noCollision?: boolean
     readonly noReflect?: boolean
-    readonly tfTeamSensitive?: "static" | "dynamic"
+    readonly tfTeamSensitive?: "static" | {
+        readonly color?: { readonly saturation: number, readonly lightness: number }
+        readonly saturatedColor?: { readonly saturation: number, readonly lightness: number }
+    }
 
     readonly teammateHeal?: number
     readonly enemySpeedMultiplier?: {

@@ -1,9 +1,9 @@
 import { TeamSize } from "@common/constants";
 import type { SpawnOptions } from "./data/maps";
 import { type Maps, SpawnMode } from "./data/maps";
+import { TFDriver } from "./defaultPlugins/tfDriver";
 import type { Game } from "./game";
 import type { GamePlugin } from "./pluginManager";
-import { TFDriver } from "./defaultPlugins/tfDriver";
 
 export const enum GasMode {
     Normal,
@@ -15,16 +15,16 @@ export const Config = {
     host: "127.0.0.1",
     port: 8000,
 
-    map: "arena",
+    map: "normal",
 
     spawn: { mode: SpawnMode.Default },
 
     teamSize: TeamSize.Solo,
 
-    maxPlayersPerGame: 80,
-    maxGames: 5,
+    maxPlayersPerGame: Infinity,
+    maxGames: 1,
 
-    gas: { mode: GasMode.Normal },
+    gas: { mode: GasMode.Disabled },
 
     tps: 40,
 

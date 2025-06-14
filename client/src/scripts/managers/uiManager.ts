@@ -7,8 +7,9 @@ import { HealingItems } from "@common/definitions/items/healingItems";
 import { PerkCategories, PerkIds, type PerkDefinition } from "@common/definitions/items/perks";
 import { DEFAULT_SCOPE, type ScopeDefinition } from "@common/definitions/items/scopes";
 import { Skins } from "@common/definitions/items/skins";
-import { Loots } from "@common/definitions/loots";
+import { Loots, type WeaponDefinition } from "@common/definitions/loots";
 import { MapPings, type PlayerPing } from "@common/definitions/mapPings";
+import type { TFBuildingDefinition } from "@common/definitions/tfBuildings";
 import type { GameOverData } from "@common/packets/gameOverPacket";
 import type { KillData } from "@common/packets/killPacket";
 import { DamageSources } from "@common/packets/killPacket";
@@ -1252,6 +1253,7 @@ class UIManagerClass {
             kills,
             damageSource,
             weaponUsed,
+            tfBuildingLevel,
             killstreak,
             downed,
             killed
@@ -1264,6 +1266,7 @@ class UIManagerClass {
         const grenadeImpactKill = (
             weaponPresent
             && weaponUsed.defType !== DefinitionType.Explosion
+            && weaponUsed.defType !== DefinitionType.TFBuilding
             && weaponUsed.itemType === ItemType.Throwable
         )
             ? getTranslatedString("kf_impact_of")
@@ -1298,7 +1301,8 @@ class UIManagerClass {
                     case DamageSources.Gun:
                     case DamageSources.Melee:
                     case DamageSources.Throwable:
-                    case DamageSources.Explosion: {
+                    case DamageSources.Explosion:
+                    case DamageSources.TFBuilding: {
                         let event: TranslationKeys | undefined;
                         const suicide = attackerId === undefined;
                         if (!suicide) {
@@ -1390,8 +1394,11 @@ class UIManagerClass {
                     case DamageSources.Airdrop:
                         iconName = "airdrop";
                         break;
+                    case DamageSources.TFBuilding:
+                        iconName = (weaponUsed as TFBuildingDefinition).levels[tfBuildingLevel ?? 0].killfeedFrame ?? `${(weaponUsed as TFBuildingDefinition).idString}_${tfBuildingLevel ?? 0}`;
+                        break;
                     default:
-                        iconName = weaponUsed?.killfeedFrame ?? weaponUsed?.idString ?? "";
+                        iconName = (weaponUsed as WeaponDefinition)?.killfeedFrame ?? weaponUsed?.idString ?? "";
                         break;
                 }
                 const altText = weaponUsed ? weaponUsed.name : iconName;
@@ -1402,7 +1409,8 @@ class UIManagerClass {
                     case DamageSources.Gun:
                     case DamageSources.Melee:
                     case DamageSources.Throwable:
-                    case DamageSources.Explosion: {
+                    case DamageSources.Explosion:
+                    case DamageSources.TFBuilding: {
                         if (downed && killed) {
                             body = `${skullIcon} ${attackerText} ${killstreakText} ${weaponText} ${victimText}`;
                         } else {
@@ -1486,6 +1494,7 @@ class UIManagerClass {
                 case DamageSources.Melee:
                 case DamageSources.Throwable:
                 case DamageSources.Explosion:
+                case DamageSources.TFBuilding:
                     messageInner = attackerId !== undefined
                         ? getTranslatedString("kf_kl_killed", { player: attackerText })
                         : getTranslatedString("kf_kl_suicide");

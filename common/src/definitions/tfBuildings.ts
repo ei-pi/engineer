@@ -1,11 +1,15 @@
-import type { Layer } from "../constants";
+import { Layer, ZIndexes } from "../constants";
 import { CircleHitbox, type Hitbox } from "../utils/hitbox";
+import { Angle } from "../utils/math";
 import { DefinitionType, ObjectDefinitions } from "../utils/objectDefinitions";
 import type { Vector } from "../utils/vector";
+import { Vec } from "../utils/vector";
+import type { BulletDefinition } from "./bullets";
 
 export const enum TFBuildingType {
     TeleEntrance = "tf_tele_entrance",
-    TeleExit = "tf_tele_exit"
+    TeleExit = "tf_tele_exit",
+    Sentry = "tf_sentry"
 }
 
 /*
@@ -59,6 +63,48 @@ export const TFTeleporterConstants = {
     teleportDelay: 250
 };
 
+export const enum TFSentryState {
+    Idle,
+    Targeting,
+    Attacking,
+    Disabled
+}
+
+export const enum TFSentryAnimation {
+    Firing,
+    FiringAlt,
+    DryFiring,
+    DryFiringAlt,
+    RocketFire,
+    DryRocketFire
+}
+
+export const TFSentryConstants = {
+    /**
+     * When idling, how long (in ms) does is take the sentry to go from
+     * one end of its idle rotation to the other end
+     */
+    scanTime: 2000,
+    /**
+     * The maximum deviation from 0° the sentry will turn to while idling & scanning
+     */
+    scanArc: Angle.degreesToRadians(45),
+    /**
+     * After losing a target, the sentry will remain pointed in that direction for this
+     * many milliseconds
+     */
+    lingerTime: 800,
+    /**
+     * The maximum rotational speed (in radians per millisecond) that the
+     * sentry can spin (relevant when snapping to a target)
+     */
+    maxTurnSpeed: Angle.degreesToRadians(270) / 1e3,
+    /**
+     * The maximum distance (in game units) at which a sentry can target players automatically
+     */
+    detectionRadius: 1100 / 49 * 4.5
+};
+
 export interface TFBuildingDataMap {
     [TFBuildingType.TeleEntrance]: {
         state: TFTeleporterState
@@ -68,6 +114,13 @@ export interface TFBuildingDataMap {
         state: TFTeleporterState
         hasOther: boolean
     }
+    [TFBuildingType.Sentry]: {
+        state: TFSentryState
+        angle: number
+        animations?: TFSentryAnimation[]
+        aimPoint?: Vector
+        angleTarget: number
+    }
 }
 
 export interface TFBuildingDefMap {
@@ -75,6 +128,16 @@ export interface TFBuildingDefMap {
         readonly rechargeTime: number
     }
     [TFBuildingType.TeleExit]: object
+    [TFBuildingType.Sentry]: {
+        readonly fireDelay: number
+        readonly spawnLocation: Vector
+        readonly alternateBarrels: boolean
+        readonly rockets?: {
+            readonly location: Vector
+            readonly fireDelay: number
+        }
+        readonly laserSpot: Vector
+    }
 }
 
 export type TFBuildingNetData<Type extends TFBuildingType> = {
@@ -101,24 +164,26 @@ export type TFBuildingDefinitionSpecific<Type extends TFBuildingType> = {
     readonly levels: ReadonlyArray<{
         readonly hitbox: Hitbox
         readonly maxHealth: number
+        readonly killfeedFrame?: string
     } & TFBuildingDefMap[Type]>
     readonly noCollisions?: boolean
     readonly noBulletCollision?: boolean
+    readonly zIndex?: ZIndexes
 };
 
 export type TFBuildingLevelData<Type extends TFBuildingType> = TFBuildingDefinitionSpecific<Type>["levels"][number];
 
-export const TFBuildings: Omit<ObjectDefinitions<TFBuildingDefinition>, "fromString" | "fromStringSafe"> & {
-    fromString<
-        Type extends TFBuildingType,
-        Spec extends TFBuildingDefinitionSpecific<Type> = TFBuildingDefinitionSpecific<Type>
-    >(idString: Type): Spec
+type TFDefinitions = Omit<ObjectDefinitions<TFBuildingDefinition>, "fromString" | "fromStringSafe"> & {
+    fromString<Type extends TFBuildingType, Spec extends TFBuildingDefinitionSpecific<Type> = TFBuildingDefinitionSpecific<Type>>(
+        idString: Type
+    ): Spec
 
-    fromStringSafe<
-        Type extends TFBuildingType,
-        Spec extends TFBuildingDefinitionSpecific<Type> = TFBuildingDefinitionSpecific<Type>
-    >(idString: Type): Spec | undefined
-} = new ObjectDefinitions<TFBuildingDefinition>([
+    fromStringSafe<Type extends TFBuildingType, Spec extends TFBuildingDefinitionSpecific<Type> = TFBuildingDefinitionSpecific<Type>>(
+        idString: Type
+    ): Spec | undefined
+};
+
+export const TFBuildings: TFDefinitions = new ObjectDefinitions<TFBuildingDefinition>([
     {
         idString: TFBuildingType.TeleEntrance,
         name: "Teleporter Entrance",
@@ -140,7 +205,8 @@ export const TFBuildings: Omit<ObjectDefinitions<TFBuildingDefinition>, "fromStr
                 rechargeTime: 3e3
             }
         ],
-        noCollisions: true
+        noCollisions: true,
+        zIndex: ZIndexes.ObstaclesLayer1
     },
     {
         idString: TFBuildingType.TeleExit,
@@ -160,6 +226,89 @@ export const TFBuildings: Omit<ObjectDefinitions<TFBuildingDefinition>, "fromStr
                 maxHealth: 216
             }
         ],
-        noCollisions: true
+        noCollisions: true,
+        zIndex: ZIndexes.ObstaclesLayer1
+    },
+    {
+        idString: TFBuildingType.Sentry,
+        name: "Sentry",
+        defType: DefinitionType.TFBuilding,
+        levels: [
+            {
+                hitbox: new CircleHitbox(5),
+                maxHealth: 150,
+                fireDelay: 200,
+                spawnLocation: Vec.create(4.8, -0.5),
+                alternateBarrels: false,
+                laserSpot: Vec.create(3.0185, 1.2)
+            },
+            {
+                hitbox: new CircleHitbox(6),
+                maxHealth: 180,
+                fireDelay: 100,
+                spawnLocation: Vec.create(8.25, -3.638),
+                alternateBarrels: true,
+                laserSpot: Vec.create(-2.2, -1.03)
+            },
+            {
+                hitbox: new CircleHitbox(6.5),
+                maxHealth: 216,
+                fireDelay: 100,
+                spawnLocation: Vec.create(8.25, -3.638),
+                alternateBarrels: true,
+                rockets: {
+                    location: Vec.create(-1.3355, -0.935),
+                    fireDelay: 3000
+                },
+                laserSpot: Vec.create(0.747, 3.05)
+            }
+        ],
+        noCollisions: false,
+        zIndex: ZIndexes.ObstaclesLayer1
     }
 ]);
+
+export const tfSentryBullet: BulletDefinition = {
+    idString: `${TFBuildingType.Sentry}_bullet`,
+    name: "Sentry Gun",
+    defType: DefinitionType.Bullet,
+    damage: 16,
+    obstacleMultiplier: 1,
+    speed: 0.45,
+    range: TFSentryConstants.detectionRadius,
+    tfTeamSensitive: {
+        color: {
+            saturation: 50,
+            lightness: 80
+        },
+        saturatedColor: {
+            saturation: 100,
+            lightness: 80
+        }
+    }
+};
+
+export const tfSentryRocket: BulletDefinition = {
+    idString: `${TFBuildingType.Sentry}_rocket`,
+    name: "Sentry Gun",
+    defType: DefinitionType.Bullet,
+    damage: 20,
+    obstacleMultiplier: 1,
+    speed: 0.1,
+    range: 150,
+    onHitExplosion: "tf_sentry_rocket_explosion",
+    explodeOnImpact: true,
+    tracer: {
+        image: "tf_sentry_rocket"
+    },
+    followTrail: {
+        offset: Vec.create(-5.5, 0),
+        jitter: 0.5,
+        lifetime: 500,
+        alpha: {
+            start: 0.7,
+            end: 0
+        },
+        tint: 0x606060
+    }
+};
