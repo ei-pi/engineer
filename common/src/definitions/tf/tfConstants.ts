@@ -1,0 +1,246 @@
+import { Angle } from "../../utils/math";
+
+// https://developer.valvesoftware.com/wiki/Team_Fortress_2/Mapper%27s_Reference
+// TF2 player bounding boxes are 49 hammer units wide
+// suroi players have a diameter of 4.5 units
+export const HAMMER_UNIT_TO_SUROI_UNIT = 4.5 / 49;
+export const hammerUnits = (n: number): number => n * HAMMER_UNIT_TO_SUROI_UNIT;
+
+export const TFConstants = {
+    /**
+     * TF2 player bounding boxes are 49 hammer units wide
+     * suroi players have a diameter of 4.5 units
+     * This ratio allows one to convert between hammer units and suroi units
+     * ({@link https://developer.valvesoftware.com/wiki/Team_Fortress_2/Mapper%27s_Reference Source})
+     */
+    hammerUnitsToSuroiUnit: 4.5 / 49,
+    /**
+     * The max metal a player can hold
+     */
+    maxMetal: 200,
+    /**
+     * Cost of firing the Short Circuit's primary fire
+     */
+    shortCircuitTaserCost: 5,
+    /**
+     * Cost of firing the Short Circuit's energy ball
+     */
+    shortCircuitNrgBallCost: 65,
+    /**
+     * A multiplier applied to damage of type {@linkcode DamageSource.TFAfterburn} when the
+     * user has the Southern Hospitality *in their inventory* (and not just equipped)
+     */
+    southernHospitalityFireDmgMult: 1.2,
+    /**
+     * A sequence of successful hits of this length will have its last hit
+     * rewarded as a crit
+     */
+    gunslingerComboCount: 3,
+    /**
+     * The maximum delay between two consecutive hits permitted for them to count
+     * towards a combo
+     */
+    gunslingerComboCooldown: 1e3,
+    /**
+     * Metal cost of firing the Widowmaker
+     */
+    widowmakerShotCost: 30,
+
+    /**
+     * The health-to-metal ratio for normal wrench swings
+     */
+    hpMetalRatio: 3 / 1,
+    /**
+     * The maximum amount of metal that can be spent on healing in a single swing of the wrench
+     */
+    mmpsHp: 34,
+    /**
+     * The ratio for upgrade progress–to–metal
+     */
+    upgradeMetalRatio: 1 / 1,
+    /**
+     * The maximum amount of metal that can be spent on upgrading in a single swing of the wrench
+     */
+    mmpsUpgrade: 25,
+    /**
+     * The ratio for bullets replenished–to–metal
+     */
+    bulletMetalRatio: 1 / 1,
+    /**
+     * The maximum amount of metal that can be spent on replenishing Sentry Gun bullets in a single swing of the wrench
+     */
+    mmpsBullets: 40,
+    /**
+     * The ratio for rocket salvos replenished–to–metal
+     */
+    rocketMetalRatio: 1 / 2,
+    /**
+     * The maximum amount of metal that can be spent on replenishing Level 3 Sentry Gun rockets in a single swing of the wrench
+     */
+    mmpsRockets: 16,
+
+    /**
+     * A modifier for healing when the wrench used is the Jag
+     */
+    jagRepairModifier: 0.8,
+
+    /**
+     * Maximum HP that can be replenished by a single Rescue Ranger bolt
+     */
+    rescueRangerMaxHpPerBolt: 60,
+    /**
+     * The health-to-metal ratio for the Rescue Ranger's bolts
+     */
+    rescueRangerHpMetalRatio: 4 / 1
+};
+
+export const enum TFBuildingType {
+    TeleEntrance = "tf_tele_entrance",
+    TeleExit = "tf_tele_exit",
+    Sentry = "tf_sentry",
+    Dispenser = "tf_dispenser"
+}
+
+/*
+
+   [ START ]
+       |
+       v
+    Inactive - "other" built -> Activating
+                                    |
+   teleportDelay - Teleporting  activationTime
+        |             ^             |
+        v             |             v
+    Recharging  player on entry - Active
+        |                           ^
+        |___________________________|
+
+*/
+
+export enum TFTeleporterState {
+    Inactive,
+    Active,
+    Activating,
+    Teleporting,
+    Teleported,
+    Recharging
+}
+
+export const TFTeleporterConstants = {
+    /**
+     * Time it takes for a teleporter to activate
+     */
+    activationTime: 3000,
+    /**
+     * Players above this speed are ineligible for teleportation
+     */
+    sqSpeedCap: 0.005 ** 2,
+    /**
+     * The duration of the teleporting animation (timer starts
+     * when the player is moved). Recharge time is added onto this
+     */
+    teleportedAnimTme: 450,
+    /**
+     * The time for which someone must stand still on a teleporter
+     * before the teleportation process begins
+     */
+    standstill: 250,
+    /**
+     * The time between the teleportation process starting and the
+     * player being moved
+     */
+    teleportDelay: 250
+};
+
+export const enum TFSentryState {
+    Idle,
+    Targeting,
+    Attacking,
+    Disabled
+}
+
+export const enum TFSentryAnimation {
+    Firing,
+    FiringAlt,
+    DryFiring,
+    DryFiringAlt,
+    RocketFire,
+    DryRocketFire
+}
+
+export const TFSentryConstants = {
+    /**
+     * When idling, how long (in ms) does is take the sentry to go from
+     * one end of its idle rotation to the other end
+     */
+    scanTime: 2000,
+    /**
+     * The maximum deviation from 0° the sentry will turn to while idling & scanning
+     */
+    scanArc: Angle.degreesToRadians(45),
+    /**
+     * After losing a target, the sentry will remain pointed in that direction for this
+     * many milliseconds
+     */
+    lingerTime: 800,
+    /**
+     * The maximum rotational speed (in radians per millisecond) that the
+     * sentry can spin (relevant when snapping to a target)
+     */
+    maxTurnSpeed: Angle.degreesToRadians(270) / 1e3,
+    /**
+     * The maximum distance (in game units) at which a sentry can target players automatically
+     */
+    detectionRadius: hammerUnits(1100),
+
+    // wrangler stuff
+    /**
+     * Fire delay is multiplied by this constant when firing under the effects of the Wrangler
+     */
+    wranglerFireSpeedMult: 0.5,
+    /**
+     * Fire delay for rockets is multiplied by this constant when firing under the effects of the Wrangler
+     */
+    wranglerRocketFireSpeedMult: 2.25 / 3.06,
+    /**
+     * After the Wrangler is stowed (either by switching to another weapon, dropping the Wrangler, or dying),
+     * for how long is the sentry disabled?
+     */
+    wranglerDisableTime: 3e3,
+    /**
+     * Multiplies both incoming damage and repairs
+     */
+    wranglerDamageMod: 1 / 3,
+    /**
+     * Bonus to the Widowmaker for attacking the same target as your sentry gun
+     */
+    widowmakerDamageBonus: 1.1,
+    /**
+     * The amount of Revenge Crits granted per sentry kill to one's Frontier Justice when their Sentry Gun is destroyed.
+     * Rounded down.
+     */
+    frontierJusticeCritsPerKill: 2.5
+};
+
+export const TFDispenserConstants = {
+    /**
+     * The interval for the dispenser's non-continuous properties (ammo, grenades, metal)
+     */
+    discretePropInterval: 1e3,
+    /**
+     * How often the dispenser regenerates its metal
+     */
+    metalRegenInterval: 5e3,
+    /**
+     * The range of the dispenser's area-of-effect
+     */
+    dispenserRange: hammerUnits(128),
+    /**
+     * How much metal can be held by the Dispenser
+     */
+    metalMaxCapacity: 400,
+    /**
+     * How much metal is stored in the Dispenser initially when built
+     */
+    initialMetalOnBuild: 25
+};

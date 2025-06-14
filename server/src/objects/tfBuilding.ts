@@ -1,17 +1,23 @@
 import { ObjectCategory } from "@common/constants";
-import { TFBuildings, TFBuildingType, TFSentryAnimation, tfSentryBullet, TFSentryConstants, TFSentryState, TFTeleporterConstants, TFTeleporterState, type TFBuildingDataMap, type TFBuildingDefinitionSpecific, type TFBuildingLevelData } from "@common/definitions/tfBuildings";
+import { Throwables } from "@common/definitions/items/throwables";
+import { StatusFXIds } from "@common/definitions/statusFX";
+import { TFBuildings, tfSentryBullet, type TFBuildingDataMap, type TFBuildingDefinitionSpecific, type TFBuildingLevelData } from "@common/definitions/tf/tfBuildings";
+import { TFBuildingType, TFConstants, TFDispenserConstants, TFSentryAnimation, TFSentryConstants, TFSentryState, TFTeleporterConstants, TFTeleporterState } from "@common/definitions/tf/tfConstants";
+import type { Orientation } from "@common/typings";
 import { CircleHitbox, RectangleHitbox, type Hitbox } from "@common/utils/hitbox";
 import { adjacentOrEqualLayer } from "@common/utils/layer";
 import { Logger } from "@common/utils/logging";
-import { Angle, Geometry, HALF_PI, Numeric } from "@common/utils/math";
-import type { Mutable, Rest, Timeout } from "@common/utils/misc";
+import { Angle, Geometry, HALF_PI, Numeric, τ } from "@common/utils/math";
+import { Queue, type Mutable, type Rest, type Timeout } from "@common/utils/misc";
+import { ItemType } from "@common/utils/objectDefinitions";
 import type { FullData } from "@common/utils/objectsSerializations";
+import { randomFloat } from "@common/utils/random";
 import { idxOfTeam, type TFTeamObj } from "@common/utils/tfTeam";
 import { Vec, type Vector } from "@common/utils/vector";
 import type { Game } from "../game";
+import { ThrowableItem } from "../inventory/throwableItem";
 import { BaseGameObject, type DamageParams, type GameObject } from "./gameObject";
 import type { Player } from "./player";
-import { randomFloat } from "@common/utils/random";
 
 export interface TFBuildingSvData {
     [TFBuildingType.TeleEntrance]: {
@@ -31,17 +37,22 @@ export interface TFBuildingSvData {
         target?: Player
         aimPoint?: Vector
     }
+    [TFBuildingType.Dispenser]: {
+        enabled: boolean
+        metal: number
+    }
 }
 
 export type TFBuildingForType<Type extends TFBuildingType> = {
     [TFBuildingType.TeleEntrance]: TFTeleporterEntrance
     [TFBuildingType.TeleExit]: TFTeleporterExit
     [TFBuildingType.Sentry]: TFSentry
+    [TFBuildingType.Dispenser]: TFDispenser
 }[Type];
 
 export abstract class TFBuilding<Type extends TFBuildingType = TFBuildingType> extends BaseGameObject.derive(ObjectCategory.TFBuilding) {
-    override readonly fullAllocBytes = 20;
-    override readonly partialAllocBytes = 20;
+    override readonly fullAllocBytes: number = 20;
+    override readonly partialAllocBytes: number = 20;
     override readonly damageable = true;
     collidable = true;
 
@@ -84,6 +95,10 @@ export abstract class TFBuilding<Type extends TFBuildingType = TFBuildingType> e
             case TFBuildingType.Sentry: {
                 // @ts-expect-error silly
                 return new TFSentry(def, ...args);
+            }
+            case TFBuildingType.Dispenser: {
+                // @ts-expect-error silly
+                return new TFDispenser(def, ...args);
             }
         }
         throw new Error("Shouldn't get here!");
@@ -360,28 +375,28 @@ class TFTeleporterExit extends TFTeleporter<TFBuildingType.TeleExit> {
 }
 
 class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
-    private _lastFire = -1;
-    private _lastRocketFire = -1;
+    protected _lastFire = -1;
+    protected _lastRocketFire = -1;
 
-    private _aimPoint?: Vector;
-    private _target?: readonly [Player | TFBuilding, number];
+    protected _aimPoint?: Vector;
+    protected _target?: readonly [Player | TFBuilding, number];
     //                          ^^^^^^^^^^^^^^^^^^^  ^^^^^^
     //                        target obj              sq. dist.
 
-    private _angleTarget = 0;
-    private _reachedAngleTarget = false;
+    protected _angleTarget = 0;
+    protected _reachedAngleTarget = false;
 
-    private _targetLastSeen?: number;
-    private _transitioningToIdle = false;
+    protected _targetLastSeen?: number;
+    protected _transitioningToIdle = false;
 
-    private _currentAngularSpeed = TFSentryConstants.maxTurnSpeed;
+    protected _currentAngularSpeed = TFSentryConstants.maxTurnSpeed;
 
-    private readonly _detectionHitbox = new CircleHitbox(TFSentryConstants.detectionRadius, this.position);
-    private readonly _animationsToPlay: TFSentryAnimation[] = [];
+    protected readonly _detectionHitbox = new CircleHitbox(TFSentryConstants.detectionRadius, this.position);
+    protected readonly _animationsToPlay: TFSentryAnimation[] = [];
 
-    private readonly _sqDetection = TFSentryConstants.detectionRadius ** 2;
+    protected readonly _sqDetection = TFSentryConstants.detectionRadius ** 2;
 
-    private _useAlt = false;
+    protected _useAlt = false;
 
     ammo: number;
     rockets: number;
@@ -467,6 +482,8 @@ class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
         this._animationsToPlay.length = 0;
         if (this.dead || this.specificData.state === TFSentryState.Disabled) return;
 
+        // if someone can come up with a smarter thing
+        // to make it not always dirty, feel free to do so
         this.setPartialDirty();
 
         if (this.isWrangled) {
@@ -477,29 +494,34 @@ class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
         const targets = [
             ...this.game.grid.intersectsHitbox(this._detectionHitbox, this.layer)
         ].filter(
+            // keep only enemy players & buildings
             (
                 cand => (cand.isPlayer || cand.isTFBuilding)
                     && !cand.dead
                     && cand !== this.owner
                     && cand !== this
+                    && (
+                        (
+                            this.game.teamMode
+                                ? this.owner.teamID !== (cand.isPlayer ? cand : cand.owner).teamID
+                                : this.owner !== cand
+                        ) && (
+                            this.tfTeam !== cand.tfTeam
+                        )
+                    )
             ) as (cand: GameObject) => cand is Player | TFBuilding
         ).map(
             cand => [cand, Geometry.distanceSquared(cand.position, this.position)] as const
         ).filter(
-            // filter targets by those which are in-range and enemies
-            ([cand, dist]) => dist <= this._sqDetection && (
-                (
-                    this.game.teamMode
-                        ? this.owner.teamID !== (cand.isPlayer ? cand : cand.owner).teamID
-                        : this.owner !== cand
-                ) && (
-                    this.tfTeam !== cand.tfTeam
-                )
-            )
+            // filter targets by those which are in-range
+            ([, dist]) => dist <= this._sqDetection
         ).filter(([cand]) => {
             // do a second filtration to remove any targets which we don't have line-of-sight to
+
+            // check all the objects between us and the target
+            // now for each of those objects…
             for (const object of this.game.grid.intersectsHitbox(RectangleHitbox.fromLine(this.position, cand.position))) {
-                if (                                    // remove the target from the list if the object…
+                if (                        // …remove the target from the list if the object in question…
                     !object.dead                                                           // isn't dead
                     && object.hitbox !== undefined                                         // has a hitbox
                     && (                                                                   // is one of the following:
@@ -516,6 +538,7 @@ class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
                     && object.hitbox.intersectsLine(this.position, cand.position) !== null // and blocks our line-of-sight
                 ) return false;
             }
+
             return true;
         }).sort(([candA, distA], [candB, distB]) => {
             // prioritize players over everything
@@ -840,7 +863,7 @@ class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
         };
     }
 
-    protected getSerializationSpecificData(): TFBuildingDataMap[TFBuildingType.Sentry] {
+    protected override getSerializationSpecificData(): TFBuildingDataMap[TFBuildingType.Sentry] {
         return {
             state: this.specificData.state,
             angle: this.specificData.angle,
@@ -848,6 +871,373 @@ class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
             aimPoint: this._aimPoint,
             angleTarget: this._angleTarget,
             animations: this._animationsToPlay.length !== 0 ? this._animationsToPlay : undefined
+        };
+    }
+}
+
+interface TargetChangeLog {
+    readonly target: Player
+    added: boolean
+}
+
+class TFDispenserChangelogManager {
+    readonly batchLimit = 11;
+
+    readonly queue = new Queue<TargetChangeLog>();
+    readonly map = new Map<Player, TargetChangeLog>();
+
+    add(player: Player): void { this.set(player, true); }
+    remove(player: Player): void { this.set(player, false); }
+
+    set(player: Player, value: boolean): void {
+        let record = this.map.get(player);
+        if (record === undefined) {
+            this.map.set(
+                player,
+                record = { target: player, added: value }
+            );
+            this.queue.enqueue(record);
+        } else {
+            record.added = value;
+        }
+    }
+
+    take(): {
+        readonly logs: TargetChangeLog[]
+        readonly additions: number
+        readonly removals: number
+    } {
+        const arr: TargetChangeLog[] = [];
+        let additions = 0;
+        let removals = 0;
+
+        while (arr.length < this.batchLimit && this.queue.has()) {
+            const record = this.queue.dequeue();
+            this.map.delete(record.target);
+
+            arr.push(record);
+
+            // increment the correct counter, but if
+            // we hit one of the thresholds, bail out
+            // instantly
+            if (record.added) {
+                if (++additions >= 0b111) break;
+            } else {
+                if (++removals >= 0b111) break;
+            }
+        }
+
+        return {
+            logs: arr,
+            additions,
+            removals
+        };
+    }
+}
+
+class TFDispenser extends TFBuilding<TFBuildingType.Dispenser> {
+    override readonly fullAllocBytes = 40;
+    override readonly partialAllocBytes = 32;
+
+    protected readonly _detectionHitbox = new CircleHitbox(TFDispenserConstants.dispenserRange, this.position);
+    protected readonly _sqDetection = TFDispenserConstants.dispenserRange ** 2;
+
+    protected readonly targetStartTimes = new Map<Player, number>();
+
+    readonly orientation: Orientation;
+
+    targets: Player[] = [];
+
+    /*
+        we have 32 bytes allocated, and there is an ~10 byte overhead from writing other stuff
+        this means we hav 22 bytes left for ids, enough for 11 players. naively, we might think
+        to send the entire list of targets to the client, but 11 can be surprisingly
+        restrictive (and passing it also destroys the whole server instantly)
+        we thus have two choices:
+
+        a) send a list of additions and removals (basically a diff)
+        b) send at most 11 players now, and send up to 11 excess players next tick (basically, batching)
+
+        option a is probably more space efficient, since people don't tend to arrive at dispensers
+        in large waves… but they could. additionally, if a player is added to a dispenser's target
+        list, that change is only broadcasted once
+
+        option b is be fool-proof, given enough time; however, every partial serialization would
+        invoke this procedure, and we also have to manage the backlog
+
+        thus, we need a hybrid: send a batched diff.
+        for this, we use a queue to keep track of changes. when a target is added or removed, that's
+        an entry we add to the queue (we also check to see it doesn't conflict with existing entries)
+
+        when it's time to serialize, we take the first 11 entries and send them
+    */
+    readonly changeManager = new TFDispenserChangelogManager();
+
+    lastUpdate = this.game.now;
+    discretePropInterval = 0; // ammo & metal
+    metalRegenInterval = 0;
+
+    constructor(
+        definition: TFBuildingDefinitionSpecific<TFBuildingType.Dispenser>,
+        game: Game,
+        owner: Player,
+        level: number,
+        position: Vector,
+        rotation: number,
+        layer?: number
+    ) {
+        // dispensers can only be rotated by 90° increments
+        const orientation = Math.round(Numeric.absMod(rotation, τ) / HALF_PI);
+        rotation = Angle.orientationToRotation(orientation);
+
+        super(
+            definition,
+            game,
+            owner,
+            level,
+            position,
+            rotation,
+            layer
+        );
+
+        // @ts-expect-error init code
+        this.orientation = orientation;
+
+        // odd orientation = 90°-like rotation
+        // no need to adjust for 0° and 180°, and 270° is equivalent to 90°
+        // for the purposes of adjusting the hitbox
+        if ((this.orientation & 1) !== 0) {
+            const prototype = this.levelData.hitbox;
+            const width = prototype.max.x - prototype.min.x;
+            const height = prototype.max.y - prototype.min.y;
+
+            // @ts-expect-error init code
+            this.hitbox = RectangleHitbox.fromRect(height, width, this.position);
+            this.game.grid.updateObject(this);
+            // swapping the width and height <=> rotating by 90°
+        }
+    }
+
+    override update(): void {
+        if (!this.specificData.enabled || this.dead) return;
+
+        const now = this.game.now;
+        const _dt = now - this.lastUpdate;
+        const dt = _dt / 1000;
+
+        this.discretePropInterval += _dt;
+        this.metalRegenInterval += _dt;
+        const doDiscreteTick = this.discretePropInterval >= TFDispenserConstants.discretePropInterval;
+        const doMetalRegen = this.metalRegenInterval >= TFDispenserConstants.metalRegenInterval;
+
+        if (doDiscreteTick) {
+            this.discretePropInterval %= TFDispenserConstants.discretePropInterval;
+        }
+
+        if (doMetalRegen) {
+            this.metalRegenInterval %= TFDispenserConstants.metalRegenInterval;
+        }
+
+        const targets = [
+            ...this.game.grid.intersectsHitbox(this._detectionHitbox, this.layer)
+        ].filter(
+            // keep only friendly players
+            (
+                cand => cand.isPlayer
+                    && !cand.dead
+                    && (
+                        (
+                            this.game.teamMode
+                                ? this.owner.teamID === cand.teamID
+                                : this.owner === cand
+                        ) || (
+                            this.tfTeam === cand.tfTeam
+                        )
+                    )
+            ) as (cand: GameObject) => cand is Player
+        ).filter(
+            // filter targets by those which are in-range
+            cand => Geometry.distanceSquared(cand.position, this.position) <= this._sqDetection
+        ).filter(cand => {
+            // do a second filtration to remove any targets which we don't have line-of-sight to
+
+            // check all the objects between us and the target
+            // now for each of those objects…
+            for (const object of this.game.grid.intersectsHitbox(RectangleHitbox.fromLine(this.position, cand.position))) {
+                if (                        // …remove the target from the list if the object in question…
+                    !object.dead                                                           // isn't dead
+                    && object.hitbox !== undefined                                         // has a hitbox
+                    && (                                                                   // is one of the following:
+                        (object.isObstacle && !object.definition.isStair)                  // a non-stair obstacle
+                        || object.isBuilding                                               // a building
+                        || (
+                            object.isTFBuilding                                            // a tf building
+                            && object.tfTeam === this.tfTeam                               // which is friendly
+                            && object !== this                                             // but not us
+                        )
+                    )
+                    && adjacentOrEqualLayer(this.layer, object.layer)                      // is on an adjacent or equal layer
+                    && !object.definition.noCollisions                                     // has collisions
+                    && object.hitbox.intersectsLine(this.position, cand.position) !== null // and blocks our line-of-sight
+                ) return false;
+            }
+
+            return true;
+        });
+
+        let targetsChanged = this.targets.length !== targets.length;
+
+        const { hpRegen, adrenRegen, metalRegen, ammoRegen, grenadeRegen } = this.levelData;
+        const toRemove = new Set(this.targetStartTimes.keys());
+
+        for (const target of targets) {
+            if (this.targetStartTimes.has(target)) {
+                toRemove.delete(target);
+            } else {
+                this.changeManager.add(target);
+                this.targetStartTimes.set(target, now);
+            }
+
+            // hp & adren (continuous)
+            let toRegen = dt * hpRegen;
+            if (target.statusFx.hasItem(StatusFXIds.TFOnFire)) {
+                toRegen *= 1 - this.levelData.fireRegenDecrease;
+
+                // consistently assigned above
+                // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+                if (now - this.targetStartTimes.get(target)! > 1e3) {
+                    target.statusFx.removeItem(StatusFXIds.TFOnFire);
+                    target.dirty.statusFx = true;
+                    target.setPartialDirty();
+                }
+            }
+
+            target.health += toRegen;
+            target.adrenaline += dt * adrenRegen;
+
+            const inventory = target.inventory;
+            const maxCapacity = inventory.backpack.maxCapacity;
+
+            if (doDiscreteTick) {
+                // metal
+                const oldCount = target.tfMetal;
+                const toRegen = Numeric.min(metalRegen, this.specificData.metal);
+                target.tfMetal = Numeric.min(oldCount + toRegen, TFConstants.maxMetal);
+                const diff = target.tfMetal - oldCount;
+                this.specificData.metal -= diff;
+                if (diff !== 0) {
+                    this.setPartialDirty();
+                }
+
+                // ammo
+                const ammoTargets = inventory
+                    .weapons
+                    .map(
+                        item => item?.isGun
+                            ? item.definition.ammoType
+                            : undefined
+                    )
+                    .filter(i => i !== undefined);
+
+                target.dirty.items = true;
+                for (const ammoTarget of ammoTargets) {
+                    const max = maxCapacity[ammoTarget];
+                    inventory.items.setItem(
+                        ammoTarget,
+                        Numeric.min(
+                            inventory.items.getItem(ammoTarget) + Math.ceil(max * ammoRegen),
+                            max
+                        )
+                    );
+                }
+            }
+
+            if (doMetalRegen) {
+                // grenades
+                target.dirty.weapons = true;
+                for (const grenade of Throwables) {
+                    if (grenade.noDrop) continue;
+
+                    const idString = grenade.idString;
+                    const max = maxCapacity[idString] ?? 0;
+                    const cnt = Numeric.min(
+                        inventory.items.getItem(idString) + Math.ceil(max * grenadeRegen),
+                        max
+                    );
+
+                    inventory.items.setItem(idString, cnt);
+
+                    inventory
+                        .throwableItemMap
+                        .getAndGetDefaultIfAbsent(
+                            idString,
+                            () => {
+                                const item = new ThrowableItem(grenade, target);
+
+                                const slot = (inventory.slotsByItemType[ItemType.Throwable] ?? [])[0];
+                                if (slot !== undefined) {
+                                    inventory.weapons[slot] ??= item;
+                                }
+                                return item;
+                            }
+                        )
+                        .count = cnt;
+                }
+            }
+        }
+
+        if (doMetalRegen) {
+            // metal regen
+            if (this.specificData.metal < TFDispenserConstants.metalMaxCapacity) {
+                const newCount = this.specificData.metal + this.levelData.metalRegen;
+                this.specificData.metal = Numeric.min(newCount, TFDispenserConstants.metalMaxCapacity);
+                this.setPartialDirty();
+            }
+        }
+
+        this.targets = targets;
+        targetsChanged ||= toRemove.size !== 0;
+
+        if (targetsChanged) {
+            this.setPartialDirty();
+        }
+
+        for (const rm of toRemove) {
+            this.changeManager.remove(rm);
+            this.targetStartTimes.delete(rm);
+        }
+
+        this.lastUpdate = now;
+    }
+
+    override getSpecificData(): TFBuildingSvData[TFBuildingType.Dispenser] {
+        return {
+            enabled: true,
+            metal: TFDispenserConstants.initialMetalOnBuild
+        };
+    }
+
+    protected override getSerializationSpecificData(): TFBuildingDataMap[TFBuildingType.Dispenser] {
+        const logs = this.changeManager.take();
+
+        return {
+            enabled: this.specificData.enabled,
+            metal: this.specificData.metal,
+            additions: logs.additions,
+            removals: logs.removals,
+            ids: logs.logs.map(v => v.target.id)
+        };
+    }
+
+    override get data(): FullData<ObjectCategory.TFBuilding> {
+        const base = super.data;
+
+        return {
+            ...base,
+            full: {
+                ...base.full,
+                rotation: this.orientation
+            }
         };
     }
 }

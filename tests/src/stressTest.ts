@@ -256,6 +256,7 @@ class Bot {
         const inputPacket = InputPacket.create({
             movement: { ...this._moving },
             attacking: (this._shootStart || aimhax) && !this._grenadeSuicidePrevention,
+            attackingAlt: false,
             isMobile: false,
             turning: true,
             rotation: this._angle,

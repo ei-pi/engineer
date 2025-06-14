@@ -161,27 +161,25 @@ export class Player extends GameObject.derive(ObjectCategory.Player) {
                 max: 400
             },
             active: false,
-            spawnOptions: () => {
-                return {
-                    frames: `fire_${random(1, 6)}`,
-                    position: randomPointInsideCircle(this.position, 2.25),
-                    lifetime: random(800, 2000),
-                    zIndex: ZIndexes.Players,
-                    layer: this.layer,
-                    rotation: 0,
-                    alpha: {
-                        start: 1,
-                        end: 0
-                    },
-                    scale: 0.5,
-                    speed: this._oldPosition === undefined
-                        ? Vec.create(0, 0)
-                        : Vec.scale(
-                            Vec.sub(this.position, this._oldPosition),
-                            (1e3 / Game.serverDt) / 10
-                        )
-                };
-            }
+            spawnOptions: () => ({
+                frames: `fire_${random(1, 6)}`,
+                position: randomPointInsideCircle(this.position, 2.25),
+                lifetime: random(800, 2000),
+                zIndex: ZIndexes.Players,
+                layer: this.layer,
+                rotation: 0,
+                alpha: {
+                    start: 1,
+                    end: 0
+                },
+                scale: 0.5,
+                speed: this._oldPosition === undefined
+                    ? Vec.create(0, 0)
+                    : Vec.scale(
+                        Vec.sub(this.position, this._oldPosition),
+                        (1e3 / Game.serverDt) / 10
+                    )
+            })
         });
     }
 

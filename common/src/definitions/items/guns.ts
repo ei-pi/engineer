@@ -3159,6 +3159,7 @@ export const Guns = new InventoryItemDefinitions<GunDefinition>(([
         fireDelay: 625,
         capacity: 0,
         reloadTime: 0,
+        tfMetalSensitive: true,
         image: { position: Vec.create(84, 0) },
         fists: {
             left: Vec.create(112, -8),
@@ -3345,6 +3346,7 @@ export const Guns = new InventoryItemDefinitions<GunDefinition>(([
         switchDelay: 250,
         recoilMultiplier: 0.92,
         recoilDuration: 0,
+        tfMetalSensitive: true,
         fireMode: FireMode.Auto,
         shotSpread: 0,
         moveSpread: 0,

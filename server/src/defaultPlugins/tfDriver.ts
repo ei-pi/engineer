@@ -2,7 +2,8 @@ import { AnimationType } from "@common/constants";
 import { Ammos } from "@common/definitions/items/ammos";
 import { Guns } from "@common/definitions/items/guns";
 import { StatusFXIds, type TFDamageConds } from "@common/definitions/statusFX";
-import { TFBuildingType, TFSentryConstants, tfSentryRocket } from "@common/definitions/tfBuildings";
+import { tfSentryRocket } from "@common/definitions/tf/tfBuildings";
+import { TFBuildingType, TFConstants, TFSentryConstants } from "@common/definitions/tf/tfConstants";
 import { DamageSources, type KillData } from "@common/packets/killPacket";
 import { PacketType } from "@common/packets/packet";
 import { Logger } from "@common/utils/logging";
@@ -36,21 +37,6 @@ export class TFDriver extends GamePlugin {
         const specialAmmoId = "__special__";
         if (!Ammos.hasString(specialAmmoId)) { Logger.warn("Couldn't find __special__ ammo"); }
 
-        const updateMetalCount = (player: Player): void => {
-            for (const weapon of player.inventory.weapons) {
-                if (
-                    !weapon?.isGun
-                    || (
-                        weapon.definition.idString !== widowmakerId
-                        && weapon.definition.idString !== shortCircuitId
-                    )
-                ) continue;
-
-                weapon.ammo = player.tfMetal;
-            }
-            player.dirty.weapons = true;
-        };
-
         const updateSentryAmmoCount = (player: Player): void => {
             const sentry = player.tfBuildings.get(TFBuildingType.Sentry);
             const bulletCount = sentry?.ammo ?? 0;
@@ -70,11 +56,6 @@ export class TFDriver extends GamePlugin {
         });
 
         this.on("loot_did_interact", ({ loot, player }) => {
-            if (loot.definition.idString === widowmakerId || loot.definition.idString === shortCircuitId) {
-                updateMetalCount(player);
-                return;
-            }
-
             if (loot.definition.idString === wranglerId) {
                 updateSentryAmmoCount(player);
                 return;
@@ -87,7 +68,7 @@ export class TFDriver extends GamePlugin {
             if (!item.isGun) return;
 
             if (item.definition.idString === widowmakerId) {
-                if (player.tfMetal < 30) {
+                if (player.tfMetal < TFConstants.widowmakerShotCost) {
                     ev.cancel();
                     player.startedAttacking = false;
                     player.disableInvulnerability();
@@ -98,15 +79,14 @@ export class TFDriver extends GamePlugin {
                     return;
                 }
 
-                player.tfMetal -= 30;
+                player.tfMetal -= TFConstants.widowmakerShotCost;
 
-                updateMetalCount(player);
                 item.ammo = player.tfMetal + 1; // off-by-one error
                 return;
             }
 
             if (item.definition.idString === shortCircuitId) {
-                if (player.tfMetal < 5) {
+                if (player.tfMetal < TFConstants.shortCircuitTaserCost) {
                     ev.cancel();
                     player.startedAttacking = false;
                     player.disableInvulnerability();
@@ -117,9 +97,8 @@ export class TFDriver extends GamePlugin {
                     return;
                 }
 
-                player.tfMetal -= 5;
+                player.tfMetal -= TFConstants.shortCircuitTaserCost;
 
-                updateMetalCount(player);
                 item.ammo = player.tfMetal + 1; // off-by-one error
                 return;
             }
@@ -150,7 +129,7 @@ export class TFDriver extends GamePlugin {
             }
 
             if (item.definition.idString === shortCircuitId) {
-                if (player.tfMetal < 65) {
+                if (player.tfMetal < TFConstants.shortCircuitNrgBallCost) {
                     ev.cancel();
                     player.startedAttackingAlt = false;
                     player.disableInvulnerability();
@@ -161,7 +140,7 @@ export class TFDriver extends GamePlugin {
                     return;
                 }
 
-                player.tfMetal -= 65;
+                player.tfMetal -= TFConstants.shortCircuitNrgBallCost;
                 const definition = item.definition;
 
                 const position = Vec.add(
@@ -180,7 +159,6 @@ export class TFDriver extends GamePlugin {
                 const proj = new TFScNrgBall(player.game, position, player.layer, item, player);
                 player.game.grid.addObject(proj);
 
-                updateMetalCount(player);
                 return;
             }
         });
@@ -357,7 +335,6 @@ export class TFDriver extends GamePlugin {
             );
 
             tfBuilding.setPartialDirty();
-            updateMetalCount(source);
             source.dirty.weapons = true;
             source.setPartialDirty();
         });
@@ -412,8 +389,7 @@ export class TFDriver extends GamePlugin {
             const idString = weaponUsed?.definition.idString;
 
             if (idString === widowmakerId) {
-                source.tfMetal = Numeric.clamp(Math.ceil(source.tfMetal + amount), 0, 200);
-                updateMetalCount(source);
+                source.tfMetal = Numeric.clamp(Math.ceil(source.tfMetal + amount), 0, TFConstants.maxMetal);
                 return;
             }
         });

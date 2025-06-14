@@ -1,5 +1,4 @@
-import type { Layer } from "@common/constants";
-import { AnimationType, GameConstants, InputActions, ObjectCategory, PlayerActions, SpectateActions } from "@common/constants";
+import { AnimationType, GameConstants, InputActions, Layer, ObjectCategory, PlayerActions, SpectateActions } from "@common/constants";
 import type { BadgeDefinition } from "@common/definitions/badges";
 import { Emotes, type EmoteDefinition } from "@common/definitions/emotes";
 import { Ammos } from "@common/definitions/items/ammos";
@@ -17,7 +16,8 @@ import type { PlayerPing } from "@common/definitions/mapPings";
 import { Obstacles, type ObstacleDefinition } from "@common/definitions/obstacles";
 import { StatusFXData, StatusFXIds } from "@common/definitions/statusFX";
 import type { SyncedParticleDefinition } from "@common/definitions/syncedParticles";
-import { TFBuildings, TFBuildingType, type TFBuildingDefinition } from "@common/definitions/tfBuildings";
+import { TFBuildings, type TFBuildingDefinition } from "@common/definitions/tf/tfBuildings";
+import { TFBuildingType, TFConstants } from "@common/definitions/tf/tfConstants";
 import type { DebugPacket } from "@common/packets/debugPacket";
 import type { TeammateGameOverData } from "@common/packets/gameOverPacket";
 import { GameOverPacket } from "@common/packets/gameOverPacket";
@@ -31,11 +31,12 @@ import { UpdatePacket, type PlayerData, type UpdateDataCommon } from "@common/pa
 import type { PlayerModifiers } from "@common/typings";
 import { CircleHitbox, RectangleHitbox, type Hitbox } from "@common/utils/hitbox";
 import { adjacentOrEqualLayer } from "@common/utils/layer";
+import { Logger } from "@common/utils/logging";
 import { Angle, Collision, Geometry, Numeric } from "@common/utils/math";
 import { removeFrom, type Mutable, type SDeepMutable, type Timeout } from "@common/utils/misc";
 import { DefinitionType, ItemType, type EventModifiers, type ExtendedWearerAttributes, type ReferenceTo, type ReifiableDef, type WearerAttributes } from "@common/utils/objectDefinitions";
 import type { FullData } from "@common/utils/objectsSerializations";
-import { pickRandomInArray, random, randomPointInsideCircle, weightedRandom } from "@common/utils/random";
+import { pickRandomInArray, random, randomFloat, randomPointInsideCircle, randomRotation, weightedRandom } from "@common/utils/random";
 import { SuroiByteStream } from "@common/utils/suroiByteStream";
 import { FloorNames, FloorTypes } from "@common/utils/terrain";
 import { idxOfTeam, teamForIdx } from "@common/utils/tfTeam";
@@ -319,6 +320,7 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
         activeC4s: true,
         perks: true,
         statusFx: true,
+        tfMetal: true,
         teamID: true
     };
 
@@ -508,7 +510,13 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
 
     immunityTimeout: Timeout | undefined;
 
-    tfMetal = 200;
+    protected _tfMetal = TFConstants.maxMetal;
+    get tfMetal(): number { return this._tfMetal; }
+    set tfMetal(value: number) {
+        if (this._tfMetal !== value) { this.dirty.tfMetal = true; }
+        this._tfMetal = value;
+    }
+
     readonly tfTeam = teamForIdx(random(0, 3));
     // readonly tfTeam = TFTeam.RED;
 
@@ -643,42 +651,77 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
 
         this.dirty.weapons = true;
 
-        // const level = random(0, 2);
-        // const entrance = Vec.add(this.position, Vec.fromPolar(randomRotation(), randomFloat(0, 10)));
-        // this.build(TFBuildingType.TeleEntrance, entrance, randomRotation(), level);
-        // let pos: Vector;
-        // do {
-        //     pos = Vec.add(this.position, Vec.fromPolar(randomRotation(), randomFloat(10, 25)));
-        // } while (Geometry.distanceSquared(pos, entrance) < 100);
-        // this.build(TFBuildingType.TeleExit, pos, randomRotation(), level);
-
-        // const level = random(0, 2);
-        // const pos = this.game.map.getRandomPosition(
-        //     TFBuildings.fromString(TFBuildingType.Sentry).levels[level].hitbox,
-        //     {
-        //         getPosition: () => Vec.add(this.position, Vec.fromPolar(randomRotation(), randomFloat(0, 10))),
-        //         collidableObjects: {
-        //             [ObjectCategory.Building]: false
-        //         },
-        //         layer: Layer.Basement,
-        //         ignoreClearings: true
-        //     }
-        // );
-
-        // if (pos === undefined) {
-        //     Logger.error("Couldn't spawn sentry :<");
-        // } else {
-        //     this.build(
-        //         TFBuildingType.Sentry,
-        //         pos,
-        //         randomRotation(),
-        //         level
-        //     );
+        // {
+        //     const level = random(0, 2);
+        //     const entrance = Vec.add(this.position, Vec.fromPolar(randomRotation(), randomFloat(10, 25)));
+        //     this.build(TFBuildingType.TeleEntrance, entrance, randomRotation(), level);
+        //     let pos: Vector;
+        //     do {
+        //         pos = Vec.add(this.position, Vec.fromPolar(randomRotation(), randomFloat(10, 25)));
+        //     } while (Geometry.distanceSquared(pos, entrance) < 100);
+        //     this.build(TFBuildingType.TeleExit, pos, randomRotation(), level);
         // }
 
-        this.giveGun("flare_gun");
+        // {
+        //     const level = random(0, 2);
+        //     const pos = this.game.map.getRandomPosition(
+        //         TFBuildings.fromString(TFBuildingType.Sentry).levels[level].hitbox,
+        //         {
+        //             getPosition: () => Vec.add(this.position, Vec.fromPolar(randomRotation(), randomFloat(0, 25))),
+        //             collidableObjects: {
+        //                 [ObjectCategory.Building]: false
+        //             },
+        //             layer: Layer.Basement1,
+        //             ignoreClearings: true
+        //         }
+        //     );
+
+        //     if (pos === undefined) {
+        //         Logger.error("Couldn't spawn sentry :<");
+        //     } else {
+        //         this.build(
+        //             TFBuildingType.Sentry,
+        //             pos,
+        //             randomRotation(),
+        //             level
+        //         );
+        //     }
+        // }
+
+        const level = random(0, 2);
+        const pos = this.game.map.getRandomPosition(
+            TFBuildings.fromString(TFBuildingType.Dispenser).levels[level].hitbox,
+            {
+                getPosition: () => Vec.add(this.position, Vec.fromPolar(randomRotation(), randomFloat(0, 10))),
+                collidableObjects: {
+                    [ObjectCategory.Building]: false
+                },
+                layer: Layer.Basement,
+                ignoreClearings: true
+            }
+        );
+
+        if (pos === undefined) {
+            Logger.error("Couldn't spawn dispenser :<");
+        } else {
+            this.build(
+                TFBuildingType.Dispenser,
+                pos,
+                0,
+                level
+            );
+        }
 
         this.updateAndApplyModifiers();
+    }
+
+    updateMetalCount(): void {
+        for (const weapon of this.inventory.weapons) {
+            if (!weapon?.isGun || !weapon.definition.tfMetalSensitive) continue;
+
+            weapon.ammo = this.tfMetal;
+            this.dirty.weapons = true;
+        }
     }
 
     giveGun(idString: ReferenceTo<GunDefinition>): void {
@@ -1639,6 +1682,11 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
         this.game.addTimeout(closeDoors, 1000);
 
         this.turning = false;
+
+        if (this.dirty.tfMetal) {
+            this.updateMetalCount();
+        }
+
         this.game.pluginManager.emit("player_update", this);
     }
 
@@ -1673,19 +1721,38 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
 
             const newVisibleObjects = game.grid.intersectsHitbox(this.screenHitbox);
 
-            // always send wrangled sentry guns to everyone because we need the laser
-            // to be visible from anywhere
             for (
-                const wrangledSentry of Array.from(
+                const tfb of Array.from(
                     game.grid.pool.getCategory(ObjectCategory.TFBuilding)
                 ).filter(
                     tfb => tfb.definition.idString === TFBuildingType.Sentry
                         && (tfb as TFBuildingForType<TFBuildingType.Sentry>).isWrangled
                 )
             ) {
-                newVisibleObjects.add(wrangledSentry);
-            }
+                switch (tfb.definition.idString) {
+                    case TFBuildingType.Sentry: {
+                        // always send wrangled sentry guns to everyone because we need the laser
+                        // to be visible from anywhere
+                        if ((tfb as TFBuildingForType<TFBuildingType.Sentry>).isWrangled) {
+                            newVisibleObjects.add(tfb);
+                        }
+                        break;
+                    }
+                    case TFBuildingType.Dispenser: {
+                        const dispenserTargets = (tfb as TFBuildingForType<TFBuildingType.Dispenser>).targets;
+                        // if they have targets, dispensers and all their targets need to be sent
+                        // in order for the visual effects to maintain consistency
+                        if (dispenserTargets.length !== 0) {
+                            newVisibleObjects.add(tfb);
 
+                            for (const target of dispenserTargets) {
+                                newVisibleObjects.add(target);
+                            }
+                        }
+                        break;
+                    }
+                }
+            }
             packet.deletedObjects = [];
             for (const object of this.visibleObjects) {
                 if (newVisibleObjects.has(object)) continue;
@@ -2467,12 +2534,12 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
         }
     }
 
-    private static _itemToDamageSource(item: NonNullable<DamageParams["weaponUsed"]>): DamageSources {
+    protected static _itemToDamageSource(item: NonNullable<DamageParams["weaponUsed"]>): DamageSources {
         if (item instanceof Explosion) return DamageSources.Explosion;
         if (item instanceof TFBuilding) return DamageSources.TFBuilding;
-        else if (item.isGun) return DamageSources.Gun;
-        else if (item.isMelee) return DamageSources.Melee;
-        else /* if (item.isThrowable) */ return DamageSources.Throwable;
+        if (item.isGun) return DamageSources.Gun;
+        if (item.isMelee) return DamageSources.Melee;
+        /* if (item.isThrowable) */ return DamageSources.Throwable;
     }
 
     // dies of death

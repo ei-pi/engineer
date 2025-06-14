@@ -10,7 +10,7 @@ import { Modes } from "@common/definitions/modes";
 import { Obstacles, type ObstacleDefinition } from "@common/definitions/obstacles";
 import type { TFDamageConds } from "@common/definitions/statusFX";
 import { SyncedParticles, type SyncedParticleDefinition } from "@common/definitions/syncedParticles";
-import { type TFBuildingDefinition } from "@common/definitions/tfBuildings";
+import { type TFBuildingDefinition } from "@common/definitions/tf/tfBuildings";
 import type { JoinData } from "@common/packets/joinPacket";
 import { JoinedPacket } from "@common/packets/joinedPacket";
 import type { PacketDataIn } from "@common/packets/packet";

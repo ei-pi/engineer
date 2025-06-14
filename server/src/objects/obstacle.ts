@@ -225,7 +225,7 @@ export class Obstacle extends BaseGameObject.derive(ObjectCategory.Obstacle) {
                 this.game.pluginManager.emit("obstacle_will_destroy", {
                     obstacle: this,
                     params
-                })
+                }) !== undefined
             ) return;
 
             if (!this.definition.isWindow || this.definition.noCollisionAfterDestroyed) this.collidable = false;

@@ -9,7 +9,7 @@ import { DEFAULT_SCOPE, type ScopeDefinition } from "@common/definitions/items/s
 import { Skins } from "@common/definitions/items/skins";
 import { Loots, type WeaponDefinition } from "@common/definitions/loots";
 import { MapPings, type PlayerPing } from "@common/definitions/mapPings";
-import type { TFBuildingDefinition } from "@common/definitions/tfBuildings";
+import type { TFBuildingDefinition } from "@common/definitions/tf/tfBuildings";
 import type { GameOverData } from "@common/packets/gameOverPacket";
 import type { KillData } from "@common/packets/killPacket";
 import { DamageSources } from "@common/packets/killPacket";

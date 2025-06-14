@@ -1,133 +1,9 @@
-import type { Layer } from "../constants";
-import { GameConstants, ZIndexes } from "../constants";
-import { CircleHitbox, type Hitbox } from "../utils/hitbox";
-import { Angle } from "../utils/math";
-import { DefinitionType, ObjectDefinitions } from "../utils/objectDefinitions";
-import type { Vector } from "../utils/vector";
-import { Vec } from "../utils/vector";
-import type { BulletDefinition } from "./bullets";
-
-export const enum TFBuildingType {
-    TeleEntrance = "tf_tele_entrance",
-    TeleExit = "tf_tele_exit",
-    Sentry = "tf_sentry"
-}
-
-/*
-
-   [ START ]
-       |
-       v
-    Inactive - "other" built -> Activating
-                                    |
-   teleportDelay - Teleporting  activationTime
-        |             ^             |
-        v             |             v
-    Recharging  player on entry - Active
-        |                           ^
-        |___________________________|
-
-*/
-
-export enum TFTeleporterState {
-    Inactive,
-    Active,
-    Activating,
-    Teleporting,
-    Teleported,
-    Recharging
-}
-
-export const TFTeleporterConstants = {
-    /**
-     * Time it takes for a teleporter to activate
-     */
-    activationTime: 3000,
-    /**
-     * Players above this speed are ineligible for teleportation
-     */
-    sqSpeedCap: 0.005 ** 2,
-    /**
-     * The duration of the teleporting animation (timer starts
-     * when the player is moved). Recharge time is added onto this
-     */
-    teleportedAnimTme: 450,
-    /**
-     * The time for which someone must stand still on a teleporter
-     * before the teleportation process begins
-     */
-    standstill: 250,
-    /**
-     * The time between the teleportation process starting and the
-     * player being moved
-     */
-    teleportDelay: 250
-};
-
-export const enum TFSentryState {
-    Idle,
-    Targeting,
-    Attacking,
-    Disabled
-}
-
-export const enum TFSentryAnimation {
-    Firing,
-    FiringAlt,
-    DryFiring,
-    DryFiringAlt,
-    RocketFire,
-    DryRocketFire
-}
-
-export const TFSentryConstants = {
-    /**
-     * When idling, how long (in ms) does is take the sentry to go from
-     * one end of its idle rotation to the other end
-     */
-    scanTime: 2000,
-    /**
-     * The maximum deviation from 0° the sentry will turn to while idling & scanning
-     */
-    scanArc: Angle.degreesToRadians(45),
-    /**
-     * After losing a target, the sentry will remain pointed in that direction for this
-     * many milliseconds
-     */
-    lingerTime: 800,
-    /**
-     * The maximum rotational speed (in radians per millisecond) that the
-     * sentry can spin (relevant when snapping to a target)
-     */
-    maxTurnSpeed: Angle.degreesToRadians(270) / 1e3,
-    /**
-     * The maximum distance (in game units) at which a sentry can target players automatically
-     */
-    detectionRadius: 1100 / 49 * 4.5,
-
-    // wrangler stuff
-    /**
-     * Fire delay is multiplied by this constant when firing under the effects of the Wrangler
-     */
-    wranglerFireSpeedMult: 0.5,
-    /**
-     * Fire delay for rockets is multiplied by this constant when firing under the effects of the Wrangler
-     */
-    wranglerRocketFireSpeedMult: 2.25 / 3.06,
-    /**
-     * After the Wrangler is stowed (either by switching to another weapon, dropping the Wrangler, or dying),
-     * for how long is the sentry disabled?
-     */
-    wranglerDisableTime: 3e3,
-    /**
-     * Multiplies both incoming damage and repairs
-     */
-    wranglerDamageMod: 1 / 3,
-    /**
-     * Bonus to the Widowmaker for attacking the same target as your sentry gun
-     */
-    widowmakerDamageBonus: 1.1
-};
+import { GameConstants, ZIndexes, type Layer } from "../../constants";
+import { CircleHitbox, RectangleHitbox, type Hitbox } from "../../utils/hitbox";
+import { DefinitionType, ObjectDefinitions } from "../../utils/objectDefinitions";
+import { Vec, type Vector } from "../../utils/vector";
+import type { BulletDefinition } from "../bullets";
+import { TFBuildingType, TFSentryConstants, type TFSentryAnimation, type TFSentryState, type TFTeleporterState } from "./tfConstants";
 
 export interface TFBuildingDataMap {
     [TFBuildingType.TeleEntrance]: {
@@ -145,6 +21,13 @@ export interface TFBuildingDataMap {
         animations?: TFSentryAnimation[]
         aimPoint?: Vector
         angleTarget: number
+    }
+    [TFBuildingType.Dispenser]: {
+        enabled: boolean
+        metal: number
+        additions: number // 4 bits
+        removals: number // 3 bits
+        ids: number[]
     }
 }
 
@@ -164,6 +47,15 @@ export interface TFBuildingDefMap {
             readonly capacity: number
         }
         readonly laserSpot: Vector
+    }
+    [TFBuildingType.Dispenser]: {
+        readonly hitbox: RectangleHitbox // override
+        readonly hpRegen: number // hp/s
+        readonly adrenRegen: number // adren/s
+        readonly ammoRegen: number // fraction/s
+        readonly grenadeRegen: number // fraction/s
+        readonly metalRegen: number // metal/regen interval
+        readonly fireRegenDecrease: number // fraction
     }
 }
 
@@ -296,6 +188,44 @@ export const TFBuildings: TFDefinitions = new ObjectDefinitions<TFBuildingDefini
         ],
         noCollisions: false,
         zIndex: ZIndexes.ObstaclesLayer1
+    },
+    {
+        idString: TFBuildingType.Dispenser,
+        name: "Dispenser",
+        defType: DefinitionType.TFBuilding,
+        zIndex: ZIndexes.ObstaclesLayer2,
+        levels: [
+            {
+                hitbox: RectangleHitbox.fromRect(7, 7),
+                maxHealth: 150,
+                hpRegen: 10,
+                adrenRegen: 2,
+                ammoRegen: 0.2,
+                grenadeRegen: 0.05,
+                metalRegen: 40,
+                fireRegenDecrease: 1
+            },
+            {
+                hitbox: RectangleHitbox.fromRect(7, 8),
+                maxHealth: 180,
+                hpRegen: 15,
+                adrenRegen: 3,
+                ammoRegen: 0.3,
+                grenadeRegen: 0.1,
+                metalRegen: 50,
+                fireRegenDecrease: 1
+            },
+            {
+                hitbox: RectangleHitbox.fromRect(7, 8),
+                maxHealth: 216,
+                hpRegen: 20,
+                adrenRegen: 4,
+                ammoRegen: 0.4,
+                grenadeRegen: 0.15,
+                metalRegen: 60,
+                fireRegenDecrease: 0.5
+            }
+        ]
     }
 ]);
 

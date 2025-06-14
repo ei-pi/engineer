@@ -8,7 +8,7 @@ import { randomFloat } from "@common/utils/random";
 import { Vec, type Vector } from "@common/utils/vector";
 import type { Game } from "../../game";
 import type { GameObject } from "../../objects/gameObject";
-import { Player } from "../../objects/player";
+import type { Player } from "../../objects/player";
 import { Projectile, type ProjectileParams } from "../../objects/projectile";
 
 const shortCircuitProjectile = "tf_short_circuit_nrg_ball";
