@@ -161,7 +161,7 @@
   [x] An actual HUD for creating/destroying buildings
     [x] Construction PDA
     [x] Destruction PDA
-[ ] Wrenches
+[x] Wrenches
   [x] Stock wrench
     [x] Basic melee
       [x] Art
@@ -234,7 +234,7 @@
     [x] Repair penalty
   [x] Eureka Effect
     [x] Schema entry & animation
-    [ ] Reload teleports to exit (with delay, give visual indicator)
+    [x] Reload teleports to exit (with delay, give visual indicator)
   [x] Gunslinger
     [x] Basic melee
     [x] Health boost
@@ -283,6 +283,9 @@
   [x] When redeploying an upgraded building, use the correct max hp for the hud bar
   [x] Teleporter recharge doesn't show up in HUD
   [x] Building one tele with E.E. and the other without
+  [x] Crit Grenade Launcher creates bullets that live forever
+  [x] Investigate using the bloom filter to give nicer visual indicators for crits (accepted)
+  [x] Don't tint toolboxes and PDAs! (crit-boosting)
   [ ] Misc. balancing stuffs
     [ ] Dispenser rock
     [ ] Dispenser healing w/ armor

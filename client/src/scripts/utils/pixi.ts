@@ -227,14 +227,19 @@ export class SuroiSprite extends Sprite {
         return Texture.from(frame);
     }
 
+    protected _frame: string;
+    get frame(): string { return this._frame; }
+
     constructor(frame?: string) {
         super(frame ? SuroiSprite.getTexture(frame) : undefined);
+        this._frame = frame ?? "_missing_texture";
         this.anchor.set(0.5);
         this.setPos(0, 0);
     }
 
     setFrame(frame: string): this {
         this.texture = SuroiSprite.getTexture(frame);
+        this._frame = frame;
         return this;
     }
 

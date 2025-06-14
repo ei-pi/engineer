@@ -202,7 +202,7 @@ export class TFSentryConstructor extends TFSentryUpgradeAnimator {
         this.barrel
             .setFrame(this.withMiniTeam("tf_sentry_ua_0_barrel"))
             .setZIndex(3)
-            .setPivot(Vec.create(-33.36 * this.miniScale, 0))
+            .setPivot(Vec.create(-33.36 * this.miniScale, 12.32))
             .setVisible(false);
 
         this.baseContainer.addChild(
@@ -570,8 +570,8 @@ export class TFSentryConstructor extends TFSentryUpgradeAnimator {
             this.barrel.pivot.x = this.miniScale * -80.46;
         }
 
-        if (interp < 0.828) {
-            const backUpInterp = Numeric.remap(interp, 0.8, 0.828, 0, 1);
+        if (interp < 0.875) {
+            const backUpInterp = Numeric.remap(interp, 0.8, 0.875, 0, 1);
 
             this.body.pivot.x = this.miniScale * Numeric.lerp(35.83, 70.49, backUpInterp);
             this.chassis.pivot.x = this.miniScale * Numeric.lerp(-44.46, -9.8, backUpInterp);
@@ -588,7 +588,7 @@ export class TFSentryConstructor extends TFSentryUpgradeAnimator {
             this.barrel.pivot.x = this.miniScale * -45.8;
         }
 
-        if (interp < 0.864) return;
+        if (interp < 0.9) return;
 
         if (this._startCloseHolder) {
             this._startCloseHolder = false;
@@ -596,7 +596,7 @@ export class TFSentryConstructor extends TFSentryUpgradeAnimator {
             this.holder.setFrame(this.withMiniTeam("tf_sentry_ua_0_holder_2"));
         }
 
-        if (interp < 0.9) return;
+        if (interp < 0.95) return;
         if (this._finishCloseHolder) {
             this._finishCloseHolder = false;
 
@@ -609,7 +609,7 @@ export class TFSentryConstructor extends TFSentryUpgradeAnimator {
                 .pivot.x = this.miniScale * 39.14;
         }
 
-        if (interp < 0.95) return;
+        if (interp < 0.975) return;
         if (this._finishBuild) {
             this._finishBuild = false;
 

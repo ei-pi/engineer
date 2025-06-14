@@ -213,7 +213,7 @@ A wrench better suited at smacking others, so long as they don't have a Flare Gu
 ### Eureka Effect
 
 ```diff
-+ Press 'reload' to teleport to your Teleporter Exit (regardless of if it is active)
++ Press 'alt fire' to teleport to your Teleporter Exit (regardless of if it is active)
 + -50% construction & upgrade cost for teleporters (50 -> 25; 200 -> 100)
 - Construction boost halved (+150% -> +75%)
 - -20% metal from all sources
@@ -579,6 +579,9 @@ Here is a list of changes made to mechanics/items when porting them from TF2.
 
 - ### Gunslinger health boost
     Max health boots in suroi work based on percentages. Thus, the Gunslinger's health increase (125 -> 150) was translated as a percentage (20%).
+
+- ### Eureka Effect
+    Spawn rooms don't exist in the base game, so the Eureka Effect just teleports to the Teleporter Exit, without asking for a destination. If the teleporter exit is destroyed during the animation, the animation continues, but at the end, the player isn't teleported.
 
 ### Engineer buildings
 

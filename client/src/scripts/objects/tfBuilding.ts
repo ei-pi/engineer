@@ -130,6 +130,8 @@ export class TFBuilding<Type extends TFBuildingType = TFBuildingType> extends Ga
             && !player.downed
             && !player.dead
             && !player.tfPdaActive
+            && !player.tfEurekaEffectTeleporting
+            && !player.tfChargingShot
             && player.tfHauling === undefined
             && player.action.type === PlayerActions.None
             && this.ownerId === player.id;
@@ -775,7 +777,7 @@ class TFTeleporterEntrance extends TFTeleporter<TFBuildingType.TeleEntrance> {
         super._updateRingAndGlow(false);
 
         if (this.ownedByActivePlayer) {
-            const recharging = this.state === TFTeleporterState.Recharging;
+            const recharging = this.state === TFTeleporterState.Recharging && Game.activePlayer?.tfHauling !== this.definition;
 
             TFBuildingHUDManager.teleEntranceHud.setRechargeState(recharging);
             if (recharging) {

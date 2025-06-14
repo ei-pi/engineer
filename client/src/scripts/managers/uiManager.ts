@@ -38,6 +38,7 @@ import { ScreenRecordManager } from "./screenRecordManager";
 import { SoundManager } from "./soundManager";
 import { TFBuildingHUDManager } from "./tf/tfBuildingHudManager";
 import { TFPdaHUD } from "./tf/tfPdaHudManager";
+import { TFBuildingType } from "@common/definitions/tf/tfConstants";
 
 function safeRound(value: number): number {
     if (0 < value && value <= 1) return 1;
@@ -901,6 +902,10 @@ class UIManagerClass {
             let updateBlueprint = false;
             if (tfPlacingBuilding !== undefined) {
                 activePlayer.tfHauling = tfPlacingBuilding.type;
+
+                if (tfPlacingBuilding.type.idString === TFBuildingType.TeleEntrance) {
+                    TFBuildingHUDManager.teleEntranceHud.setRechargeState(false);
+                }
                 activePlayer.tfHaulingMini = tfPlacingBuilding.mini;
                 activePlayer.tfPlacementOrientation = tfPlacingBuilding.orientation;
                 updateBlueprint = true;

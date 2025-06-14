@@ -23,6 +23,7 @@ export type StatusFXDefinition = LoosenNumerics<typeof statusFxs[number]> & Base
 
 export const enum StatusFXIds {
     TFCritBoosted = "tf_crit_boosted",
+    TFRevengeCrits = "tf_revenge_crits",
     TFMiniCritBoosted = "tf_mini_crit_boosted",
     TFMarkedForDeath = "tf_marked_for_death",
     TFBleeding = "tf_bleeding",
@@ -41,6 +42,13 @@ const statusFxs = [
         name: "Crits",
         defType: DefinitionType.StatusFX,
         damageMod: 3
+    },
+    {
+        // alias for crit-boosted, allows frontier justice to co-exist with regular crit boost
+        // if you want to crit-boost someone, use the above
+        idString: StatusFXIds.TFRevengeCrits,
+        name: "Crits",
+        defType: DefinitionType.StatusFX
     },
     {
         idString: StatusFXIds.TFMiniCritBoosted,

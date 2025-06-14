@@ -26,8 +26,9 @@ import { FloorNames, FloorTypes } from "@common/utils/terrain";
 import { areFriendlyTeams, teamForIdx, TFTeam, withTeamName, type TFTeamObj } from "@common/utils/tfTeam";
 import { Vec, type Vector } from "@common/utils/vector";
 import $ from "jquery";
+import { AdvancedBloomFilter, BloomFilter } from "pixi-filters";
 import type { ObservablePoint } from "pixi.js";
-import { Color, Container, Graphics, Text } from "pixi.js";
+import { Color, Container, Graphics, Text, type ColorSource, type Filter } from "pixi.js";
 import { GameConsole } from "../console/gameConsole";
 import { Game } from "../game";
 import { CameraManager } from "../managers/cameraManager";
@@ -38,6 +39,7 @@ import { ParticleManager } from "../managers/particleManager";
 import { ClientPerkManager, ClientStatusFxManager } from "../managers/schemaManagers";
 import { SoundManager, type GameSound } from "../managers/soundManager";
 import { TFBuildingHUDManager } from "../managers/tf/tfBuildingHudManager";
+import { TFPdaHUD } from "../managers/tf/tfPdaHudManager";
 import { UIManager } from "../managers/uiManager";
 import { BULLET_WHIZ_SCALE, DIFF_LAYER_HITBOX_OPACITY, HITBOX_COLORS, PIXI_SCALE, TEAMMATE_COLORS, UI_DEBUG_MODE } from "../utils/constants";
 import { DebugRenderer } from "../utils/debugRenderer";
@@ -51,10 +53,9 @@ import { Loot } from "./loot";
 import type { Obstacle } from "./obstacle";
 import type { Projectile } from "./projectile";
 import { type TFBuilding } from "./tfBuilding";
-import { TFPdaHUD } from "../managers/tf/tfPdaHudManager";
 
-const tfCritEffectColors: Record<string, number> = {};
-const tfMiniCritEffectColors: Record<string, number> = {};
+const tfCritEffectColors: Record<string, ColorSource> = {};
+const tfMiniCritEffectColors: Record<string, ColorSource> = {};
 
 export class Player extends GameObject.derive(ObjectCategory.Player) {
     teamID!: number;
@@ -297,6 +298,8 @@ export class Player extends GameObject.derive(ObjectCategory.Player) {
         return this._tfChargeShotEffect;
     }
 
+    tfChargingShot = false;
+
     tfSpeedBoosted = false;
 
     protected _tfSbTrailPoints: Vector[] = [];
@@ -338,7 +341,7 @@ export class Player extends GameObject.derive(ObjectCategory.Player) {
                     spawnOptions: () => ({
                         frames: "ripple_particle",
                         position: This.position,
-                        zIndex: ZIndexes.Players - 1,
+                        zIndex: This.container.zIndex - 1,
                         lifetime: 1000,
                         tint: new Color({ h: This.tfTeam.hue + random(0, 10), s: 80, l: 70 }).toNumber(),
                         layer: This.layer,
@@ -362,7 +365,7 @@ export class Player extends GameObject.derive(ObjectCategory.Player) {
                     spawnOptions: () => ({
                         frames: "follow_trail",
                         position: randomPointInsideCircle(This.position, 3),
-                        zIndex: ZIndexes.Players + 1,
+                        zIndex: This.container.zIndex + 1,
                         lifetime: 1000,
                         tint: new Color({ h: This.tfTeam.hue + random(0, 30), s: random(60, 90), l: random(50, 90) }).toNumber(),
                         layer: This.layer,
@@ -408,6 +411,173 @@ export class Player extends GameObject.derive(ObjectCategory.Player) {
                 trail = undefined;
                 shimmer?.destroy();
                 shimmer = undefined;
+            }
+        };
+    })();
+
+    tfEurekaEffectTeleporting = false;
+
+    protected _tfEurekaEffectAnimManager = (() => {
+        const This = this;
+        let active = false;
+        let bloomFilter: AdvancedBloomFilter | undefined;
+
+        let stopTimeout: Timeout | undefined;
+
+        let weaponImage: SuroiSprite | undefined;
+        let savedFilters: Filter[] | undefined;
+
+        let startTime: number | undefined;
+
+        return {
+            get _bloomFilter() { return bloomFilter; },
+            get bloomFilter() {
+                return bloomFilter ??= new AdvancedBloomFilter({ brightness: 1 });
+            },
+
+            get active(): boolean { return active; },
+            set active(b: boolean) {
+                if (active === b) return;
+                active = b;
+
+                stopTimeout?.kill();
+                if (active) {
+                    weaponImage ??= This.images.weapon;
+                    const current = weaponImage.filters;
+
+                    // yes, despite what the typings say, this can be either null or undefined
+                    if (current) {
+                        savedFilters = [current].flat();
+                    }
+
+                    weaponImage.filters = this.bloomFilter;
+                    startTime = Date.now();
+                    stopTimeout = Game.addTimeout(() => this.stop(), TFConstants.eurekaEffectTeleportAnimTime);
+
+                    const origin = Vec.clone(This.position);
+                    ParticleManager.spawnParticles(
+                        20,
+                        () => {
+                            const angle = randomRotation();
+                            const distFactor = Math.random();
+                            const distStart = Numeric.lerp(0.1, 2, distFactor);
+                            const distDeviation = randomFloat(2, 6);
+                            const deviation = randomFloat(1, 5) * π;
+
+                            const traveledDist = distStart * distDeviation * deviation;
+
+                            const end = Vec.add(
+                                origin,
+                                Vec.fromPolar(
+                                    angle + deviation,
+                                    distDeviation * distStart
+                                )
+                            );
+
+                            return {
+                                frames: "follow_trail",
+                                position: Vec.add(origin, Vec.fromPolar(angle, distStart)),
+                                zIndex: ZIndexes.ObstaclesLayer4,
+                                lifetime: TFConstants.eurekaEffectTeleportAnimTime * 2,
+                                tint: new Color({ h: This.tfTeam.hue, s: random(80, 100), l: random(50, 70) }).toNumber(),
+                                layer: This.layer,
+                                onUpdate: (part, interp) => {
+                                    if (interp < 0.5) {
+                                        interp *= 2;
+
+                                        part.position = Vec.add(
+                                            origin,
+                                            Vec.fromPolar(
+                                                angle + deviation * (interp ** 2),
+                                                Numeric.lerp(1, distDeviation, interp ** 2) * distStart
+                                            )
+                                        );
+
+                                        part.alpha = interp * 0.8;
+                                    } else {
+                                        interp = 2 * (interp - 0.5);
+                                        part.alpha = 0.8 * (1 - interp);
+
+                                        part.position = Vec.add(
+                                            end,
+                                            Vec.fromPolar(
+                                                angle + deviation + HALF_PI,
+                                                traveledDist * interp
+                                            )
+                                        );
+                                    }
+                                },
+                                speed: Vec.create(0, 0),
+                                alpha: 0,
+                                scale: {
+                                    start: Numeric.lerp(0.9, 0.4, distFactor),
+                                    end: Numeric.lerp(0.5, 0.2, distFactor)
+                                }
+                            };
+                        }
+                    );
+
+                    for (let i = 0; i < 5; ++i) {
+                        ParticleManager.spawnParticle({
+                            frames: withTeamName("tf_tele_ring", This.tfTeam),
+                            position: origin,
+                            zIndex: ZIndexes.ObstaclesLayer2,
+                            lifetime: TFConstants.eurekaEffectTeleportAnimTime,
+                            layer: This.layer,
+                            speed: Vec.create(0, 0),
+                            alpha: {
+                                start: 0,
+                                end: 1
+                            },
+                            scale: {
+                                start: 1 + 0.5 * i,
+                                end: 0.5 + 0.05 * i
+                            }
+                        });
+                    }
+                } else {
+                    this.stop();
+                }
+            },
+            update(): void {
+                if (!active || startTime === undefined || bloomFilter === undefined || weaponImage === undefined) return;
+
+                const interp = (Date.now() - startTime) / TFConstants.eurekaEffectTeleportAnimTime;
+
+                if (interp < 0.5) {
+                    bloomFilter.brightness = Numeric.lerp(1, 3, interp * 2);
+                } else if (interp < 0.9) {
+                    bloomFilter.brightness = 3;
+                } else {
+                    bloomFilter.brightness = Numeric.remap(interp, 0.9, 1, 3, 6);
+                }
+            },
+            stop(): void {
+                stopTimeout?.kill();
+                stopTimeout = undefined;
+                active = false;
+
+                if (weaponImage !== undefined) {
+                    // @ts-expect-error pixi typings being wrong bruh (undefined & null are allowed as values)
+                    weaponImage.filters = savedFilters;
+
+                    if (savedFilters !== undefined) {
+                        savedFilters.length = 0;
+                        savedFilters = undefined;
+                    }
+                }
+            },
+            destroy(): void {
+                stopTimeout?.kill();
+                stopTimeout = undefined;
+                bloomFilter?.destroy();
+                bloomFilter = undefined;
+                weaponImage = undefined;
+
+                if (savedFilters !== undefined) {
+                    savedFilters.length = 0;
+                    savedFilters = undefined;
+                }
             }
         };
     })();
@@ -668,6 +838,9 @@ export class Player extends GameObject.derive(ObjectCategory.Player) {
             this._tfSbTrailPoints.length = 0;
             this._tfSbTrailOffsets.length = 0;
         }
+
+        this._tfEurekaEffectAnimManager.update();
+
         this._lastUpdate = now;
     }
 
@@ -780,7 +953,7 @@ export class Player extends GameObject.derive(ObjectCategory.Player) {
             ClientStatusFxManager.overwrite(data.statusFx);
 
             this.tfMiniCritBoosted = ClientStatusFxManager.hasItem(StatusFXIds.TFMiniCritBoosted);
-            this.tfCritBoosted = ClientStatusFxManager.hasItem(StatusFXIds.TFCritBoosted);
+            this.tfCritBoosted = ClientStatusFxManager.hasItem(StatusFXIds.TFCritBoosted) || ClientStatusFxManager.hasItem(StatusFXIds.TFRevengeCrits);
             const wasSb = this.tfSpeedBoosted;
             this.tfSpeedBoosted = ClientStatusFxManager.hasItem(StatusFXIds.TFSpeedBoost);
 
@@ -793,7 +966,7 @@ export class Player extends GameObject.derive(ObjectCategory.Player) {
             }
 
             if (this.tfCritBoosted && !this.dead) {
-                this.tfCritParticlesEmitter.active = true;
+                this.tfCritParticlesEmitter.active = !this.tfPdaActive && this.tfHauling === undefined;
             } else if (this._tfCritParticlesEmitter !== undefined) {
                 this._tfCritParticlesEmitter.active = false;
             }
@@ -805,8 +978,6 @@ export class Player extends GameObject.derive(ObjectCategory.Player) {
         if (data.tfDoBleedTick) {
             this.hitEffect(randomPointInsideCircle(this.position, 1), randomRotation(), "bleed");
         }
-
-        this._tfTeleFxManager.active = data.tfDoTeleportFx;
 
         if (data.doHitEffect !== undefined) {
             this.hitEffect(
@@ -824,15 +995,6 @@ export class Player extends GameObject.derive(ObjectCategory.Player) {
         }
 
         this.tfMarkedForDeathEffect.container.visible = this.tfMarkedForDeath;
-
-        const critTint = this.tfCritBoosted
-            ? tfCritEffectColors[this.tfTeam.imgSuffix] ??= new Color({ h: this.tfTeam.hue, s: 100, l: 80 }).toNumber()
-            : this.tfMiniCritBoosted
-                ? tfMiniCritEffectColors[this.tfTeam.imgSuffix] ??= new Color({ h: this.tfTeam.hue, s: 30, l: 80 }).toNumber()
-                : 0xFFFFFF;
-
-        this.images.weapon.setTint(critTint);
-        this.images.altWeapon.setTint(critTint);
 
         this.rotation = data.rotation;
 
@@ -999,6 +1161,7 @@ export class Player extends GameObject.derive(ObjectCategory.Player) {
             }
 
             const wasActive = this._tfChargeShotEffect?.active ?? false;
+            this.tfChargingShot = tfChargingShot;
             this.tfChargeShotEffect.active = tfChargingShot;
             if (wasActive && !tfChargingShot) {
                 ParticleManager.spawnParticles(10, () => {
@@ -1119,6 +1282,7 @@ export class Player extends GameObject.derive(ObjectCategory.Player) {
             if (this.isActivePlayer) {
                 InputManager.tfBuildPdaActive = tfBuildPdaActive;
                 InputManager.tfDestroyPdaActive = tfDestroyPdaActive;
+
                 TFPdaHUD.refresh();
             }
 
@@ -1262,6 +1426,17 @@ export class Player extends GameObject.derive(ObjectCategory.Player) {
                 backMeleeSprite.setPos(onBack.position.x, onBack.position.y);
                 backMeleeSprite.setAngle(onBack.angle);
             }
+        }
+
+        this.updateWeaponTint();
+
+        this._tfTeleFxManager.active = data.tfDoTeleportFx;
+
+        this._tfEurekaEffectAnimManager.active = data.tfDoEurekaAnim;
+        this.tfEurekaEffectTeleporting = data.tfDoEurekaAnim;
+
+        if (this.isActivePlayer) {
+            InputManager.tfEurekaEffectAnim = this.tfEurekaEffectTeleporting;
         }
 
         const tfRescueRangerYoinkTarget = data.tfRescueRangerYoinkTarget;
@@ -1566,6 +1741,33 @@ export class Player extends GameObject.derive(ObjectCategory.Player) {
         return weaponDef.itemType === ItemType.Gun && weaponDef.isDual
             ? weaponDef.leftRightOffset * PIXI_SCALE
             : 0;
+    }
+
+    protected setWeaponTints(tint: ColorSource): void {
+        this.images.weapon.setTint(tint);
+        this.images.altWeapon.setTint(tint);
+    }
+
+    updateWeaponTint(): void {
+        let tint: ColorSource = 0xFFFFFF;
+        let filters: Filter[] = [];
+
+        // eureka effect taunt overrides our tint/filter
+        if (this.tfEurekaEffectTeleporting) return;
+
+        if (!this.tfPdaActive && this.tfHauling === undefined) {
+            if (this.tfCritBoosted) {
+                tint = tfCritEffectColors[this.tfTeam.imgSuffix] ??= new Color({ h: this.tfTeam.hue, s: 100, l: 80 });
+
+                filters = [new BloomFilter()];
+            } else if (this.tfMiniCritBoosted) {
+                tint = tfMiniCritEffectColors[this.tfTeam.imgSuffix] ??= new Color({ h: this.tfTeam.hue, s: 30, l: 80 });
+                filters = [new BloomFilter()];
+            }
+        }
+
+        this.images.weapon.filters = this.images.altWeapon.filters = filters;
+        this.setWeaponTints(tint);
     }
 
     updateTeammateName(): void {
@@ -2098,6 +2300,9 @@ export class Player extends GameObject.derive(ObjectCategory.Player) {
         return Game.teamMode
             && !player.downed
             && !player.tfIsHauling
+            && !player.tfChargingShot
+            && !player.tfPdaActive
+            && !player.tfEurekaEffectTeleporting
             && this.downed
             && !this.beingRevived
             && this !== player
@@ -2992,6 +3197,7 @@ export class Player extends GameObject.derive(ObjectCategory.Player) {
         this._tfFireParticlesEmitter?.destroy();
         this._tfFireParticlesEmitter = undefined;
         this._tfTeleFxManager.destroy();
+        this._tfEurekaEffectAnimManager.destroy();
         this.actionSound?.stop();
         clearInterval(this.bleedEffectInterval);
         if (this.isActivePlayer) $("#action-container").hide();

@@ -199,7 +199,7 @@ export class Loot extends GameObject.derive(ObjectCategory.Loot) {
     }
 
     canInteract(player: Player): boolean {
-        if (player.dead || player.downed) return false;
+        if (player.dead || player.downed || player.tfPdaActive || player.tfEurekaEffectTeleporting) return false;
 
         const inventory = UIManager.inventory;
         const { weapons, lockedSlots } = inventory;

@@ -876,6 +876,7 @@ class TFTeleporterEntrance extends TFTeleporter<TFBuildingType.TeleEntrance> {
     private _isValidTeleportTarget(player: Player): boolean {
         return !player.dead
             && !player.disconnected
+            && !player.tfEurekaEffectTeleporting
             && areFriendlyPlayers(this.owner, player)
             && this.hitbox.collidesWith(player.hitbox)
             && Vec.squaredLength(player.movementVector) <= TFTeleporterConstants.sqSpeedCap;

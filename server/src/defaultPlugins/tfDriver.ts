@@ -29,7 +29,7 @@ import { TFCrossbowSyringe } from "./tf/crossbowSyringe";
 import { ffa } from "./tf/gamemodes/ffa";
 import { TFScNrgBall } from "./tf/scNrgBall";
 import { TFPill } from "./tf/tfPill";
-import { axtinguisherId, cowManglerChargeId, cowManglerId, crusadersCrossbowId, directPillExplosionId, disciplinaryActionId, eurekaEffectId, flareGunId, frontierJusticeAusId, frontierJusticeId, grenadeLauncherId, grenadeLauncherPill, gunslingerId, isFrontierJustice, jagId, neonAnnihilatorId, pomsonId, rescueRangerId, rollerPillExplosionId, scExplosionId, shortCircuitId, southernHospitalityId, specialAmmoId, ullapoolCaberId, ullapoolCaberUsedId, widowmakerId, wranglerId } from "./tf/tfUtils";
+import { axtinguisherId, cowManglerChargeId, cowManglerExplosionId, cowManglerId, crusadersCrossbowId, directPillExplosionId, disciplinaryActionId, eurekaEffectId, flareGunId, frontierJusticeAusId, frontierJusticeId, grenadeLauncherId, grenadeLauncherPill, gunslingerId, isFrontierJustice, jagId, neonAnnihilatorId, pomsonId, rescueRangerId, rollerPillExplosionId, scExplosionId, shortCircuitId, southernHospitalityId, specialAmmoId, ullapoolCaberId, ullapoolCaberUsedId, widowmakerId, wranglerId } from "./tf/tfUtils";
 
 export type TFGamemode = (plugin: TFDriver) => void;
 
@@ -185,6 +185,7 @@ export class TFDriver extends GamePlugin {
 
             switch (params.source.definition.idString) {
                 case pomsonId: {
+                    if (params.options.reflectionCount) break;
                     ev.cancel();
 
                     let timeouts = pomsonFireTimeouts.get(shooter);
@@ -226,6 +227,13 @@ export class TFDriver extends GamePlugin {
             switch (bullet.sourceGun.definition.idString) {
                 case crusadersCrossbowId: {
                     Object.setPrototypeOf(bullet, TFCrossbowSyringe.prototype);
+                    break;
+                }
+                case shortCircuitId:
+                case cowManglerId: {
+                    if (bullet.tfAttributes?.tfCrit) {
+                        (bullet as Mutable<Bullet>).tfAttributes = { tfMiniCrit: true, tfCrit: false };
+                    }
                     break;
                 }
             }
@@ -275,7 +283,7 @@ export class TFDriver extends GamePlugin {
                 case frontierJusticeAusId: {
                     if (player.tfRevengeCrits > 0) {
                         if (player.tfRevengeCrits === 1) {
-                            this.game.addTimeout(() => player.statusFx.removeItem(StatusFXIds.TFCritBoosted), 0);
+                            this.game.addTimeout(() => player.statusFx.removeItem(StatusFXIds.TFRevengeCrits), 0);
                         }
 
                         --player.tfRevengeCrits;
@@ -347,7 +355,7 @@ export class TFDriver extends GamePlugin {
         this.on("inv_item_use_alt", (item, ev) => {
             const player = item.owner;
 
-            if (!item.isGun || player.tfIsHauling) return;
+            if (player.tfIsHauling || player.tfPdaActive) return;
 
             switch (item.definition.idString) {
                 case wranglerId: {
@@ -374,7 +382,7 @@ export class TFDriver extends GamePlugin {
 
                     const proj = new TFScNrgBall(
                         player.game,
-                        determineProjectileSpawn(item, player),
+                        determineProjectileSpawn(item as GunItem, player),
                         player.layer,
                         item,
                         player
@@ -446,8 +454,9 @@ export class TFDriver extends GamePlugin {
                 }
                 case cowManglerId: {
                     const def = Guns.fromString(cowManglerId);
+                    const it = item as GunItem;
 
-                    if (item.ammo < def.capacity) break;
+                    if (it.ammo < def.capacity) break;
                     if ((manglerChargeShotTimeouts.get(player)?.size ?? 0) !== 0) {
                         ev.cancel();
                         break;
@@ -466,27 +475,27 @@ export class TFDriver extends GamePlugin {
                     const timeout = this.game.addTimeout(() => {
                         timeouts.delete(timeout);
 
-                        item.ammo = 0;
+                        it.ammo = 0;
                         player.dirty.weapons = true;
                         player.tfChargingShot = false;
                         player.setDirty();
 
                         // @ts-expect-error silli
-                        item._consecutiveShots = 0;
+                        it._consecutiveShots = 0;
                         // @ts-expect-error silli
-                        item._reloadTimeout?.kill();
+                        it._reloadTimeout?.kill();
                         // @ts-expect-error silli
-                        item._reloadTimeout = this.game.addTimeout(
-                            () => item.reload(true),
-                            item.definition.fireDelay
+                        it._reloadTimeout = this.game.addTimeout(
+                            () => it.reload(true),
+                            it.definition.fireDelay
                         );
 
                         this.game.addBullet(
-                            item,
+                            it,
                             player,
                             {
                                 idString: "cow_mangler_charge",
-                                position: determineProjectileSpawn(item, player),
+                                position: determineProjectileSpawn(it, player),
                                 rotation: player.rotation + HALF_PI + Angle.degreesToRadians(randomFloat(-0.5, 0.5)),
                                 layer: player.layer,
                                 tfTeam: player.tfTeam,
@@ -503,6 +512,84 @@ export class TFDriver extends GamePlugin {
                     player.recoil.active = true;
                     player.recoil.time = player.game.now + chargeTime;
                     player.recoil.multiplier = def.recoilMultiplier;
+                    break;
+                }
+                case eurekaEffectId: {
+                    const teleExit = player.tfBuildings.get(TFBuildingType.TeleExit);
+
+                    if (
+                        teleExit === undefined
+                        || teleExit.dead
+                        || teleExit.upgrading
+                        || player.tfEurekaEffectTeleporting
+                        || player.tfIsBeingTeleported
+                        || player.dead
+                        || player.disconnected
+                        || player.downed
+                    ) {
+                        break;
+                    }
+
+                    player.action?.cancel();
+                    player.action = undefined;
+                    player.tfEurekaEffectTeleporting = true;
+                    player.movement.up = false;
+                    player.movement.left = false;
+                    player.movement.right = false;
+                    player.movement.down = false;
+                    player.setDirty();
+
+                    this.game.addTimeout(() => {
+                        player.tfEurekaEffectTeleporting = false;
+
+                        if (
+                            teleExit.dead
+                            || teleExit.upgrading
+                            || player.tfIsBeingTeleported
+                            || player.dead
+                            || player.disconnected
+                            || player.downed
+                        ) { return; }
+
+                        const teleEntrance = player.tfBuildings.get(TFBuildingType.TeleEntrance);
+
+                        const target = player;
+                        if (teleEntrance !== undefined) {
+                            teleEntrance._doTeleportTimeout = undefined;
+                            if (teleEntrance.specificData.teleportTarget?.[0] === target) {
+                                teleEntrance.specificData.teleportTarget = undefined;
+                            }
+                        }
+
+                        target.position = Vec.clone(teleExit.position);
+                        target.rotation = teleExit.rotation;
+                        target.layer = teleExit.layer;
+                        target.updateObjects = true;
+                        target.tfIsBeingTeleported = false;
+                        target.forceRotation = true;
+                        target.setDirty();
+
+                        // telefragging
+                        for (const player of this.game.grid.intersectsHitbox(target.hitbox, target.layer)) {
+                            // ignore this object if
+                            if (
+                                !player.isPlayer                              // it's not a player
+                                || player.dead                                // they're dead
+                                || areFriendlyPlayers(player, target)         // they're friendly
+                                || !player.hitbox.collidesWith(target.hitbox) // the hitboxes aren't intersecting
+                            ) continue;
+
+                            // telefrag
+                            player.health = 0;
+                            player.piercingDamage({
+                                amount: Infinity,
+                                source: DamageSources.TFTelefrag,
+                                tfTelefragger: target
+                            });
+                        }
+
+                        this.game.grid.updateObject(target);
+                    }, TFConstants.eurekaEffectTeleportAnimTime);
                     break;
                 }
             }
@@ -567,29 +654,29 @@ export class TFDriver extends GamePlugin {
             }
         });
 
-        this.on("player_input", ({ player }) => {
+        this.on("player_input", ({ player, packet: { actions } }) => {
             if (!wranglerMap.has(player)) wranglerMap.set(player, false);
-            const oldVal = wranglerMap.get(player) ?? false;
+            const hadWrangler = wranglerMap.get(player) ?? false;
 
             const isWrangler = player.activeItemDefinition.idString === wranglerId;
             wranglerMap.set(player, isWrangler);
 
             if (!isWrangler) {
                 player.inventory.items.setItem(specialAmmoId, Infinity);
-                player.dirty.items ||= oldVal !== isWrangler;
+                player.dirty.items ||= hadWrangler !== isWrangler;
             }
 
             if (
                 isFrontierJustice(player.activeItemDefinition.idString)
                 && player.tfRevengeCrits > 0
             ) {
-                player.statusFx.addItem(StatusFXIds.TFCritBoosted);
+                player.statusFx.addItem(StatusFXIds.TFRevengeCrits);
             } else {
-                player.statusFx.removeItem(StatusFXIds.TFCritBoosted);
+                player.statusFx.removeItem(StatusFXIds.TFRevengeCrits);
             }
 
             const sentry = player.tfBuildings.get(TFBuildingType.Sentry);
-            if (oldVal === isWrangler || sentry === undefined) return;
+            if (hadWrangler === isWrangler || sentry === undefined) return;
 
             if (isWrangler) {
                 clearTimeout(wranglerTimeouts.get(player));
@@ -1174,7 +1261,8 @@ export class TFDriver extends GamePlugin {
 
             const now = this.game.now;
 
-            switch (weaponUsed?.definition.idString) {
+            const idString = weaponUsed?.definition.idString;
+            switch (idString) {
                 case widowmakerId: {
                     if (
                         !selfDamage
@@ -1256,11 +1344,18 @@ export class TFDriver extends GamePlugin {
                 }
                 case directPillExplosionId:
                 case rollerPillExplosionId:
+                case cowManglerExplosionId:
                 case cowManglerChargeId:
                 case cowManglerId:
                 case grenadeLauncherId: {
                     if (selfDamage) {
                         (params as Mutable<DamageParams>).amount *= TFConstants.explosiveSelfDamage;
+                    }
+
+                    if (idString === cowManglerChargeId || idString === cowManglerId || idString === cowManglerExplosionId) {
+                        (params as Mutable<DamageParams>).tfAttributes = {
+                            tfMiniCrit: (params.tfAttributes?.tfMiniCrit || params.tfAttributes?.tfCrit) ?? false, tfCrit: false
+                        };
                     }
                     break;
                 }

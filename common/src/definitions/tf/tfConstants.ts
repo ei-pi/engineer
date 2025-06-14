@@ -275,7 +275,13 @@ export const TFConstants = {
     /**
      * Multiplier for damage from explosive weapons (aka Cow Mangler & Grenade Launcher) onto their owner
      */
-    explosiveSelfDamage: 0.8
+    explosiveSelfDamage: 0.8,
+
+    /**
+     * When the Eureka Effect's special teleport ability is used, an animation is played before teleporting.
+     * This is the duration of that animation
+     */
+    eurekaEffectTeleportAnimTime: 2.1e3
 };
 
 export const enum TFBuildingType {

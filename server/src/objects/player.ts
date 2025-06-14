@@ -40,7 +40,7 @@ import type { FullData } from "@common/utils/objectsSerializations";
 import { pickRandomInArray, randomPointInsideCircle, weightedRandom } from "@common/utils/random";
 import { SuroiByteStream } from "@common/utils/suroiByteStream";
 import { FloorNames, FloorTypes } from "@common/utils/terrain";
-import { areFriendlyPlayers, idxOfTeam, TFTeam, type TFTeamObj } from "@common/utils/tfTeam";
+import { areFriendlyPlayers, areFriendlyTeams, idxOfTeam, TFTeam, type TFTeamObj } from "@common/utils/tfTeam";
 import { Vec, type Vector } from "@common/utils/vector";
 import { randomBytes } from "crypto";
 import type { WebSocket } from "uWebSockets.js";
@@ -626,6 +626,7 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
     tfYoinkTarget?: Vector;
 
     tfChargingShot = false;
+    tfEurekaEffectTeleporting = false;
 
     forcedHitEffect?: 0 | 1 | 2;
 
@@ -1924,7 +1925,14 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
         const currentMelee = this.getCurrentMelee();
         this.stowTFPdas();
 
-        if (!currentMelee.definition.tfIsWrench || this.downed || this.tfChargingShot || this.dead || this.tfIsMovingBuilding) return;
+        if (
+            !currentMelee.definition.tfIsWrench
+            || this.downed
+            || this.dead
+            || this.tfChargingShot
+            || this.tfEurekaEffectTeleporting
+            || this.tfIsMovingBuilding
+        ) return;
 
         if (this.tfHaulingBuilding !== undefined) {
             this.exitTFHaulingState();
@@ -3375,11 +3383,14 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
             && !player.tfIsBeingTeleported
             && !player.tfIsHauling
             && !player.tfIsMovingBuilding
-            && !player.tfPdaActive
+            && !player.tfEurekaEffectTeleporting
             && this.downed
-            && !this.beingRevivedBy
+            && this.beingRevivedBy === undefined
             && this !== player
-            && this.teamID === player.teamID;
+            && (
+                this.teamID === player.teamID
+                || areFriendlyTeams(this.tfTeam, player.tfTeam)
+            );
     }
 
     interact(reviver: Player): void {
@@ -3416,18 +3427,30 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
     }
 
     processInputs(packet: InputData): void {
-        this.movement = {
-            ...packet.movement,
-            ...(packet.isMobile ? packet.mobile : { moving: false, angle: 0 })
-        };
+        const pdaActive = this.tfPdaActive;
+        const eeTeleporting = this.tfEurekaEffectTeleporting;
+
+        this.movement = eeTeleporting
+            ? {
+                up: false,
+                down: false,
+                left: false,
+                right: false,
+                moving: false,
+                angle: packet.isMobile ? packet.mobile.angle : 0
+            }
+            : {
+                ...packet.movement,
+                ...(packet.isMobile ? packet.mobile : { moving: false, angle: 0 })
+            };
 
         this._pingSeq = packet.pingSeq;
 
         const wasAttacking = this.attacking;
-        const isAttacking = !this.tfPdaActive && packet.attacking;
+        const isAttacking = !pdaActive && !eeTeleporting && packet.attacking;
 
         const wasAttackingAlt = this.attackingAlt;
-        const isAttackingAlt = !this.tfPdaActive && packet.attackingAlt;
+        const isAttackingAlt = !pdaActive && !eeTeleporting && packet.attackingAlt;
 
         this.attacking = isAttacking;
         this.startedAttacking ||= !wasAttacking && isAttacking;
@@ -3456,15 +3479,22 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
 
             switch (type) {
                 case InputActions.UseItem: {
-                    if ((this.tfIsHauling || this.tfChargingShot || this.tfPdaActive) && action.item.itemType !== ItemType.Scope) break;
+                    if (
+                        (
+                            this.tfIsHauling
+                            || this.tfChargingShot
+                            || pdaActive
+                            || eeTeleporting
+                        ) && action.item.itemType !== ItemType.Scope
+                    ) break;
 
                     inventory.useItem(action.item);
                     break;
                 }
                 case InputActions.EquipLastItem:
                 case InputActions.EquipItem: {
-                    if (this.tfIsMovingBuilding || this.tfChargingShot) break;
-                    if (this.tfPdaActive && type === InputActions.EquipLastItem) {
+                    if (this.tfIsMovingBuilding || this.tfChargingShot || eeTeleporting) break;
+                    if (pdaActive && type === InputActions.EquipLastItem) {
                         this.stowTFPdas();
                         break;
                     }
@@ -3489,6 +3519,8 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
                     break;
                 }
                 case InputActions.DropWeapon: {
+                    if (eeTeleporting) break;
+
                     this.action?.cancel();
                     if (action.slot !== 2 || !this.tfIsHauling) {
                         inventory.dropWeapon(action.slot)?.destroy();
@@ -3496,6 +3528,7 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
                     break;
                 }
                 case InputActions.DropItem: {
+                    if (eeTeleporting) break;
                     if (!this.game.teamMode && action.item.itemType !== ItemType.Perk) break;
                     this.action?.cancel();
                     inventory.dropItem(action.item);
@@ -3525,7 +3558,7 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
                 }
                 case InputActions.Loot:
                 case InputActions.Interact: {
-                    if (this.tfPdaActive) break;
+                    if (pdaActive || eeTeleporting) break;
 
                     interface CloseObject {
                         object: Obstacle | Player | Loot | TFBuilding | undefined
@@ -3609,12 +3642,16 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
                     }
                     break;
                 case InputActions.Cancel:
+                    if (eeTeleporting) break;
+
                     if (this.tfIsHauling && !this.tfIsMovingBuilding) {
                         this.exitTFHaulingState();
                     }
-                    if (this.tfPdaActive) {
+
+                    if (pdaActive) {
                         this.stowTFPdas();
                     }
+
                     this.action?.cancel();
                     break;
                 case InputActions.Emote: {
@@ -3627,8 +3664,8 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
                     }
 
                     this.sendEmote(action.emote, isValid);
-                }
                     break;
+                }
                 case InputActions.MapPing:
                     this.sendMapPing(action.ping, action.position);
                     break;
@@ -3643,11 +3680,12 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
                     break;
                 }
                 case InputActions.TFDestruct: {
+                    if (eeTeleporting) break;
                     this.destroyTFBuilding(action.building.idString);
                     break;
                 }
                 case InputActions.TFConstructionPDA: {
-                    if (!this.tfIsHauling) {
+                    if (!this.tfIsHauling && !eeTeleporting) {
                         this.action?.cancel();
                         this.action = undefined;
                         this.tfBuildPdaActive = true;
@@ -3659,7 +3697,7 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
                     break;
                 }
                 case InputActions.TFDestructionPDA: {
-                    if (!this.tfIsHauling) {
+                    if (!this.tfIsHauling && !eeTeleporting) {
                         this.action?.cancel();
                         this.action = undefined;
                         this.tfBuildPdaActive = false;
@@ -3778,6 +3816,7 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
             statusFx: this.statusFx,
             tfDoBleedTick: this.tfDoBleedTick,
             tfDoTeleportFx: this.tfDoTeleportFx,
+            tfDoEurekaAnim: this.tfEurekaEffectTeleporting,
             forceRotation: this.forceRotation,
             doHitEffect: this.forcedHitEffect,
             tfRescueRangerYoinkTarget: this.tfYoinkTarget,

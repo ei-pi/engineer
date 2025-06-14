@@ -18,7 +18,7 @@ export class ServerStatusFxManager extends StatusFxManager {
 
     asDamageConds(): TFDamageConds {
         return {
-            tfCrit: this.hasItem(StatusFXIds.TFCritBoosted),
+            tfCrit: this.hasItem(StatusFXIds.TFCritBoosted) || this.hasItem(StatusFXIds.TFRevengeCrits),
             tfMiniCrit: this.hasItem(StatusFXIds.TFMiniCritBoosted)
         };
     }

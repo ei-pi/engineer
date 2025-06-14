@@ -223,18 +223,40 @@ class InputManagerClass {
             action = { type: action } as InputAction;
         }
 
+        const type = action.type;
+
         if (this.tfBuildPdaActive || this.tfDestroyPdaActive) {
             // disallow certain actions when the PDA's are active
-            switch (action.type) {
-                case InputActions.EquipItem:
-                case InputActions.UseItem:
-                case InputActions.DropWeapon:
-                case InputActions.DropItem:
-                case InputActions.Reload:
-                    return;
-            }
             this.attacking = false;
             this.attackingAlt = false;
+
+            if (type === InputActions.EquipItem
+                || type === InputActions.UseItem
+                || type === InputActions.DropWeapon
+                || type === InputActions.DropItem
+                || type === InputActions.Reload
+            ) return;
+        }
+
+        if (this.tfEurekaEffectAnim) {
+            // disallow other actions when using the Eureka Effect's teleport ability
+            this.attacking = false;
+            this.attackingAlt = false;
+
+            if (type === InputActions.EquipItem
+                || type === InputActions.EquipLastItem
+                || type === InputActions.DropWeapon
+                || type === InputActions.DropItem
+                || type === InputActions.Interact
+                || type === InputActions.Reload
+                || type === InputActions.Cancel
+                || type === InputActions.UseItem
+                || type === InputActions.Loot
+                || type === InputActions.TFStartConstruct
+                || type === InputActions.TFDestruct
+                || type === InputActions.TFConstructionPDA
+                || type === InputActions.TFDestructionPDA
+            ) return;
         }
 
         switch (action.type) {
@@ -305,6 +327,8 @@ class InputManagerClass {
     tfDestroyPdaActive = false;
 
     get tfPdaActive(): boolean { return this.tfBuildPdaActive || this.tfDestroyPdaActive; }
+
+    tfEurekaEffectAnim = false;
 
     shootOnReleaseAngle = 0;
 

@@ -1033,7 +1033,7 @@ export const Game = new (class Game {
 
             for (const object of this.objects) {
                 const { isLoot, isObstacle, isPlayer, isBuilding, isTFBuilding } = object;
-                const isInteractable = (isLoot || isObstacle || isPlayer || isTFBuilding) && !player.tfPdaActive && object.canInteract(player);
+                const isInteractable = (isLoot || isObstacle || isPlayer || isTFBuilding) && object.canInteract(player);
 
                 if (
                     (isLoot || isInteractable)

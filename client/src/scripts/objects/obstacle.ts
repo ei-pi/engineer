@@ -731,6 +731,9 @@ export class Obstacle extends GameObject.derive(ObjectCategory.Obstacle) {
             && !this._door.locked
             && !((this.definition as DoorDef).openOnce && this._door.offset === 0)) return false;
         return !this.dead
+            && !player.dead
+            && !player.tfPdaActive
+            && !player.tfEurekaEffectTeleporting
             && (
                 this.definition.interactOnlyFromSide === undefined
                 || this.definition.interactOnlyFromSide === (this.hitbox as RectangleHitbox).getSide(player.position)

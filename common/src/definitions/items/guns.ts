@@ -3288,7 +3288,7 @@ export const Guns = new InventoryItemDefinitions<GunDefinition>(([
         defType: DefinitionType.Gun,
         itemType: ItemType.Gun,
         tier: Tier.C,
-        speedMultiplier: 1,
+        speedMultiplier: 1.136,
         ammoType: "9mm",
         ammoSpawnAmount: 60,
         fireDelay: 150,
@@ -3658,8 +3658,8 @@ export const Guns = new InventoryItemDefinitions<GunDefinition>(([
             damage: 0,
             obstacleMultiplier: 1,
             tfBuildingMultiplier: 1,
-            speed: 0,
-            range: 1e-9
+            speed: Number.MIN_VALUE,
+            range: Number.MIN_VALUE
         }
     }
     // #endregion

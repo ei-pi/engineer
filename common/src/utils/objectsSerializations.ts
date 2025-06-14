@@ -50,6 +50,7 @@ export interface ObjectsNetData extends BaseObjectsNetData {
         readonly tfDoBleedTick: boolean
         readonly forceRotation?: boolean
         readonly tfDoTeleportFx: boolean
+        readonly tfDoEurekaAnim: boolean
         readonly doHitEffect?: 0 | 1 | 2
         readonly tfRescueRangerYoinkTarget?: Vector
         readonly hasMetal: boolean
@@ -230,6 +231,7 @@ export const ObjectSerializations: { [K in ObjectCategory]: ObjectSerialization<
                 tfDoBleedTick,
                 forceRotation,
                 tfDoTeleportFx,
+                tfDoEurekaAnim,
                 tfRescueRangerYoinkTarget,
                 hasMetal,
                 doHitEffect,
@@ -248,6 +250,7 @@ export const ObjectSerializations: { [K in ObjectCategory]: ObjectSerialization<
                 tfDoBleedTick,
                 hasHitEffect,
                 tfDoTeleportFx,
+                tfDoEurekaAnim,
                 forceRotation,
                 hasYoinkTarget,
                 hasMetal
@@ -383,6 +386,7 @@ export const ObjectSerializations: { [K in ObjectCategory]: ObjectSerialization<
                 rotation: stream.readRotation2(),
                 tfDoBleedTick: false,
                 tfDoTeleportFx: false,
+                tfDoEurekaAnim: false,
                 forceRotation: false,
                 hasMetal: false
             };
@@ -392,6 +396,7 @@ export const ObjectSerializations: { [K in ObjectCategory]: ObjectSerialization<
                 tfDoBleedTick,
                 doHitEffect,
                 tfDoTeleportFx,
+                tfDoEurekaAnim,
                 forceRotation,
                 hasYoinkTarget,
                 hasMetal
@@ -422,6 +427,7 @@ export const ObjectSerializations: { [K in ObjectCategory]: ObjectSerialization<
 
             data.tfDoBleedTick = tfDoBleedTick;
             data.tfDoTeleportFx = tfDoTeleportFx;
+            data.tfDoEurekaAnim = tfDoEurekaAnim;
             data.forceRotation = forceRotation;
             data.hasMetal = hasMetal;
 
