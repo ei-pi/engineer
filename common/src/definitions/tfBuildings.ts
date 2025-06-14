@@ -29,6 +29,7 @@ export enum TFTeleporterState {
     Active,
     Activating,
     Teleporting,
+    Teleported,
     Recharging
 }
 
@@ -42,10 +43,10 @@ export const TFTeleporterConstants = {
      */
     sqSpeedCap: 0.005 ** 2,
     /**
-     * The time it takes for a teleporter to recharge
-     * after teleporting someone
+     * The duration of the teleporting animation (timer starts
+     * when the player is moved). Recharge time is added onto this
      */
-    rechargeTime: 3000,
+    teleportedAnimTme: 450,
     /**
      * The time for which someone must stand still on a teleporter
      * before the teleportation process begins
@@ -69,10 +70,19 @@ export interface TFBuildingDataMap {
     }
 }
 
+export interface TFBuildingDefMap {
+    [TFBuildingType.TeleEntrance]: {
+        readonly rechargeTime: number
+    }
+    [TFBuildingType.TeleExit]: object
+}
+
 export type TFBuildingNetData<Type extends TFBuildingType> = {
-    readonly definition: TFBuildingDefinition & { readonly idString: Type }
+    readonly definition: TFBuildingDefinitionSpecific<Type>
     readonly health: number
     readonly dead: boolean
+    // max: 127
+    readonly level: number
     readonly specificData: TFBuildingDataMap[Type]
     readonly full?: {
         readonly position: Vector
@@ -82,31 +92,74 @@ export type TFBuildingNetData<Type extends TFBuildingType> = {
     }
 };
 
-export interface TFBuildingDefinition {
-    readonly idString: TFBuildingType
+export type TFBuildingDefinition = TFBuildingDefinitionSpecific<TFBuildingType>;
+
+export type TFBuildingDefinitionSpecific<Type extends TFBuildingType> = {
+    readonly idString: Type
     readonly name: string
     readonly defType: DefinitionType.TFBuilding
-    readonly hitbox: Hitbox
-    readonly maxHealth: number
+    readonly levels: ReadonlyArray<{
+        readonly hitbox: Hitbox
+        readonly maxHealth: number
+    } & TFBuildingDefMap[Type]>
     readonly noCollisions?: boolean
     readonly noBulletCollision?: boolean
-}
+};
 
-export const TFBuildings = new ObjectDefinitions<TFBuildingDefinition>([
+export type TFBuildingLevelData<Type extends TFBuildingType> = TFBuildingDefinitionSpecific<Type>["levels"][number];
+
+export const TFBuildings: Omit<ObjectDefinitions<TFBuildingDefinition>, "fromString" | "fromStringSafe"> & {
+    fromString<
+        Type extends TFBuildingType,
+        Spec extends TFBuildingDefinitionSpecific<Type> = TFBuildingDefinitionSpecific<Type>
+    >(idString: Type): Spec
+
+    fromStringSafe<
+        Type extends TFBuildingType,
+        Spec extends TFBuildingDefinitionSpecific<Type> = TFBuildingDefinitionSpecific<Type>
+    >(idString: Type): Spec | undefined
+} = new ObjectDefinitions<TFBuildingDefinition>([
     {
         idString: TFBuildingType.TeleEntrance,
         name: "Teleporter Entrance",
         defType: DefinitionType.TFBuilding,
-        hitbox: new CircleHitbox(4),
-        maxHealth: 150,
+        levels: [
+            {
+                hitbox: new CircleHitbox(4),
+                maxHealth: 150,
+                rechargeTime: 10e3
+            },
+            {
+                hitbox: new CircleHitbox(4),
+                maxHealth: 180,
+                rechargeTime: 5e3
+            },
+            {
+                hitbox: new CircleHitbox(4),
+                maxHealth: 216,
+                rechargeTime: 3e3
+            }
+        ],
         noCollisions: true
     },
     {
         idString: TFBuildingType.TeleExit,
         name: "Teleporter Exit",
         defType: DefinitionType.TFBuilding,
-        hitbox: new CircleHitbox(4),
-        maxHealth: 150,
+        levels: [
+            {
+                hitbox: new CircleHitbox(4),
+                maxHealth: 150
+            },
+            {
+                hitbox: new CircleHitbox(4),
+                maxHealth: 180
+            },
+            {
+                hitbox: new CircleHitbox(4),
+                maxHealth: 216
+            }
+        ],
         noCollisions: true
     }
 ]);

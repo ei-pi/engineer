@@ -66,12 +66,12 @@ export class TFDriver extends GamePlugin {
 
             ev.cancel();
 
-            const canRegen = Numeric.min(tfBuilding.definition.maxHealth - tfBuilding.health, 60);
+            const canRegen = Numeric.min(tfBuilding.levelData.maxHealth - tfBuilding.health, 60);
             const spent = Numeric.min(source.tfMetal, canRegen / 4);
             source.tfMetal -= Math.floor(spent);
             tfBuilding.health = Numeric.min(
                 tfBuilding.health + spent * 4,
-                tfBuilding.definition.maxHealth
+                tfBuilding.levelData.maxHealth
             );
 
             tfBuilding.setPartialDirty();

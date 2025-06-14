@@ -41,7 +41,7 @@ export class Bullet extends BaseBullet {
 
         const tracerStats = this.definition.tracer;
 
-        this._image = new SuroiSprite(`${tracerStats?.image ?? "base_trail"}${this.definition.tfTeamSensitive ? `_${this.tfTeam.imgSuffix}` : ""}`)
+        this._image = new SuroiSprite(`${tracerStats?.image ?? "base_trail"}${this.definition.tfTeamSensitive === "static" ? `_${this.tfTeam.imgSuffix}` : ""}`)
             .setRotation(this.rotation - Math.PI / 2)
             .setZIndex(this.definition.tracer?.zIndex ?? ZIndexes.Bullets)
             .setVPos(toPixiCoords(this.position));
@@ -70,10 +70,13 @@ export class Bullet extends BaseBullet {
         if (!tracerStats?.particle) this._image.anchor.set(1, 0.5);
 
         const color = new Color(
-            tracerStats?.color === -1
-                ? random(0, white)
-                : tracerStats?.color ?? white
+            this.definition.tfTeamSensitive === "dynamic"
+                ? { h: this.tfTeam.hue, s: 100, l: 50 }
+                : tracerStats?.color === -1
+                    ? random(0, white)
+                    : tracerStats?.color ?? white
         );
+
         if (Game.mode.bulletTrailAdjust) color.multiply(Game.mode.bulletTrailAdjust);
         if (this.saturate) {
             const hsl = colord(color.toRgbaString()).saturate(50);

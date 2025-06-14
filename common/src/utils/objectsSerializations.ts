@@ -881,7 +881,7 @@ export const ObjectSerializations: { [K in ObjectCategory]: ObjectSerialization<
     },
     [ObjectCategory.TFBuilding]: {
         serializePartial(strm, data) {
-            strm.writeBooleanGroup(data.dead);
+            strm.writeUint8(data.level | (data.dead ? 128 : 0));
             TFBuildings.writeToStream(strm, data.definition);
             strm.writeFloat(data.health, 0, 1, 2);
 
@@ -913,10 +913,12 @@ export const ObjectSerializations: { [K in ObjectCategory]: ObjectSerialization<
                 .writeUint8(full.tfTeamIdx);
         },
         deserializePartial(stream) {
-            const [dead] = stream.readBooleanGroup();
+            const lvlAndDead = stream.readUint8();
+            const dead = (lvlAndDead & 128) !== 0;
             const partial = {
                 definition: TFBuildings.readFromStream(stream),
                 health: stream.readFloat(0, 1, 2),
+                level: lvlAndDead & 127,
                 dead,
                 specificData: {}
             } as TFBuildingNetData<TFBuildingType>;
