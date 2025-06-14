@@ -1,4 +1,4 @@
-import type { Layer } from "@common/constants";
+import { Layer } from "@common/constants";
 import { AnimationType, GameConstants, InputActions, ObjectCategory, PlayerActions, SpectateActions } from "@common/constants";
 import type { BadgeDefinition } from "@common/definitions/badges";
 import { Emotes, type EmoteDefinition } from "@common/definitions/emotes";
@@ -62,7 +62,8 @@ import type { Loot } from "./loot";
 import type { Obstacle } from "./obstacle";
 import type { Projectile } from "./projectile";
 import type { SyncedParticle } from "./syncedParticle";
-import { TFBuilding } from "./tfBuilding";
+import { TFBuilding, type TFBuildingForType } from "./tfBuilding";
+import { Logger } from "@common/utils/logging";
 
 export interface PlayerSocketData {
     player?: Player
@@ -627,38 +628,40 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
 
         this.dirty.weapons = true;
 
+        // const level = random(0, 2);
+        // const entrance = Vec.add(this.position, Vec.fromPolar(randomRotation(), randomFloat(0, 10)));
+        // this.build(TFBuildingType.TeleEntrance, entrance, randomRotation(), level);
+        // let pos: Vector;
+        // do {
+        //     pos = Vec.add(this.position, Vec.fromPolar(randomRotation(), randomFloat(10, 25)));
+        // } while (Geometry.distanceSquared(pos, entrance) < 100);
+        // this.build(TFBuildingType.TeleExit, pos, randomRotation(), level);
+
         const level = random(0, 2);
-        const entrance = Vec.add(this.position, Vec.fromPolar(randomRotation(), randomFloat(0, 10)));
-        this.build(TFBuildingType.TeleEntrance, entrance, randomRotation(), level);
-        let pos: Vector;
-        do {
-            pos = Vec.add(this.position, Vec.fromPolar(randomRotation(), randomFloat(10, 25)));
-        } while (Geometry.distanceSquared(pos, entrance) < 100);
-        this.build(TFBuildingType.TeleExit, pos, randomRotation(), level);
+        const pos = this.game.map.getRandomPosition(
+            TFBuildings.fromString(TFBuildingType.Sentry).levels[level].hitbox,
+            {
+                getPosition: () => Vec.add(this.position, Vec.fromPolar(randomRotation(), randomFloat(0, 10))),
+                collidableObjects: {
+                    [ObjectCategory.Building]: false
+                },
+                layer: Layer.Basement,
+                ignoreClearings: true
+            }
+        );
 
-        // const level = 2;
-        // const pos = this.game.map.getRandomPosition(
-        //     TFBuildings.fromString(TFBuildingType.Sentry).levels[level].hitbox,
-        //     {
-        //         getPosition: () => Vec.add(this.position, Vec.fromPolar(randomRotation(), randomFloat(0, 10))),
-        //         collidableObjects: {
-        //             [ObjectCategory.Building]: false
-        //         },
-        //         layer: Layer.Basement1,
-        //         ignoreClearings: true
-        //     }
-        // );
+        if (pos === undefined) {
+            Logger.error("Couldn't spawn sentry :<");
+        } else {
+            this.build(
+                TFBuildingType.Sentry,
+                pos,
+                randomRotation(),
+                level
+            );
+        }
 
-        // if (pos === undefined) {
-        //     Logger.error("Couldn't spawn sentry :<");
-        // } else {
-        //     this.build(
-        //         TFBuildingType.Sentry,
-        //         pos,
-        //         randomRotation(),
-        //         level
-        //     );
-        // }
+        this.giveGun("wrangler");
 
         this.updateAndApplyModifiers();
     }
@@ -1010,7 +1013,18 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
         });
     }
 
-    readonly buildings = new Map<TFBuildingType, TFBuilding | undefined>();
+    readonly tfBuildings = (() => {
+        // slight hack lol
+        interface Map extends Omit<
+            globalThis.Map<TFBuildingType, TFBuilding | undefined>,
+            "get" | "set"
+        > {
+            get<K extends TFBuildingType>(key: K): TFBuildingForType<K> | undefined
+            set<K extends TFBuildingType>(key: K, value: TFBuilding<K> | undefined): this
+        };
+
+        return new Map<TFBuildingType, TFBuilding | undefined>() as Map;
+    })();
 
     build(
         definition: ReifiableDef<TFBuildingDefinition>,
@@ -1020,7 +1034,7 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
     ): void {
         definition = TFBuildings.reify(definition);
 
-        this.buildings.set(
+        this.tfBuildings.set(
             definition.idString,
             this.game.addTFBuilding(
                 definition,
@@ -1558,6 +1572,19 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
             this.screenHitbox = RectangleHitbox.fromRect(dim, dim, player.position);
 
             const newVisibleObjects = game.grid.intersectsHitbox(this.screenHitbox);
+
+            // always send wrangled sentry guns to everyone because we need the laser
+            // to be visible from anywhere
+            for (
+                const wrangledSentry of Array.from(
+                    game.grid.pool.getCategory(ObjectCategory.TFBuilding)
+                ).filter(
+                    tfb => tfb.definition.idString === TFBuildingType.Sentry
+                        && (tfb as TFBuildingForType<TFBuildingType.Sentry>).isWrangled
+                )
+            ) {
+                newVisibleObjects.add(wrangledSentry);
+            }
 
             packet.deletedObjects = [];
             for (const object of this.visibleObjects) {

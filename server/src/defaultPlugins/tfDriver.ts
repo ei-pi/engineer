@@ -1,9 +1,17 @@
 import { AnimationType } from "@common/constants";
+import { Ammos } from "@common/definitions/items/ammos";
 import { Guns } from "@common/definitions/items/guns";
 import { StatusFXIds } from "@common/definitions/statusFX";
+import { TFBuildingType, TFSentryConstants, tfSentryRocket } from "@common/definitions/tfBuildings";
+import { DamageSources, type KillData } from "@common/packets/killPacket";
+import { PacketType } from "@common/packets/packet";
 import { Logger } from "@common/utils/logging";
 import { Numeric } from "@common/utils/math";
+import type { Mutable } from "@common/utils/misc";
+import { ReloadAction } from "../inventory/action";
+import type { GunItem } from "../inventory/gunItem";
 import type { Player } from "../objects/player";
+import type { TFBuildingForType } from "../objects/tfBuilding";
 import { GamePlugin } from "../pluginManager";
 
 /**
@@ -13,8 +21,13 @@ export class TFDriver extends GamePlugin {
     protected override initListeners(): void {
         const widowmakerId = "widowmaker";
         const rescueRangerId = "rescue_ranger";
+        const wranglerId = "wrangler";
         if (!Guns.hasString(widowmakerId)) { Logger.warn("Couldn't find Widowmaker item"); }
         if (!Guns.hasString(rescueRangerId)) { Logger.warn("Couldn't find Rescue Ranger item"); }
+        if (!Guns.hasString(wranglerId)) { Logger.warn("Couldn't find Wrangler item"); }
+
+        const specialAmmoId = "__special__";
+        if (!Ammos.hasString(specialAmmoId)) { Logger.warn("Couldn't find __special__ ammo"); }
 
         const updateMetalCount = (player: Player): void => {
             for (const weapon of player.inventory.weapons) {
@@ -22,48 +35,236 @@ export class TFDriver extends GamePlugin {
 
                 weapon.ammo = player.tfMetal;
             }
+            player.dirty.weapons = true;
         };
 
+        const updateSentryAmmoCount = (player: Player): void => {
+            const sentry = player.tfBuildings.get(TFBuildingType.Sentry);
+            const bulletCount = sentry?.ammo ?? 0;
+            const rocketCount = sentry?.levelData.rockets !== undefined ? sentry.rockets : Infinity;
+
+            for (const weapon of player.inventory.weapons) {
+                if (!weapon?.isGun || weapon.definition.idString !== wranglerId) continue;
+
+                weapon.ammo = bulletCount;
+                player.inventory.items.setItem(specialAmmoId, rocketCount);
+                player.dirty.items = true;
+            }
+        };
+
+        this.on("loot_will_generate", ({ definition }, ev) => {
+            if (definition.idString === specialAmmoId) ev.cancel();
+        });
+
         this.on("loot_did_interact", ({ loot, player }) => {
-            if (loot.definition.idString !== widowmakerId) {
+            if (loot.definition.idString === widowmakerId) {
+                updateMetalCount(player);
                 return;
             }
 
-            updateMetalCount(player);
+            if (loot.definition.idString === wranglerId) {
+                updateSentryAmmoCount(player);
+                return;
+            }
         });
 
         this.on("inv_item_use", (item, ev) => {
             const player = item.owner;
 
-            if (!item.isGun || item.definition.idString !== widowmakerId) {
+            if (!item.isGun) return;
+
+            if (item.definition.idString === widowmakerId) {
+                if (player.tfMetal < 30) {
+                    ev.cancel();
+                    player.startedAttacking = false;
+                    player.disableInvulnerability();
+                    player.animation = AnimationType.GunClick;
+                    player.setPartialDirty();
+                    // @ts-expect-error silli
+                    item._consecutiveShots = 0;
+                    return;
+                }
+
+                player.tfMetal -= 30;
+
+                updateMetalCount(player);
+                item.ammo = player.tfMetal + 1; // off-by-one error
                 return;
             }
 
-            if (player.tfMetal < 30) {
-                ev.cancel();
-                player.startedAttacking = false;
-                player.disableInvulnerability();
-                player.animation = AnimationType.GunClick;
-                player.setPartialDirty();
-                // @ts-expect-error silli
-                item._consecutiveShots = 0;
+            if (item.definition.idString === wranglerId) {
+                const sentry = player.tfBuildings.get(TFBuildingType.Sentry);
+                if (sentry !== undefined) {
+                    sentry.startWranglerAttacking();
+                    updateSentryAmmoCount(player);
+                    item.ammo++; // off-by-one error
+                }
                 return;
             }
+        });
 
-            player.tfMetal -= 30;
+        this.on("inv_item_use_alt", (item, ev) => {
+            const player = item.owner;
 
-            updateMetalCount(player);
-            item.ammo = player.tfMetal + 1; // off-by-one error
+            if (!item.isGun) return;
+            if (item.definition.idString === wranglerId) {
+                const sentry = player.tfBuildings.get(TFBuildingType.Sentry);
+                if (sentry !== undefined) {
+                    sentry.startWranglerAttackingAlt();
+                    updateSentryAmmoCount(player);
+                }
+                return;
+            }
+        });
+
+        this.on("inv_item_stop_use", item => {
+            if (!item.isGun) return;
+
+            if (item.definition.idString === wranglerId) {
+                item.owner.tfBuildings.get(TFBuildingType.Sentry)?.stopWranglerAttacking();
+                updateSentryAmmoCount(item.owner);
+            }
+        });
+
+        this.on("inv_item_stop_use_alt", item => {
+            if (!item.isGun) return;
+
+            if (item.definition.idString === wranglerId) {
+                item.owner.tfBuildings.get(TFBuildingType.Sentry)?.stopWranglerAttackingAlt();
+                updateSentryAmmoCount(item.owner);
+            }
+        });
+
+        // keep track of players whose wrangler reloads we need to stop
+        const wranglerReloads = new Set<Player>();
+        this.on("player_start_attacking", player => {
+            if (
+                player.activeItemDefinition.idString !== wranglerId
+                || (player.activeItem as GunItem).ammo > 0
+            ) return;
+
+            // hack to make the Wrangler not fail its preflight ammo check
+            (player.activeItem as GunItem).ammo = 1;
+            wranglerReloads.add(player);
+        });
+
+        // the wrangler, when used with 0 ammo, will schedule a reload (as all guns do), but
+        // we don't want this; keep a map of those wranglers, and manually cancel their reloads
+        this.on("player_update", player => {
+            if (!wranglerReloads.delete(player)) return;
+
+            if (
+                player.action instanceof ReloadAction
+                && player.action.item.definition.idString === wranglerId
+            ) {
+                player.action.cancel();
+            }
+
+            for (const item of player.inventory.weapons) {
+                if (
+                    item === undefined
+                    || !item.isGun
+                    || item.definition.idString !== wranglerId
+                    // @ts-expect-error funny
+                    || item._reloadTimeout === undefined
+                ) continue;
+
+                // @ts-expect-error funny
+                item._reloadTimeout?.kill();
+                // @ts-expect-error funny
+                item._reloadTimeout = undefined;
+            }
+        });
+
+        const wranglerMap = new Map<Player, boolean>();
+        const wranglerTimeouts = new Map<Player, NodeJS.Timeout>();
+        const wranglerSwitchDelay = Guns.fromStringSafe(wranglerId)?.switchDelay ?? 250;
+        this.on("player_input", ({ player }) => {
+            if (!wranglerMap.has(player)) wranglerMap.set(player, false);
+            const oldVal = wranglerMap.get(player) ?? false;
+
+            const isWrangler = player.activeItemDefinition.idString === wranglerId;
+            wranglerMap.set(player, isWrangler);
+
+            const sentry = player.tfBuildings.get(TFBuildingType.Sentry);
+            if (oldVal === isWrangler || sentry === undefined) return;
+
+            if (isWrangler) {
+                clearTimeout(wranglerTimeouts.get(player));
+                wranglerTimeouts.delete(player);
+                wranglerTimeouts.set(
+                    player, setTimeout(() => {
+                        sentry.startWrangle();
+                    }, wranglerSwitchDelay)
+                );
+            } else {
+                clearTimeout(wranglerTimeouts.get(player));
+                wranglerTimeouts.delete(player);
+                if (sentry.isWrangled) {
+                    sentry.stopWranglerAttacking();
+                    sentry.stopWranglerAttackingAlt();
+                    sentry.endWrangle();
+                }
+            }
+        });
+
+        this.on("player_disconnect", player => {
+            wranglerMap.delete(player);
+            clearTimeout(wranglerTimeouts.get(player));
+            wranglerTimeouts.delete(player);
+        });
+
+        this.on("player_did_die", ({ player }) => {
+            // for wrangled sentry kills, find the kill packet and change the weapon to the wrangler
+            const toModify: Mutable<KillData> | undefined = player.game.packets.find(
+                p => p.type === PacketType.Kill
+                    && p.victimId === player.id
+                    && (
+                        (p.damageSource === DamageSources.TFBuilding && p.weaponUsed?.idString === TFBuildingType.Sentry)
+                        || (p.damageSource === DamageSources.Explosion && p.weaponUsed?.idString === tfSentryRocket.onHitExplosion)
+                    )
+                    && (
+                        (
+                            player.killedBy === undefined
+                                ? player          // suicide? check our sentry
+                                : player.killedBy // normal kill? check the killer's sentry
+                        ).tfBuildings.get(TFBuildingType.Sentry)?.isWrangled
+                    )
+            ) as KillData | undefined;
+
+            if (toModify !== undefined) {
+                toModify.damageSource = DamageSources.Gun;
+                toModify.tfBuildingLevel = undefined;
+                toModify.weaponUsed = Guns.fromString(wranglerId);
+            }
+
+            if (wranglerMap.get(player) === true) {
+                wranglerMap.delete(player);
+                clearTimeout(wranglerTimeouts.get(player));
+                wranglerTimeouts.delete(player);
+                const sentry = player.tfBuildings.get(TFBuildingType.Sentry);
+
+                if (sentry !== undefined) {
+                    sentry?.stopWranglerAttacking();
+                    sentry?.stopWranglerAttackingAlt();
+                    sentry?.endWrangle();
+                }
+            }
         });
 
         this.on("tf_building_will_damage", ({ tfBuilding, source, weaponUsed }, ev) => {
             if (
-                weaponUsed?.definition.idString !== rescueRangerId
-                || source === undefined
+                source === undefined
                 || typeof source === "number"
-                || !source.isPlayer
-                || source.tfTeam !== tfBuilding.tfTeam
             ) return;
+
+            if ("tfTeam" in source && source.tfTeam === tfBuilding.tfTeam) {
+                ev.cancel();
+            }
+
+            if (!source.isPlayer || weaponUsed?.definition.idString !== rescueRangerId) {
+                return;
+            }
 
             ev.cancel();
 
@@ -71,7 +272,12 @@ export class TFDriver extends GamePlugin {
             const spent = Numeric.min(source.tfMetal, canRegen / 4);
             source.tfMetal -= Math.floor(spent);
             tfBuilding.health = Numeric.min(
-                tfBuilding.health + spent * 4,
+                tfBuilding.health + spent * 4 * (
+                    tfBuilding.definition.idString === TFBuildingType.Sentry
+                    && (tfBuilding as TFBuildingForType<TFBuildingType.Sentry>).isWrangled
+                        ? TFSentryConstants.wranglerDamageMod
+                        : 1
+                ),
                 tfBuilding.levelData.maxHealth
             );
 

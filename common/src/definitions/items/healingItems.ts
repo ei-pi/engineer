@@ -1,4 +1,4 @@
-import { DefinitionType, ItemType, ObjectDefinitions, type ItemDefinition } from "../../utils/objectDefinitions";
+import { DefinitionType, ItemType, ItemVisibility, ObjectDefinitions, type ItemDefinition } from "../../utils/objectDefinitions";
 import { PerkIds } from "./perks";
 
 export interface HealingItemDefinition extends ItemDefinition {
@@ -11,7 +11,10 @@ export interface HealingItemDefinition extends ItemDefinition {
         readonly removePerk: PerkIds
         readonly restoreAmounts?: Heal[]
     }
-    readonly hideUnlessPresent?: boolean
+    /**
+     * @default {ItemVisibility.Always}
+     */
+    readonly visibility?: ItemVisibility
 }
 interface Heal {
     readonly healType: HealType
@@ -78,6 +81,6 @@ export const HealingItems = new ObjectDefinitions<HealingItemDefinition>([
                 }
             ]
         },
-        hideUnlessPresent: true
+        visibility: ItemVisibility.IfPresent
     }
 ]);

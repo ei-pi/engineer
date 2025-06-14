@@ -2,7 +2,7 @@ import type { BaseBulletDefinition } from "../utils/baseBullet";
 import { DefinitionType, ObjectDefinitions, type ObjectDefinition } from "../utils/objectDefinitions";
 import { Explosions } from "./explosions";
 import { Guns } from "./items/guns";
-import { tfSentryBullet, tfSentryRocket } from "./tfBuildings";
+import { tfSentryBullet, tfSentryBulletWrangled, tfSentryRocket, tfSentryRocketWrangled } from "./tfBuildings";
 
 export type BulletDefinition = BaseBulletDefinition & ObjectDefinition & {
     readonly defType: DefinitionType.Bullet
@@ -64,5 +64,5 @@ export const Bullets = new ObjectDefinitions<BulletDefinition>(
                 }
             };
         })
-        .concat(tfSentryBullet, tfSentryRocket)
+        .concat(tfSentryBullet, tfSentryBulletWrangled, tfSentryRocket, tfSentryRocketWrangled)
 );

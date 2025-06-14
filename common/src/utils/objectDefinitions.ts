@@ -248,3 +248,9 @@ export interface EventModifiers {
      */
     readonly damageDealt: readonly ExtendedWearerAttributes[]
 }
+
+export const enum ItemVisibility {
+    Always,
+    IfPresent,
+    Never
+}

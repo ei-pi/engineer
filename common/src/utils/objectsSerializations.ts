@@ -937,7 +937,7 @@ export const ObjectSerializations: { [K in ObjectCategory]: ObjectSerialization<
                     const animations = specificData.animations;
                     const hasAnims = animations !== undefined && animations.length > 0;
 
-                    strm.writeBooleanGroup(hasAimPoint, hasAnims);
+                    strm.writeBooleanGroup(hasAimPoint, hasAnims, specificData.wrangled);
 
                     if (hasAimPoint) {
                         strm.writePosition(aimPoint);
@@ -997,7 +997,8 @@ export const ObjectSerializations: { [K in ObjectCategory]: ObjectSerialization<
                     specificData.state = stream.readUint8();
                     specificData.angle = stream.readRotation2();
 
-                    const [hasAimPoint, hasAnimations] = stream.readBooleanGroup();
+                    const [hasAimPoint, hasAnimations, wrangled] = stream.readBooleanGroup();
+                    specificData.wrangled = wrangled;
 
                     if (hasAimPoint) {
                         specificData.aimPoint = stream.readPosition();

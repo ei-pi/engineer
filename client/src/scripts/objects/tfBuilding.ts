@@ -1,8 +1,8 @@
 import { ObjectCategory, ZIndexes } from "@common/constants";
 import { MaterialSounds } from "@common/definitions/obstacles";
-import { TFBuildings, TFBuildingType, TFSentryAnimation, TFSentryConstants, TFTeleporterConstants, TFTeleporterState, type TFBuildingDataMap, type TFBuildingDefinitionSpecific, type TFBuildingLevelData, type TFBuildingNetData, type TFSentryState } from "@common/definitions/tfBuildings";
+import { TFBuildings, TFBuildingType, TFSentryAnimation, tfSentryBulletWrangled, TFSentryConstants, TFSentryState, TFTeleporterConstants, TFTeleporterState, type TFBuildingDataMap, type TFBuildingDefinitionSpecific, type TFBuildingLevelData, type TFBuildingNetData } from "@common/definitions/tfBuildings";
 import { type Hitbox } from "@common/utils/hitbox";
-import { EaseFunctions, Numeric, PI } from "@common/utils/math";
+import { EaseFunctions, Geometry, Numeric, PI } from "@common/utils/math";
 import type { Timeout } from "@common/utils/misc";
 import { DefinitionType } from "@common/utils/objectDefinitions";
 import { pickRandomInArray, random, randomBoolean, randomFloat, randomPointInsideCircle, randomRotation, randomSign } from "@common/utils/random";
@@ -661,28 +661,72 @@ class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
             };
         }
 
-        this._adapter.bodyContainer.rotation = this.specificData.angle + this.container.rotation;
-        this.fire.setRotation(-this._adapter.bodyContainer.rotation);
+        const adapter = this._adapter;
+        adapter.bodyContainer.rotation = this.specificData.angle + this.container.rotation;
+        this.fire.setRotation(-adapter.bodyContainer.rotation);
+        this.specificData.wrangled = data.specificData.wrangled;
+
+        adapter.wranglerShield.visible = this.specificData.wrangled;
+        adapter.wranglerShield.alpha = 1;
+        adapter.wranglerShieldFadeOut?.kill();
+        adapter.wranglerShieldFadeOut = undefined;
+        adapter.wranglerLaser.visible = this.specificData.wrangled;
+        adapter.wranglerSpot.visible = this.specificData.wrangled;
+        if (this.specificData.aimPoint) {
+            const laserOrigin = Vec.add(this.position, Vec.rotate(this.levelData.laserSpot, this.specificData.angle + this.rotation));
+            const aimPoint = this.specificData.aimPoint;
+
+            adapter.wranglerLaser.scale.x = Geometry.distance(
+                laserOrigin,
+                aimPoint
+            ) * PIXI_SCALE / 100;
+
+            adapter.wranglerLaser.rotation = Math.atan2(aimPoint.y - laserOrigin.y, aimPoint.x - laserOrigin.x) - this.specificData.angle - this.rotation;
+
+            adapter.wranglerSpot.setVPos(
+                Vec.scale(
+                    Vec.rotate(
+                        Vec.sub(aimPoint, this.position),
+                        -this.specificData.angle - this.rotation
+                    ),
+                    PIXI_SCALE
+                )
+            );
+        }
 
         if (this.clientSpecData.state !== data.specificData.state) {
             this.clientSpecData.changeTime = Date.now();
         }
         this.clientSpecData.state = data.specificData.state;
 
+        adapter.update();
+
         for (const anim of data.specificData.animations ?? []) {
-            this._adapter.playAnimation(anim);
+            adapter.playAnimation(anim);
         }
     }
 
     override updateDebugGraphics(): void {
         super.updateDebugGraphics();
 
-        DebugRenderer.addCircle(TFSentryConstants.detectionRadius, this.position);
+        if (this.dead) return;
+
+        const range = this.specificData.wrangled
+            ? tfSentryBulletWrangled.range
+            : TFSentryConstants.detectionRadius;
+
+        DebugRenderer.addCircle(range, this.position);
 
         if (this.specificData.angleTarget !== undefined) {
             DebugRenderer.addLine(
                 this.position,
-                Vec.add(this.position, Vec.fromPolar(this.specificData.angleTarget + this.rotation, TFSentryConstants.detectionRadius)),
+                Vec.add(
+                    this.position,
+                    Vec.fromPolar(
+                        this.specificData.angleTarget + this.rotation,
+                        range
+                    )
+                ),
                 0x3333ff
             );
         }
@@ -700,6 +744,9 @@ class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
 abstract class TFSentryCommonAdapter {
     bodyContainer = new Container();
     body: SuroiSprite;
+    wranglerShield: SuroiSprite;
+    wranglerLaser: SuroiSprite;
+    wranglerSpot: SuroiSprite;
 
     constructor(
         readonly owner: TFSentry
@@ -708,13 +755,68 @@ abstract class TFSentryCommonAdapter {
             withTeamName(`tf_sentry_${this.owner.level}_body`, this.owner.tfTeam)
         ).setZIndex(2);
 
-        this.bodyContainer.addChild(this.body);
+        this.wranglerShield = new SuroiSprite(
+            withTeamName("tf_wrangler_shield", this.owner.tfTeam)
+        ).setZIndex(5).setVisible(false);
+
+        this.wranglerLaser = new SuroiSprite(
+            withTeamName("tf_wrangler_laser", this.owner.tfTeam)
+        ).setAnchor(Vec.create(0, 0.5))
+            .setVPos(Vec.scale(this.owner.levelData.laserSpot, PIXI_SCALE))
+            .setZIndex(3)
+            .setVisible(false);
+
+        this.wranglerSpot = new SuroiSprite(
+            withTeamName("tf_wrangler_spot", this.owner.tfTeam)
+        ).setZIndex(3).setVisible(false);
+
+        this.bodyContainer.addChild(this.body, this.wranglerShield, this.wranglerLaser, this.wranglerSpot);
         this.bodyContainer.position.copyFrom(this.owner.container.position);
         owner.containers.push(this.bodyContainer);
 
         if (this.owner.dead) {
             this.bodyContainer.visible = false;
         }
+    }
+
+    disabled = false;
+    wranglerShieldFadeOut?: Tween<SuroiSprite>;
+    update(): void {
+        if (this.owner.clientSpecData.state === TFSentryState.Disabled) {
+            this.disable();
+
+            if (this.owner.specificData.wrangled) {
+                this.wranglerShieldFadeOut = Game.addTween({
+                    target: this.wranglerShield,
+                    to: { alpha: 0 },
+                    ease: EaseFunctions.circIn,
+                    duration: TFSentryConstants.wranglerDisableTime,
+                    onComplete: () => {
+                        this.wranglerShieldFadeOut = undefined;
+                        this.wranglerShield.alpha = 1;
+                        this.wranglerShield.visible = false;
+                    }
+                });
+                this.wranglerLaser.visible = false;
+                this.wranglerSpot.visible = false;
+            }
+        } else if (this.disabled) {
+            this.enable();
+        }
+    }
+
+    disable(): void {
+        this.disabled = true;
+        this.body.setFrame(
+            withTeamName(`tf_sentry_${this.owner.level}_disabled`, this.owner.tfTeam)
+        );
+    }
+
+    enable(): void {
+        this.disabled = false;
+        this.body.setFrame(
+            withTeamName(`tf_sentry_${this.owner.level}_body`, this.owner.tfTeam)
+        );
     }
 
     playAnimation(anim: TFSentryAnimation): void {
@@ -746,8 +848,13 @@ abstract class TFSentryCommonAdapter {
     abstract updateDebugGraphics(): void;
 
     destroy(): void {
+        this.wranglerShieldFadeOut?.kill();
+        this.wranglerShieldFadeOut = undefined;
         this.bodyContainer.destroy();
         this.body.destroy();
+        this.wranglerShield.destroy();
+        this.wranglerLaser.destroy();
+        this.wranglerSpot.destroy();
     }
 }
 
@@ -774,6 +881,18 @@ class TFSentrySingleAdapter extends TFSentryCommonAdapter {
         this.bodyContainer.addChild(this.barrel, this.muzzleFlash);
     }
 
+    override disable(): void {
+        super.disable();
+        this.barrel.setVisible(false);
+        this.body.setPivot(Vec.create(39.14, 0));
+    }
+
+    override enable(): void {
+        super.enable();
+        this.barrel.setVisible(true);
+        this.body.setPivot(Vec.create(44.61, 0));
+    }
+
     protected playFiringAnimation(isDry: boolean, isAlt: boolean): void {
         if (isAlt) {
             console.warn("Alt fire animation dispatched to Single adapter");
@@ -781,7 +900,7 @@ class TFSentrySingleAdapter extends TFSentryCommonAdapter {
 
         const recoilAmount = 5;
         const sentry = this.owner;
-        const duration = sentry.levelData.fireDelay / 2;
+        const duration = (sentry.levelData.fireDelay * (this.owner.specificData.wrangled ? TFSentryConstants.wranglerFireSpeedMult : 1)) / 2;
         const start = Date.now();
 
         if (isDry) {
@@ -810,7 +929,7 @@ class TFSentrySingleAdapter extends TFSentryCommonAdapter {
                 target: muzzleFlash,
                 to: { x: initial - recoilAmount, alpha: 0 },
                 yoyo: true,
-                duration,
+                duration: duration * 2,
                 onUpdate: () => {
                     if (Date.now() - start >= duration) {
                         muzzleFlash.setFrame("tf_sentry_flash_1");
@@ -923,9 +1042,27 @@ class TFSentryGatlingAdapter extends TFSentryCommonAdapter {
         );
     }
 
+    override disable(): void {
+        super.disable();
+        this.barrelLhs.setVisible(false);
+        this.barrelRhs.setVisible(false);
+        this.beltLhs.setVisible(false);
+        this.beltRhs.setVisible(false);
+        this.body.setPivot(Vec.create(14.16, 0));
+    }
+
+    override enable(): void {
+        super.enable();
+        this.barrelLhs.setVisible(true);
+        this.barrelRhs.setVisible(true);
+        this.beltLhs.setVisible(true);
+        this.beltRhs.setVisible(true);
+        this.body.setPivot(Vec.create(66.45, 0));
+    }
+
     protected playFiringAnimation(isDry: boolean, isAlt: boolean): void {
         const sentry = this.owner;
-        const duration = sentry.levelData.fireDelay;
+        const duration = sentry.levelData.fireDelay * (this.owner.specificData.wrangled ? TFSentryConstants.wranglerFireSpeedMult : 1);
         const start = Date.now();
 
         if (isDry) {
@@ -942,7 +1079,7 @@ class TFSentryGatlingAdapter extends TFSentryCommonAdapter {
 
             const initial = sentry.levelData.spawnLocation.x * PIXI_SCALE;
             muzzleFlash.x = initial;
-            muzzleFlash.y = (isAlt ? 1 : -1) * sentry.levelData.spawnLocation.y * PIXI_SCALE;
+            muzzleFlash.y = (isAlt ? -1 : 1) * sentry.levelData.spawnLocation.y * PIXI_SCALE;
             muzzleFlash.setVisible(true).setAlpha(1);
             muzzleFlash.scale = Vec.create(
                 randomFloat(0.75, 1.25),
@@ -954,7 +1091,7 @@ class TFSentryGatlingAdapter extends TFSentryCommonAdapter {
                 target: muzzleFlash,
                 to: { alpha: 0 },
                 yoyo: true,
-                duration,
+                duration: duration * 2,
                 onUpdate: () => {
                     if (Date.now() - start >= duration) {
                         muzzleFlash.setFrame("tf_sentry_flash_1");
@@ -1071,6 +1208,18 @@ class TFSentryRocketAdapter extends TFSentryGatlingAdapter {
         this.bodyContainer.addChild(this.rocketLauncher);
     }
 
+    override disable(): void {
+        super.disable();
+        this.rocketLauncher.setVisible(false);
+        this.body.setPivot(Vec.create(-0.03, 0));
+    }
+
+    override enable(): void {
+        super.enable();
+        this.rocketLauncher.setVisible(true);
+        this.body.setPivot(Vec.create(55.57, 0));
+    }
+
     override onDeath(): void {
         super.onDeath();
 
@@ -1108,7 +1257,7 @@ class TFSentryRocketAdapter extends TFSentryGatlingAdapter {
                             Vec.create(-randomFloat(1, 16), randomFloat(-2, 2)),
                             sentry.specificData.angle + sentry.container.rotation
                         ),
-                        zIndex: ZIndexes.ObstaclesLayer2,
+                        zIndex: ZIndexes.ObstaclesLayer4,
                         scale: {
                             start: 0.2,
                             end: 0
@@ -1127,7 +1276,7 @@ class TFSentryRocketAdapter extends TFSentryGatlingAdapter {
         }
 
         const start = Date.now();
-        const duration = (rockets?.fireDelay ?? 3e3) * 0.8;
+        const duration = (rockets?.fireDelay ?? 3e3) * (this.owner.specificData.wrangled ? TFSentryConstants.wranglerRocketFireSpeedMult : 1) * 0.8;
         const refX = this.rocketLauncher.x;
         let frame = -1;
 

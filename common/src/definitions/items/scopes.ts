@@ -10,9 +10,9 @@ export interface ScopeDefinition extends ItemDefinition {
 export const Scopes = new ObjectDefinitions<ScopeDefinition>(([
     ["1x", 70, true],
     ["2x", 100, true],
-    ["4x", 130],
-    ["8x", 160],
-    ["16x", 220]
+    ["4x", 130, true],
+    ["8x", 160, true],
+    ["16x", 220, true]
     // Value 190 reserved for possible 12x scope
 ] satisfies ReadonlyArray<[string, number, boolean?]>).map(([magnification, zoomLevel, defaultScope]) => ({
     idString: `${magnification}_scope`,
