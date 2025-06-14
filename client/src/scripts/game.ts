@@ -17,6 +17,7 @@ import { adjacentOrEqualLayer, equalLayer } from "@common/utils/layer";
 import { EaseFunctions, Geometry, Numeric } from "@common/utils/math";
 import { Timeout } from "@common/utils/misc";
 import { ItemType } from "@common/utils/objectDefinitions";
+import { ObjectPool } from "@common/utils/objectPool";
 import type { ObjectsNetData } from "@common/utils/objectsSerializations";
 import { random, randomFloat, randomRotation, randomVector } from "@common/utils/random";
 import { Vec, type Vector } from "@common/utils/vector";
@@ -45,7 +46,7 @@ import { Bullet } from "./objects/bullet";
 import { DeathMarker } from "./objects/deathMarker";
 import { Decal } from "./objects/decal";
 import { explosion } from "./objects/explosion";
-import type { BaseGameObject, ObjectClassMapping } from "./objects/gameObject";
+import type { BaseGameObject, ObjectClassMapping, ObjectMapping } from "./objects/gameObject";
 import { Loot } from "./objects/loot";
 import { Obstacle } from "./objects/obstacle";
 import { Parachute } from "./objects/parachute";
@@ -87,6 +88,9 @@ export const Game = new (class Game {
 
     grid!: ClientGrid;
 
+    socketCloseCallback?: (value: unknown) => void;
+
+    readonly objects = new ObjectPool<ObjectMapping>();
     readonly bullets = new Set<Bullet>();
     bulletsMarkedForDeletion: number[] = [];
     readonly planes = new Set<Plane>();
@@ -473,6 +477,7 @@ export const Game = new (class Game {
         this._socket.onclose = (e: CloseEvent): void => {
             this.pixi.stop();
             this.connecting = false;
+            this.socketCloseCallback?.(undefined);
             resetPlayButtons();
 
             const reason = e.reason || "Connection lost";
@@ -625,10 +630,10 @@ export const Game = new (class Game {
             ui.loaderText.text("");
 
             SoundManager.stopAll();
+            this._socket?.close();
 
-            ui.splashUi.fadeIn(400, () => {
-                this.gameStarted = false;
-                this._socket?.close();
+            // eslint-disable-next-line @typescript-eslint/no-misused-promises
+            ui.splashUi.fadeIn(400, async() => {
                 this.pixi.stop();
                 void this.music?.play();
 
@@ -653,8 +658,15 @@ export const Game = new (class Game {
                 }
                 this.activePlayerHasWrench = false;
 
+                // Wait for the socket to close if it hasn't already
+                if (this._socket?.readyState !== WebSocket.CLOSED) {
+                    await new Promise(resolve => this.socketCloseCallback = resolve);
+                }
+
                 updateDisconnectTime();
                 resetPlayButtons();
+
+                this.gameStarted = false;
 
                 if (teamSocket) ui.createTeamMenu.fadeIn(250, resolve);
                 else resolve();
