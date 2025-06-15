@@ -162,7 +162,11 @@ class TFBuildingHUD {
         this.setRepairNoticeVis(false);
     }
 
+    constructing = false;
     setConstructingState(value: boolean): void {
+        if (value === this.constructing) return;
+        this.constructing = value;
+
         this.levelIcon.container.show();
         this.healthBar.container.css({ visibility: "" });
         this.notBuiltMessage.hide();
@@ -634,14 +638,14 @@ class TFBuildingHUDManagerClass {
         const { sentry, dispenser, teleEntrance, teleExit } = data;
 
         const assignBaseValues = (hudTarget: TFBuildingHUD, baseData: TFBuildingHudData): void => {
-            hudTarget.healthBar.displayValue(baseData.health);
-            hudTarget.setRepairNoticeVis(baseData.health < 1);
-            hudTarget.levelIcon.displayValue(baseData.level);
-
             const hasProgress = baseData.upgradeProgress !== undefined;
             const upgrading = baseData.isUpgrading;
 
             const constructing = upgrading && baseData.level === 0;
+
+            hudTarget.healthBar.displayValue(baseData.health);
+            hudTarget.setRepairNoticeVis(!upgrading && baseData.health < 1);
+            hudTarget.levelIcon.displayValue(baseData.level);
             hudTarget.setConstructingState(constructing);
 
             hudTarget.upgradeProgress.container.toggle(hasProgress);

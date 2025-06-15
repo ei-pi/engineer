@@ -689,13 +689,16 @@ abstract class TFTeleporter<
             this.tag === TFBuildingType.TeleEntrance
                 ? TFBuildingType.TeleExit
                 : TFBuildingType.TeleEntrance
-        ) as TFTeleporterEntrance;
+        ) as TFTeleporterEntrance | undefined;
 
-        if (other !== undefined && !other.constructing) {
-            other.specificData.other = this as unknown as TFTeleporterExit;
-            this.specificData.other = other;
+        const redeploying = this.redeployData !== undefined;
+        if (other?.constructing === false) {
+            if (!redeploying) {
+                other.specificData.other = this as unknown as TFTeleporterExit;
+                this.specificData.other = other;
+            }
 
-            if (this.level < other.level && this.redeployData === undefined) {
+            if (this.level < other.level) {
                 this.doUpgrade();
             } else if (!other.upgrading && !other.isBeingHauled) {
                 this.upgradeProgress = other.upgradeProgress;
@@ -901,6 +904,7 @@ class TFTeleporterEntrance extends TFTeleporter<TFBuildingType.TeleEntrance> {
 
     override interact(): void {
         this.disable();
+        this.disabled = false;
         super.interact();
     }
 
@@ -2151,6 +2155,7 @@ class TFDispenser extends TFBuilding<TFBuildingType.Dispenser> {
             if (this.specificData.metal < TFDispenserConstants.metalMaxCapacity) {
                 const newCount = this.specificData.metal + this.levelData.metalRegen;
                 this.specificData.metal = Numeric.min(newCount, TFDispenserConstants.metalMaxCapacity);
+                this.owner.dirty.tfHudDirty = true;
                 this.setPartialDirty();
             }
         }
