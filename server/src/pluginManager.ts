@@ -5,6 +5,8 @@ import type { EmoteDefinition } from "@common/definitions/emotes";
 import type { LootDefinition } from "@common/definitions/loots";
 import type { PlayerPing } from "@common/definitions/mapPings";
 import type { ObstacleDefinition } from "@common/definitions/obstacles";
+import type { TFBuildingDefinition } from "@common/definitions/tf/tfBuildings";
+import type { TFBuildingType } from "@common/definitions/tf/tfConstants";
 import type { InputData } from "@common/packets/inputPacket";
 import type { JoinData } from "@common/packets/joinPacket";
 import type { Orientation, PlayerModifiers, Variation } from "@common/typings";
@@ -22,8 +24,7 @@ import type { DamageParams, GameObject } from "./objects/gameObject";
 import type { ItemData, Loot } from "./objects/loot";
 import type { Obstacle } from "./objects/obstacle";
 import type { Player } from "./objects/player";
-import type { TFBuilding } from "./objects/tfBuilding";
-import type { TFBuildingDefinition } from "@common/definitions/tf/tfBuildings";
+import type { TFBuilding, TFBuildingForType } from "./objects/tfBuilding";
 
 interface PlayerDamageEvent {
     readonly player: Player
@@ -559,7 +560,11 @@ export const Events = {
     /**
      * Emitted analogously to when {@link Events.obstacle_did_destroy} is emitted
      */
-    tf_building_did_destroy: makeEvent()
+    tf_building_did_destroy: makeEvent(),
+    /**
+     * Emitted when a Sentry fires either a bullet or rocket
+     */
+    tf_sentry_did_fire: makeEvent()
     // #endregion
 };
 
@@ -779,6 +784,7 @@ export interface EventDataMap {
     readonly tf_building_will_damage: TFBuildingDamageEvent
     readonly tf_building_did_damage: TFBuildingDamageEvent
     readonly tf_building_did_destroy: TFBuildingDamageEvent
+    readonly tf_sentry_did_fire: TFBuildingForType<TFBuildingType.Sentry>
 }
 
 export type EventTypes = keyof typeof Events;

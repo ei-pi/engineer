@@ -18,7 +18,8 @@ export interface TFBuildingDataMap {
         state: TFSentryState
         isMini: boolean
         angle: number
-        wrangled: boolean
+        activeWranglerShield: boolean
+        isWrangled: boolean
         animations?: TFSentryAnimation[]
         aimPoint?: Vector
         angleTarget: number
@@ -64,8 +65,9 @@ export type TFBuildingNetData<Type extends TFBuildingType> = {
     readonly definition: TFBuildingDefinitionSpecific<Type>
     readonly health: number
     readonly dead: boolean
-    // max: 127
+    // max: 63
     readonly level: number
+    readonly upgradeProgress?: number // decimal
     readonly specificData: TFBuildingDataMap[Type]
     readonly full?: {
         readonly position: Vector

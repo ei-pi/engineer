@@ -268,7 +268,7 @@ export class TFDriver extends GamePlugin {
             } else {
                 clearTimeout(wranglerTimeouts.get(player));
                 wranglerTimeouts.delete(player);
-                if (sentry.isWrangled) {
+                if (sentry.activeWranglerShield) {
                     sentry.stopWranglerAttacking();
                     sentry.stopWranglerAttackingAlt();
                     sentry.endWrangle();
@@ -297,7 +297,7 @@ export class TFDriver extends GamePlugin {
                             player.killedBy ?? player
                             // suicide (aka killedBy === undefined)? check our sentry
                             // normal kill? check the killer's sentry
-                        ).tfBuildings.get(TFBuildingType.Sentry)?.isWrangled
+                        ).tfBuildings.get(TFBuildingType.Sentry)?.activeWranglerShield
                     )
             ) as KillData | undefined;
 
@@ -345,7 +345,7 @@ export class TFDriver extends GamePlugin {
 
             if (
                 target.tag === TFBuildingType.Sentry
-                && (target as TFBuildingForType<TFBuildingType.Sentry>).isWrangled
+                && (target as TFBuildingForType<TFBuildingType.Sentry>).activeWranglerShield
             ) {
                 regenerated *= TFSentryConstants.wranglerDamageMod;
             }
@@ -377,7 +377,10 @@ export class TFDriver extends GamePlugin {
                 ev.cancel();
             }
 
-            const srcIsWrench = weaponUsed?.definition !== undefined && "tfIsWrench" in weaponUsed.definition && weaponUsed.definition.tfIsWrench;
+            const srcIsWrench = weaponUsed?.definition !== undefined
+                && "tfIsWrench" in weaponUsed.definition
+                && weaponUsed.definition.tfIsWrench;
+
             if (
                 !source.isPlayer
                 || !ownersFriendly
@@ -522,6 +525,8 @@ export class TFDriver extends GamePlugin {
 
                         if (tfBuilding.upgradeProgress >= tfBuilding.upgradeTarget) {
                             tfBuilding.doUpgrade();
+                            if (isSentryGun) updateSentryAmmoCount(tfBuilding.owner);
+                            continueSpending = false;
                         }
                     }
                 }
@@ -573,6 +578,8 @@ export class TFDriver extends GamePlugin {
                 healCurrentTarget(spent, TFConstants.rescueRangerHpMetalRatio);
             }
         });
+
+        this.on("tf_sentry_did_fire", tfb => updateSentryAmmoCount(tfb.owner));
 
         this.on("tf_building_did_create", tfb => {
             if (
