@@ -86,7 +86,7 @@ export class Loot extends GameObject.derive(ObjectCategory.Loot) {
                 this.container.addChild(this.images.skinFistLeft, this.images.skinFistRight);
             } else {
                 this.images.item.setFrame(
-                    `${idString}${"tfTeamSensitive" in definition && definition.tfTeamSensitive ? "_neutral" : ""}`
+                    `${idString}${"tfTeamSensitive" in definition && definition.tfTeamSensitive ? "_ffa" : ""}`
                 );
             }
 

@@ -1,9 +1,8 @@
 import { Numeric } from "@common/utils/math";
-import type { TFTeamObj } from "@common/utils/tfTeam";
+import { withTeamName, type TFTeamObj } from "@common/utils/tfTeam";
 import { Vec, type Vector } from "@common/utils/vector";
 import { Container } from "pixi.js";
 import { SuroiSprite } from "../../utils/pixi";
-import { withTeamName } from "../tfBuilding";
 
 export class TFToolbox {
     tbContainer: Container;

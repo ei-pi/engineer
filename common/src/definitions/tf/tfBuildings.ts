@@ -240,7 +240,7 @@ export const TFBuildings: TFDefinitions = new ObjectDefinitions<TFBuildingDefini
         idString: TFBuildingType.Dispenser,
         name: "Dispenser",
         defType: DefinitionType.TFBuilding,
-        zIndex: ZIndexes.ObstaclesLayer2,
+        zIndex: ZIndexes.ObstaclesLayer3,
         constructionTime: 21e3,
         clearance: new CircleHitbox(4),
         levels: [

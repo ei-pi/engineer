@@ -7,7 +7,7 @@ import { Angle, EaseFunctions, Geometry, Numeric, PI, π } from "@common/utils/m
 import type { Mutable, Timeout } from "@common/utils/misc";
 import { DefinitionType } from "@common/utils/objectDefinitions";
 import { pickRandomInArray, random, randomBoolean, randomFloat, randomPointInsideCircle, randomRotation, randomSign } from "@common/utils/random";
-import { teamForIdx, TFTeam, type TFTeamObj } from "@common/utils/tfTeam";
+import { teamForIdx, TFTeam, withTeamName, type TFTeamObj } from "@common/utils/tfTeam";
 import { Vec, type Vector } from "@common/utils/vector";
 import { Color, Graphics } from "pixi.js";
 import { GameConsole } from "../console/gameConsole";
@@ -26,10 +26,6 @@ import { TFDispenserConstructor, TFDispenserUpgrader_01, TFDispenserUpgrader_12 
 import { TFSentryGatlingAdapter, TFSentryMiniAdapter, TFSentryRocketAdapter, TFSentrySingleAdapter, type TFSentryCommonAdapter } from "./tf/tfSentryAdapters";
 import { TFSentryConstructor, TFSentryGatlingToRocketAdapter, TFSentrySingleToGatlingAdapter, TFSentryUpgradeAnimator } from "./tf/tfSentryAnimators";
 import { TFTeleporterConstructor } from "./tf/tfTeleporterAnimator";
-
-export function withTeamName(name: string, tfTeam: TFTeamObj): string {
-    return `${name}_${tfTeam.imgSuffix}`;
-}
 
 export type TFBuildingForType<Type extends TFBuildingType> = {
     [TFBuildingType.TeleEntrance]: TFTeleporterEntrance
@@ -260,6 +256,7 @@ export class TFBuilding<Type extends TFBuildingType = TFBuildingType> extends Ga
         }
 
         const health = data.health;
+        const oldHealth = this.health;
         this.health = health * this.levelData.maxHealth;
 
         if (
@@ -270,6 +267,27 @@ export class TFBuilding<Type extends TFBuildingType = TFBuildingType> extends Ga
         ) {
             this.fire.setFrame(this.fireFrames[0]).setVisible(true).setZIndex(10);
             this._nextFireAnimTime = 0;
+        }
+
+        if (this.health > oldHealth && !this.upgrading) {
+            ParticleManager.spawnParticle({
+                frames: ["tf_heal_particle"],
+                lifetime: random(2e3, 3e3),
+                position: this.hitbox.randomPoint(),
+                speed: Vec.create(0, -4),
+                zIndex: ZIndexes.ObstaclesLayer5,
+                layer: this.layer,
+                rotation: 0,
+                tint: new Color({ h: this.tfTeam.hue, s: 100, l: 50 }).toNumber(),
+                scale: {
+                    start: 1.5,
+                    end: 1.2
+                },
+                alpha: {
+                    start: 0.8,
+                    end: 0.5
+                }
+            });
         }
 
         this.specificData = data.specificData;
@@ -751,7 +769,7 @@ class TFTeleporterExit extends TFTeleporter<TFBuildingType.TeleExit> {
                     position: Vec.add(origin, Vec.fromPolar(angle, distStart)),
                     zIndex: ZIndexes.Players + 1,
                     lifetime: 3e3,
-                    tint: new Color({ h: this.tfTeam.hue, s: random(70, 90), l: random(50, 80) }).toNumber(),
+                    tint: new Color({ h: this.tfTeam.hue + random(0, 30), s: random(70, 90), l: random(50, 80) }).toNumber(),
                     layer: this.layer,
                     onUpdate: (part, interp) => {
                         part.position = Vec.add(
@@ -1157,7 +1175,7 @@ export class TFDispenser extends TFBuilding<TFBuildingType.Dispenser> {
                 const alignX = {
                     [TFTeam.RED.imgSuffix]: -2.41,
                     [TFTeam.BLU.imgSuffix]: -0.73,
-                    [TFTeam.NEUTRAL.imgSuffix]: 1.32
+                    [TFTeam.FFA.imgSuffix]: 1.32
                 };
 
                 this.image

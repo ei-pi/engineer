@@ -7,12 +7,8 @@ export const TFTeam = {
         imgSuffix: "blu",
         hue: 230
     },
-    NEUTRAL: {
-        imgSuffix: "neutral",
-        hue: 60
-    },
     FFA: {
-        imgSuffix: "neutral",
+        imgSuffix: "ffa",
         hue: 60
     }
 } as const satisfies Record<string, { readonly imgSuffix: string, readonly hue: number }>;
@@ -43,9 +39,7 @@ export function teamForIdx(idx: number): TFTeamObj {
 export function areFriendlyTeams(teamA: TFTeamObj, teamB: TFTeamObj): boolean {
     return teamA === TFTeam.FFA
         ? false
-        : teamA === TFTeam.NEUTRAL || teamB === TFTeam.NEUTRAL
-            ? true
-            : teamA === teamB;
+        : teamA === teamB;
 }
 
 /**
@@ -72,6 +66,7 @@ export function areFriendlyPlayers<
         || areFriendlyTeams(playerA.tfTeam, playerB.tfTeam)
         || ((playerA.game?.teamMode ?? false) && playerA.teamID === playerB.teamID);
 }
+
 export function withTeamName(name: string, tfTeam: TFTeamObj): string {
     return `${name}_${tfTeam.imgSuffix}`;
 }

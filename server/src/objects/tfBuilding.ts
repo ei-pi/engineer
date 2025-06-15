@@ -484,6 +484,15 @@ export abstract class TFBuilding<Type extends TFBuildingType = TFBuildingType> e
         this.lastUpdate = now;
     }
 
+    handleFriendlyCollision(target: Player): void {
+        const timeDiff = this.game.now - (target.tfEnteredBuilding ?? this.game.now);
+        const gracePeriod = 500;
+        if (timeDiff > gracePeriod) {
+            const diff = Vec.normalize(Vec.sub(target.position, this.position));
+            target.tfBuildingPushForce = Vec.scale(diff, 0.01);
+        }
+    }
+
     damage(params: DamageParams): void {
         if (
             // hack to make the rescue ranger work, delegate all logic to the plugin
