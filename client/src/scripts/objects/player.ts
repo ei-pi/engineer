@@ -30,7 +30,8 @@ import { Game } from "../game";
 import { CameraManager } from "../managers/cameraManager";
 import { InputManager } from "../managers/inputManager";
 import { MapManager } from "../managers/mapManager";
-import { ParticleManager, type Particle, type ParticleEmitter, type ParticleOptions } from "../managers/particleManager";
+import type { Particle, ParticleEmitter, ParticleOptions } from "../managers/particleManager";
+import { ParticleManager } from "../managers/particleManager";
 import { ClientPerkManager, ClientStatusFxManager } from "../managers/schemaManagers";
 import { SoundManager, type GameSound } from "../managers/soundManager";
 import { UIManager } from "../managers/uiManager";
@@ -258,6 +259,97 @@ export class Player extends GameObject.derive(ObjectCategory.Player) {
 
         return this._tfSpeedBoostEffect;
     }
+
+    protected _tfTeleFxManager = (() => {
+        const This = this;
+        let trail: ParticleEmitter | undefined;
+        let shimmer: ParticleEmitter | undefined;
+        let active = false;
+
+        let stopTimeout: Timeout | undefined;
+
+        return {
+            get _trail(): ParticleEmitter | undefined { return trail; },
+            get trail(): ParticleEmitter {
+                return trail ??= ParticleManager.addEmitter({
+                    active: false,
+                    delay: 100,
+                    spawnOptions: () => ({
+                        frames: "ripple_particle",
+                        position: This.position,
+                        zIndex: ZIndexes.Players - 1,
+                        lifetime: 1000,
+                        tint: new Color({ h: This.tfTeam.hue, s: 80, l: 70 }).toNumber(),
+                        layer: This.layer,
+                        speed: Vec.create(0, 0),
+                        alpha: {
+                            start: 0.6,
+                            end: 0
+                        },
+                        scale: {
+                            start: randomFloat(1.05, 1.15),
+                            end: randomFloat(2.15, 2.25)
+                        }
+                    })
+                });
+            },
+            get _shimmer(): ParticleEmitter | undefined { return shimmer; },
+            get shimmer(): ParticleEmitter {
+                return shimmer ??= ParticleManager.addEmitter({
+                    active: false,
+                    delay: 50,
+                    spawnOptions: () => ({
+                        frames: "follow_trail",
+                        position: randomPointInsideCircle(This.position, 3),
+                        zIndex: ZIndexes.Players + 1,
+                        lifetime: 1000,
+                        tint: new Color({ h: This.tfTeam.hue, s: random(60, 90), l: random(50, 90) }).toNumber(),
+                        layer: This.layer,
+                        speed: Vec.create(0, 0),
+                        alpha: {
+                            start: 0.8,
+                            end: 0
+                        },
+                        scale: {
+                            start: randomFloat(0.9, 0.95),
+                            end: randomFloat(0.5, 0.55)
+                        }
+                    })
+                });
+            },
+            get active(): boolean { return active; },
+            set active(b: boolean) {
+                if (active === b) return;
+                active = b;
+
+                stopTimeout?.kill();
+                if (active) {
+                    this.trail.active = true;
+                    this.shimmer.active = true;
+                } else {
+                    stopTimeout = Game.addTimeout(() => this.stop(), 3e3);
+                }
+            },
+            stop(): void {
+                stopTimeout?.kill();
+                stopTimeout = undefined;
+                if (trail !== undefined) {
+                    trail.active = false;
+                }
+                if (shimmer !== undefined) {
+                    shimmer.active = false;
+                }
+            },
+            destroy(): void {
+                stopTimeout?.kill();
+                stopTimeout = undefined;
+                trail?.destroy();
+                trail = undefined;
+                shimmer?.destroy();
+                shimmer = undefined;
+            }
+        };
+    })();
 
     readonly anims: {
         emote?: Tween<ObservablePoint>
@@ -632,6 +724,8 @@ export class Player extends GameObject.derive(ObjectCategory.Player) {
             this.hitEffect(randomPointInsideCircle(this.position, 1), randomRotation(), "bleed");
         }
 
+        this._tfTeleFxManager.active = data.tfDoTeleportFx;
+
         if (data.doHitEffect !== undefined) {
             this.hitEffect(
                 randomPointInsideCircle(this.position, 1),
@@ -662,7 +756,7 @@ export class Player extends GameObject.derive(ObjectCategory.Player) {
 
         const noMovementSmoothing = !GameConsole.getBuiltInCVar("cv_movement_smoothing");
 
-        if (noMovementSmoothing || isNew) this.container.rotation = this.rotation;
+        if (noMovementSmoothing || isNew || data.forceRotation) this.container.rotation = this.rotation;
 
         if (this.isActivePlayer) {
             SoundManager.position = this.position;
@@ -897,6 +991,7 @@ export class Player extends GameObject.derive(ObjectCategory.Player) {
                 this._tfSbTrailOffsets.length = 0;
                 this._tfFireParticlesEmitter?.destroy();
                 this._tfFireParticlesEmitter = undefined;
+                this._tfTeleFxManager.destroy();
             }
 
             this._oldItem = this.activeItem;
@@ -2393,6 +2488,7 @@ export class Player extends GameObject.derive(ObjectCategory.Player) {
         this._tfCritParticlesEmitter = undefined;
         this._tfFireParticlesEmitter?.destroy();
         this._tfFireParticlesEmitter = undefined;
+        this._tfTeleFxManager.destroy();
         this.actionSound?.stop();
         clearInterval(this.bleedEffectInterval);
         if (this.isActivePlayer) $("#action-container").hide();

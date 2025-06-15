@@ -2,7 +2,7 @@
 
 This file is a report of all errors and missing keys in the translation files of this game.
 
-## 🇦🇱 Shqip (63% Complete) - ab.hjson
+## 🇦🇱 Shqip (62% Complete) - ab.hjson
 
 ### Invalid Keys
 
@@ -63,6 +63,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `km_message` is not defined
 - Key `kf_struck` is not defined
 - Key `kf_killed` is not defined
+- Key `kf_destroyed` is not defined
 - Key `kf_knocked` is not defined
 - Key `kf_finished_off` is not defined
 - Key `km_finally_ended_yourself` is not defined
@@ -170,6 +171,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `kf_tf_telefrag_kill` is not defined
 - Key `kf_tf_telefrag_down` is not defined
 - Key `kf_struck` is not defined
+- Key `kf_destroyed` is not defined
 - Key `tt_desc` is not defined
 - Key `region_oc` is not defined
 - Key `vaccine_syringe` is not defined
@@ -177,7 +179,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `partners` is not defined
 - Key `username_placeholder` is not defined
 
-## 🇨🇿 Čeština (66% Complete) - cz.hjson
+## 🇨🇿 Čeština (65% Complete) - cz.hjson
 
 ### Invalid Keys
 
@@ -232,6 +234,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `kf_tf_telefrag_down` is not defined
 - Key `kf_impact_of` is not defined
 - Key `kf_struck` is not defined
+- Key `kf_destroyed` is not defined
 - Key `km_finally_ended_yourself` is not defined
 - Key `km_finally_killed` is not defined
 - Key `km_gas_kill_you` is not defined
@@ -346,6 +349,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `kf_tf_telefrag_kill` is not defined
 - Key `kf_tf_telefrag_down` is not defined
 - Key `kf_struck` is not defined
+- Key `kf_destroyed` is not defined
 - Key `tt_desc` is not defined
 - Key `region_oc` is not defined
 - Key `vaccine_syringe` is not defined
@@ -416,7 +420,7 @@ This file is a report of all errors and missing keys in the translation files of
 
 ### (No Undefined Keys)
 
-## 🇪🇸 Español (71% Complete) - es.hjson
+## 🇪🇸 Español (70% Complete) - es.hjson
 
 ### Invalid Keys
 
@@ -454,6 +458,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `kf_tf_telefrag_down` is not defined
 - Key `kf_impact_of` is not defined
 - Key `kf_struck` is not defined
+- Key `kf_destroyed` is not defined
 - Key `km_finally_ended_yourself` is not defined
 - Key `km_finally_killed` is not defined
 - Key `km_gas_kill_you` is not defined
@@ -531,7 +536,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `partners` is not defined
 - Key `username_placeholder` is not defined
 
-## 🇪🇪 eesti (71% Complete) - et.hjson
+## 🇪🇪 eesti (70% Complete) - et.hjson
 
 ### Invalid Keys
 
@@ -570,6 +575,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `kf_tf_telefrag_down` is not defined
 - Key `kf_impact_of` is not defined
 - Key `kf_struck` is not defined
+- Key `kf_destroyed` is not defined
 - Key `km_finally_ended_yourself` is not defined
 - Key `km_finally_killed` is not defined
 - Key `km_gas_kill_you` is not defined
@@ -690,6 +696,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `kf_tf_telefrag_down` is not defined
 - Key `kf_impact_of` is not defined
 - Key `kf_struck` is not defined
+- Key `kf_destroyed` is not defined
 - Key `km_finally_ended_yourself` is not defined
 - Key `km_finally_killed` is not defined
 - Key `km_gas_kill_you` is not defined
@@ -803,6 +810,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `kf_tf_telefrag_down` is not defined
 - Key `kf_impact_of` is not defined
 - Key `kf_struck` is not defined
+- Key `kf_destroyed` is not defined
 - Key `km_finally_ended_yourself` is not defined
 - Key `km_finally_killed` is not defined
 - Key `km_gas_kill_you` is not defined
@@ -853,6 +861,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `kf_tf_telefrag_kill` is not defined
 - Key `kf_tf_telefrag_down` is not defined
 - Key `kf_struck` is not defined
+- Key `kf_destroyed` is not defined
 - Key `tt_desc` is not defined
 - Key `create_team_force_start` is not defined
 - Key `create_team_not_ready` is not defined
@@ -919,7 +928,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `partners` is not defined
 - Key `username_placeholder` is not defined
 
-## 🇭🇰 🇲🇴 廣東話(香港/澳門) (65% Complete) - hk_mo.hjson
+## 🇭🇰 🇲🇴 廣東話(香港/澳門) (64% Complete) - hk_mo.hjson
 
 ### Invalid Keys
 
@@ -978,6 +987,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `kf_tf_telefrag_down` is not defined
 - Key `kf_impact_of` is not defined
 - Key `kf_struck` is not defined
+- Key `kf_destroyed` is not defined
 - Key `km_finally_ended_yourself` is not defined
 - Key `km_finally_killed` is not defined
 - Key `km_gas_kill_you` is not defined
@@ -1074,6 +1084,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `kf_tf_telefrag_down` is not defined
 - Key `kf_impact_of` is not defined
 - Key `kf_struck` is not defined
+- Key `kf_destroyed` is not defined
 - Key `km_finally_ended_yourself` is not defined
 - Key `km_finally_killed` is not defined
 - Key `km_gas_kill_you` is not defined
@@ -1223,6 +1234,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `kf_tf_telefrag_down` is not defined
 - Key `kf_impact_of` is not defined
 - Key `kf_struck` is not defined
+- Key `kf_destroyed` is not defined
 - Key `km_finally_ended_yourself` is not defined
 - Key `km_finally_killed` is not defined
 - Key `km_gas_kill_you` is not defined
@@ -1302,7 +1314,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `partners` is not defined
 - Key `username_placeholder` is not defined
 
-## 🇯🇵 日本語 (66% Complete) - jp.hjson
+## 🇯🇵 日本語 (65% Complete) - jp.hjson
 
 ### Invalid Keys
 
@@ -1357,6 +1369,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `kf_tf_telefrag_down` is not defined
 - Key `kf_impact_of` is not defined
 - Key `kf_struck` is not defined
+- Key `kf_destroyed` is not defined
 - Key `km_finally_ended_yourself` is not defined
 - Key `km_finally_killed` is not defined
 - Key `km_gas_kill_you` is not defined
@@ -1435,7 +1448,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `partners` is not defined
 - Key `username_placeholder` is not defined
 
-## 🇱🇹 Lietuvių (66% Complete) - lt.hjson
+## 🇱🇹 Lietuvių (65% Complete) - lt.hjson
 
 ### Invalid Keys
 
@@ -1490,6 +1503,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `kf_tf_telefrag_down` is not defined
 - Key `kf_impact_of` is not defined
 - Key `kf_struck` is not defined
+- Key `kf_destroyed` is not defined
 - Key `km_finally_ended_yourself` is not defined
 - Key `km_finally_killed` is not defined
 - Key `km_gas_kill_you` is not defined
@@ -1568,7 +1582,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `partners` is not defined
 - Key `username_placeholder` is not defined
 
-## 🇱🇻 Latviešu (66% Complete) - lv.hjson
+## 🇱🇻 Latviešu (65% Complete) - lv.hjson
 
 ### Invalid Keys
 
@@ -1623,6 +1637,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `kf_tf_telefrag_down` is not defined
 - Key `kf_impact_of` is not defined
 - Key `kf_struck` is not defined
+- Key `kf_destroyed` is not defined
 - Key `km_finally_ended_yourself` is not defined
 - Key `km_finally_killed` is not defined
 - Key `km_gas_kill_you` is not defined
@@ -1701,7 +1716,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `partners` is not defined
 - Key `username_placeholder` is not defined
 
-## 🇳🇱 Nederlands (98% Complete) - nl.hjson
+## 🇳🇱 Nederlands (97% Complete) - nl.hjson
 
 ### (No Invalid Keys)
 
@@ -1711,6 +1726,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `kf_tf_telefrag_kill` is not defined
 - Key `kf_tf_telefrag_down` is not defined
 - Key `kf_struck` is not defined
+- Key `kf_destroyed` is not defined
 - Key `tt_desc` is not defined
 - Key `vaccine_syringe` is not defined
 - Key `vaccine_syringe_desc` is not defined
@@ -1760,6 +1776,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `kf_tf_telefrag_down` is not defined
 - Key `kf_impact_of` is not defined
 - Key `kf_struck` is not defined
+- Key `kf_destroyed` is not defined
 - Key `km_finally_ended_yourself` is not defined
 - Key `km_finally_killed` is not defined
 - Key `km_gas_kill_you` is not defined
@@ -1865,6 +1882,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `kf_tf_telefrag_down` is not defined
 - Key `kf_impact_of` is not defined
 - Key `kf_struck` is not defined
+- Key `kf_destroyed` is not defined
 - Key `km_finally_ended_yourself` is not defined
 - Key `km_finally_killed` is not defined
 - Key `km_gas_kill_you` is not defined
@@ -1942,7 +1960,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `partners` is not defined
 - Key `username_placeholder` is not defined
 
-## 🇷🇴 Română (82% Complete) - ro.hjson
+## 🇷🇴 Română (81% Complete) - ro.hjson
 
 ### Invalid Keys
 
@@ -1954,6 +1972,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `kf_tf_telefrag_kill` is not defined
 - Key `kf_tf_telefrag_down` is not defined
 - Key `kf_struck` is not defined
+- Key `kf_destroyed` is not defined
 - Key `tt_desc` is not defined
 - Key `vaccine_syringe` is not defined
 - Key `vaccine_syringe_desc` is not defined
@@ -2030,6 +2049,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `kf_tf_telefrag_kill` is not defined
 - Key `kf_tf_telefrag_down` is not defined
 - Key `kf_struck` is not defined
+- Key `kf_destroyed` is not defined
 - Key `tt_desc` is not defined
 - Key `m16a4` is not defined
 - Key `vaccine_syringe` is not defined
@@ -2053,6 +2073,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `kf_tf_telefrag_down` is not defined
 - Key `kf_impact_of` is not defined
 - Key `kf_struck` is not defined
+- Key `kf_destroyed` is not defined
 - Key `km_finally_ended_yourself` is not defined
 - Key `km_finally_killed` is not defined
 - Key `km_gas_kill_you` is not defined
@@ -2143,6 +2164,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `kf_tf_telefrag_kill` is not defined
 - Key `kf_tf_telefrag_down` is not defined
 - Key `kf_struck` is not defined
+- Key `kf_destroyed` is not defined
 - Key `tt_desc` is not defined
 - Key `create_team_force_start` is not defined
 - Key `create_team_not_ready` is not defined
@@ -2224,6 +2246,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `kf_tf_telefrag_down` is not defined
 - Key `kf_impact_of` is not defined
 - Key `kf_struck` is not defined
+- Key `kf_destroyed` is not defined
 - Key `km_finally_ended_yourself` is not defined
 - Key `km_finally_killed` is not defined
 - Key `km_gas_kill_you` is not defined
@@ -2333,6 +2356,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `kf_tf_telefrag_down` is not defined
 - Key `kf_impact_of` is not defined
 - Key `kf_struck` is not defined
+- Key `kf_destroyed` is not defined
 - Key `km_finally_ended_yourself` is not defined
 - Key `km_finally_killed` is not defined
 - Key `km_gas_kill_you` is not defined
@@ -2666,5 +2690,6 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `kf_tf_telefrag_kill` is not defined
 - Key `kf_tf_telefrag_down` is not defined
 - Key `kf_struck` is not defined
+- Key `kf_destroyed` is not defined
 - Key `m16a4` is not defined
 

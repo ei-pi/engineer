@@ -4,7 +4,7 @@ import { Throwables } from "@common/definitions/items/throwables";
 import { StatusFXIds } from "@common/definitions/statusFX";
 import { TFBuildings, tfMiniSentryBullet, tfMiniSentryBulletWrangled, tfSentryBullet, tfSentryBulletWrangled, tfSentryRocket, tfSentryRocketWrangled, type TFBuildingDataMap, type TFBuildingDefinitionSpecific, type TFBuildingLevelData } from "@common/definitions/tf/tfBuildings";
 import { TFBuildingType, TFConstants, TFDispenserConstants, TFSentryAnimation, TFSentryConstants, TFSentryState, TFTeleporterConstants, TFTeleporterState } from "@common/definitions/tf/tfConstants";
-import { DamageSources } from "@common/packets/killPacket";
+import { DamageSources, KillPacket } from "@common/packets/killPacket";
 import type { Orientation } from "@common/typings";
 import { CircleHitbox, RectangleHitbox, type Hitbox } from "@common/utils/hitbox";
 import { adjacentOrEqualLayer } from "@common/utils/layer";
@@ -18,7 +18,7 @@ import { areFriendlyPlayers, idxOfTeam, type TFTeamObj } from "@common/utils/tfT
 import { Vec, type Vector } from "@common/utils/vector";
 import type { Game } from "../game";
 import { ThrowableItem } from "../inventory/throwableItem";
-import { BaseGameObject, type DamageParams, type GameObject } from "./gameObject";
+import { BaseGameObject, itemToDamageSource, type DamageParams, type GameObject } from "./gameObject";
 import { type Player } from "./player";
 
 export interface TFBuildingSvData {
@@ -259,7 +259,7 @@ export abstract class TFBuilding<Type extends TFBuildingType = TFBuildingType> e
         }
 
         if ((this.health -= params.amount) < 0) {
-            this.die();
+            this.die(params);
         }
         this.setPartialDirty();
 
@@ -276,13 +276,51 @@ export abstract class TFBuilding<Type extends TFBuildingType = TFBuildingType> e
         }
     }
 
-    die(): void {
+    die(params: DamageParams): void {
+        const { source, weaponUsed } = params;
+
         this.health = 0;
         this.dead = true;
         this.collidable = false;
         this.owner.tfBuildings.delete(this.definition.idString);
         this.deathTime = this.game.now;
         this.setDirty();
+
+        const packet = KillPacket.create({
+            victimId: this.owner.id,
+            tfBuildingTarget: this.definition,
+            killed: true,
+            useAltFrame: params.useAltFrame
+        });
+
+        if (weaponUsed !== undefined) {
+            packet.weaponUsed = weaponUsed.definition;
+            packet.damageSource = itemToDamageSource(weaponUsed);
+        }
+
+        if (
+            source === DamageSources.Gas
+            || source === DamageSources.Airdrop
+            || source === DamageSources.TFTelefrag
+        ) {
+            packet.damageSource = source;
+            if (source === DamageSources.TFTelefrag) {
+                const tfTelefragger = params.tfTelefragger;
+                if (tfTelefragger !== undefined) {
+                    packet.attackerId = tfTelefragger.id;
+                } // else { <invalid state> }
+            }
+        } else if (source instanceof BaseGameObject && (source?.isPlayer || source?.isTFBuilding)) {
+            const player = source?.isPlayer ? source : source.owner;
+
+            if (source.isTFBuilding && !source.isMini) {
+                packet.tfBuildingLevel = source.level;
+            }
+
+            packet.attackerId = player.id;
+        } // else { <invalid state> }
+
+        this.game.packets.push(packet);
     }
 
     protected abstract getSerializationSpecificData(): TFBuildingDataMap[Type];
@@ -441,8 +479,8 @@ abstract class TFTeleporter<
         }
     }
 
-    override die(): void {
-        super.die();
+    override die(params: DamageParams): void {
+        super.die(params);
 
         const other = this.specificData.other;
         if (other !== undefined) {
@@ -517,7 +555,7 @@ class TFTeleporterEntrance extends TFTeleporter<TFBuildingType.TeleEntrance> {
             this.specificData.state !== TFTeleporterState.Active
             || this.dead
             || this.upgrading
-        ) { return; }
+        ) return;
 
         if (this.specificData.teleportTarget !== undefined) {
             const [target, time] = this.specificData.teleportTarget;
@@ -542,6 +580,8 @@ class TFTeleporterEntrance extends TFTeleporter<TFBuildingType.TeleEntrance> {
                             target.rotation = other.rotation;
                             target.updateObjects = true;
                             target.tfIsBeingTeleported = false;
+                            target.tfDoTeleportFx = true;
+                            target.forceRotation = true;
                             target.setPartialDirty();
 
                             // telefragging
@@ -1138,8 +1178,8 @@ class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
         }
     }
 
-    override die(): void {
-        super.die();
+    override die(params: DamageParams): void {
+        super.die(params);
         this._aimPoint = undefined;
         this._angleTarget = 0;
         this._animationsToPlay.length = 0;

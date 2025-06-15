@@ -51,7 +51,11 @@ export function areFriendlyTeams(teamA: TFTeamObj, teamB: TFTeamObj): boolean {
  * is symmetric, reflexive, and transitive. Two players are considered friends if they are the same entity,
  * the their TFTeams are friends, or if their are part of the same {@link Team squad} (when not in solos)
  *
- * It's assumed that the two players are from the same game (that is, `playerA.game === playerB.game`)
+ * It's assumed that the two players are from the same game (that is, `playerA.game === playerB.game`).
+ *
+ * `areFriendlyTeams` implies `areFriendlyPlayers`; that is to say,
+ * `areFriendlyTeams(playerA.tfTeam, playerB.tfTeam) ⇒ areFriendlyPlayers(playerA, playerB)`
+ *
  * @param playerA The first player
  * @param playerB The second player
  */

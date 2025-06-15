@@ -1,8 +1,13 @@
 import type { ObjectCategory } from "@common/constants";
 import { Layer } from "@common/constants";
-import type { DamageSources } from "@common/packets/killPacket";
+import { Explosions } from "@common/definitions/explosions";
+import type { WeaponDefinition } from "@common/definitions/loots";
+import type { TFDamageConds } from "@common/definitions/statusFX";
+import { TFBuildings } from "@common/definitions/tf/tfBuildings";
+import { DamageSources } from "@common/packets/killPacket";
 import { makeGameObjectTemplate } from "@common/utils/gameObject";
 import type { Hitbox } from "@common/utils/hitbox";
+import { ItemType } from "@common/utils/objectDefinitions";
 import { ObjectSerializations, type FullData } from "@common/utils/objectsSerializations";
 import { SuroiByteStream } from "@common/utils/suroiByteStream";
 import type { Vector } from "@common/utils/vector";
@@ -21,7 +26,6 @@ import type { Player } from "./player";
 import type { Projectile } from "./projectile";
 import type { SyncedParticle } from "./syncedParticle";
 import type { TFBuilding } from "./tfBuilding";
-import type { TFDamageConds } from "@common/definitions/statusFX";
 
 export interface ObjectMapping {
     [ObjectCategory.Player]: Player
@@ -141,4 +145,15 @@ export abstract class BaseGameObject<Cat extends ObjectCategory = ObjectCategory
     abstract damage(params: DamageParams): void;
 
     abstract get data(): FullData<Cat>;
+}
+
+export function itemToDamageSource({ definition }: NonNullable<DamageParams["weaponUsed"]>): DamageSources {
+    if (Explosions.hasString(definition.idString)) return DamageSources.Explosion;
+    if (TFBuildings.hasString(definition.idString)) return DamageSources.TFBuilding;
+    switch ((definition as WeaponDefinition).itemType) {
+        case ItemType.Gun: return DamageSources.Gun;
+        case ItemType.Melee: return DamageSources.Melee;
+        case ItemType.Throwable: return DamageSources.Throwable;
+    }
+    throw new Error("unknown item for damage source");
 }

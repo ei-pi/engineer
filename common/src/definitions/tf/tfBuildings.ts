@@ -166,7 +166,7 @@ export const TFBuildings: TFDefinitions = new ObjectDefinitions<TFBuildingDefini
     },
     {
         idString: TFBuildingType.Sentry,
-        name: "Sentry",
+        name: "Sentry Gun",
         defType: DefinitionType.TFBuilding,
         levels: [
             {
