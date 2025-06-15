@@ -630,6 +630,8 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
 
     forcedHitEffect?: 0 | 1 | 2;
 
+    tfNextMetalRegen = Infinity;
+
     constructor(game: Game, socket: WebSocket<PlayerSocketData> | undefined, position: Vector, layer?: Layer, team?: Team) {
         super(game, position);
 
@@ -1161,6 +1163,7 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
 
     update(): void {
         const dt = this.game.dt;
+        const now = this.game.now;
 
         // Calculate movement
         let movement: Vector;
@@ -1363,6 +1366,15 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
         this.statusFx.setItem(StatusFXIds.TFSpeedBoost, this.game.now < (this.tfSpeedBoostExpiration ?? -Infinity));
         if (this.dirty.statusFx) {
             this.setPartialDirty();
+        }
+
+        if (now >= this.tfNextMetalRegen) {
+            this.tfMetal = Numeric.clamp(
+                this.tfMetal + TFConstants.metalRegenAmount,
+                0, TFConstants.maxMetal
+            );
+
+            this.tfNextMetalRegen = now + TFConstants.metalRegenInterval;
         }
 
         // Recoil
@@ -1712,7 +1724,7 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
         }
 
         // Gas damage
-        const { gas, now } = this.game;
+        const { gas } = this.game;
         const applyScaleDamageFactor = (now - this.timeWhenLastOutsideOfGas) >= 10000;
         if (gas.isInGas(this.position)) {
             if (gas.doDamage) {

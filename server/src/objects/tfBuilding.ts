@@ -1954,6 +1954,7 @@ class TFDispenser extends TFBuilding<TFBuildingType.Dispenser> {
         );
 
         this.rotation = rotation;
+        this.owner.tfNextMetalRegen = Infinity;
     }
 
     protected _adjustHitboxForOrientation(): void {
@@ -2226,6 +2227,7 @@ class TFDispenser extends TFBuilding<TFBuildingType.Dispenser> {
     override die(params?: Omit<DamageParams, "amount"> & { readonly dropped?: boolean }): void {
         super.die(params);
         this.clearTargets();
+        this.owner.tfNextMetalRegen = this.game.now + TFConstants.metalRegenInterval;
     }
 
     override get data(): FullData<ObjectCategory.TFBuilding> {

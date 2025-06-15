@@ -281,7 +281,22 @@ export const TFConstants = {
      * When the Eureka Effect's special teleport ability is used, an animation is played before teleporting.
      * This is the duration of that animation
      */
-    eurekaEffectTeleportAnimTime: 2.1e3
+    eurekaEffectTeleportAnimTime: 2.1e3,
+
+    /**
+     * When a player doesn't have a Dispenser, they have a small passive metal generation so that they can
+     * eventually play the video game again
+     *
+     * This dictates how often metal is generated
+     */
+    metalRegenInterval: 5e3,
+    /**
+     * When a player doesn't have a Dispenser, they have a small passive metal generation so that they can
+     * eventually play the video game again
+     *
+     * This dictates how much metal is generated each interval
+     */
+    metalRegenAmount: 25
 };
 
 export const enum TFBuildingType {
