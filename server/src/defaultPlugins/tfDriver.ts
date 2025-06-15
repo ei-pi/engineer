@@ -30,6 +30,7 @@ import { ffa } from "./tf/gamemodes/ffa";
 import { TFScNrgBall } from "./tf/scNrgBall";
 import { TFPill } from "./tf/tfPill";
 import { axtinguisherId, cowManglerChargeId, cowManglerExplosionId, cowManglerId, crusadersCrossbowId, directPillExplosionId, disciplinaryActionId, eurekaEffectId, flareGunId, frontierJusticeAusId, frontierJusticeId, grenadeLauncherId, grenadeLauncherPill, gunslingerId, isFrontierJustice, jagId, neonAnnihilatorId, pomsonId, rescueRangerId, rollerPillExplosionId, scExplosionId, shortCircuitId, southernHospitalityId, specialAmmoId, ullapoolCaberId, ullapoolCaberUsedId, widowmakerId, wranglerId } from "./tf/tfUtils";
+import { vsBotsDefense } from "./tf/gamemodes/vsBotsDefense";
 
 export type TFGamemode = (plugin: TFDriver) => void;
 
@@ -1420,7 +1421,7 @@ export class TFDriver extends GamePlugin {
             }
         });
 
-        const gamemode: TFGamemode = ffa;
+        const gamemode: TFGamemode = vsBotsDefense;
         Logger.log(`${styleText("[TFDriver]", ColorStyles.foreground.yellow.bright)} Loading gamemode '${gamemode.name}'`);
         gamemode(this);
     }

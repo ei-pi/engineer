@@ -1,7 +1,7 @@
 import { GasState } from "@common/constants";
 import { TFTeam } from "@common/utils/tfTeam";
 import { Vec } from "@common/utils/vector";
-import { fork } from "node:child_process";
+import { exec, fork } from "node:child_process";
 import { resolve } from "node:path";
 import type { TFDriver } from "../../tfDriver";
 import { assignToTeam, disableLootDrop, engiMelees, engiPrimaries, engiSecondaries, giveGear, giveGunFromPool, giveMeleeFromPool, preventSelfDamage, spawnDispenser, spawnSentry, standardMelees as standardMeleePool, standardPrimaryPool, standardSecondaryPool } from "./util";
@@ -64,7 +64,11 @@ export function vsBotsDefense(driver: TFDriver): void {
                 gas.state = GasState.Inactive;
                 gas.dirty = true;
 
-                fork(resolve(__dirname, "../../../../../tests/src/stressTest.ts"), { detached: true });
+                exec("tsx ../tests/src/stressTest.ts", (error, stdout: string, stderr: string) => {
+                    if (error) console.error("Error", error);
+                    console.log(stdout);
+                    console.log(stderr);
+                });
 
                 game.addTimeout(() => {
                     // @ts-expect-error private field gaming
