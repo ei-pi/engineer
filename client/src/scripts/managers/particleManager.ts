@@ -2,7 +2,7 @@ import { Layer } from "@common/constants";
 import { TintedParticles } from "@common/definitions/obstacles";
 import { resolveNumericSpecifier, type NumericSpecifier } from "@common/definitions/syncedParticles";
 import { Numeric } from "@common/utils/math";
-import { random, randomRotation } from "@common/utils/random";
+import { pickRandomInArray, randomRotation } from "@common/utils/random";
 import { Vec, type Vector } from "@common/utils/vector";
 import { SuroiSprite, toPixiCoords } from "../utils/pixi";
 import { CameraManager } from "./cameraManager";
@@ -107,7 +107,7 @@ export class Particle {
         this.position = options.position;
         this.layer = options.layer ?? Layer.Ground;
         const frames = options.frames;
-        const frame = typeof frames === "string" ? frames : frames[random(0, frames.length - 1)];
+        const frame = typeof frames === "string" ? frames : pickRandomInArray(frames);
         const tintedParticle = TintedParticles[frame];
         this.image = new SuroiSprite(tintedParticle?.base ?? frame);
 

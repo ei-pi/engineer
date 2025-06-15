@@ -4,7 +4,7 @@ import { TFBuildings, tfSentryBulletWrangled, type TFBuildingDataMap, type TFBui
 import { TFBuildingType, TFDispenserConstants, TFSentryAnimation, TFSentryConstants, TFSentryState, TFTeleporterConstants, TFTeleporterState } from "@common/definitions/tf/tfConstants";
 import { RectangleHitbox, type Hitbox } from "@common/utils/hitbox";
 import { Angle, EaseFunctions, Geometry, Numeric, PI } from "@common/utils/math";
-import type { Timeout } from "@common/utils/misc";
+import type { Mutable, Timeout } from "@common/utils/misc";
 import { DefinitionType } from "@common/utils/objectDefinitions";
 import { pickRandomInArray, random, randomBoolean, randomFloat, randomPointInsideCircle, randomRotation, randomSign } from "@common/utils/random";
 import { teamForIdx, type TFTeamObj } from "@common/utils/tfTeam";
@@ -12,7 +12,7 @@ import { Vec, type Vector } from "@common/utils/vector";
 import { Color, Container, Graphics } from "pixi.js";
 import { GameConsole } from "../console/gameConsole";
 import { Game } from "../game";
-import { ParticleManager } from "../managers/particleManager";
+import { ParticleManager, type ParticleOptions } from "../managers/particleManager";
 import { SoundManager, type GameSound } from "../managers/soundManager";
 import { HITBOX_COLORS, PIXI_SCALE } from "../utils/constants";
 import { DebugRenderer } from "../utils/debugRenderer";
@@ -447,7 +447,7 @@ abstract class TFTeleporter<TeleType extends TFBuildingType.TeleEntrance | TFBui
                 const rechargeAnim = 0.6;
                 if (interp >= rechargeAnim) {
                     glow.setAlpha(
-                        ((interp - rechargeAnim) / (1 - rechargeAnim)) ** 0.5
+                        Numeric.remap(interp, rechargeAnim, 1, 0, 1) ** 0.5
                     );
                 }
 
@@ -540,7 +540,20 @@ class TFTeleporterEntrance extends TFTeleporter<TFBuildingType.TeleEntrance> {
     }
 }
 
+const tfTeleBreadSpawnChance = 0.05;
+const tfTeleBreadMinSpeed = 20;
+const tfTeleBreadMaxSpeed = 30;
+const tfTeleBreadMaxRotation = 2;
+const tfTeleBreadLifetime = 10e3;
+const tfTeleBreadLandTime = 0.07;
+const tfTeleBreadFadeStart = 0.95;
+
 class TFTeleporterExit extends TFTeleporter<TFBuildingType.TeleExit> {
+    static readonly tfBreadFrames = Array.from(
+        { length: 4 },
+        (_, i) => `tf_tele_bread_${i}`
+    );
+
     override updateFromData(data: TFBuildingNetData<TFBuildingType.TeleExit>, isNew: boolean): void {
         super.updateFromData(data, isNew);
 
@@ -558,6 +571,45 @@ class TFTeleporterExit extends TFTeleporter<TFBuildingType.TeleExit> {
 
         if (this.state !== data.specificData.state) {
             this.changeTime = Date.now();
+
+            if (data.specificData.state === TFTeleporterState.Teleported) {
+                if (Math.random() < tfTeleBreadSpawnChance) {
+                    const trajectory = randomRotation();
+                    const initialAng = randomRotation();
+                    const speed = randomFloat(tfTeleBreadMinSpeed, tfTeleBreadMaxSpeed);
+                    const rotation = randomSign() * randomFloat(0, tfTeleBreadMaxRotation);
+                    const scale = randomFloat(1.5, 2);
+
+                    let didAdjust = false;
+                    ParticleManager.spawnParticle({
+                        frames: TFTeleporterExit.tfBreadFrames,
+                        position: this.position,
+                        lifetime: tfTeleBreadLifetime,
+                        rotation: initialAng,
+                        scale,
+                        speed: Vec.fromPolar(trajectory, speed),
+                        onUpdate(particle, interp) {
+                            const options = particle.options as Mutable<ParticleOptions>;
+                            if (interp <= tfTeleBreadLandTime) {
+                                const movementInterp = Numeric.remap(interp, 0, tfTeleBreadLandTime, 0, 1);
+                                options.speed = Vec.fromPolar(trajectory, speed * (1 - movementInterp ** 0.5));
+                                particle.rotation = initialAng + rotation * movementInterp ** 0.5;
+                                particle.scale = Numeric.lerp(scale, 1, movementInterp ** 0.8);
+                            } else if (!didAdjust) {
+                                didAdjust = true;
+                                options.speed = Vec.create(0, 0);
+                                particle.rotation = initialAng + rotation;
+                                particle.scale = 1;
+                            }
+
+                            if (interp > tfTeleBreadFadeStart) {
+                                particle.alpha = Numeric.remap(interp, tfTeleBreadFadeStart, 1, 1, 0) ** 2;
+                            }
+                        },
+                        zIndex: ZIndexes.ObstaclesLayer1
+                    });
+                }
+            }
         }
         this.state = data.specificData.state;
     }
