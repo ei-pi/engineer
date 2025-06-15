@@ -195,7 +195,10 @@ export class GunItem extends InventoryItemBase.derive(ItemType.Gun) {
         for (const perk of owner.perks) {
             switch (perk.idString) {
                 case PerkIds.Flechettes: {
-                    if (definition.ballistics.onHitExplosion === undefined && !definition.summonAirdrop) {
+                    if (
+                        definition.ballistics.onHitExplosion === undefined
+                        && !(definition.summonAirdrop || definition.noFlechettes)
+                    ) {
                         doSplinterGrouping = true;
                         modifiers.damage *= perk.damageMod;
                         modifyForDamageMod(perk.damageMod);

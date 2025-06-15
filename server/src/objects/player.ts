@@ -911,7 +911,7 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
         if (fst) {
             this.inventory.addOrReplaceWeapon(0, "rescue_ranger");
             this.inventory.addOrReplaceWeapon(1, "wrangler");
-        this.inventory.addOrReplaceWeapon(2, "jag");
+            this.inventory.addOrReplaceWeapon(2, "jag");
 
             this.inventory.items.setItem("gauze", Infinity);
             this.inventory.items.setItem("medikit", Infinity);
@@ -1905,18 +1905,21 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
         }
 
         // Gas damage
-        const gas = this.game.gas;
-        const now = Date.now();
+        const { gas, now } = this.game;
         const applyScaleDamageFactor = (now - this.timeWhenLastOutsideOfGas) >= 10000;
-        if (gas.doDamage && gas.isInGas(this.position)) {
-            this.piercingDamage({
-                amount: gas.scaledDamage(this.position) + (applyScaleDamageFactor ? (gas.getDef().scaleDamageFactor ?? 0) + this.additionalGasDamage : 0),
-                source: DamageSources.Gas
-            });
-            if (applyScaleDamageFactor) {
-                this.additionalGasDamage = this.additionalGasDamage + (gas.getDef().scaleDamageFactor ?? 0);
+        if (gas.isInGas(this.position)) {
+            if (gas.doDamage) {
+                const scaleDamageFactor = gas.getDef().scaleDamageFactor ?? 0;
+                this.piercingDamage({
+                    amount: gas.scaledDamage(this.position) + (applyScaleDamageFactor ? scaleDamageFactor + this.additionalGasDamage : 0),
+                    source: DamageSources.Gas
+                });
+
+                if (applyScaleDamageFactor) {
+                    this.additionalGasDamage += scaleDamageFactor;
+                }
             }
-        } else if (!gas.isInGas(this.position)) {
+        } else {
             this.timeWhenLastOutsideOfGas = now;
             this.additionalGasDamage = 0;
         }
@@ -2066,29 +2069,29 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
                 { building: tfHaulingBuilding, params }
             );
         } else {
-        const params = {
+            const params = {
                 definition: tfHaulingDef,
                 position: position,
                 rotation: rotation,
-            mini: this.tfHaulingMini,
+                mini: this.tfHaulingMini,
                 projectedCost: this.getBaseLevelForType(tfHaulingDef).upgradeCost,
-            owner: this
-        };
+                owner: this
+            };
 
-        if (this.game.pluginManager.emit("tf_building_will_construct", params) === undefined) {
-            const projectedCost = params.projectedCost;
+            if (this.game.pluginManager.emit("tf_building_will_construct", params) === undefined) {
+                const projectedCost = params.projectedCost;
 
-            if (this.tfMetal >= projectedCost) {
-                this.build(
+                if (this.tfMetal >= projectedCost) {
+                    this.build(
                         tfHaulingDef,
-                    params.position,
-                    params.rotation,
-                    {
-                        mini: params.mini
-                    }
-                );
+                        params.position,
+                        params.rotation,
+                        {
+                            mini: params.mini
+                        }
+                    );
 
-                this.tfMetal -= projectedCost;
+                    this.tfMetal -= projectedCost;
                 }
             }
         }
@@ -2762,16 +2765,20 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
         ) {
             const player = source.isPlayer ? source : source.owner;
 
-            if (/* player !== this && */ areFriendlyPlayers(player, this)) {
-                return;
+            if (player !== this && areFriendlyPlayers(player, this)) {
+                friendlyFire = true;
             }
         }
 
+        // let the plugin handle the event even if it's friendly fire
+        // (and inform listeners of when they're dealing with friendly fire)
         if (
             this.game.pluginManager.emit("player_will_piercing_damaged", {
                 player: this,
-                params
+                params,
+                friendlyFire
             }) !== undefined
+            || friendlyFire
         ) return;
 
         amount = this._clampDamageAmount(params.amount);
@@ -3406,9 +3413,15 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
         packet.isTFCrit = params.tfAttributes?.tfCrit;
         packet.useAltFrame = params.useAltFrame;
 
-        if (source instanceof Player) {
+        if (source instanceof Player || source instanceof TFBuilding) {
+            const player = source.isPlayer ? source : source.owner;
+
+            if (source.isTFBuilding && !source.isMini) {
+                packet.tfBuildingLevel = source.level;
+            }
+
             this.downedBy = {
-                player: source,
+                player: player,
                 item: weaponUsed instanceof InventoryItemBase ? weaponUsed : undefined
             };
 
@@ -3417,8 +3430,12 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
                 packet.damageSource = Player._itemToDamageSource(weaponUsed);
             }
 
-            if (source !== this) {
-                packet.attackerId = source.id;
+            if (player !== this) {
+                packet.attackerId = player.id;
+                player.tfMetal = Numeric.min(
+                    player._tfMetal + TFConstants.metalOnDown * player.tfIncomingMetalPenalty,
+                    TFConstants.maxMetal
+                );
             }
         } else if (source === DamageSources.Gas || source === DamageSources.Airdrop || source === DamageSources.TFTelefrag) {
             packet.damageSource = source;
