@@ -1106,6 +1106,8 @@ class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
     doWranglerAttack = false;
     doWranglerAttackAlt = false;
 
+    doBeep = false;
+
     constructor(
         definition: TFBuildingDefinitionSpecific<TFBuildingType.Sentry>,
         game: Game,
@@ -1266,9 +1268,13 @@ class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
 
     protected override _endLevelChange(): void {
         super._endLevelChange();
-        this.specificData.state = this._wranglerRebootTimer !== undefined || this.disabled
-            ? TFSentryState.Disabled
-            : TFSentryState.Idle;
+        const beDisabled = this._wranglerRebootTimer !== undefined || this.disabled;
+        if (beDisabled) {
+            this.specificData.state = TFSentryState.Disabled;
+        } else {
+            this.specificData.state = TFSentryState.Idle;
+            this.doBeep = this.redeployData === undefined || this.redeployData.level === this.level;
+        }
     }
 
     override doInitialConstruct(): void {
@@ -1443,6 +1449,7 @@ class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
                     } else {
                         this._currentAngularSpeed = baseIdle;
                         if (this._reachedAngleTarget) {
+                            this.doBeep = true;
                             if (this._angleTarget === TFSentryConstants.scanArc) {
                                 this._angleTarget = -TFSentryConstants.scanArc;
                             } else {
@@ -1731,6 +1738,7 @@ class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
             isWrangled: this.isWrangled,
             aimPoint: this._aimPoint,
             angleTarget: this._angleTarget,
+            doBeep: this.doBeep,
             ammo: Numeric.clamp(this.ammo / this.levelData.capacity, 0, 1),
             rockets: this.levelData.rockets === undefined ? undefined : Numeric.clamp(this.rockets / this.levelData.rockets.capacity, 0, 1),
             kills: this.kills,

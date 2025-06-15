@@ -27,6 +27,7 @@ export interface TFBuildingDataMap {
         rockets?: number // decimal
         kills: number
         angleTarget: number
+        doBeep: boolean
     }
     [TFBuildingType.Dispenser]: {
         enabled: boolean
