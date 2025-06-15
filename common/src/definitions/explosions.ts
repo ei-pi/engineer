@@ -632,7 +632,7 @@ export const Explosions = new ObjectDefinitions<ExplosionDefinition>([
         idString: "tf_sentry_rocket_explosion",
         name: "Sentry Gun",
         damage: 50,
-        obstacleMultiplier: 1,
+        obstacleMultiplier: 1.25,
         radius: {
             min: 9,
             max: 19
@@ -691,7 +691,7 @@ export const Explosions = new ObjectDefinitions<ExplosionDefinition>([
         idString: "tf_caber_explosion",
         name: "Ullapool Caber",
         damage: 75,
-        obstacleMultiplier: 1,
+        obstacleMultiplier: 2,
         radius: {
             min: 3,
             max: 9

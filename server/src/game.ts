@@ -1133,7 +1133,7 @@ export class Game implements GameData {
         position: Vector,
         rotation: number,
         owner: Player,
-        level: number,
+        level?: number,
         mini?: boolean,
         layer?: Layer | number
     ): TFBuildingForType<Type> | undefined {
@@ -1155,8 +1155,8 @@ export class Game implements GameData {
         ) return;
 
         const tfBuilding = mini
-            ? TFBuilding.createMini(definition, this, owner, level, position, rotation, layer)
-            : TFBuilding.create(definition, this, owner, level, position, rotation, layer);
+            ? TFBuilding.createMini(definition, this, owner, position, rotation, level, layer)
+            : TFBuilding.create(definition, this, owner, position, rotation, level, layer);
 
         this.grid.addObject(tfBuilding);
 

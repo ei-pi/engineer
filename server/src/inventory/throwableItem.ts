@@ -43,6 +43,7 @@ export class ThrowableItem extends CountableInventoryItem.derive(ItemType.Throwa
         if (
             (!skipAttackCheck && !owner.attacking)
             || owner.dead
+            || owner.tfIsHauling
             || owner.downed
             || owner.disconnected
             || this !== owner.activeItem

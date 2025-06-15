@@ -76,6 +76,7 @@ export interface MeleeDefinition extends InventoryItemDefinition {
 
     readonly onHitExplosion?: ReferenceTo<ExplosionDefinition>
     readonly tfIsWrench?: boolean
+    readonly tfMakeMini?: boolean
 }
 
 export const DEFAULT_HAND_RIGGING = Object.freeze({
@@ -1428,6 +1429,7 @@ export const Melees = new InventoryItemDefinitions<MeleeDefinition>([
         tfIsWrench: true,
         tfMetalSensitive: true,
         tfTeamSensitive: true,
+        tfMakeMini: true,
         speedMultiplier: 1,
         obstacleMultiplier: 1,
         radius: 2,

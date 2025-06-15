@@ -133,9 +133,10 @@ export class Projectile extends GameObject.derive(ObjectCategory.Projectile) {
 
             sprite += tfTeam;
 
-            this.image.setAnchor(this.definition.image.anchor ?? Vec.create(0.5, 0.5));
-
-            this.image.setFrame(sprite);
+            this.image
+                .setAnchor(this.definition.image.anchor ?? Vec.create(0.5, 0.5))
+                .setFrame(sprite)
+                .setScale(def.image.scale ?? 1);
         }
 
         this.position = data.position;

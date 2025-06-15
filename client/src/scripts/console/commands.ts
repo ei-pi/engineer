@@ -1,9 +1,11 @@
 // noinspection JSConstantReassignment
 import { GameConstants, InputActions, SpectateActions, TeamSize } from "@common/constants";
 import { HealingItems, type HealingItemDefinition } from "@common/definitions/items/healingItems";
-import { Loots } from "@common/definitions/loots";
 import { Scopes, type ScopeDefinition } from "@common/definitions/items/scopes";
 import { Throwables } from "@common/definitions/items/throwables";
+import { Loots } from "@common/definitions/loots";
+import { TFBuildings } from "@common/definitions/tf/tfBuildings";
+import { TFBuildingType } from "@common/definitions/tf/tfConstants";
 import type { InputAction } from "@common/packets/inputPacket";
 import { SpectatePacket } from "@common/packets/spectatePacket";
 import { Numeric } from "@common/utils/math";
@@ -13,14 +15,14 @@ import { Vec } from "@common/utils/vector";
 import { Rectangle, RendererType, Sprite, VERSION } from "pixi.js";
 import { Config, type ServerInfo } from "../config";
 import { Game } from "../game";
+import { CameraManager } from "../managers/cameraManager";
 import { InputManager, type CompiledAction, type CompiledTuple } from "../managers/inputManager";
+import { MapManager } from "../managers/mapManager";
+import { ScreenRecordManager } from "../managers/screenRecordManager";
+import { UIManager } from "../managers/uiManager";
 import { requestFullscreen, sanitizeHTML, stringify } from "../utils/misc";
 import { GameConsole, type PossibleError, type Stringable } from "./gameConsole";
 import { Casters, ConVar } from "./variables";
-import { UIManager } from "../managers/uiManager";
-import { ScreenRecordManager } from "../managers/screenRecordManager";
-import { MapManager } from "../managers/mapManager";
-import { CameraManager } from "../managers/cameraManager";
 
 export type CommandExecutor<ErrorType> = (
     ...args: Array<string | undefined>
@@ -903,6 +905,105 @@ export function setUpCommands(): void {
             long: "Attempts to take a screenshot of the game without any of its HUD elements, and then attempts to open this image in a new tab",
             allowOnlyWhenGameStarted: true,
             signatures: [{ args: [], noexcept: false }]
+        }
+    );
+
+    function buildingFromString(type: string): TFBuildingType | undefined {
+        let target: TFBuildingType | undefined;
+
+        // weird ahhhh rule
+        /* eslint-disable @typescript-eslint/no-unsafe-enum-comparison */
+        switch (type.toLowerCase()) {
+            case TFBuildingType.Sentry:
+            case TFBuildingType.Sentry.replace("tf_", ""): {
+                target = TFBuildingType.Sentry;
+                break;
+            }
+            case TFBuildingType.Dispenser:
+            case TFBuildingType.Dispenser.replace("tf_", ""): {
+                target = TFBuildingType.Dispenser;
+                break;
+            }
+            case TFBuildingType.TeleEntrance:
+            case TFBuildingType.TeleEntrance.replace("tf_", ""): {
+                target = TFBuildingType.TeleEntrance;
+                break;
+            }
+            case TFBuildingType.TeleExit:
+            case TFBuildingType.TeleExit.replace("tf_", ""): {
+                target = TFBuildingType.TeleExit;
+                break;
+            }
+        }
+        /* eslint-enable @typescript-eslint/no-unsafe-enum-comparison */
+        return target;
+    }
+
+    Command.createCommand(
+        "tf_build",
+        type => {
+            if (type === undefined) {
+                return { err: "Expected an argument, received none" };
+            }
+
+            const target = buildingFromString(type);
+
+            if (target === undefined) {
+                return { err: `Unknown building type '${type}'` };
+            }
+
+            InputManager.addAction({
+                type: InputActions.TFStartConstruct,
+                building: TFBuildings.fromString(target)
+            });
+        },
+        {
+            short: "Prepare construction of the given building",
+            long: "When invoked, a blueprint of the given building will be pulled ut, provided the user has a wrench equipped",
+            allowOnlyWhenGameStarted: true,
+            signatures: [
+                {
+                    args: [{
+                        name: "type",
+                        type: ["string"]
+                    }],
+                    noexcept: false
+                }
+            ]
+        }
+    );
+
+    Command.createCommand(
+        "tf_destroy",
+        type => {
+            if (type === undefined) {
+                return { err: "Expected an argument, received none" };
+            }
+
+            const target = buildingFromString(type);
+
+            if (target === undefined) {
+                return { err: `Unknown building type '${type}'` };
+            }
+
+            InputManager.addAction({
+                type: InputActions.TFDestruct,
+                building: TFBuildings.fromString(target)
+            });
+        },
+        {
+            short: "Destroys the given building",
+            long: "When invoked, the building of the given type will be destroyed, if present",
+            allowOnlyWhenGameStarted: true,
+            signatures: [
+                {
+                    args: [{
+                        name: "type",
+                        type: ["string"]
+                    }],
+                    noexcept: false
+                }
+            ]
         }
     );
 

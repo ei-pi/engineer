@@ -8,6 +8,8 @@ import { Perks, type PerkDefinition } from "../definitions/items/perks";
 import { Scopes, type ScopeDefinition } from "../definitions/items/scopes";
 import { Loots, type WeaponDefinition } from "../definitions/loots";
 import { MapPings, type MapPing, type PlayerPing } from "../definitions/mapPings";
+import { TFBuildings, type TFBuildingDefinition } from "../definitions/tf/tfBuildings";
+import type { Orientation } from "../typings";
 import { BaseBullet, type BulletOptions } from "../utils/baseBullet";
 import type { SDeepMutable } from "../utils/misc";
 import { ObjectSerializations, type FullData, type ObjectsNetData } from "../utils/objectsSerializations";
@@ -33,23 +35,30 @@ function serializePlayerData(
         activeC4s,
         perks,
         blockEmoting,
-        teamID
+        teamID,
+        tfPlacingBuilding,
+        tfPlacementValid,
+        tfMetal,
+        tfRevengeCrits
     }: PlayerData
 ): void {
     /* eslint-disable @stylistic/no-multi-spaces */
-    const hasMinMax      = minMax !== undefined;
-    const hasHealth      = health !== undefined;
-    const hasAdrenaline  = adrenaline !== undefined;
-    const hasZoom        = zoom !== undefined;
-    const hasLayer       = layer !== undefined;
-    const hasId          = id !== undefined;
-    const hasTeammates   = teammates !== undefined;
-    const hasInventory   = inventory !== undefined;
-    const hasLockedSlots = lockedSlots !== undefined;
-    const hasItems       = items !== undefined;
-    const hasActiveC4s   = activeC4s !== undefined;
-    const hasPerks       = perks !== undefined;
-    const hasTeamID      = teamID !== undefined;
+    const hasMinMax       = minMax !== undefined;
+    const hasHealth       = health !== undefined;
+    const hasAdrenaline   = adrenaline !== undefined;
+    const hasZoom         = zoom !== undefined;
+    const hasLayer        = layer !== undefined;
+    const hasId           = id !== undefined;
+    const hasTeammates    = teammates !== undefined;
+    const hasInventory    = inventory !== undefined;
+    const hasLockedSlots  = lockedSlots !== undefined;
+    const hasItems        = items !== undefined;
+    const hasActiveC4s    = activeC4s !== undefined;
+    const hasPerks        = perks !== undefined;
+    const hasTeamID       = teamID !== undefined;
+    const hasTFBuilding   = tfPlacingBuilding !== undefined;
+    const hasMetal        = tfMetal !== undefined;
+    const hasRevengeCrits = tfRevengeCrits !== undefined;
     /* eslint-enable @stylistic/no-multi-spaces */
 
     strm.writeBooleanGroup2(
@@ -66,7 +75,13 @@ function serializePlayerData(
         hasActiveC4s,
         hasPerks,
         blockEmoting,
-        hasTeamID
+        hasTeamID,
+        hasTFBuilding,
+        tfPlacementValid
+    );
+    strm.writeBooleanGroup(
+        hasMetal,
+        hasRevengeCrits
     );
 
     strm.writeUint8(pingSeq);
@@ -254,6 +269,23 @@ function serializePlayerData(
     if (hasTeamID) {
         strm.writeUint8(teamID);
     }
+
+    if (hasTFBuilding) {
+        // two MSB for orientation, third MSB for mini, everything else for definition
+        strm.writeUint8(
+            TFBuildings.idStringToNumber[tfPlacingBuilding.type.idString]
+            + (tfPlacingBuilding.mini ? 32 : 0)
+            + (tfPlacingBuilding.orientation << 6)
+        );
+    }
+
+    if (hasMetal) {
+        strm.writeUint8(tfMetal);
+    }
+
+    if (hasRevengeCrits) {
+        strm.writeUint8(tfRevengeCrits);
+    }
 }
 
 function deserializePlayerData(strm: SuroiByteStream): PlayerData {
@@ -271,12 +303,19 @@ function deserializePlayerData(strm: SuroiByteStream): PlayerData {
         hasActiveC4s,
         hasPerks,
         blockEmoting,
-        hasTeamID
+        hasTeamID,
+        hasTFBuilding,
+        tfPlacementValid
     ] = strm.readBooleanGroup2();
+    const [
+        hasMetal,
+        hasRevengeCrits
+    ] = strm.readBooleanGroup();
 
     const data: SDeepMutable<PlayerData> = {
         pingSeq: strm.readUint8(),
-        blockEmoting
+        blockEmoting,
+        tfPlacementValid
     };
 
     if (hasMinMax) {
@@ -431,6 +470,24 @@ function deserializePlayerData(strm: SuroiByteStream): PlayerData {
         data.teamID = strm.readUint8();
     }
 
+    if (hasTFBuilding) {
+        const raw = strm.readUint8();
+
+        data.tfPlacingBuilding = {
+            type: TFBuildings.definitions[(raw & 0b0001_1111)],
+            orientation: raw >> 6 as Orientation,
+            mini: (raw & 32) !== 0
+        };
+    }
+
+    if (hasMetal) {
+        data.tfMetal = strm.readUint8();
+    }
+
+    if (hasRevengeCrits) {
+        data.tfRevengeCrits = strm.readUint8();
+    }
+
     return data;
 }
 
@@ -530,6 +587,14 @@ export interface PlayerData {
     readonly activeC4s?: boolean
     readonly perks?: PerkCollection
     readonly teamID?: number
+    readonly tfPlacingBuilding?: {
+        readonly type: TFBuildingDefinition
+        readonly mini: boolean
+        readonly orientation: Orientation
+    }
+    readonly tfMetal?: number
+    readonly tfRevengeCrits?: number
+    readonly tfPlacementValid?: boolean
     readonly blockEmoting: boolean
 }
 

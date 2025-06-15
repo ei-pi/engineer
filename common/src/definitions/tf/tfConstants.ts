@@ -1,4 +1,5 @@
 import { Angle } from "../../utils/math";
+import type { Vector } from "../../utils/vector";
 
 // to prevent initialization order fiascos
 const hammerUnitsToSuroiUnit = 4.5 / 49;
@@ -19,7 +20,7 @@ export const TFConstants = {
     /**
      * Time for an upgrade animation to play
      */
-    upgradeAnimTime: (5 / 3) * 1e3,
+    upgradeAnimTime: 1.6e3,
     /**
      * Cost of firing the Short Circuit's primary fire
      */
@@ -52,6 +53,24 @@ export const TFConstants = {
      * Metal cost of firing the Widowmaker
      */
     widowmakerShotCost: 30,
+
+    /**
+     * The construction boost afforded by most wrenches when hitting a building
+     */
+    wrenchConstructionBoost: 1.5,
+    /**
+     * The construction boost afforded by the Jag when hitting a building
+     */
+    jagConstructionBoost: 1.8,
+    /**
+     * The construction boost afforded by the Eureka Effect when hitting a building
+     */
+    eurekaEffectConstructionBoost: 0.75,
+
+    /**
+     * Construction boost granted to mini buildings
+     */
+    miniBuildingBoost: 1.5,
 
     /**
      * The health-to-metal ratio for normal wrench swings
@@ -120,7 +139,27 @@ export const TFConstants = {
     /**
      * The time it takes for building gibs to despawn
      */
-    buildingGibFadeTime: 20e3
+    buildingGibFadeTime: 20e3,
+
+    /**
+     * Rigging for the toolbox carried when constructing
+     */
+    toolboxConstructionRigging: {
+        fists: {
+            left: { x: 42, y: -27 } satisfies Vector as Vector,
+            right: { x: 116, y: 29 } satisfies Vector as Vector
+        },
+        image: {
+            angle: 0,
+            scale: 0.75,
+            position: { x: 79, y: 0 } satisfies Vector as Vector
+        }
+    },
+
+    /**
+     * The x offset (in game units) a building is built at
+     */
+    placementOffset: 14
 };
 
 export const enum TFBuildingType {

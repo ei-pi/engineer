@@ -1696,10 +1696,85 @@
     }
 }
 
+#tf-metal-container,
+#tf-revenge-container {
+    position: absolute;
+    bottom: 10px;
+    right: 18%;
+    z-index: 1002;
+
+    .item-tooltip {
+        left: 50%;
+        transform: translateX(-50%);
+        bottom: 45px;
+    }
+
+    @media screen and (max-width: variables.$screen_large) {
+        bottom: 5px;
+        right: 13%;
+    }
+
+    @media screen and (max-width: variables.$screen_medium) {
+        right: 20%;
+    }
+
+    .inventory-slot {
+        display: grid;
+        grid-template: 1fr / 1fr 1fr;
+
+        width: 75px;
+        height: 40px;
+        grid-gap: 4px;
+        padding: 4px;
+        font-size: 20px;
+        cursor: crosshair;
+
+        img {
+            @media screen and (max-width: variables.$screen_large) {
+                width: 20px;
+                height: 20px;
+            }
+        }
+
+        @media screen and (max-width: variables.$screen_large) {
+            width: 65px;
+            height: 35px;
+            font-size: 15px;
+        }
+
+        &:hover {
+            outline: none;
+        }
+    }
+}
+
+#tf-revenge-container {
+    bottom: 55px;
+
+    @media screen and (max-width: variables.$screen_large) {
+        bottom: 45px;
+    }
+
+    .inventory-slot {
+        grid-template: 1fr 1fr / 1fr;
+        justify-items: center;
+
+        font-size: 15px;
+
+        #tf-revenge-tag {
+            font-size: 10px;
+        }
+
+        @media screen and (max-width: variables.$screen_large) {
+            font-size: 12px;
+        }
+    }
+}
+
 #perk-container {
     position: absolute;
     bottom: 10px;
-    left: 75%;
+    left: 72.5%;
     transform: translateX(-75%);
     flex-direction: row;
     z-index: 1002; /* idk what z-index to put here but it needs it because of joysticks-container */

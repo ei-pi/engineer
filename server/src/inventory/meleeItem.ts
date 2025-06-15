@@ -53,6 +53,7 @@ export class MeleeItem extends InventoryItemBase.derive(ItemType.Melee) {
 
         const satisfiesPreflights = (): boolean => owner.activeItem === this
             && (owner.attacking || skipAttackCheck)
+            && !owner.tfIsHauling
             && !owner.dead
             && !owner.downed
             && !owner.disconnected;

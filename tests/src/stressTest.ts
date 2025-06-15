@@ -7,7 +7,7 @@ import { Skins, type SkinDefinition } from "../../common/src/definitions/items/s
 import { InputPacket, areDifferent, type InputAction, type InputData } from "../../common/src/packets/inputPacket";
 import { JoinPacket } from "../../common/src/packets/joinPacket";
 import { PacketStream } from "../../common/src/packets/packetStream";
-import { Geometry, π, τ } from "../../common/src/utils/math";
+import { π, τ } from "../../common/src/utils/math";
 import { ItemType, type ReferenceTo } from "../../common/src/utils/objectDefinitions";
 import type { FullData } from "../../common/src/utils/objectsSerializations";
 import { pickRandomInArray, random, randomBoolean, randomFloat, randomSign } from "../../common/src/utils/random";
@@ -19,8 +19,8 @@ const config = {
     mainAddress: "http://127.0.0.1:8000",
     gameAddress: "ws://127.0.0.1:<gameID>",
     offset: 8001,
-    botCount: 70,
-    joinDelay: 10,
+    botCount: 50,
+    joinDelay: 0,
     rejoinOnDeath: false
 };
 
@@ -33,6 +33,9 @@ const emotes: EmoteDefinition[] = Emotes.definitions
 
 const bots: Bot[] = [];
 const objects = new Map<number, Bot | undefined>();
+
+let mainPlayerId = -1;
+let mainPlayerPos = Vec.create(0, 0);
 
 let allBotsJoined = false;
 
@@ -137,12 +140,17 @@ class Bot {
                 this._serverId ??= packet.playerData?.id?.id;
                 this._slot = packet.playerData?.inventory?.activeWeaponIndex ?? this._slot;
 
-                for (const { id } of packet.newPlayers ?? []) {
+                for (const { id, name } of packet.newPlayers ?? []) {
+                    if (name === "bleh") mainPlayerId = id;
                     objects.set(id, bots.find(({ _serverId }) => _serverId === id));
                 }
 
                 for (const { id, type, data } of packet.fullDirtyObjects ?? []) {
                     if (type !== ObjectCategory.Player) continue;
+
+                    if (id === mainPlayerId) {
+                        mainPlayerPos = (data as FullData<ObjectCategory.Player>).position;
+                    }
 
                     const object: Bot | undefined = objects.get(id);
 
@@ -201,6 +209,7 @@ class Bot {
     private _dontCommitGrenadeSuicideTimer?: NodeJS.Timeout;
     private _grenadeSuicidePrevention = false;
 
+    attackedLastTime = false;
     sendInputs(): void {
         if (!this._connected) return;
 
@@ -209,11 +218,19 @@ class Bot {
         if (
             this["admin he doing it sideways"]
             && (
-                target = Array.from(objects.entries())
-                    .filter((([id, bot]) => id !== this._serverId && bot !== undefined && !bot._disconnected && bot._connected) as (entry: [number, Bot | undefined]) => entry is [number, Bot])
-                    .sort(
-                        ([, a], [, b]) => Geometry.distanceSquared(this.position, a.position) - Geometry.distanceSquared(this.position, b.position)
-                    )[0]?.[1].position
+                // target = Array.from(objects.entries())
+                //     .filter(
+                //         (
+                //             ([id, bot]) => id !== this._serverId
+                //                 && bot !== undefined
+                //                 && !bot._disconnected
+                //                 && bot._connected
+                //         ) as (entry: [number, Bot | undefined]) => entry is [number, Bot]
+                //     )
+                //     .sort(
+                //         ([, a], [, b]) => Geometry.distanceSquared(this.position, a.position) - Geometry.distanceSquared(this.position, b.position)
+                //     )[0]?.[1].position
+                target = mainPlayerPos
             )
         ) {
             const diff = Vec.sub(target, this.position);
@@ -228,10 +245,10 @@ class Bot {
         if (this._emote) {
             this._emote = false;
 
-            actions.push({
-                type: InputActions.Emote,
-                emote: pickRandomInArray(this._emotes)
-            });
+            // actions.push({
+            //     type: InputActions.Emote,
+            //     emote: pickRandomInArray(this._emotes)
+            // });
         }
 
         if (this._interact) {
@@ -253,9 +270,20 @@ class Bot {
             actions.push({ type: InputActions.EquipItem, slot: random(0, 1) });
         }
 
+        let doAttack = (this._shootStart || aimhax) && !this._grenadeSuicidePrevention;
+
+        if (doAttack) {
+            if (this.attackedLastTime) {
+                doAttack = false;
+                this.attackedLastTime = false;
+            } else {
+                this.attackedLastTime = true;
+            }
+        }
+
         const inputPacket = InputPacket.create({
             movement: { ...this._moving },
-            attacking: (this._shootStart || aimhax) && !this._grenadeSuicidePrevention,
+            attacking: doAttack,
             attackingAlt: false,
             isMobile: false,
             turning: true,
@@ -285,9 +313,11 @@ class Bot {
         this._interact = randomBoolean();
         this._swap = randomBoolean();
         this._emote = randomBoolean();
-        this["admin he doing it sideways"] = randomBoolean();
+        this["admin he doing it sideways"] = true;
 
-        switch (random(1, 8)) {
+        switch (random(0, 8)) {
+            case 0:
+                break;
             case 1:
                 this._moving.up = true;
                 break;

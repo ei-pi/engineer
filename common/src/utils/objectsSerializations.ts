@@ -64,6 +64,7 @@ export interface ObjectsNetData extends BaseObjectsNetData {
             readonly helmet?: ArmorDefinition
             readonly vest?: ArmorDefinition
             readonly backpack: BackpackDefinition
+            readonly tfIsHauling: boolean
             readonly halloweenThrowableSkin: boolean
             readonly activeDisguise?: ObstacleDefinition
             readonly infected: boolean
@@ -282,6 +283,7 @@ export const ObjectSerializations: { [K in ObjectCategory]: ObjectSerialization<
                 helmet,
                 vest,
                 backpack,
+                tfIsHauling,
                 halloweenThrowableSkin,
                 activeDisguise,
                 infected,
@@ -307,7 +309,8 @@ export const ObjectSerializations: { [K in ObjectCategory]: ObjectSerialization<
                 hasVest,
                 hasDisguise,
                 infected,
-                hasBackEquippedMelee
+                hasBackEquippedMelee,
+                tfIsHauling
             );
             stream.writeUint8(teamID);
             Loots.writeToStream(stream, activeItem);
@@ -394,7 +397,8 @@ export const ObjectSerializations: { [K in ObjectCategory]: ObjectSerialization<
                 hasVest,
                 hasDisguise,
                 infected,
-                hasBackEquippedMelee
+                hasBackEquippedMelee,
+                tfHauling
             ] = stream.readBooleanGroup2();
 
             return {
@@ -411,6 +415,7 @@ export const ObjectSerializations: { [K in ObjectCategory]: ObjectSerialization<
                 helmet: hasHelmet ? Armors.readFromStream(stream) : undefined,
                 vest: hasVest ? Armors.readFromStream(stream) : undefined,
                 backpack: Backpacks.readFromStream(stream),
+                tfIsHauling: tfHauling,
                 activeDisguise: hasDisguise ? Obstacles.readFromStream(stream) : undefined,
                 infected,
                 backEquippedMelee: hasBackEquippedMelee ? Melees.readFromStream(stream) : undefined,

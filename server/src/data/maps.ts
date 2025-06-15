@@ -1250,10 +1250,10 @@ const maps = {
         }
     },
     gallery: {
-        width: 1024,
-        height: 1024,
-        beachSize: 64,
-        oceanSize: 64,
+        width: 512,
+        height: 512,
+        beachSize: 0,
+        oceanSize: 0,
         onGenerate(map) {
             const targetBuildingIdString = "headquarters";
             map.generateBuilding(targetBuildingIdString, Vec.create(this.width / 2, this.height / 2), 0);

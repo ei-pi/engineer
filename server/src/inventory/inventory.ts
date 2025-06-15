@@ -510,6 +510,7 @@ export class Inventory {
         }
 
         this.owner.setDirty();
+        this.owner.updateAndApplyModifiers();
         this.owner.dirty.items = true;
         this.owner.dirty.weapons = true;
 
