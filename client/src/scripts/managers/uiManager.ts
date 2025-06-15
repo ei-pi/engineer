@@ -10,14 +10,13 @@ import { Skins } from "@common/definitions/items/skins";
 import { Loots, type WeaponDefinition } from "@common/definitions/loots";
 import { MapPings, type PlayerPing } from "@common/definitions/mapPings";
 import type { TFBuildingDefinition } from "@common/definitions/tf/tfBuildings";
-import { TFConstants } from "@common/definitions/tf/tfConstants";
 import type { GameOverData } from "@common/packets/gameOverPacket";
 import type { KillData } from "@common/packets/killPacket";
 import { DamageSources } from "@common/packets/killPacket";
 import type { ReportData } from "@common/packets/reportPacket";
 import type { PlayerData, UpdateDataCommon } from "@common/packets/updatePacket";
 import { Numeric } from "@common/utils/math";
-import { ExtendedMap } from "@common/utils/misc";
+import { ExtendedMap, Queue } from "@common/utils/misc";
 import { DefinitionType, ItemType, ItemVisibility, type ReferenceTo } from "@common/utils/objectDefinitions";
 import { Vec, type Vector } from "@common/utils/vector";
 import $ from "jquery";
@@ -54,8 +53,7 @@ class UIManagerClass {
     private minAdrenaline = 0;
     private adrenaline = 0;
 
-    private tfMetal = TFConstants.maxMetal;
-    private tfRevengeCrits = 0;
+    private tfMetal = 0;
 
     readonly inventory: {
         activeWeaponIndex: number
@@ -880,12 +878,13 @@ class UIManagerClass {
         }
 
         if (tfMetal !== undefined) {
+            this._animateTFMetalDiff(tfMetal - this.tfMetal);
+
             this.tfMetal = tfMetal;
             this.ui.tfMetalAmount.text(tfMetal);
         }
 
         if (tfRevengeCrits !== undefined) {
-            this.tfRevengeCrits = tfRevengeCrits;
             this.ui.tfRevengeAmount.text(tfRevengeCrits);
         }
 
@@ -1213,6 +1212,53 @@ class UIManagerClass {
         ).addClass("active");
     }
 
+    // queue of expired diffs that we can recycle
+    private readonly _tfMetalDiffCache = new Queue<JQuery<HTMLDivElement>>();
+    private _animateTFMetalDiff(diff: number): void {
+        const { top: containerTop, left: containerLeft } = this.ui.tfMetalContainer.position();
+        const { top: counterTop, left: counterLeft } = this.ui.tfMetalAmount.position();
+
+        const left = containerLeft + counterLeft;
+        const top = containerTop + counterTop - 30;
+
+        const stringifyDiff = (n: number): string => {
+            n = Math.sign(n) * safeRound(Math.abs(n));
+            return n > 0 ? `+${n}` : `${n}`;
+        };
+
+        const diffClass = `diff-${({ [-1]: "negative", [0]: "neutral", [1]: "positive" })[Math.sign(diff) as -1 | 0 | 1]}`;
+
+        let trgt: JQuery<HTMLDivElement>;
+        const _tfMetalDiffCache = this._tfMetalDiffCache;
+        if (_tfMetalDiffCache.has()) {
+            trgt = _tfMetalDiffCache.dequeue();
+        } else {
+            trgt = $("<div><span></span></div>");
+        }
+
+        trgt.text(stringifyDiff(diff))
+            .removeClass()
+            .addClass(["tf-metal-diff", diffClass])
+            .css({ left, top })
+            .animate(
+                {
+                    top: top - 100
+                },
+                1e3,
+                function() {
+                    this.remove();
+                    _tfMetalDiffCache.enqueue(trgt);
+                }
+            )
+            .appendTo(this.ui.gameUi);
+    }
+
+    clearTFMetalDiffCache(): void {
+        while (this._tfMetalDiffCache.has()) {
+            this._tfMetalDiffCache.dequeue();
+        }
+    }
+
     private _killMessageTimeoutID?: number;
     private readonly _fadeOutMap = new Map<JQuery<HTMLDivElement>, number>();
 
@@ -1355,6 +1401,7 @@ class UIManagerClass {
             weaponUsed,
             tfBuildingLevel,
             tfBuildingTarget,
+            tfDroppedBuilding,
             killstreak,
             useAltFrame,
             isTFCrit,
@@ -1408,79 +1455,86 @@ class UIManagerClass {
                     victimText = `${tfBuildingTarget.name} (${victimText})`;
                 }
 
-                switch (damageSource) {
-                    case DamageSources.Gun:
-                    case DamageSources.Melee:
-                    case DamageSources.Throwable:
-                    case DamageSources.Explosion:
-                    case DamageSources.TFBuilding:
-                    case DamageSources.TFBleeding:
-                    case DamageSources.TFAfterburn: {
-                        let event: TranslationKeys | undefined;
-                        const suicide = attackerId === undefined;
-                        if (!suicide) {
-                            if (tfBuildingTarget !== undefined) {
-                                event = "kf_destroyed";
-                            } else if (downed) {
-                                if (killed) event = "kf_finished_off";
-                                else event = "kf_knocked";
-                            } else {
-                                if (killed) event = "kf_killed";
-                                else event = "kf_struck";
-                            }
+                if (tfDroppedBuilding) {
+                    feedMessage = getTranslatedString("kf_building_dropped", {
+                        player: attackerText,
+                        victim: victimText
+                    });
+                } else {
+                    switch (damageSource) {
+                        case DamageSources.Gun:
+                        case DamageSources.Melee:
+                        case DamageSources.Throwable:
+                        case DamageSources.Explosion:
+                        case DamageSources.TFBuilding:
+                        case DamageSources.TFBleeding:
+                        case DamageSources.TFAfterburn: {
+                            let event: TranslationKeys | undefined;
+                            const suicide = attackerId === undefined;
+                            if (!suicide) {
+                                if (tfBuildingTarget !== undefined) {
+                                    event = "kf_destroyed";
+                                } else if (downed) {
+                                    if (killed) event = "kf_finished_off";
+                                    else event = "kf_knocked";
+                                } else {
+                                    if (killed) event = "kf_killed";
+                                    else event = "kf_struck";
+                                }
 
-                            feedMessage = getTranslatedString("kf_message", {
-                                player: attackerText,
-                                event: event ? getTranslatedString(event) : "",
-                                victim: victimText,
-                                with: weapon && getTranslatedString("with"),
-                                weapon
-                            });
-                        } else {
-                            if (tfBuildingTarget !== undefined) {
-                                event = "kf_destroyed";
-                            } else if (downed) {
-                                if (killed) event = "kf_suicide_finished_off";
-                                else event = "kf_suicide_down";
+                                feedMessage = getTranslatedString("kf_message", {
+                                    player: attackerText,
+                                    event: event ? getTranslatedString(event) : "",
+                                    victim: victimText,
+                                    with: weapon && getTranslatedString("with"),
+                                    weapon
+                                });
                             } else {
-                                event = "kf_suicide_kill";
-                            }
+                                if (tfBuildingTarget !== undefined) {
+                                    event = "kf_destroyed";
+                                } else if (downed) {
+                                    if (killed) event = "kf_suicide_finished_off";
+                                    else event = "kf_suicide_down";
+                                } else {
+                                    event = "kf_suicide_kill";
+                                }
 
-                            // Turkish and Estonian special condition ('i shouldn't appear in these messages)
-                            feedMessage = getTranslatedString(`kf_message${(language === "tr" || language === "et") ? "_grammar" : ""}` as TranslationKeys, {
-                                player: victimText,
-                                event: event ? getTranslatedString(event) : "",
-                                victim: "",
-                                with: weapon && getTranslatedString("with"),
-                                weapon
-                            });
+                                // Turkish and Estonian special condition ('i shouldn't appear in these messages)
+                                feedMessage = getTranslatedString(`kf_message${(language === "tr" || language === "et") ? "_grammar" : ""}` as TranslationKeys, {
+                                    player: victimText,
+                                    event: event ? getTranslatedString(event) : "",
+                                    victim: "",
+                                    with: weapon && getTranslatedString("with"),
+                                    weapon
+                                });
+                            }
+                            break;
                         }
-                        break;
-                    }
-                    case DamageSources.TFTelefrag: {
-                        feedMessage = getTranslatedString(`kf_tf_telefrag_${killed ? "kill" : "down"}`, { player: attackerText, victim: victimText });
-                        break;
-                    }
-                    case DamageSources.Gas:
-                        feedMessage = getTranslatedString(`kf_gas_${killed ? "kill" : "down"}`, { player: victimText });
-                        break;
-                    case DamageSources.Airdrop:
-                        feedMessage = getTranslatedString(`kf_airdrop_${killed ? "kill" : "down"}`, { player: victimText });
-                        break;
-                    case DamageSources.BleedOut:
-                        feedMessage = getTranslatedString(`kf_bleed_out_${killed ? "kill" : "down"}`, { player: victimText });
-                        break;
-                    case DamageSources.FinallyKilled: {
-                        let event: TranslationKeys | undefined;
-                        if (creditedId === victimId) {
-                            event = "kf_finally_ended_themselves";
-                        } else if (creditedId !== undefined) {
-                            event = "kf_finally_killed";
-                        } else {
-                            event = "kf_finally_died";
+                        case DamageSources.TFTelefrag: {
+                            feedMessage = getTranslatedString(`kf_tf_telefrag_${killed ? "kill" : "down"}`, { player: attackerText, victim: victimText });
+                            break;
                         }
-                        feedMessage = getTranslatedString(event, { player: victimText });
-                        break;
+                        case DamageSources.Gas:
+                            feedMessage = getTranslatedString(`kf_gas_${killed ? "kill" : "down"}`, { player: victimText });
+                            break;
+                        case DamageSources.Airdrop:
+                            feedMessage = getTranslatedString(`kf_airdrop_${killed ? "kill" : "down"}`, { player: victimText });
+                            break;
+                        case DamageSources.BleedOut:
+                            feedMessage = getTranslatedString(`kf_bleed_out_${killed ? "kill" : "down"}`, { player: victimText });
+                            break;
+                        case DamageSources.FinallyKilled: {
+                            let event: TranslationKeys | undefined;
+                            if (creditedId === victimId) {
+                                event = "kf_finally_ended_themselves";
+                            } else if (creditedId !== undefined) {
+                                event = "kf_finally_killed";
+                            } else {
+                                event = "kf_finally_died";
+                            }
+                            feedMessage = getTranslatedString(event, { player: victimText });
+                            break;
+                        }
                     }
                 }
 
@@ -1516,63 +1570,67 @@ class UIManagerClass {
                     : "";
 
                 let iconName = "";
-                switch (damageSource) {
-                    case DamageSources.Gas:
-                        iconName = "gas";
-                        break;
-                    case DamageSources.Airdrop:
-                        iconName = "airdrop";
-                        break;
-                    case DamageSources.TFTelefrag:
-                        iconName = "telefrag";
-                        break;
-                    case DamageSources.TFBuilding: {
-                        const def = weaponUsed as TFBuildingDefinition;
-                        const level = tfBuildingLevel === undefined
-                            ? def.mini ?? def.levels[0]
-                            : def.levels[tfBuildingLevel];
-
-                        iconName = (
-                            useAltFrame
-                                ? level.altKillfeedFrame
-                                : undefined
-                        ) ?? level.killfeedFrame
-                        ?? `${def.idString}_${tfBuildingLevel ?? 0}`;
-                        break;
-                    }
-                    default:
-                        iconName = (
-                            useAltFrame
-                                ? (weaponUsed as WeaponDefinition)?.altKillfeedFrame
-                                : undefined
-                        )
-                        ?? (
-                            noisy && !killed
-                                ? weaponUsed.noisyKillfeedFrame
-                                : undefined
-                        )
-                        ?? (weaponUsed as WeaponDefinition)?.killfeedFrame
-                        ?? weaponUsed?.idString
-                        ?? "";
-                        break;
-                }
                 const altText = weaponUsed ? weaponUsed.name : iconName;
-
                 let overridFrame = false;
 
-                if (damageSource === DamageSources.TFBleeding) {
-                    const customFrame = (weaponUsed as WeaponDefinition)?.tfBleedKfFrame;
-                    if (customFrame !== undefined) {
-                        overridFrame = true;
-                        iconName = customFrame;
-                    }
-                }
+                if (tfDroppedBuilding) {
+                    iconName = "toolbox";
+                } else {
+                    switch (damageSource) {
+                        case DamageSources.Gas:
+                            iconName = "gas";
+                            break;
+                        case DamageSources.Airdrop:
+                            iconName = "airdrop";
+                            break;
+                        case DamageSources.TFTelefrag:
+                            iconName = "telefrag";
+                            break;
+                        case DamageSources.TFBuilding: {
+                            const def = weaponUsed as TFBuildingDefinition;
+                            const level = tfBuildingLevel === undefined
+                                ? def.mini ?? def.levels[0]
+                                : def.levels[tfBuildingLevel];
 
-                if (damageSource === DamageSources.TFAfterburn) {
-                    const customFrame = (weaponUsed as WeaponDefinition)?.tfAfterburnKfFrame;
-                    if (customFrame !== undefined) {
-                        overridFrame = true;
-                        iconName = customFrame;
+                            iconName = (
+                                useAltFrame
+                                    ? level.altKillfeedFrame
+                                    : undefined
+                            ) ?? level.killfeedFrame
+                            ?? `${def.idString}_${tfBuildingLevel ?? 0}`;
+                            break;
+                        }
+                        default:
+                            iconName = (
+                                useAltFrame
+                                    ? (weaponUsed as WeaponDefinition)?.altKillfeedFrame
+                                    : undefined
+                            )
+                            ?? (
+                                noisy && !killed
+                                    ? weaponUsed.noisyKillfeedFrame
+                                    : undefined
+                            )
+                            ?? (weaponUsed as WeaponDefinition)?.killfeedFrame
+                            ?? weaponUsed?.idString
+                            ?? "";
+                            break;
+                    }
+
+                    if (damageSource === DamageSources.TFBleeding) {
+                        const customFrame = (weaponUsed as WeaponDefinition)?.tfBleedKfFrame;
+                        if (customFrame !== undefined) {
+                            overridFrame = true;
+                            iconName = customFrame;
+                        }
+                    }
+
+                    if (damageSource === DamageSources.TFAfterburn) {
+                        const customFrame = (weaponUsed as WeaponDefinition)?.tfAfterburnKfFrame;
+                        if (customFrame !== undefined) {
+                            overridFrame = true;
+                            iconName = customFrame;
+                        }
                     }
                 }
 

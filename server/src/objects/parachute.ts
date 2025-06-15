@@ -54,7 +54,7 @@ export class Parachute extends BaseGameObject.derive(ObjectCategory.Parachute) {
                         case object.isObstacle || object.isTFBuilding: {
                             object.damage({
                                 amount: Infinity,
-                                source: crate
+                                source: DamageSources.Airdrop
                             });
                             break;
                         }

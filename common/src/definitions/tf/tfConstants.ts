@@ -1,5 +1,4 @@
 import { Angle } from "../../utils/math";
-import type { Vector } from "../../utils/vector";
 
 // to prevent initialization order fiascos
 const hammerUnitsToSuroiUnit = 4.5 / 49;
@@ -40,6 +39,10 @@ export const TFConstants = {
      */
     eurekaEffectTeleporterCostMult: 0.5,
     /**
+     * A number by which incoming metal is multiplied when using the Eureka Effect
+     */
+    eurekaEffectMetalPenalty: 0.8,
+    /**
      * A sequence of successful hits of this length will have its last hit
      * rewarded as a crit
      */
@@ -53,6 +56,23 @@ export const TFConstants = {
      * Metal cost of firing the Widowmaker
      */
     widowmakerShotCost: 30,
+    /**
+     * Cost of using the Rescue Ranger's long range yoinking ability
+     */
+    rescueRangerYoinkCost: 100,
+
+    /**
+     * Metal granted when killing a player
+     */
+    metalOnKill: 100,
+    /**
+     * Metal granted when killing a player with a non-Wrangled Sentry Gun
+     */
+    metalOnSentryKill: 50,
+    /**
+     * Metal granted when downing a player
+     */
+    metalOnDown: 25,
 
     /**
      * The construction boost afforded by most wrenches when hitting a building
@@ -71,6 +91,15 @@ export const TFConstants = {
      * Construction boost granted to mini buildings
      */
     miniBuildingBoost: 1.5,
+
+    /**
+     * Construction boost granted to redeploying Sentry Guns
+     */
+    redeployBoostSentry: 2,
+    /**
+     * Construction boost granted to redeploying buildings (except Sentry Guns)
+     */
+    redeployBoostOther: 3,
 
     /**
      * The health-to-metal ratio for normal wrench swings
@@ -146,13 +175,44 @@ export const TFConstants = {
      */
     toolboxConstructionRigging: {
         fists: {
-            left: { x: 42, y: -27 } satisfies Vector as Vector,
-            right: { x: 116, y: 29 } satisfies Vector as Vector
+            left: {
+                x: 42,
+                y: -27,
+                zIndex: 1
+            },
+            right: {
+                x: 116,
+                y: 29,
+                zIndex: 4
+            }
         },
         image: {
             angle: 0,
-            scale: 0.75,
-            position: { x: 79, y: 0 } satisfies Vector as Vector
+            zIndex: 2,
+            position: { x: 79, y: 0 }
+        }
+    },
+
+    /**
+     * Rigging for the toolbox carried when redeploying
+     */
+    toolboxRedeploymentRigging: {
+        fists: {
+            left: {
+                x: -14,
+                y: -100,
+                zIndex: 8
+            },
+            right: {
+                x: 67,
+                y: -20,
+                zIndex: 4
+            }
+        },
+        image: {
+            angle: -82.6,
+            zIndex: 7,
+            position: { x: 15.81, y: -62 }
         }
     },
 

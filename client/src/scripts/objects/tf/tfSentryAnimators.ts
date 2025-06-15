@@ -669,7 +669,10 @@ export class TFSentrySingleToGatlingAdapter extends TFSentryUpgradeAnimator {
     ) {
         super(owner, ancestor, takeOwnership);
 
-        this.owner.image.setPos(-13.98, 0);
+        this.owner.image
+            .setFrame(this.withTeamName("tf_sentry_0_base"))
+            .setPos(-13.98, 0)
+            .visible = true;
         this.body
             .setFrame(this.withTeamName("tf_sentry_ua_support_1_0"))
             .setPivot(this.bodyRestPosition)
@@ -831,15 +834,13 @@ export class TFSentrySingleToGatlingAdapter extends TFSentryUpgradeAnimator {
             if (interp < 0.3) {
                 if (this._changeBase) {
                     this._changeBase = false;
-                    this.owner
-                        .image
+                    this.owner.image
                         .setFrame(this.withTeamName("tf_sentry_ua_base_1"));
                 }
             } else if (interp >= 0.3) {
                 if (this._changeBaseFinal) {
                     this._changeBaseFinal = false;
-                    this.owner
-                        .image
+                    this.owner.image
                         .setFrame(this.withTeamName("tf_sentry_1_base"));
                 }
             }
@@ -1038,7 +1039,10 @@ export class TFSentryGatlingToRocketAdapter extends TFSentryUpgradeAnimator {
     ) {
         super(owner, ancestor, takeOwnership);
 
-        this.owner.image.setPos(-13.85, 0);
+        this.owner.image
+            .setFrame(this.withTeamName("tf_sentry_1_base"))
+            .setPos(-13.85, 0)
+            .visible = true;
         this.body
             .setFrame(this.withTeamName("tf_sentry_ua_body_2_0"))
             .setPivot(this.bodyRestPosition)
@@ -1115,15 +1119,13 @@ export class TFSentryGatlingToRocketAdapter extends TFSentryUpgradeAnimator {
                         .pivot.x = 6.48;
                 }
 
-                this.owner
-                    .image
+                this.owner.image
                     .setFrame(this.withTeamName(frame))
                     .position.x = grBasePos[frameIdx];
             }
         } else if (this._changeBaseFinal) {
             this._changeBaseFinal = false;
-            this.owner
-                .image
+            this.owner.image
                 .setFrame(this.withTeamName("tf_sentry_2_base"))
                 .position.x = -29.51;
         }

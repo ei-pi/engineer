@@ -561,8 +561,32 @@ export const Events = {
      */
     tf_building_did_create: makeEvent(),
     /**
+     * Emitted when a player picks up one of their buildings to move it somewhere else. Checks
+     * for validity (example: is the building dead? is it ours? etc) will have already succeeded,
+     * but the building will not yet have been picked up. Cancelling this event prevents the
+     * building from being picked up.
+     */
+    tf_building_will_start_hauling: makeEvent(true),
+    /**
+     * Emitted when a player has picked up one of their buildings to move it elsewhere.
+     * The building object will have been removed from the world, and will be in the player's
+     * arms
+     */
+    tf_building_did_start_hauling: makeEvent(),
+    /**
+     * Emitted when a player is about to place their redeployed building. Placement validity
+     * will have already been validated, but the building will not have been placed (and is
+     * thus still in the player's arms). Cancelling this event cancels the placement
+     */
+    tf_building_will_start_redeploy: makeEvent(true),
+    /**
+     * Emitted when a player has placed their redeployed building
+     */
+    tf_building_did_start_redeploy: makeEvent(),
+    /**
      * Emitted when a TF building has finished its construction animation. Called at the very
-     * start of {@link TFBuilding._onFinishedBuild()}
+     * start of {@link TFBuilding._onFinishedBuild()}. Note that this is also called for
+     * redeploying buildings
      */
     tf_building_did_finish_construction: makeEvent(),
     /**
@@ -574,9 +598,15 @@ export const Events = {
      */
     tf_building_did_damage: makeEvent(),
     /**
-     * Emitted analogously to when {@link Events.obstacle_did_destroy} is emitted
+     * Emitted when a TFBuilding is about to be destroyed. Variables and collections
+     * will not have been updated.
      */
     tf_building_will_destroy: makeEvent(),
+    /**
+     * Emitted when a TFBuilding has been destroyed. Variables and collections
+     * will have been updated.
+     */
+    tf_building_did_destroy: makeEvent(),
     /**
      * Emitted when a Sentry fires either a bullet or rocket
      */
@@ -637,7 +667,7 @@ export interface EventDataMap {
         readonly position: Vector
     }
     readonly player_damage: PlayerDamageEvent
-    readonly player_will_piercing_damaged: PlayerDamageEvent
+    readonly player_will_piercing_damaged: PlayerDamageEvent & { readonly friendlyFire: boolean }
     readonly player_did_piercing_damaged: PlayerDamageEvent
     readonly player_will_die: Omit<PlayerDamageEvent, "params"> & { readonly params: Omit<DamageParams, "amount"> }
     readonly player_did_die: Omit<PlayerDamageEvent, "params"> & { readonly params: Omit<DamageParams, "amount"> }
@@ -806,12 +836,31 @@ export interface EventDataMap {
         readonly layer?: Layer | number
     }
     readonly tf_building_did_create: TFBuilding
+    readonly tf_building_will_start_hauling: TFBuilding
+    readonly tf_building_did_start_hauling: TFBuilding
+    readonly tf_building_will_start_redeploy: {
+        readonly building: TFBuilding
+        readonly params: {
+            readonly position: Vector
+            readonly rotation: number
+        }
+    }
+    readonly tf_building_did_start_redeploy: {
+        readonly building: TFBuilding
+        readonly params: {
+            readonly position: Vector
+            readonly rotation: number
+        }
+    }
     readonly tf_building_did_finish_construction: TFBuilding
     readonly tf_building_will_damage: TFBuildingDamageEvent
     readonly tf_building_did_damage: TFBuildingDamageEvent
     readonly tf_building_will_destroy: {
         readonly tfBuilding: TFBuilding
-        readonly position?: Vector
+        readonly params?: Omit<DamageParams, "amount">
+    }
+    readonly tf_building_did_destroy: {
+        readonly tfBuilding: TFBuilding
         readonly params?: Omit<DamageParams, "amount">
     }
     readonly tf_sentry_did_fire: TFBuildingForType<TFBuildingType.Sentry>

@@ -42,6 +42,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `msg_radio_overused` is not defined
 - Key `final_gas_waiting` is not defined
 - Key `final_gas_advancing` is not defined
+- Key `action_haul` is not defined
 - Key `action_vaccine_syringe_use` is not defined
 - Key `interact_speaker` is not defined
 - Key `interact_monument` is not defined
@@ -79,6 +80,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `km_suicide_finished_off` is not defined
 - Key `themselves` is not defined
 - Key `kf_message` is not defined
+- Key `kf_building_dropped` is not defined
 - Key `tt_desc` is not defined
 - Key `create_team_force_start` is not defined
 - Key `create_team_ready` is not defined
@@ -147,7 +149,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `partners` is not defined
 - Key `username_placeholder` is not defined
 
-## 🇧🇷 Português (Brasil) (94% Complete) - br.hjson
+## 🇧🇷 Português (Brasil) (93% Complete) - br.hjson
 
 ### Invalid Keys
 
@@ -165,6 +167,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `settings_right_joystick_color` is not defined
 - Key `settings_normal_joystick_info` is not defined
 - Key `settings_switched_joystick_info` is not defined
+- Key `action_haul` is not defined
 - Key `action_vaccine_syringe_use` is not defined
 - Key `interact_monument` is not defined
 - Key `bindings_screen_record` is not defined
@@ -172,6 +175,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `kf_tf_telefrag_down` is not defined
 - Key `kf_struck` is not defined
 - Key `kf_destroyed` is not defined
+- Key `kf_building_dropped` is not defined
 - Key `tt_desc` is not defined
 - Key `region_oc` is not defined
 - Key `vaccine_syringe` is not defined
@@ -221,6 +225,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `msg_radio_overused` is not defined
 - Key `final_gas_waiting` is not defined
 - Key `final_gas_advancing` is not defined
+- Key `action_haul` is not defined
 - Key `action_vaccine_syringe_use` is not defined
 - Key `interact_speaker` is not defined
 - Key `interact_monument` is not defined
@@ -246,6 +251,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `km_killed_you` is not defined
 - Key `km_suicide_down` is not defined
 - Key `km_suicide_finished_off` is not defined
+- Key `kf_building_dropped` is not defined
 - Key `tt_desc` is not defined
 - Key `create_team_force_start` is not defined
 - Key `create_team_ready` is not defined
@@ -313,7 +319,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `partners` is not defined
 - Key `username_placeholder` is not defined
 
-## 🇩🇪 Deutsch (75% Complete) - de.hjson
+## 🇩🇪 Deutsch (74% Complete) - de.hjson
 
 ### Invalid Keys
 
@@ -340,6 +346,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `settings_haptics` is not defined
 - Key `final_gas_waiting` is not defined
 - Key `final_gas_advancing` is not defined
+- Key `action_haul` is not defined
 - Key `action_vaccine_syringe_use` is not defined
 - Key `interact_monument` is not defined
 - Key `loading_fetching_data_failed` is not defined
@@ -350,6 +357,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `kf_tf_telefrag_down` is not defined
 - Key `kf_struck` is not defined
 - Key `kf_destroyed` is not defined
+- Key `kf_building_dropped` is not defined
 - Key `tt_desc` is not defined
 - Key `region_oc` is not defined
 - Key `vaccine_syringe` is not defined
@@ -447,6 +455,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `settings_switched_joystick_info` is not defined
 - Key `final_gas_waiting` is not defined
 - Key `final_gas_advancing` is not defined
+- Key `action_haul` is not defined
 - Key `action_vaccine_syringe_use` is not defined
 - Key `interact_monument` is not defined
 - Key `loading_fetching_data_failed` is not defined
@@ -470,6 +479,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `km_killed_you` is not defined
 - Key `km_suicide_down` is not defined
 - Key `km_suicide_finished_off` is not defined
+- Key `kf_building_dropped` is not defined
 - Key `tt_desc` is not defined
 - Key `create_team_force_start` is not defined
 - Key `create_team_not_ready` is not defined
@@ -564,6 +574,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `settings_switched_joystick_info` is not defined
 - Key `final_gas_waiting` is not defined
 - Key `final_gas_advancing` is not defined
+- Key `action_haul` is not defined
 - Key `action_vaccine_syringe_use` is not defined
 - Key `interact_monument` is not defined
 - Key `loading_fetching_data_failed` is not defined
@@ -587,6 +598,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `km_killed_you` is not defined
 - Key `km_suicide_down` is not defined
 - Key `km_suicide_finished_off` is not defined
+- Key `kf_building_dropped` is not defined
 - Key `tt_desc` is not defined
 - Key `create_team_force_start` is not defined
 - Key `create_team_not_ready` is not defined
@@ -685,6 +697,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `msg_the_team_eliminated` is not defined
 - Key `final_gas_waiting` is not defined
 - Key `final_gas_advancing` is not defined
+- Key `action_haul` is not defined
 - Key `action_vaccine_syringe_use` is not defined
 - Key `interact_monument` is not defined
 - Key `loading_fetching_data_failed` is not defined
@@ -708,6 +721,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `km_killed_you` is not defined
 - Key `km_suicide_down` is not defined
 - Key `km_suicide_finished_off` is not defined
+- Key `kf_building_dropped` is not defined
 - Key `tt_desc` is not defined
 - Key `create_team_force_start` is not defined
 - Key `create_team_not_ready` is not defined
@@ -800,6 +814,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `settings_switched_joystick_info` is not defined
 - Key `final_gas_waiting` is not defined
 - Key `final_gas_advancing` is not defined
+- Key `action_haul` is not defined
 - Key `action_vaccine_syringe_use` is not defined
 - Key `interact_monument` is not defined
 - Key `loading_fetching_data_failed` is not defined
@@ -822,6 +837,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `km_killed_you` is not defined
 - Key `km_suicide_down` is not defined
 - Key `km_suicide_finished_off` is not defined
+- Key `kf_building_dropped` is not defined
 - Key `tt_desc` is not defined
 - Key `create_team_force_start` is not defined
 - Key `create_team_not_ready` is not defined
@@ -831,7 +847,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `partners` is not defined
 - Key `username_placeholder` is not defined
 
-## 🇬🇷 Ελληνικά (76% Complete) - gr.hjson
+## 🇬🇷 Ελληνικά (75% Complete) - gr.hjson
 
 ### Invalid Keys
 
@@ -855,6 +871,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `settings_switched_joystick_info` is not defined
 - Key `final_gas_waiting` is not defined
 - Key `final_gas_advancing` is not defined
+- Key `action_haul` is not defined
 - Key `action_vaccine_syringe_use` is not defined
 - Key `interact_monument` is not defined
 - Key `bindings_screen_record` is not defined
@@ -862,6 +879,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `kf_tf_telefrag_down` is not defined
 - Key `kf_struck` is not defined
 - Key `kf_destroyed` is not defined
+- Key `kf_building_dropped` is not defined
 - Key `tt_desc` is not defined
 - Key `create_team_force_start` is not defined
 - Key `create_team_not_ready` is not defined
@@ -972,6 +990,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `msg_radio_overused` is not defined
 - Key `final_gas_waiting` is not defined
 - Key `final_gas_advancing` is not defined
+- Key `action_haul` is not defined
 - Key `action_vaccine_syringe_use` is not defined
 - Key `interact_speaker` is not defined
 - Key `interact_monument` is not defined
@@ -999,6 +1018,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `km_killed_you` is not defined
 - Key `km_suicide_down` is not defined
 - Key `km_suicide_finished_off` is not defined
+- Key `kf_building_dropped` is not defined
 - Key `tt_desc` is not defined
 - Key `create_team_force_start` is not defined
 - Key `create_team_ready` is not defined
@@ -1077,6 +1097,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `msg_error_kicked_team` is not defined
 - Key `recording` is not defined
 - Key `settings_alt_texture_loading` is not defined
+- Key `action_haul` is not defined
 - Key `action_vaccine_syringe_use` is not defined
 - Key `interact_monument` is not defined
 - Key `kf_suicide_finished_off` is not defined
@@ -1096,6 +1117,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `km_killed_you` is not defined
 - Key `km_suicide_down` is not defined
 - Key `km_suicide_finished_off` is not defined
+- Key `kf_building_dropped` is not defined
 - Key `tt_desc` is not defined
 - Key `create_team_force_start` is not defined
 - Key `create_team_not_ready` is not defined
@@ -1161,7 +1183,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `partners` is not defined
 - Key `username_placeholder` is not defined
 
-## 🇮🇹 Italiano (63% Complete) - it.hjson
+## 🇮🇹 Italiano (62% Complete) - it.hjson
 
 ### Invalid Keys
 
@@ -1218,6 +1240,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `msg_radio_overused` is not defined
 - Key `final_gas_waiting` is not defined
 - Key `final_gas_advancing` is not defined
+- Key `action_haul` is not defined
 - Key `action_vaccine_syringe_use` is not defined
 - Key `interact_headquarters_security_desk` is not defined
 - Key `interact_speaker` is not defined
@@ -1246,6 +1269,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `km_killed_you` is not defined
 - Key `km_suicide_down` is not defined
 - Key `km_suicide_finished_off` is not defined
+- Key `kf_building_dropped` is not defined
 - Key `tt_desc` is not defined
 - Key `create_team_force_start` is not defined
 - Key `create_team_ready` is not defined
@@ -1356,6 +1380,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `msg_radio_overused` is not defined
 - Key `final_gas_waiting` is not defined
 - Key `final_gas_advancing` is not defined
+- Key `action_haul` is not defined
 - Key `action_vaccine_syringe_use` is not defined
 - Key `interact_speaker` is not defined
 - Key `interact_monument` is not defined
@@ -1381,6 +1406,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `km_killed_you` is not defined
 - Key `km_suicide_down` is not defined
 - Key `km_suicide_finished_off` is not defined
+- Key `kf_building_dropped` is not defined
 - Key `tt_desc` is not defined
 - Key `create_team_force_start` is not defined
 - Key `create_team_ready` is not defined
@@ -1490,6 +1516,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `msg_radio_overused` is not defined
 - Key `final_gas_waiting` is not defined
 - Key `final_gas_advancing` is not defined
+- Key `action_haul` is not defined
 - Key `action_vaccine_syringe_use` is not defined
 - Key `interact_speaker` is not defined
 - Key `interact_monument` is not defined
@@ -1515,6 +1542,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `km_killed_you` is not defined
 - Key `km_suicide_down` is not defined
 - Key `km_suicide_finished_off` is not defined
+- Key `kf_building_dropped` is not defined
 - Key `tt_desc` is not defined
 - Key `create_team_force_start` is not defined
 - Key `create_team_ready` is not defined
@@ -1624,6 +1652,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `msg_radio_overused` is not defined
 - Key `final_gas_waiting` is not defined
 - Key `final_gas_advancing` is not defined
+- Key `action_haul` is not defined
 - Key `action_vaccine_syringe_use` is not defined
 - Key `interact_speaker` is not defined
 - Key `interact_monument` is not defined
@@ -1649,6 +1678,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `km_killed_you` is not defined
 - Key `km_suicide_down` is not defined
 - Key `km_suicide_finished_off` is not defined
+- Key `kf_building_dropped` is not defined
 - Key `tt_desc` is not defined
 - Key `create_team_force_start` is not defined
 - Key `create_team_ready` is not defined
@@ -1722,11 +1752,13 @@ This file is a report of all errors and missing keys in the translation files of
 
 ### Undefined Keys
 
+- Key `action_haul` is not defined
 - Key `action_vaccine_syringe_use` is not defined
 - Key `kf_tf_telefrag_kill` is not defined
 - Key `kf_tf_telefrag_down` is not defined
 - Key `kf_struck` is not defined
 - Key `kf_destroyed` is not defined
+- Key `kf_building_dropped` is not defined
 - Key `tt_desc` is not defined
 - Key `vaccine_syringe` is not defined
 - Key `vaccine_syringe_desc` is not defined
@@ -1765,6 +1797,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `msg_the_team_eliminated` is not defined
 - Key `final_gas_waiting` is not defined
 - Key `final_gas_advancing` is not defined
+- Key `action_haul` is not defined
 - Key `action_vaccine_syringe_use` is not defined
 - Key `interact_monument` is not defined
 - Key `loading_fetching_data_failed` is not defined
@@ -1788,6 +1821,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `km_killed_you` is not defined
 - Key `km_suicide_down` is not defined
 - Key `km_suicide_finished_off` is not defined
+- Key `kf_building_dropped` is not defined
 - Key `tt_desc` is not defined
 - Key `create_team_force_start` is not defined
 - Key `create_team_not_ready` is not defined
@@ -1873,6 +1907,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `settings_right_joystick_color` is not defined
 - Key `settings_normal_joystick_info` is not defined
 - Key `settings_switched_joystick_info` is not defined
+- Key `action_haul` is not defined
 - Key `action_vaccine_syringe_use` is not defined
 - Key `interact_monument` is not defined
 - Key `bindings_explode_c4` is not defined
@@ -1894,6 +1929,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `km_killed_you` is not defined
 - Key `km_suicide_down` is not defined
 - Key `km_suicide_finished_off` is not defined
+- Key `kf_building_dropped` is not defined
 - Key `tt_desc` is not defined
 - Key `create_team_force_start` is not defined
 - Key `create_team_not_ready` is not defined
@@ -1968,11 +2004,13 @@ This file is a report of all errors and missing keys in the translation files of
 
 ### Undefined Keys
 
+- Key `action_haul` is not defined
 - Key `action_vaccine_syringe_use` is not defined
 - Key `kf_tf_telefrag_kill` is not defined
 - Key `kf_tf_telefrag_down` is not defined
 - Key `kf_struck` is not defined
 - Key `kf_destroyed` is not defined
+- Key `kf_building_dropped` is not defined
 - Key `tt_desc` is not defined
 - Key `vaccine_syringe` is not defined
 - Key `vaccine_syringe_desc` is not defined
@@ -2036,7 +2074,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `partners` is not defined
 - Key `username_placeholder` is not defined
 
-## 🇷🇺 Русский (97% Complete) - ru.hjson
+## 🇷🇺 Русский (96% Complete) - ru.hjson
 
 ### Invalid Keys
 
@@ -2045,11 +2083,13 @@ This file is a report of all errors and missing keys in the translation files of
 ### Undefined Keys
 
 - Key `settings_show_inout` is not defined
+- Key `action_haul` is not defined
 - Key `action_vaccine_syringe_use` is not defined
 - Key `kf_tf_telefrag_kill` is not defined
 - Key `kf_tf_telefrag_down` is not defined
 - Key `kf_struck` is not defined
 - Key `kf_destroyed` is not defined
+- Key `kf_building_dropped` is not defined
 - Key `tt_desc` is not defined
 - Key `m16a4` is not defined
 - Key `vaccine_syringe` is not defined
@@ -2057,7 +2097,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `partners` is not defined
 - Key `username_placeholder` is not defined
 
-## 🇮🇳 தமிழ் (77% Complete) - ta.hjson
+## 🇮🇳 தமிழ் (76% Complete) - ta.hjson
 
 ### Invalid Keys
 
@@ -2067,6 +2107,7 @@ This file is a report of all errors and missing keys in the translation files of
 
 - Key `msg_error_kicked_team` is not defined
 - Key `settings_alt_texture_loading` is not defined
+- Key `action_haul` is not defined
 - Key `action_vaccine_syringe_use` is not defined
 - Key `kf_suicide_finished_off` is not defined
 - Key `kf_tf_telefrag_kill` is not defined
@@ -2085,6 +2126,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `km_killed_you` is not defined
 - Key `km_suicide_down` is not defined
 - Key `km_suicide_finished_off` is not defined
+- Key `kf_building_dropped` is not defined
 - Key `tt_desc` is not defined
 - Key `create_team_force_start` is not defined
 - Key `create_team_not_ready` is not defined
@@ -2150,7 +2192,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `partners` is not defined
 - Key `username_placeholder` is not defined
 
-## 🇹🇷 Turkısh (81% Complete) - tr.hjson
+## 🇹🇷 Turkısh (80% Complete) - tr.hjson
 
 ### Invalid Keys
 
@@ -2160,11 +2202,13 @@ This file is a report of all errors and missing keys in the translation files of
 ### Undefined Keys
 
 - Key `msg_error_kicked_team` is not defined
+- Key `action_haul` is not defined
 - Key `action_vaccine_syringe_use` is not defined
 - Key `kf_tf_telefrag_kill` is not defined
 - Key `kf_tf_telefrag_down` is not defined
 - Key `kf_struck` is not defined
 - Key `kf_destroyed` is not defined
+- Key `kf_building_dropped` is not defined
 - Key `tt_desc` is not defined
 - Key `create_team_force_start` is not defined
 - Key `create_team_not_ready` is not defined
@@ -2230,7 +2274,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `partners` is not defined
 - Key `username_placeholder` is not defined
 
-## 🇹🇼 中文（繁體） (77% Complete) - tw.hjson
+## 🇹🇼 中文（繁體） (76% Complete) - tw.hjson
 
 ### Invalid Keys
 
@@ -2240,6 +2284,7 @@ This file is a report of all errors and missing keys in the translation files of
 
 - Key `msg_error_kicked_team` is not defined
 - Key `settings_alt_texture_loading` is not defined
+- Key `action_haul` is not defined
 - Key `action_vaccine_syringe_use` is not defined
 - Key `kf_suicide_finished_off` is not defined
 - Key `kf_tf_telefrag_kill` is not defined
@@ -2258,6 +2303,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `km_killed_you` is not defined
 - Key `km_suicide_down` is not defined
 - Key `km_suicide_finished_off` is not defined
+- Key `kf_building_dropped` is not defined
 - Key `tt_desc` is not defined
 - Key `create_team_force_start` is not defined
 - Key `create_team_not_ready` is not defined
@@ -2323,7 +2369,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `partners` is not defined
 - Key `username_placeholder` is not defined
 
-## 🇻🇳 Tiếng Việt (72% Complete) - vi.hjson
+## 🇻🇳 Tiếng Việt (71% Complete) - vi.hjson
 
 ### Invalid Keys
 
@@ -2348,6 +2394,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `settings_switched_joystick_info` is not defined
 - Key `final_gas_waiting` is not defined
 - Key `final_gas_advancing` is not defined
+- Key `action_haul` is not defined
 - Key `action_vaccine_syringe_use` is not defined
 - Key `interact_monument` is not defined
 - Key `bindings_screen_record` is not defined
@@ -2368,6 +2415,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `km_killed_you` is not defined
 - Key `km_suicide_down` is not defined
 - Key `km_suicide_finished_off` is not defined
+- Key `kf_building_dropped` is not defined
 - Key `tt_desc` is not defined
 - Key `create_team_force_start` is not defined
 - Key `create_team_not_ready` is not defined
@@ -2434,7 +2482,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `partners` is not defined
 - Key `username_placeholder` is not defined
 
-## 🇨🇳 中文（简体） (99% Complete) - zh.hjson
+## 🇨🇳 中文（简体） (98% Complete) - zh.hjson
 
 ### Invalid Keys
 
@@ -2687,9 +2735,11 @@ This file is a report of all errors and missing keys in the translation files of
 
 ### Undefined Keys
 
+- Key `action_haul` is not defined
 - Key `kf_tf_telefrag_kill` is not defined
 - Key `kf_tf_telefrag_down` is not defined
 - Key `kf_struck` is not defined
 - Key `kf_destroyed` is not defined
+- Key `kf_building_dropped` is not defined
 - Key `m16a4` is not defined
 

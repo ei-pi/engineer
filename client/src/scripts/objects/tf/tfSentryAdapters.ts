@@ -1,7 +1,7 @@
 import { ZIndexes } from "@common/constants";
 import type { TFBuildingLevelData } from "@common/definitions/tf/tfBuildings";
 import { type TFBuildingType, TFSentryAnimation, TFSentryConstants, TFSentryState } from "@common/definitions/tf/tfConstants";
-import { EaseFunctions, Geometry, Numeric } from "@common/utils/math";
+import { Angle, EaseFunctions, Geometry, Numeric } from "@common/utils/math";
 import type { Timeout } from "@common/utils/misc";
 import { randomBoolean, randomFloat, randomSign } from "@common/utils/random";
 import { type Vector, Vec } from "@common/utils/vector";
@@ -47,6 +47,37 @@ export abstract class TFSentryCommonAdapter {
     def: TFBuildingLevelData<TFBuildingType.Sentry>;
 
     protected ownsCommonResources = true;
+
+    protected _oldRotation?: number;
+    protected _lastRotationChange?: number;
+    protected _rotationManuallySet = false;
+    protected _rotation = 0;
+    get rotation(): number { return this._rotation; }
+    set rotation(rotation: number) {
+        if (this._rotationManuallySet) {
+            this._oldRotation = this._rotation;
+        }
+        this._rotationManuallySet = true;
+
+        this._lastRotationChange = Date.now();
+        this._rotation = rotation;
+    }
+
+    updateContainerRotation(): void {
+        if (
+            this._oldRotation === undefined
+            || this._lastRotationChange === undefined
+        ) return;
+
+        this.bodyContainer.rotation = Numeric.lerp(
+            this._oldRotation,
+            this._oldRotation + Angle.minimize(this._oldRotation, this._rotation),
+            Numeric.min(
+                (Date.now() - this._lastRotationChange) / Game.serverDt,
+                1
+            )
+        );
+    }
 
     /**
      * @param owner         The Sentry to which this adapter belongs
@@ -125,7 +156,10 @@ export abstract class TFSentryCommonAdapter {
 
         this.body
             .setFrame(this.withTeamName(`tf_sentry_${this.owner.level}_body`))
-            .setZIndex(2);
+            .setZIndex(2)
+            .setRotation(0)
+            .setScale(1)
+            .visible = true;
 
         this.bodyContainer.position.copyFrom(this.owner.container.position);
 
@@ -302,6 +336,26 @@ export abstract class TFSentryCommonAdapter {
         }
     }
 
+    protected playFiringSound(dry: boolean): void {
+        if (dry) {
+            this.owner.playSound(
+                "gun_click",
+                {
+                    falloff: 0.9,
+                    maxRange: 300
+                }
+            );
+        } else {
+            this.owner.playSound(
+                "sentry_fire",
+                {
+                    falloff: 0.9,
+                    maxRange: Numeric.remap(this.owner.level, 0, 2, 300, 400)
+                }
+            );
+        }
+    }
+
     protected abstract playFiringAnimation(isDry: boolean, isAlt: boolean): void;
     protected abstract playRocketAnimation(isDry: boolean): void;
 
@@ -344,9 +398,11 @@ export class TFSentrySingleAdapter extends TFSentryCommonAdapter {
     ) {
         super(owner, ancestor, takeOwnership);
 
-        this.owner.image.setPos(-13.98, 0);
+        this.owner.image
+            .setPos(-13.98, 0)
+            .visible = true;
+
         this.body
-            .setVisible(true)
             .setPivot(this.bodyRestPosition);
 
         if (takeOwnership && ancestor instanceof TFSentrySingleAdapter) {
@@ -390,19 +446,12 @@ export class TFSentrySingleAdapter extends TFSentryCommonAdapter {
         }
 
         const recoilAmount = 5;
-        const sentry = this.owner;
         const duration = (this.def.fireDelay * (this.owner.specificData.activeWranglerShield ? TFSentryConstants.wranglerFireSpeedMult : 1)) / 2;
         const start = Date.now();
 
-        if (isDry) {
-            sentry.playSound(
-                "gun_click",
-                {
-                    falloff: 0.9,
-                    maxRange: 300
-                }
-            );
-        } else {
+        this.playFiringSound(isDry);
+
+        if (!isDry) {
             const muzzleFlash = this.muzzleFlash;
             muzzleFlash.setFrame("tf_sentry_flash_0");
 
@@ -514,7 +563,10 @@ export class TFSentryMiniAdapter extends TFSentrySingleAdapter {
 
         this.bodyContainer.addChild(this.alarm);
 
-        this.owner.image.setPos(-13.98 * 0.75, 0);
+        this.owner.image
+            .setPos(-13.98 * 0.75, 0)
+            .visible = true;
+
         {
             const { x, y } = this.owner.fire.position;
             this.owner.fire.setPos(0.75 * x, 0.75 * y);
@@ -540,6 +592,16 @@ export class TFSentryMiniAdapter extends TFSentrySingleAdapter {
         super.update();
 
         this.alarm.setRotation(0.005 * (Date.now() - this.creationTime));
+    }
+
+    protected override playFiringSound(dry: boolean): void {
+        this.owner.playSound(
+            dry ? "gun_click" : "sentry_fire_mini",
+            {
+                falloff: 0.9,
+                maxRange: 300
+            }
+        );
     }
 
     override disable(): void {
@@ -595,10 +657,13 @@ export class TFSentryGatlingAdapter extends TFSentryCommonAdapter {
     ) {
         super(owner, ancestor, takeOwnership);
 
-        this.owner.image.setPos(-13.85, 0);
+        this.owner.image
+            .setPos(-13.85, 0)
+            .visible = true;
+
         this.body
-            .setVisible(true)
-            .setPivot(this.bodyRestPosition);
+            .setPivot(this.bodyRestPosition)
+            .visible = true;
 
         if (takeOwnership && ancestor instanceof TFSentryGatlingAdapter) {
             ancestor.ownsGatlingResources = false;
@@ -669,19 +734,11 @@ export class TFSentryGatlingAdapter extends TFSentryCommonAdapter {
     }
 
     protected playFiringAnimation(isDry: boolean, isAlt: boolean): void {
-        const sentry = this.owner;
         const duration = this.def.fireDelay * (this.owner.specificData.activeWranglerShield ? TFSentryConstants.wranglerFireSpeedMult : 1);
         const start = Date.now();
 
-        if (isDry) {
-            sentry.playSound(
-                "gun_click",
-                {
-                    falloff: 0.9,
-                    maxRange: 300
-                }
-            );
-        } else {
+        this.playFiringSound(isDry);
+        if (!isDry) {
             const muzzleFlash = isAlt ? this.muzzleFlashRhs : this.muzzleFlashLhs;
             muzzleFlash.setFrame("tf_sentry_flash_0");
 
@@ -811,11 +868,14 @@ export class TFSentryRocketAdapter extends TFSentryGatlingAdapter {
     ) {
         super(owner, ancestor, takeOwnership);
 
-        this.owner.image.setPos(-29.51, 0);
+        this.owner.image
+            .setPos(-29.51, 0)
+            .visible = true;
+
         this.bodyRestPosition = Vec.create(55.57, 0);
         this.body
-            .setVisible(true)
-            .setPivot(this.bodyRestPosition);
+            .setPivot(this.bodyRestPosition)
+            .visible = true;
 
         if (takeOwnership && ancestor instanceof TFSentryRocketAdapter) {
             ancestor.ownsRocketResources = false;
@@ -899,6 +959,14 @@ export class TFSentryRocketAdapter extends TFSentryGatlingAdapter {
 
             doBackblast(1);
             doBackblast(-1);
+
+            sentry.playSound(
+                "sentry_rocket_fire",
+                {
+                    falloff: 0.95,
+                    maxRange: 500
+                }
+            );
         }
 
         const start = Date.now();

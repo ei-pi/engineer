@@ -17,6 +17,7 @@ export function verifyIdExists<
 export const frontierJusticeId = verifyIdExists("frontier_justice", Guns, "Frontier Justice");
 export const frontierJusticeAusId = verifyIdExists("frontier_justice_aus", Guns, "Australium Frontier Justice");
 export const widowmakerId = verifyIdExists("widowmaker", Guns, "Widowmaker");
+export const pomsonId = verifyIdExists("pomson_6000", Guns, "Pomson 6000");
 export const rescueRangerId = verifyIdExists("rescue_ranger", Guns, "Rescue Ranger");
 export const wranglerId = verifyIdExists("wrangler", Guns, "Wrangler");
 export const shortCircuitId = verifyIdExists("short_circuit", Guns, "Short Circuit");

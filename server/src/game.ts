@@ -11,6 +11,7 @@ import { Obstacles, type ObstacleDefinition } from "@common/definitions/obstacle
 import type { TFDamageConds } from "@common/definitions/statusFX";
 import { SyncedParticles, type SyncedParticleDefinition } from "@common/definitions/syncedParticles";
 import { TFBuildings, type TFBuildingDefinitionSpecific } from "@common/definitions/tf/tfBuildings";
+import { TFBuildingType } from "@common/definitions/tf/tfConstants";
 import type { JoinData } from "@common/packets/joinPacket";
 import { JoinedPacket } from "@common/packets/joinedPacket";
 import type { PacketDataIn } from "@common/packets/packet";
@@ -24,10 +25,9 @@ import { removeFrom, Timeout } from "@common/utils/misc";
 import { ItemType, type ReferenceTo, type ReifiableDef } from "@common/utils/objectDefinitions";
 import { pickRandomInArray, randomPointInsideCircle, randomRotation } from "@common/utils/random";
 import { SuroiByteStream } from "@common/utils/suroiByteStream";
+import { TFTeam, type TFTeams } from "@common/utils/tfTeam";
 import { Vec, type Vector } from "@common/utils/vector";
 
-import type { TFBuildingType } from "@common/definitions/tf/tfConstants";
-import { TFTeam, type TFTeams } from "@common/utils/tfTeam";
 import type { WebSocket } from "uWebSockets.js";
 import type { MapWithParams } from "./config";
 import { Config } from "./config";
@@ -471,6 +471,11 @@ export class Game implements GameData {
         // Third loop over players: clean up after all packets have been sent
         for (const player of this.connectedPlayers) {
             player.postPacket();
+        }
+
+        // clear sentry anims (takes care of sentries from both alive players and dead ones)
+        for (const tfBuilding of this.grid.pool.getCategory(ObjectCategory.TFBuilding)) {
+            if (tfBuilding.tag === TFBuildingType.Sentry) (tfBuilding as TFBuildingForType<TFBuildingType.Sentry>).clearAnims();
         }
 
         // Reset everything

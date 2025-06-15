@@ -945,7 +945,7 @@ export const Game = new (class Game {
          * - whether the user can interact with it
         */
         const cache: {
-            object?: Loot | Obstacle | Player
+            object?: Loot | Obstacle | Player | TFBuilding
             offset?: number
             isAction?: boolean
             bind?: string
@@ -988,7 +988,7 @@ export const Game = new (class Game {
             }
 
             interface CloseObject {
-                object?: Loot | Obstacle | Player
+                object?: Loot | Obstacle | Player | TFBuilding
                 dist: number
             }
 
@@ -1000,17 +1000,20 @@ export const Game = new (class Game {
                 object: undefined,
                 dist: Number.MAX_VALUE
             };
-            const detectionHitbox = new CircleHitbox(3 * player.sizeMod, player.position);
+
+            const interactionRange = 3 * player.sizeMod;
+            const detectionHitbox = new CircleHitbox(interactionRange, player.position);
+            const tfHaulingHitbox = new CircleHitbox(interactionRange, Vec.add(player.position, Vec.fromPolar(player.rotation, interactionRange)));
 
             let hideSecondFloor = false;
 
             for (const object of this.objects) {
-                const { isLoot, isObstacle, isPlayer, isBuilding } = object;
-                const isInteractable = (isLoot || isObstacle || isPlayer) && object.canInteract(player);
+                const { isLoot, isObstacle, isPlayer, isBuilding, isTFBuilding } = object;
+                const isInteractable = (isLoot || isObstacle || isPlayer || isTFBuilding) && object.canInteract(player);
 
                 if (
                     (isLoot || isInteractable)
-                    && object.hitbox.collidesWith(detectionHitbox)
+                    && object.hitbox.collidesWith(isTFBuilding ? tfHaulingHitbox : detectionHitbox)
                     && adjacentOrEqualLayer(object.layer, player.layer)
                 ) {
                     const dist = Geometry.distanceSquared(object.position, player.position);
@@ -1160,7 +1163,7 @@ export const Game = new (class Game {
                 if (object !== undefined || (isAction && showCancel)) {
                     // If the loot object hasn't changed, we don't need to redo the text
                     if (differences.object || differences.offset || differences.isAction) {
-                        let text;
+                        let text: string | undefined;
                         switch (true) {
                             case object?.isObstacle: {
                                 if (object.definition.isActivatable || object.definition.customInteractMessage) {
@@ -1186,6 +1189,10 @@ export const Game = new (class Game {
                             }
                             case object?.isPlayer: {
                                 text = getTranslatedString("action_revive", { player: UIManager.getRawPlayerName(object.id) });
+                                break;
+                            }
+                            case object?.isTFBuilding: {
+                                text = getTranslatedString("action_haul", { building: object.definition.name });
                                 break;
                             }
                             case isAction: {
@@ -1220,12 +1227,20 @@ export const Game = new (class Game {
                     }
 
                     if (
-                        (!object?.isObstacle
+                        (
+                            !object?.isObstacle
                             || !object.definition.isActivatable
-                            || !object.definition.noInteractMessage)
+                            || !object.definition.noInteractMessage
+                        )
                     ) {
                         interactMsg.show();
-                        if (player.downed && (object?.isLoot || (object?.isObstacle && object.definition.noInteractMessage))) interactMsg.hide();
+                        if (
+                            player.downed && (
+                                object?.isLoot
+                                || (object?.isObstacle && object.definition.noInteractMessage)
+                                || object?.isTFBuilding
+                            )
+                        ) interactMsg.hide();
                     }
                 } else {
                    if (!UI_DEBUG_MODE) interactMsg.hide();

@@ -12,6 +12,7 @@ import { ItemType, type ReferenceTo } from "../../common/src/utils/objectDefinit
 import type { FullData } from "../../common/src/utils/objectsSerializations";
 import { pickRandomInArray, random, randomBoolean, randomFloat, randomSign } from "../../common/src/utils/random";
 import { Vec, type Vector } from "../../common/src/utils/vector";
+import { Scopes } from "@common/definitions/items/scopes";
 
 console.log("start");
 
@@ -19,7 +20,7 @@ const config = {
     mainAddress: "http://127.0.0.1:8000",
     gameAddress: "ws://127.0.0.1:<gameID>",
     offset: 8001,
-    botCount: 50,
+    botCount: 200,
     joinDelay: 0,
     rejoinOnDeath: false
 };
@@ -250,6 +251,8 @@ class Bot {
             //     emote: pickRandomInArray(this._emotes)
             // });
         }
+
+        actions.push({ type: InputActions.UseItem, item: Scopes.fromString("16x_scope") });
 
         if (this._interact) {
             actions.push({ type: InputActions.Interact });

@@ -487,6 +487,7 @@ export class TFDispenserUpgrader_01 extends TFBuildingAnimator<TFBuildingType.Di
         this.owner
             .image
             .setFrame(this.withTeamName("tf_dispenser_ua_1_top"))
+            .setVisible(true)
             .position.x = parent;
 
         this.baseBottom = new SuroiSprite();
@@ -612,6 +613,9 @@ export class TFDispenserUpgrader_12 extends TFBuildingAnimator<TFBuildingType.Di
         this.mysteryRect = new SuroiSprite();
         this.cover = new SuroiSprite();
 
+        this.owner.image
+            .setFrame(this.withTeamName("tf_dispenser_1"));
+
         this.mysteryRect
             .setFrame(this.withTeamName("tf_dispenser_ua_2_mysteryrect"))
             .setZIndex(2)
@@ -641,8 +645,7 @@ export class TFDispenserUpgrader_12 extends TFBuildingAnimator<TFBuildingType.Di
         } else {
             if (this._expandedRect) {
                 this._expandedRect = false;
-                this.owner
-                    .image
+                this.owner.image
                     .setFrame(this.withTeamName("tf_dispenser_2"));
             }
 
