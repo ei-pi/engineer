@@ -1,13 +1,12 @@
 import type { TFDriver } from "../../tfDriver";
-import { giveGear, giveGun, spawnDispenser } from "./util";
+import { engiMelees, giveGear, giveMeleeFromPool, spawnDispenser, spawnSentry, spawnTelePair } from "./util";
 
 export function ffa(driver: TFDriver): void {
     driver.on("player_did_connect", p => {
         giveGear(p, 3);
-        giveGun(p, "grenade_launcher");
-        // spawnSentry(p, { forceLevel: 2 });
+        spawnSentry(p, { forceLevel: 2 });
         spawnDispenser(p, { forceLevel: 2, startMetal: 400 });
-        // spawnTelePair(p, { forceLevel: 2 });
-        // giveMeleeFromPool(p, engiMelees);
+        spawnTelePair(p, { forceLevel: 2 });
+        giveMeleeFromPool(p, engiMelees);
     });
 }

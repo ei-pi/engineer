@@ -287,8 +287,8 @@
   [x] Investigate using the bloom filter to give nicer visual indicators for crits (accepted)
   [x] Don't tint toolboxes and PDAs! (crit-boosting)
   [x] Grenade launcher pipe fix
-  [ ] Bleed & afterburn kills (AGAIN)
-  [ ] Unify gamemode export
+  [x] Bleed & afterburn kills (AGAIN)
+  [x] Unify gamemode export
   [ ] Misc. balancing stuffs
     [ ] Dispenser rock
     [ ] Dispenser healing w/ armor

@@ -158,15 +158,16 @@ export class TFBuilding<Type extends TFBuildingType = TFBuildingType> extends Ga
             this.layer = full.layer;
             this.tfTeam = teamForIdx(full.tfTeamIdx);
 
-            if (
-                Game.teamMode
-                    ? Game.activePlayer?.teamID === this.teamId
-                    : this.ownedByActivePlayer
-            ) {
-                this.container.filters = new OutlineFilter({
-                    color: new Color({ h: this.tfTeam.hue, s: 100, l: 50 }),
-                    alpha: this.ownedByActivePlayer ? 1 : 0.5
-                });
+            if (isNew) {
+                if (Game.activePlayerID === -1 || Game.teamID === -1) {
+                    // happens when this building is created on the same tick as the active player
+                    // in such a scenario, the active player isn't registered on the client yet;
+                    // thus the outline check fails
+
+                    Game.addTimeout(() => { this.updateOutlineEffect(); });
+                } else {
+                    this.updateOutlineEffect();
+                }
             }
         }
 
@@ -329,7 +330,21 @@ export class TFBuilding<Type extends TFBuildingType = TFBuildingType> extends Ga
         this.specificData = data.specificData;
     }
 
+    updateOutlineEffect(): void {
+        if (
+            Game.teamMode
+                ? Game.teamID === this.teamId
+                : this.ownedByActivePlayer
+        ) {
+            this.container.filters = new OutlineFilter({
+                color: new Color({ h: this.tfTeam.hue, s: 100, l: 50 }),
+                alpha: this.ownedByActivePlayer ? 1 : 0.5
+            });
+        }
+    }
+
     private _nextFireAnimTime = 0;
+
     override update(): void {
         const now = Date.now();
         if (this.dead) {
@@ -1149,6 +1164,11 @@ export class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
         for (const anim of data.specificData.animations ?? []) {
             adapter.playAnimation(anim);
         }
+    }
+
+    override updateOutlineEffect(): void {
+        super.updateOutlineEffect();
+        this._adapter.bodyContainer.filters = this.container.filters;
     }
 
     protected hitDidWork(player: Player): boolean {

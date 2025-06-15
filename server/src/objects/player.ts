@@ -512,10 +512,24 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
 
     tfBleedSources = new Map<InventoryItem | Explosion, TFDotRecord>();
     tfDoBleedTick = false;
+    /**
+     * @returns Whether the player had the status effect prior to this call
+     */
+    removeBleedEffect(): boolean {
+        this.tfBleedSources.clear();
+        return this.statusFx.removeItem(StatusFXIds.TFBleeding);
+    }
 
     tfDoTeleportFx = false;
 
     tfAfterburn?: TFDotRecord & { readonly source: InventoryItem | Explosion };
+    /**
+     * @returns Whether the player had the status effect prior to this call
+     */
+    removeAfterburn(): boolean {
+        this.tfAfterburn = undefined;
+        return this.statusFx.removeItem(StatusFXIds.TFOnFire);
+    }
 
     tfSpeedBoostExpiration?: number;
 
@@ -1313,7 +1327,7 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
                             record.lastUpdate = now;
                             doBleedTick = true;
 
-                            this.piercingDamage({
+                            this.damage({
                                 amount: effect.damage * (
                                     this.statusFx.hasItem(StatusFXIds.TFMarkedForDeath)
                                         ? StatusFXData[StatusFXIds.TFMiniCritBoosted].damageMod
@@ -1331,8 +1345,7 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
 
                         const { source, start, duration, lastUpdate } = this.tfAfterburn;
                         if (now > start + duration) {
-                            this.tfAfterburn = undefined;
-                            this.statusFx.removeItem(StatusFXIds.TFOnFire);
+                            this.removeAfterburn();
                             this.setPartialDirty();
                             continue lp;
                         }
@@ -1340,7 +1353,7 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
                         if (now - lastUpdate <= effect.updateInterval) continue lp;
                         this.tfAfterburn.lastUpdate = now;
 
-                        this.piercingDamage({
+                        this.damage({
                             amount: effect.damage * (
                                 this.statusFx.hasItem(StatusFXIds.TFMarkedForDeath)
                                     ? StatusFXData[StatusFXIds.TFMiniCritBoosted].damageMod
@@ -1402,7 +1415,7 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
                 depleters.add(object);
 
                 if ((object.definition as SyncedParticleDefinition & { readonly hitbox: CircleHitbox }).tfExtinguishFire) {
-                    this.statusFx.removeItem(StatusFXIds.TFOnFire);
+                    this.removeAfterburn();
                 }
             }
         }
@@ -1629,7 +1642,7 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
         }
 
         if (this.floor === FloorNames.Water && this.game.now - this.floorTransitionTime >= 1e3) {
-            this.dirty.statusFx ||= this.statusFx.removeItem(StatusFXIds.TFOnFire);
+            this.dirty.statusFx ||= this.removeAfterburn();
             this.setPartialDirty();
         }
 
@@ -2600,7 +2613,7 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
         this.health += amount;
     }
 
-    override damage(params: DamageParams): void {
+    override damage(params: DamageParams & { readonly noEffects?: boolean }): void {
         if (this.invulnerable) return;
 
         let { amount } = params;
@@ -3054,6 +3067,13 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
                         }
                     }
 
+                    if (attacker.isPlayer) {
+                        attacker.tfMetal = Numeric.min(
+                            attacker._tfMetal + TFConstants.metalOnKill * attacker.tfIncomingMetalPenalty,
+                            TFConstants.maxMetal
+                        );
+                    }
+
                     packet.attackerId = attacker.id;
                 } // else { <invalid state> }
             }
@@ -3358,13 +3378,49 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
                     TFConstants.maxMetal
                 );
             }
-        } else if (source === DamageSources.Gas || source === DamageSources.Airdrop || source === DamageSources.TFTelefrag) {
+        } else if (
+            source === DamageSources.Gas
+            || source === DamageSources.Airdrop
+            || source === DamageSources.BleedOut
+            || source === DamageSources.FinallyKilled
+            || source === DamageSources.TFTelefrag
+            || source === DamageSources.TFBleeding
+            || source === DamageSources.TFAfterburn
+        ) {
             packet.damageSource = source;
-            if (source === DamageSources.TFTelefrag && params.tfTelefragger !== undefined) {
-                packet.attackerId = params.tfTelefragger.id;
-                this.downedBy = {
-                    player: params.tfTelefragger
-                };
+            if (source === DamageSources.TFTelefrag) {
+                const tfTelefragger = params.tfTelefragger;
+                if (tfTelefragger !== undefined) {
+                    packet.attackerId = tfTelefragger.id;
+                    this.downedBy = {
+                        player: tfTelefragger
+                    };
+
+                    tfTelefragger.tfMetal = Numeric.max(tfTelefragger.tfMetal, TFConstants.maxMetal);
+                } // else { <invalid state> }
+            } else if (
+                source === DamageSources.TFBleeding
+                || source === DamageSources.TFAfterburn
+            ) {
+                const weaponUsed = params.weaponUsed;
+                if (weaponUsed !== undefined) {
+                    packet.weaponUsed = weaponUsed.definition;
+                    let attacker: GameObject;
+                    if (weaponUsed instanceof InventoryItemBase || weaponUsed instanceof TFBuilding) {
+                        attacker = weaponUsed.owner;
+                    } else {
+                        attacker = weaponUsed.source;
+                    }
+
+                    if (attacker.isPlayer) {
+                        attacker.tfMetal = Numeric.min(
+                            attacker._tfMetal + TFConstants.metalOnDown * attacker.tfIncomingMetalPenalty,
+                            TFConstants.maxMetal
+                        );
+                    }
+
+                    packet.attackerId = attacker.id;
+                } // else { <invalid state> }
             }
         }
 

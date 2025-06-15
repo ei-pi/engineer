@@ -26,10 +26,10 @@ import { type Player } from "../objects/player";
 import { TFBuilding, type TFBuildingForType } from "../objects/tfBuilding";
 import { GamePlugin } from "../pluginManager";
 import { TFCrossbowSyringe } from "./tf/crossbowSyringe";
-import { ffa } from "./tf/gamemodes/ffa";
 import { TFScNrgBall } from "./tf/scNrgBall";
 import { TFPill } from "./tf/tfPill";
 import { axtinguisherId, cowManglerChargeId, cowManglerExplosionId, cowManglerId, crusadersCrossbowId, directPillExplosionId, disciplinaryActionId, eurekaEffectId, flareGunId, frontierJusticeAusId, frontierJusticeId, grenadeLauncherId, grenadeLauncherPill, gunslingerId, isFrontierJustice, jagId, neonAnnihilatorId, pomsonId, rescueRangerId, rollerPillExplosionId, scExplosionId, shortCircuitId, southernHospitalityId, specialAmmoId, ullapoolCaberId, ullapoolCaberUsedId, widowmakerId, wranglerId } from "./tf/tfUtils";
+import * as gamemodes from "./tf/gamemodes/index";
 
 export type TFGamemode = (plugin: TFDriver) => void;
 
@@ -1323,8 +1323,7 @@ export class TFDriver extends GamePlugin {
 
                         (params as Mutable<DamageParams>).amount = 6 * Numeric.max(0, remaining) + 64;
 
-                        player.tfAfterburn = undefined;
-                        player.statusFx.removeItem(StatusFXIds.TFOnFire);
+                        player.removeAfterburn();
                         player.dirty.statusFx = true;
                         markAsMiniCrit();
                         axtinguisherStrikeMap.set(source, [now, player.id]);
@@ -1420,7 +1419,7 @@ export class TFDriver extends GamePlugin {
             }
         });
 
-        const gamemode: TFGamemode = ffa;
+        const gamemode: TFGamemode = gamemodes.vsBotsDefense;
         Logger.log(`${styleText("[TFDriver]", ColorStyles.foreground.yellow.bright)} Loading gamemode '${gamemode.name}'`);
         gamemode(this);
     }

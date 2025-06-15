@@ -124,12 +124,15 @@ class TFBuildingHUD {
         this.onDeath();
     }
 
-    updateBuildingIcon(): void {
+    getIconSrc(): string {
         const teamSuffix = this.dead ? "" : `_${(Game.activePlayer?.tfTeam ?? TFTeam.FFA).imgSuffix}`;
+        return `./img/misc/tf/buildings/${this.iconPathBase}${teamSuffix}.svg`;
+    }
 
+    updateBuildingIcon(): void {
         this.buildingIcon.attr(
             "src",
-            `./img/misc/tf/buildings/${this.iconPathBase}${teamSuffix}.svg`
+            this.getIconSrc()
         );
     }
 
@@ -508,19 +511,15 @@ class TFSentryHUD extends TFBuildingHUD {
         } else {
             this.upgradeProgress.container.show();
             this.levelIcon.container.show();
-            this.iconPathBase = `tf_sentry_${this.level}_hud`;
+            this.iconPathBase = "tf_sentry_hud";
         }
 
         this.updateBuildingIcon();
     }
 
-    override updateBuildingIcon(): void {
+    override getIconSrc(): string {
         const teamSuffix = this.dead ? "" : `_${(Game.activePlayer?.tfTeam ?? TFTeam.FFA).imgSuffix}`;
-
-        this.buildingIcon.attr(
-            "src",
-            `./img/misc/tf/buildings/${this.dead && !this.mini ? "tf_sentry_hud" : this.iconPathBase}${teamSuffix}.svg`
-        );
+        return `./img/misc/tf/buildings/${this.dead && !this.mini ? "tf_sentry_hud" : `tf_sentry_${this.level}_hud`}${teamSuffix}.svg`;
     }
 
     override reset(): void {
@@ -567,6 +566,11 @@ class TFDispenserHUD extends TFBuildingHUD {
         this.metalBar.icon.attr("src", "./img/misc/tf/tf_hud_ammo.svg");
 
         this.vitals.prepend(this.metalBar.container);
+    }
+
+    override getIconSrc(): string {
+        const teamSuffix = this.dead ? "" : `_${(Game.activePlayer?.tfTeam ?? TFTeam.FFA).imgSuffix}`;
+        return `./img/misc/tf/buildings/${this.dead ? "tf_dispenser_hud" : `tf_dispenser_${this.level}_hud`}${teamSuffix}.svg`;
     }
 
     override reset(): void {
@@ -680,12 +684,13 @@ class TFBuildingHUDManagerClass {
             this.sentryHud.kills.displayValue(sentry.kills);
             this.sentryHud.setMini(sentry.isMini);
 
+            const upgradeProgress = this.sentryHud.upgradeProgress;
             if (sentry.rockets !== undefined) {
-                this.sentryHud.upgradeProgress.container.show();
-                this.sentryHud.upgradeProgress.icon.attr("src", "./img/misc/tf/tf_hud_rockets.svg");
-                this.sentryHud.upgradeProgress.displayValue(sentry.rockets);
+                upgradeProgress.container.show();
+                upgradeProgress.icon.attr("src", "./img/misc/tf/tf_hud_rockets.svg");
+                upgradeProgress.displayValue(sentry.rockets);
             } else {
-                this.sentryHud.upgradeProgress.icon.attr("src", "./img/misc/tf/tf_metal_icon.svg");
+                upgradeProgress.icon.attr("src", "./img/misc/tf/tf_metal_icon.svg");
             }
         }
 

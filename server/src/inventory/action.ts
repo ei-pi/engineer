@@ -1,13 +1,12 @@
 import { AnimationType, GameConstants, PlayerActions } from "@common/constants";
 import { HealType, type HealingItemDefinition } from "@common/definitions/items/healingItems";
-import { Loots } from "@common/definitions/loots";
 import { PerkIds, Perks } from "@common/definitions/items/perks";
+import { Loots } from "@common/definitions/loots";
 import { Numeric } from "@common/utils/math";
 import type { Timeout } from "@common/utils/misc";
 import type { ReifiableDef } from "@common/utils/objectDefinitions";
 import type { Player } from "../objects/player";
 import type { GunItem } from "./gunItem";
-import { StatusFXIds } from "@common/definitions/statusFX";
 
 export abstract class Action {
     readonly player: Player;
@@ -146,8 +145,8 @@ export class HealingAction extends Action {
         switch (this.item.healType) {
             case HealType.Health:
                 this.player.health += this.item.restoreAmount;
-                this.player.statusFx.removeItem(StatusFXIds.TFBleeding);
-                this.player.statusFx.removeItem(StatusFXIds.TFOnFire);
+                this.player.removeBleedEffect();
+                this.player.removeAfterburn();
                 break;
             case HealType.Adrenaline:
                 this.player.adrenaline += this.item.restoreAmount;

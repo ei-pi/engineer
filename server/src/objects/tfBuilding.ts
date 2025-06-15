@@ -2144,7 +2144,7 @@ class TFDispenser extends TFBuilding<TFBuildingType.Dispenser> {
                         ) > extinguishTimeout
                     ) {
                         /* eslint-enable @typescript-eslint/no-non-null-assertion */
-                        target.statusFx.removeItem(StatusFXIds.TFOnFire);
+                        target.removeAfterburn();
                         target.dirty.statusFx = true;
                         target.setPartialDirty();
                     }
