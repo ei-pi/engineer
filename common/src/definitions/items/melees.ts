@@ -34,6 +34,9 @@ export interface MeleeDefinition extends InventoryItemDefinition {
         readonly randomFist?: boolean
     }
 
+    readonly noisy?: boolean
+    readonly noisyKillfeedFrame?: string
+
     readonly image?: {
         readonly position: Vector
         // no relation to the ZIndexes enum
@@ -1530,6 +1533,58 @@ export const Melees = new InventoryItemDefinitions<MeleeDefinition>([
                 image: {
                     angle: -40,
                     position: Vec.create(63, -10)
+                }
+            }
+        ]
+    },
+    {
+        idString: "holy_mackerel",
+        name: "Holy Mackerel",
+        defType: DefinitionType.Melee,
+        itemType: ItemType.Melee,
+        tier: Tier.C,
+        damage: 35,
+        swingSound: "fish_swing",
+        fireMode: FireMode.Auto,
+        speedMultiplier: 1,
+        obstacleMultiplier: 1,
+        radius: 2,
+        offset: Vec.create(4.25, 0),
+        cooldown: 500,
+        hitDelay: 200,
+        noisy: true,
+        noisyKillfeedFrame: "holy_mackerel_noisy",
+        fists: {
+            animationDuration: 200,
+            left: Vec.create(38, -35),
+            right: Vec.create(50, 32)
+        },
+        image: {
+            angle: -40,
+            position: Vec.create(57, -10),
+            lootScale: 0.7
+        },
+        animation: [
+            {
+                duration: 250,
+                fists: {
+                    left: Vec.create(36, -38),
+                    right: Vec.create(55, 45)
+                },
+                image: {
+                    angle: 25,
+                    position: Vec.create(97, 35)
+                }
+            },
+            {
+                duration: 150,
+                fists: {
+                    left: Vec.create(38, -35),
+                    right: Vec.create(50, 32)
+                },
+                image: {
+                    angle: -40,
+                    position: Vec.create(57, -10)
                 }
             }
         ]

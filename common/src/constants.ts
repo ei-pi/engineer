@@ -30,6 +30,7 @@ export const GameConstants = {
         bleedOutDPMs: 0.002, // === 2 dps
         maxPerkCount: 1,
         buildingVisionSize: 20,
+        noisyMeleeFadeTime: 2e3,
         rateLimitPunishmentTrigger: 10,
         emotePunishmentTime: 5000, // ms
         rateLimitInterval: 1000,

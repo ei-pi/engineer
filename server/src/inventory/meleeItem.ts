@@ -1,4 +1,4 @@
-import { AnimationType, FireMode } from "@common/constants";
+import { AnimationType, FireMode, GameConstants } from "@common/constants";
 import type { MeleeDefinition } from "@common/definitions/items/melees";
 import { PerkIds } from "@common/definitions/items/perks";
 import { CircleHitbox } from "@common/utils/hitbox";
@@ -19,6 +19,10 @@ import { InventoryItemBase } from "./inventoryItem";
  */
 export class MeleeItem extends InventoryItemBase.derive(ItemType.Melee) {
     private _autoUseTimeoutID?: NodeJS.Timeout;
+
+    readonly hitRecords = new Map<Player, [number, number]>();
+    //                                     ^^^^^^  ^^^^^^
+    //                     last hit timestamp         count
 
     /**
      * Constructs a new melee weapon
@@ -126,6 +130,25 @@ export class MeleeItem extends InventoryItemBase.derive(ItemType.Melee) {
                     multiplier *= definition.obstacleMultiplier;
                 }
 
+                const notDead = !target.dead;
+
+                if (target.isPlayer && notDead) {
+                    const record = this.hitRecords.get(target);
+                    const now = this.owner.game.now;
+
+                    if (record === undefined) {
+                        this.hitRecords.set(target, [now, 1]);
+                    } else {
+                        if (now - record[0] > GameConstants.player.noisyMeleeFadeTime) {
+                            record[1] = 1;
+                        } else {
+                            ++record[1];
+                        }
+
+                        record[0] = now;
+                    }
+                }
+
                 target.damage({
                     amount: definition.damage * multiplier,
                     source: owner,
@@ -133,7 +156,7 @@ export class MeleeItem extends InventoryItemBase.derive(ItemType.Melee) {
                     tfAttributes: owner.statusFx.asDamageConds()
                 });
 
-                if (target.isObstacle && !target.dead) {
+                if (target.isObstacle && notDead) {
                     target.interact(this.owner);
                 }
             }
@@ -202,5 +225,9 @@ export class MeleeItem extends InventoryItemBase.derive(ItemType.Melee) {
             this.definition.cooldown,
             () => this._useItemNoDelayCheck(true)
         );
+    }
+
+    override destroy(): void {
+        this.hitRecords.clear();
     }
 }

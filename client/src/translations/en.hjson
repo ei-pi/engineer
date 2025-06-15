@@ -236,6 +236,7 @@
 "km_killed": "killed"
 "km_knocked": "knocked out"
 "km_message": "<you> <event> <victim> <with> <weapon>"
+"kf_struck": "struck"
 "kf_killed": "killed"
 "kf_knocked": "knocked out"
 "kf_finished_off": "finished off"
