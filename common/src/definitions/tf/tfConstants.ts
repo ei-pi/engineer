@@ -225,7 +225,12 @@ export const TFConstants = {
      * The time—in milliseconds—it takes for the Cow Mangler's charge shot to
      * charge up and fire
      */
-    cowManglerChargeShotTime: 2.5e3
+    cowManglerChargeShotTime: 2.5e3,
+
+    /**
+     * Multiplier for damage from explosive weapons (aka Cow Mangler & Grenade Launcher) onto their owner
+     */
+    explosiveSelfDamage: 0.8
 };
 
 export const enum TFBuildingType {

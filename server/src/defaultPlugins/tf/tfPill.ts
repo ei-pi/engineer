@@ -23,6 +23,11 @@ const glPillVelocity = hammerUnits(1216);
 const glFuseTime = 2.3e3;
 
 export class TFPill extends Projectile {
+    // once a pill has bounced on world geometry (e.g. a crate or house),
+    // it no longer impact-detonates and is effectively just a regular grenade
+    // it therefore also uses the "weak" 60-damage explosion
+    hasBounced = false;
+
     constructor(
         game: Game,
         position: Vector,
@@ -179,7 +184,8 @@ export class TFPill extends Projectile {
                 if (this._obstaclesBelow.has(object)) continue;
             }
 
-            if (collision.isLine) {
+            // let pills slide through players & buildings
+            if (collision.isLine && !this.inAir && !(object.isPlayer || object.isTFBuilding)) {
                 this.position = collision.position;
             }
 
@@ -195,6 +201,7 @@ export class TFPill extends Projectile {
             }
             if (object.dead) continue;
 
+            this.hasBounced = true;
             this.hitbox.resolveCollision(object.hitbox);
             this._reflect(collision.normal);
             break;
@@ -228,7 +235,7 @@ export class TFPill extends Projectile {
         }
 
         const onFloor = this._height <= 0;
-        const onWater = onFloor && !!FloorTypes[this.game.map.terrain.getFloor(this.position, this.layer)].overlay;
+        const onWater = onFloor && FloorTypes[this.game.map.terrain.getFloor(this.position, this.layer)].overlay === true;
 
         const drag = this.definition.physics.drag ?? GameConstants.projectiles.drag;
         // apply more friction based on being on top of something (ground or obstacle) or on water

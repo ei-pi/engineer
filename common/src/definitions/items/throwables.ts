@@ -402,12 +402,12 @@ export const Throwables = new InventoryItemDefinitions<ThrowableDefinition>([
         },
         physics: {
             maxThrowDistance: Infinity,
-            initialZVelocity: 1,
+            initialZVelocity: 3,
             initialAngularVelocity: 0,
-            initialHeight: 0.5,
+            initialHeight: 4,
             drag: {
-                air: 0.1,
-                ground: 1.7,
+                air: 0.02,
+                ground: 3,
                 water: 3
             },
             elasticity: 0.4

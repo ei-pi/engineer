@@ -26,7 +26,7 @@ import { GamePlugin } from "../pluginManager";
 import { TFCrossbowSyringe } from "./tf/crossbowSyringe";
 import { TFScNrgBall } from "./tf/scNrgBall";
 import { TFPill } from "./tf/tfPill";
-import { axtinguisherId, cowManglerChargeId, cowManglerId, crusadersCrossbowId, disciplinaryActionId, eurekaEffectId, flareGunId, frontierJusticeAusId, frontierJusticeId, grenadeLauncherId, gunslingerId, isFrontierJustice, jagId, neonAnnihilatorId, pomsonId, rescueRangerId, scExplosionId, shortCircuitId, southernHospitalityId, specialAmmoId, ullapoolCaberId, ullapoolCaberUsedId, widowmakerId, wranglerId } from "./tf/tfUtils";
+import { axtinguisherId, cowManglerChargeId, cowManglerId, crusadersCrossbowId, directPillExplosionId, disciplinaryActionId, eurekaEffectId, flareGunId, frontierJusticeAusId, frontierJusticeId, grenadeLauncherId, gunslingerId, isFrontierJustice, jagId, neonAnnihilatorId, pomsonId, rescueRangerId, rollerPillExplosionId, scExplosionId, shortCircuitId, southernHospitalityId, specialAmmoId, ullapoolCaberId, ullapoolCaberUsedId, widowmakerId, wranglerId } from "./tf/tfUtils";
 
 /**
  * Plugin to drive lots of the internal game logic
@@ -137,7 +137,7 @@ export class TFDriver extends GamePlugin {
             }
 
             if (
-                manglerChargeShotTimeouts.has(player)
+                (manglerChargeShotTimeouts.get(player)?.size ?? 0) !== 0
                 && dropTargetId === cowManglerId
             ) {
                 // can't drop the cow mangler while charge-shotting
@@ -285,6 +285,7 @@ export class TFDriver extends GamePlugin {
                     );
 
                     player.game.grid.addObject(proj);
+                    break;
                 }
             }
         });
@@ -1124,8 +1125,9 @@ export class TFDriver extends GamePlugin {
                 source === undefined
                 || typeof source === "number"
                 || !source.isPlayer
-                || source === player
             ) return;
+
+            const selfDamage = source === player;
 
             const markAsMiniCrit = (): void => {
                 (
@@ -1152,7 +1154,8 @@ export class TFDriver extends GamePlugin {
             switch (weaponUsed?.definition.idString) {
                 case widowmakerId: {
                     if (
-                        source.tfBuildings
+                        !selfDamage
+                        && source.tfBuildings
                             .get(TFBuildingType.Sentry)
                             // @ts-expect-error nyaboom
                             ?._target
@@ -1163,12 +1166,14 @@ export class TFDriver extends GamePlugin {
                     break;
                 }
                 case flareGunId: {
-                    if (player.statusFx.hasItem(StatusFXIds.TFOnFire)) {
+                    if (!selfDamage && player.statusFx.hasItem(StatusFXIds.TFOnFire)) {
                         markAsCrit();
                     }
                     break;
                 }
                 case gunslingerId: {
+                    if (selfDamage) break;
+
                     let entry = gunslingerStrikeMap.get(player);
                     if (entry === undefined) {
                         gunslingerStrikeMap.set(player, entry = [0, now]);
@@ -1189,8 +1194,11 @@ export class TFDriver extends GamePlugin {
                 }
                 case neonAnnihilatorId: {
                     if (
-                        player.floor === FloorNames.Water
-                        || (player.oldFloor === FloorNames.Water && now - player.floorTransitionTime < 5e3)
+                        !selfDamage
+                        && (
+                            player.floor === FloorNames.Water
+                            || (player.oldFloor === FloorNames.Water && now - player.floorTransitionTime < 5e3)
+                        )
                     ) {
                         markAsCrit();
                     }
@@ -1198,7 +1206,7 @@ export class TFDriver extends GamePlugin {
                 }
                 case axtinguisherId: {
                     const tfAfterburn = player.tfAfterburn;
-                    if (player.statusFx.hasItem(StatusFXIds.TFOnFire) && tfAfterburn !== undefined) {
+                    if (!selfDamage && player.statusFx.hasItem(StatusFXIds.TFOnFire) && tfAfterburn !== undefined) {
                         const { start, duration } = tfAfterburn;
                         const remaining = (now - start - duration) / 1e3;
 
@@ -1220,6 +1228,16 @@ export class TFDriver extends GamePlugin {
                 case shortCircuitId: {
                     if (params.tfAttributes?.tfCrit) {
                         (params as Mutable<DamageParams>).tfAttributes = { tfMiniCrit: true, tfCrit: false };
+                    }
+                    break;
+                }
+                case directPillExplosionId:
+                case rollerPillExplosionId:
+                case cowManglerChargeId:
+                case cowManglerId:
+                case grenadeLauncherId: {
+                    if (selfDamage) {
+                        (params as Mutable<DamageParams>).amount *= TFConstants.explosiveSelfDamage;
                     }
                     break;
                 }
