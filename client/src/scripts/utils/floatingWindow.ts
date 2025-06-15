@@ -10,7 +10,7 @@ class WindowManager {
     addWindow(window: FloatingWindow): void {
         this.children.set(window, WindowManager.defaultZIndex);
         if (this.topChild === undefined) {
-            this.topChild = [window, WindowManager.defaultZIndex];
+            this._setTopChild(window, WindowManager.defaultZIndex);
         }
     }
 
