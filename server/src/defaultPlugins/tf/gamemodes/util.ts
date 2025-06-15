@@ -30,6 +30,7 @@ type TFBuildingSpawnOptions = {
     spawnRadiusMin?: number
     spawnRadiusMax?: number
     forceLevel?: number
+    rotation?: number
     mini?: boolean
 };
 
@@ -47,6 +48,7 @@ const generateSpawner = <O extends object, const T extends TFBuildingType>(
             spawnRadiusMin,
             spawnRadiusMax,
             forceLevel,
+            rotation,
             mini
         } = opts;
 
@@ -79,7 +81,7 @@ const generateSpawner = <O extends object, const T extends TFBuildingType>(
             const building = player.build(
                 tfBuildingType,
                 pos,
-                0,
+                rotation ?? randomRotation(),
                 { mini, forceLevel }
             );
 

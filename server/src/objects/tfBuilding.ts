@@ -621,6 +621,11 @@ export abstract class TFBuilding<Type extends TFBuildingType = TFBuildingType> e
                 }
 
                 packet.attackerId = player.id;
+
+                player.tfMetal = Numeric.min(
+                    player.tfMetal + TFConstants.metalOnBuildingDestroy * ((this.redeployData?.level ?? this._level) / 2 + 1),
+                    TFConstants.maxMetal
+                );
             } // else { <invalid state> }
 
             this.game.packets.push(packet);

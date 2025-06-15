@@ -73,6 +73,11 @@ export const TFConstants = {
      * Metal granted when downing a player
      */
     metalOnDown: 25,
+    /**
+     * Metal granted when destroying an engineer building. Level 2 buildings
+     * give 1.5x more, and level 3 buildings give 2x more
+     */
+    metalOnBuildingDestroy: 30,
 
     /**
      * The construction boost afforded by most wrenches when hitting a building

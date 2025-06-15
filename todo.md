@@ -287,11 +287,12 @@
   [x] Investigate using the bloom filter to give nicer visual indicators for crits (accepted)
   [x] Don't tint toolboxes and PDAs! (crit-boosting)
   [x] Grenade launcher pipe fix
-  [ ] Destroying buildings gives metal based on level
+  [ ] Bleed & afterburn kills (AGAIN)
   [ ] Unify gamemode export
   [ ] Misc. balancing stuffs
     [ ] Dispenser rock
     [ ] Dispenser healing w/ armor
+    [x] Destroying buildings gives metal based on level
     [x] Smokes & fire
     [x] Damage resistance against certain weapons
     [ ] Buildings from dead & disconnected players

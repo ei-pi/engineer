@@ -159,11 +159,9 @@ export class TFBuilding<Type extends TFBuildingType = TFBuildingType> extends Ga
             this.tfTeam = teamForIdx(full.tfTeamIdx);
 
             if (
-                this.tfTeam === TFTeam.FFA && (
-                    Game.teamMode
-                        ? Game.activePlayer?.teamID === this.teamId
-                        : this.ownedByActivePlayer
-                )
+                Game.teamMode
+                    ? Game.activePlayer?.teamID === this.teamId
+                    : this.ownedByActivePlayer
             ) {
                 this.container.filters = new OutlineFilter({
                     color: new Color({ h: this.tfTeam.hue, s: 100, l: 50 }),
