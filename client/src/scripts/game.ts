@@ -6,6 +6,7 @@ import type { DualGunNarrowing } from "@common/definitions/items/guns";
 import { Skins } from "@common/definitions/items/skins";
 import type { ColorKeys, ModeDefinition, ModeName } from "@common/definitions/modes";
 import { Modes } from "@common/definitions/modes";
+import { TFBuildingType } from "@common/definitions/tf/tfConstants";
 import type { JoinedData } from "@common/packets/joinedPacket";
 import { JoinPacket } from "@common/packets/joinPacket";
 import { PacketType, type DataSplit, type PacketDataIn, type PacketDataOut } from "@common/packets/packet";
@@ -37,6 +38,7 @@ import { ParticleManager } from "./managers/particleManager";
 import { ScreenRecordManager } from "./managers/screenRecordManager";
 import type { GameSound } from "./managers/soundManager";
 import { SoundManager } from "./managers/soundManager";
+import { TFBuildingHUDManager } from "./managers/tfBuildingHudManager";
 import { UIManager } from "./managers/uiManager";
 import { Building } from "./objects/building";
 import { Bullet } from "./objects/bullet";
@@ -54,6 +56,7 @@ import { SyncedParticle } from "./objects/syncedParticle";
 import { TFBuilding } from "./objects/tfBuilding";
 import { autoPickup, fetchServerData, finalizeUI, resetPlayButtons, setUpUI, teamSocket, unlockPlayButtons, updateDisconnectTime } from "./ui";
 import { EMOTE_SLOTS, LAYER_TRANSITION_DELAY, PIXI_SCALE, UI_DEBUG_MODE } from "./utils/constants";
+import type { DebugMenu } from "./utils/debugMenu";
 import { DebugRenderer } from "./utils/debugRenderer";
 import { setUpNetGraph } from "./utils/graph/netGraph";
 import type { SuroiSprite } from "./utils/pixi";
@@ -61,7 +64,6 @@ import { loadTextures } from "./utils/pixi";
 import { getTranslatedString, initTranslation } from "./utils/translations/translations";
 import type { TranslationKeys } from "./utils/translations/typings";
 import { Tween, type TweenOptions } from "./utils/tween";
-import type { DebugMenu } from "./utils/debugMenu";
 
 /* eslint-disable @stylistic/indent */
 
@@ -124,6 +126,14 @@ export const Game = new (class Game {
 
     activePlayerID = -1;
     teamID = -1;
+    activePlayerBuildings: Record<TFBuildingType, boolean> = {
+        [TFBuildingType.TeleEntrance]: false,
+        [TFBuildingType.TeleExit]: false,
+        [TFBuildingType.Sentry]: false,
+        [TFBuildingType.Dispenser]: false
+    };
+
+    activePlayerHasWrench = false;
 
     teamMode = false;
 
@@ -654,6 +664,7 @@ export const Game = new (class Game {
                 ParticleManager.reset();
                 ScreenRecordManager.reset();
                 UIManager.reset();
+                TFBuildingHUDManager.reset();
 
                 updateDisconnectTime();
                 resetPlayButtons();
@@ -978,8 +989,9 @@ export const Game = new (class Game {
             ScreenRecordManager?.update();
 
             const player = this.activePlayer;
-            if (!player) return;
+            if (player === undefined) return;
 
+            UIManager.ui.tfBuildingHud.toggle(this.activePlayerHasWrench || Object.values(this.activePlayerBuildings).some(v => v));
             const isAction = UIManager.action.active;
             const showCancel = isAction && !UIManager.action.fake;
 

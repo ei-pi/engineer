@@ -9,6 +9,7 @@ export interface TFBuildingDataMap {
     [TFBuildingType.TeleEntrance]: {
         state: TFTeleporterState
         otherPos?: Vector
+        teleportCount: number
     }
     [TFBuildingType.TeleExit]: {
         state: TFTeleporterState
@@ -22,6 +23,9 @@ export interface TFBuildingDataMap {
         isWrangled: boolean
         animations?: TFSentryAnimation[]
         aimPoint?: Vector
+        ammo: number // decimal
+        rockets?: number // decimal
+        kills: number
         angleTarget: number
     }
     [TFBuildingType.Dispenser]: {
@@ -67,7 +71,7 @@ export type TFBuildingNetData<Type extends TFBuildingType> = {
     readonly dead: boolean
     // max: 63
     readonly level: number
-    readonly upgradeProgress?: number // decimal
+    readonly upgradeAnimProgress?: number // decimal
     readonly upgradeTarget?: number // for redeploying buildings; what level are we going towards?
     readonly specificData: TFBuildingDataMap[Type]
     readonly full?: {

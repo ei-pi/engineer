@@ -4,6 +4,7 @@ import { Throwables } from "@common/definitions/items/throwables";
 import { CircleHitbox } from "@common/utils/hitbox";
 import { Angle, Geometry } from "@common/utils/math";
 import { randomFloat } from "@common/utils/random";
+import { areFriendlyTeams } from "@common/utils/tfTeam";
 import { Vec, type Vector } from "@common/utils/vector";
 import type { Game } from "../../game";
 import type { GameObject } from "../../objects/gameObject";
@@ -160,12 +161,16 @@ export class TFScNrgBall extends Projectile {
 
         // holy damn this is slow, does anyone have a better idea?
         for (const bullet of this.game.bullets) {
-            if (
-                bullet.tfTeam !== this.tfTeam
-                && Geometry.distanceSquared(bullet.position, this.damageHitbox.position) <= this.damageHitbox.radius ** 2
-            ) {
-                this.game.removeBullet(bullet);
-            }
+            if (                            // don't delete…
+                areFriendlyTeams(this.tfTeam, bullet.tfTeam) // …friendly projectiles
+                || this.owner === bullet.shooter             // …our own (this check is for FFA)
+                || bullet.definition.noDeviate               // …projectiles set as 'noDeviate' (e.g. pomson)
+                || Geometry.distanceSquared(                 // …stuff that doesn't actually intersect us
+                    bullet.position, this.damageHitbox.position
+                ) > this.damageHitbox.radius ** 2
+            ) continue;
+
+            this.game.removeBullet(bullet);
         }
 
         this._collideWithOwner ||= this.game.now - this._spawnTime >= 250;

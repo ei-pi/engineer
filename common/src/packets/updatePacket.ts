@@ -39,7 +39,8 @@ function serializePlayerData(
         tfPlacingBuilding,
         tfPlacementValid,
         tfMetal,
-        tfRevengeCrits
+        tfRevengeCrits,
+        tfBuildingHudData
     }: PlayerData
 ): void {
     /* eslint-disable @stylistic/no-multi-spaces */
@@ -57,8 +58,9 @@ function serializePlayerData(
     const hasPerks        = perks !== undefined;
     const hasTeamID       = teamID !== undefined;
     const hasTFBuilding   = tfPlacingBuilding !== undefined;
-    const hasMetal        = tfMetal !== undefined;
+    const hasMetalCount   = tfMetal !== undefined;
     const hasRevengeCrits = tfRevengeCrits !== undefined;
+    const hasHudData      = tfBuildingHudData !== undefined;
     /* eslint-enable @stylistic/no-multi-spaces */
 
     strm.writeBooleanGroup2(
@@ -80,8 +82,9 @@ function serializePlayerData(
         tfPlacementValid
     );
     strm.writeBooleanGroup(
-        hasMetal,
-        hasRevengeCrits
+        hasMetalCount,
+        hasRevengeCrits,
+        hasHudData
     );
 
     strm.writeUint8(pingSeq);
@@ -279,12 +282,126 @@ function serializePlayerData(
         );
     }
 
-    if (hasMetal) {
+    if (hasMetalCount) {
         strm.writeUint8(tfMetal);
     }
 
     if (hasRevengeCrits) {
         strm.writeUint8(tfRevengeCrits);
+    }
+
+    if (hasHudData) {
+        const {
+            sentry,
+            dispenser,
+            teleEntrance,
+            teleExit
+        } = tfBuildingHudData;
+
+        /* eslint-disable @stylistic/no-multi-spaces */
+        const hasSentry       = sentry !== undefined;
+        const hasDispenser    = dispenser !== undefined;
+        const hasTeleEntrance = teleEntrance !== undefined;
+        const hasTeleExit     = teleExit !== undefined;
+        /* eslint-enable @stylistic/no-multi-spaces */
+
+        strm.writeBooleanGroup(
+            hasSentry,
+            hasDispenser,
+            hasTeleEntrance,
+            hasTeleExit
+        );
+
+        if (hasSentry) {
+            const {
+                level,
+                health,
+                upgradeProgress,
+                isUpgrading,
+                kills,
+                isMini,
+                ammo,
+                rockets
+            } = sentry;
+
+            const hasRockets = rockets !== undefined;
+            const hasUpgradeProgress = upgradeProgress !== undefined;
+
+            strm.writeBooleanGroup(hasRockets, hasUpgradeProgress, isMini, isUpgrading)
+                .writeUint8(level)
+                .writeFloat(health, 0, 1, 1)
+                .writeUint8(kills)
+                .writeFloat(ammo, 0, 1, 1);
+
+            if (hasUpgradeProgress) {
+                strm.writeFloat(upgradeProgress, 0, 1, 1);
+            }
+
+            if (hasRockets) {
+                strm.writeFloat(rockets, 0, 1, 1);
+            }
+        }
+
+        if (hasDispenser) {
+            const {
+                level,
+                health,
+                upgradeProgress,
+                isUpgrading,
+                metal
+            } = dispenser;
+
+            const hasUpgradeProgress = upgradeProgress !== undefined;
+
+            strm.writeBooleanGroup(hasUpgradeProgress, isUpgrading)
+                .writeUint8(level)
+                .writeFloat(health, 0, 1, 1)
+                .writeFloat(metal, 0, 1, 1);
+
+            if (hasUpgradeProgress) {
+                strm.writeFloat(upgradeProgress, 0, 1, 1);
+            }
+        }
+
+        if (hasTeleEntrance) {
+            const {
+                level,
+                health,
+                upgradeProgress,
+                isUpgrading,
+                teleports
+            } = teleEntrance;
+
+            const hasUpgradeProgress = upgradeProgress !== undefined;
+
+            strm.writeBooleanGroup(hasUpgradeProgress, isUpgrading)
+                .writeUint8(level)
+                .writeFloat(health, 0, 1, 1)
+                .writeUint8(teleports);
+
+            if (hasUpgradeProgress) {
+                strm.writeFloat(upgradeProgress, 0, 1, 1);
+            }
+        }
+
+        if (hasTeleExit) {
+            const {
+                level,
+                health,
+                upgradeProgress,
+                isUpgrading
+            } = teleExit;
+
+            const hasUpgradeProgress = upgradeProgress !== undefined;
+
+            strm.writeBooleanGroup(hasUpgradeProgress, isUpgrading)
+                .writeUint8(level)
+                .writeFloat(health, 0, 1, 1);
+
+            if (hasUpgradeProgress) {
+                strm.writeFloat(upgradeProgress, 0, 1, 1);
+            }
+        }
     }
 }
 
@@ -308,8 +425,9 @@ function deserializePlayerData(strm: SuroiByteStream): PlayerData {
         tfPlacementValid
     ] = strm.readBooleanGroup2();
     const [
-        hasMetal,
-        hasRevengeCrits
+        hasMetalCount,
+        hasRevengeCrits,
+        hasHudData
     ] = strm.readBooleanGroup();
 
     const data: SDeepMutable<PlayerData> = {
@@ -474,18 +592,88 @@ function deserializePlayerData(strm: SuroiByteStream): PlayerData {
         const raw = strm.readUint8();
 
         data.tfPlacingBuilding = {
-            type: TFBuildings.definitions[(raw & 0b0001_1111)],
+            type: TFBuildings.definitions[raw & 0b0001_1111],
             orientation: raw >> 6 as Orientation,
             mini: (raw & 32) !== 0
         };
     }
 
-    if (hasMetal) {
+    if (hasMetalCount) {
         data.tfMetal = strm.readUint8();
     }
 
     if (hasRevengeCrits) {
         data.tfRevengeCrits = strm.readUint8();
+    }
+
+    if (hasHudData) {
+        const [
+            hasSentry,
+            hasDispenser,
+            hasTeleEntrance,
+            hasTeleExit
+        ] = strm.readBooleanGroup();
+
+        data.tfBuildingHudData = {};
+        const hudData = data.tfBuildingHudData;
+
+        if (hasSentry) {
+            const [hasRockets, hasUpgradeProgress, isMini, isUpgrading] = strm.readBooleanGroup();
+
+            hudData.sentry = {
+                level: strm.readUint8(),
+                health: strm.readFloat(0, 1, 1),
+                kills: strm.readUint8(),
+                isMini,
+                ammo: strm.readFloat(0, 1, 1),
+                rockets: hasRockets ? strm.readFloat(0, 1, 1) : undefined,
+                upgradeProgress: hasUpgradeProgress
+                    ? strm.readFloat(0, 1, 1)
+                    : undefined,
+                isUpgrading
+            };
+        }
+
+        if (hasDispenser) {
+            const [hasUpgradeProgress, isUpgrading] = strm.readBooleanGroup();
+
+            hudData.dispenser = {
+                level: strm.readUint8(),
+                health: strm.readFloat(0, 1, 1),
+                metal: strm.readFloat(0, 1, 1),
+                upgradeProgress: hasUpgradeProgress
+                    ? strm.readFloat(0, 1, 1)
+                    : undefined,
+                isUpgrading
+            };
+        }
+
+        if (hasTeleEntrance) {
+            const [hasUpgradeProgress, isUpgrading] = strm.readBooleanGroup();
+
+            hudData.teleEntrance = {
+                level: strm.readUint8(),
+                health: strm.readFloat(0, 1, 1),
+                teleports: strm.readUint8(),
+                upgradeProgress: hasUpgradeProgress
+                    ? strm.readFloat(0, 1, 1)
+                    : undefined,
+                isUpgrading
+            };
+        }
+
+        if (hasTeleExit) {
+            const [hasUpgradeProgress, isUpgrading] = strm.readBooleanGroup();
+
+            hudData.teleExit = {
+                level: strm.readUint8(),
+                health: strm.readFloat(0, 1, 1),
+                upgradeProgress: hasUpgradeProgress
+                    ? strm.readFloat(0, 1, 1)
+                    : undefined,
+                isUpgrading
+            };
+        }
     }
 
     return data;
@@ -546,6 +734,13 @@ interface ObjectPartialData {
     readonly data: ObjectsNetData[ObjectCategory]
 }
 
+export interface TFBuildingHudData {
+    readonly level: number
+    readonly health: number // decimal
+    readonly upgradeProgress?: number // decimal
+    readonly isUpgrading: boolean
+}
+
 export interface PlayerData {
     readonly pingSeq: number
     readonly minMax?: {
@@ -596,6 +791,21 @@ export interface PlayerData {
     readonly tfRevengeCrits?: number
     readonly tfPlacementValid?: boolean
     readonly blockEmoting: boolean
+    readonly tfBuildingHudData?: {
+        readonly sentry?: TFBuildingHudData & {
+            readonly ammo: number // decimal
+            readonly kills: number
+            readonly isMini: boolean
+            readonly rockets?: number // decimal
+        }
+        readonly dispenser?: TFBuildingHudData & {
+            readonly metal: number // decimal
+        }
+        readonly teleEntrance?: TFBuildingHudData & {
+            readonly teleports: number
+        }
+        readonly teleExit?: TFBuildingHudData
+    }
 }
 
 export interface UpdateDataCommon {

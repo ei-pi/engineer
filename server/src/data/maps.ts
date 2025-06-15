@@ -1277,8 +1277,8 @@ const maps = {
             };
 
             const obstacles = {
-                oil_tank: 5,
                 oak_tree: 40,
+                oil_tank: 5,
                 birch_tree: 40,
                 box: 50,
                 pine_tree: 30,

@@ -5,7 +5,8 @@ import type { TFTeamObj } from "@common/utils/tfTeam";
 import { Vec } from "@common/utils/vector";
 import { Container } from "pixi.js";
 import { SuroiSprite } from "../../utils/pixi";
-import { withTeamName, type TFBuildingForType, type TFTeleporter } from "../tfBuilding";
+import { type TFBuildingForType, type TFTeleporter } from "../tfBuilding";
+import { withTeamName } from "@common/utils/tfTeam";
 import { TFBuildingAnimator } from "./tfAnimator";
 import { TFToolbox } from "./tfToolbox";
 

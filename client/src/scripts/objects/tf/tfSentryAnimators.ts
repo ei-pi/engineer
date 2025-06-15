@@ -1005,13 +1005,17 @@ export class TFSentrySingleToGatlingAdapter extends TFSentryUpgradeAnimator {
 
         if (!this.ownsTransitoryResources) return;
 
-        this.barrelLhs.destroy();
-        this.barrelRhs.destroy();
+        this.barrel.destroy();
+        this.cap.destroy();
+        this.backBody.destroy();
+
         this.housingLhs.destroy();
         this.housingRhs.destroy();
-        this.backBody.destroy();
-        this.cap.destroy();
-        this.barrel.destroy();
+        this.barrelLhs.destroy();
+        this.barrelRhs.destroy();
+        this.beltLhs.destroy();
+        this.beltRhs.destroy();
+        this.bottomBelt.destroy();
         this.wiring.destroy();
     }
 }

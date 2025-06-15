@@ -36,6 +36,7 @@ import { MapManager } from "./mapManager";
 import { ClientPerkManager } from "./schemaManagers";
 import { ScreenRecordManager } from "./screenRecordManager";
 import { SoundManager } from "./soundManager";
+import { TFBuildingHUDManager } from "./tfBuildingHudManager";
 
 function safeRound(value: number): number {
     if (0 < value && value <= 1) return 1;
@@ -304,7 +305,9 @@ class UIManagerClass {
         tfMetalAmount: $<HTMLSpanElement>("#tf-metal-amount"),
 
         tfRevengeContainer: $<HTMLDivElement>("#tf-revenge-container"),
-        tfRevengeAmount: $<HTMLSpanElement>("#tf-revenge-amount")
+        tfRevengeAmount: $<HTMLSpanElement>("#tf-revenge-amount"),
+
+        tfBuildingHud: $<HTMLDivElement>("#tf-building-container")
     });
 
     private readonly _weaponSlotCache = new ExtendedMap<
@@ -907,6 +910,10 @@ class UIManagerClass {
                 activePlayer.updateTFBlueprint();
             }
         }
+
+        if (data.tfBuildingHudData !== undefined) {
+            TFBuildingHUDManager.updateUI(data.tfBuildingHudData);
+        }
     }
 
     reportedPlayerIDs = new Map<number, boolean>();
@@ -1008,6 +1015,7 @@ class UIManagerClass {
         let tfMetalSensitive = false;
         let tfRevengeSensitive = false;
         let didIdCacheChange = false;
+        Game.activePlayerHasWrench = false;
         for (let i = 0, max = GameConstants.player.maxWeapons; i < max; i++) {
             const weapon = inventory.weapons[i];
             const isNew = this._weaponCache[i] === undefined;
@@ -1036,6 +1044,7 @@ class UIManagerClass {
             const idString = definition?.idString;
             tfMetalSensitive ||= (definition?.tfMetalSensitive ?? false);
             tfRevengeSensitive ||= (definition?.tfRevengeSensitive ?? false);
+            Game.activePlayerHasWrench ||= (definition?.itemType === ItemType.Melee && (definition.tfIsWrench ?? false));
 
             if (idString !== cache.idString || isNew) {
                 didIdCacheChange = true;
@@ -1124,8 +1133,8 @@ class UIManagerClass {
         }
 
         if (didIdCacheChange) {
-            this.ui.tfMetalContainer.toggle(tfMetalSensitive);
-            this.ui.tfRevengeContainer.toggle(tfRevengeSensitive);
+            this.ui.tfMetalContainer.toggle(tfMetalSensitive || UI_DEBUG_MODE);
+            this.ui.tfRevengeContainer.toggle(tfRevengeSensitive || UI_DEBUG_MODE);
         }
     }
 
@@ -2003,6 +2012,10 @@ class UIManagerClass {
         this.ui.killLeaderLeader.text(getTranslatedString("msg_waiting_for_leader"));
         this.ui.killLeaderCount.text("0");
 
+        this.ui.tfMetalAmount.text("0");
+        this.ui.tfRevengeAmount.text("0");
+
+        this.clearTFMetalDiffCache();
         this.clearTeammateCache();
         this.clearWeaponCache();
         this.reportedPlayerIDs.clear();

@@ -608,9 +608,13 @@ export const Events = {
      */
     tf_building_did_destroy: makeEvent(),
     /**
-     * Emitted when a Sentry fires either a bullet or rocket
+     * Emitted when a Sentry fires a bullet
      */
-    tf_sentry_did_fire: makeEvent()
+    tf_sentry_did_bullet_fire: makeEvent(),
+    /**
+     * Emitted when a Sentry fires a rocket
+     */
+    tf_sentry_did_rocket_fire: makeEvent()
     // #endregion
 };
 
@@ -863,7 +867,8 @@ export interface EventDataMap {
         readonly tfBuilding: TFBuilding
         readonly params?: Omit<DamageParams, "amount">
     }
-    readonly tf_sentry_did_fire: TFBuildingForType<TFBuildingType.Sentry>
+    readonly tf_sentry_did_bullet_fire: TFBuildingForType<TFBuildingType.Sentry>
+    readonly tf_sentry_did_rocket_fire: TFBuildingForType<TFBuildingType.Sentry>
 }
 
 export type EventTypes = keyof typeof Events;

@@ -53,8 +53,8 @@ export type TFBuildingForType<Type extends TFBuildingType> = {
 }[Type];
 
 export abstract class TFBuilding<Type extends TFBuildingType = TFBuildingType> extends BaseGameObject.derive(ObjectCategory.TFBuilding) {
-    override readonly fullAllocBytes: number = 20;
-    override readonly partialAllocBytes: number = 20;
+    override readonly fullAllocBytes: number = 24;
+    override readonly partialAllocBytes: number = 24;
     override readonly damageable = true;
     collidable = true;
 
@@ -99,7 +99,13 @@ export abstract class TFBuilding<Type extends TFBuildingType = TFBuildingType> e
 
     specificData: TFBuildingSvData[Type];
 
-    health: number;
+    protected _health = 0;
+    get health(): number { return this._health; }
+    set health(value: number) {
+        this._health = value;
+        this.owner.dirty.tfHudDirty = true;
+    }
+
     readonly tfTeam: TFTeamObj;
 
     deathTime?: number;
@@ -150,7 +156,12 @@ export abstract class TFBuilding<Type extends TFBuildingType = TFBuildingType> e
     protected _levelData!: TFBuildingLevelData<Type>;
     get levelData(): TFBuildingLevelData<Type> { return this._levelData; }
 
-    kills = 0;
+    private _kills = 0;
+    get kills(): number { return this._kills; }
+    set kills(value: number) {
+        this._kills = value;
+        this.owner.dirty.tfHudDirty = true;
+    }
 
     static create<Type extends TFBuildingType = TFBuildingType>(
         type: ReifiableDef<TFBuildingDefinitionSpecific<Type>>,
@@ -273,6 +284,7 @@ export abstract class TFBuilding<Type extends TFBuildingType = TFBuildingType> e
 
         const owner = this.owner;
         owner.tfHaulingBuilding = this;
+        owner.tfHaulingMini = this.isMini;
         owner.dirty.tfPlacing = true;
         owner.dirty.tfPlacementValid = true;
         owner.setDirty();
@@ -360,10 +372,10 @@ export abstract class TFBuilding<Type extends TFBuildingType = TFBuildingType> e
      * Implementors should be aware that {@link _endLevelChange()} will be called even
      * if the building dies during the upgrade process. This is done to allow subclasses to perform
      * appropriate cleanup, but means that implementors must correctly check for it.
-     *
-     * By default, this method does nothing.
      */
-    protected _endLevelChange(): void { /* see doc comment */ }
+    protected _endLevelChange(): void {
+        this.owner.dirty.tfHudDirty = true;
+    }
 
     /**
      * A method that will be called when this building finishes constructing
@@ -374,6 +386,7 @@ export abstract class TFBuilding<Type extends TFBuildingType = TFBuildingType> e
         this.constructing = false;
         this.constructionBoosts.clear();
         this.upgradeStart = undefined;
+        this.owner.dirty.tfHudDirty = true;
 
         if (this.redeployData === undefined) {
             this.health = Numeric.min(this.levelData.maxHealth, this.health);
@@ -395,15 +408,17 @@ export abstract class TFBuilding<Type extends TFBuildingType = TFBuildingType> e
             const redeploying = redeployData !== undefined;
 
             if (this.constructing) {
+                const redeployBoost = this.tag === TFBuildingType.Sentry
+                    ? TFConstants.redeployBoostSentry
+                    : TFConstants.redeployBoostOther;
+
                 const boostedDt = dt * (
                     1 + [...this.constructionBoosts.values()].reduce(
                         (acc, val) => acc + val,
                         (this.isMini ? TFConstants.miniBuildingBoost : 0)
                         + (
                             redeploying && this._level === 0
-                                ? this.tag === TFBuildingType.Sentry
-                                    ? TFConstants.redeployBoostSentry
-                                    : TFConstants.redeployBoostOther
+                                ? redeployBoost
                                 : 0
                         )
                     )
@@ -411,13 +426,26 @@ export abstract class TFBuilding<Type extends TFBuildingType = TFBuildingType> e
 
                 this.constructionProgress += boostedDt;
 
+                // source:
+                // Uncle Dane, "Healing Redeploying Buildings: What's The Deal? [Outdated]"
+                // https://www.youtube.com/watch?v=xGufBYLAKv0
+                // despite the 'outdated' tag, the only outdated part is the mentioned bug;
+                // all the other stuff about the rules regarding healing redeploying buildings
+                // is okay
+                // complementary TF2 wiki link
+                // https://wiki.teamfortress.com/wiki/Buildings#Hauling
+
                 const healthLimit = redeploying
                     ? redeployData.health
                     : this.levelData.maxHealth;
 
+                const gain = redeploying
+                    ? boostedDt * redeployBoost * this.levelData.maxHealth / this.constructionTimeTarget
+                    : boostedDt * (healthLimit - this.startHealth) / this.constructionTimeTarget;
+
                 this.health = Numeric.min(
                     healthLimit,
-                    this.health + boostedDt * (healthLimit - this.startHealth) / this.constructionTimeTarget
+                    this.health + gain
                 );
 
                 if (this.constructionProgress >= this.constructionTimeTarget) {
@@ -485,6 +513,12 @@ export abstract class TFBuilding<Type extends TFBuildingType = TFBuildingType> e
             tfBuilding: this,
             params
         });
+
+        if (this.owner.tfHaulingBuilding === this) {
+            this.owner.exitTFHaulingState();
+        }
+
+        this.owner.dirty.tfHudDirty = true;
 
         this.health = 0;
         this.dead = true;
@@ -557,7 +591,7 @@ export abstract class TFBuilding<Type extends TFBuildingType = TFBuildingType> e
             ).maxHealth,
             dead: this.dead,
             level: this.level,
-            upgradeProgress: this.upgradeStart !== undefined
+            upgradeAnimProgress: this.upgradeStart !== undefined
                 ? this.constructing
                     ? this.constructionProgress / this.constructionTimeTarget
                     : (this.game.now - this.upgradeStart) / TFConstants.upgradeAnimTime
@@ -617,11 +651,16 @@ abstract class TFTeleporter<
             other.specificData.other = this as unknown as TFTeleporterExit;
             this.specificData.other = other;
 
-            if (this.level < other.level) {
+            if (this.level < other.level && this.redeployData === undefined) {
                 this.doUpgrade();
-            } else {
+            } else if (!other.upgrading && !other.isBeingHauled) {
+                this.upgradeProgress = other.upgradeProgress;
+                this.setPartialDirty();
                 this.setState(TFTeleporterState.Activating);
                 this.markAsActiveIn(TFTeleporterConstants.activationTime);
+            } else {
+                this._markActiveTimeout?.kill();
+                other._markActiveTimeout?.kill();
             }
         }
     }
@@ -644,9 +683,11 @@ abstract class TFTeleporter<
         this.specificData.state = state;
         this.setPartialDirty();
 
+        this._markActiveTimeout?.kill();
         const other = this.specificData.other;
         if (other?.dead !== false) return;
 
+        other._markActiveTimeout?.kill();
         other.specificData.state = state;
         other.setPartialDirty();
     }
@@ -700,11 +741,12 @@ abstract class TFTeleporter<
     _upgradeAnimTimeout?: Timeout;
 
     protected _startLevelChange(): void {
+        this.owner.dirty.tfHudDirty = true;
         this.setState(TFTeleporterState.Activating);
 
         const other = this.specificData.other;
         if (other !== undefined) {
-            if (other.level === this._level - 1 && !other.constructing) {
+            if (other.level === this._level - 1 && !other.upgrading && !other.isBeingHauled) {
                 other.doUpgrade();
             }
 
@@ -713,9 +755,12 @@ abstract class TFTeleporter<
             this._upgradeAnimTimeout = this.game.addTimeout(
                 () => {
                     this._upgradeAnimTimeout = undefined;
-                    if (this.specificData.other === undefined) {
+                    const other = this.specificData.other;
+                    if (other === undefined) {
+                        this._markActiveTimeout?.kill();
+                        this._markActiveTimeout = undefined;
                         this.setState(TFTeleporterState.Inactive);
-                    } else {
+                    } else if (!other.upgrading && !other.isBeingHauled) {
                         this.markAsActiveIn(0);
                     }
                 },
@@ -731,7 +776,10 @@ abstract class TFTeleporter<
         if (other !== undefined) {
             if (this.level < other.level) {
                 this._markActiveTimeout?.kill();
-                setImmediate(() => this.doUpgrade());
+                this._markActiveTimeout = undefined;
+                if (this.redeployData === undefined) {
+                    setImmediate(() => this.doUpgrade());
+                }
             }
         }
     }
@@ -744,16 +792,21 @@ abstract class TFTeleporter<
             other.setDirty();
             other._markActiveTimeout?.kill();
             other._markActiveTimeout = undefined;
-            if (other instanceof TFTeleporterEntrance) {
-                other._doTeleportTimeout?.kill();
-                other._doTeleportTimeout = undefined;
 
-                other._startRechargeTimeout?.kill();
-                other._startRechargeTimeout = undefined;
+            const entrance = this instanceof TFTeleporterEntrance ? this : other as TFTeleporterEntrance;
 
-                other._upgradeAnimTimeout?.kill();
-                other._upgradeAnimTimeout = undefined;
-            }
+            entrance._doTeleportTimeout?.kill();
+            entrance._doTeleportTimeout = undefined;
+
+            entrance._startRechargeTimeout?.kill();
+            entrance._startRechargeTimeout = undefined;
+            entrance.rechargeStart = undefined;
+
+            entrance._upgradeAnimTimeout?.kill();
+            entrance._upgradeAnimTimeout = undefined;
+
+            entrance.teleportCount = 0;
+
             other.specificData.state = TFTeleporterState.Inactive;
             other.specificData.other = undefined;
             other.level = 0;
@@ -778,12 +831,22 @@ class TFTeleporterEntrance extends TFTeleporter<TFBuildingType.TeleEntrance> {
     protected override getSerializationSpecificData(): TFBuildingDataMap[TFBuildingType.TeleEntrance] {
         return {
             state: this.specificData.state,
-            otherPos: this.specificData.other?.position
+            otherPos: this.specificData.other?.position,
+            teleportCount: this.teleportCount
         };
     }
 
     _doTeleportTimeout?: Timeout;
     _startRechargeTimeout?: Timeout;
+
+    rechargeStart?: number;
+
+    private _teleportCount = 0;
+    get teleportCount(): number { return this._teleportCount; }
+    set teleportCount(value: number) {
+        this._teleportCount = value;
+        this.owner.dirty.tfHudDirty = true;
+    }
 
     protected override _startLevelChange(): void {
         this.disable();
@@ -804,6 +867,7 @@ class TFTeleporterEntrance extends TFTeleporter<TFBuildingType.TeleEntrance> {
 
         this._startRechargeTimeout?.kill();
         this._startRechargeTimeout = undefined;
+        this.rechargeStart = undefined;
 
         this._upgradeAnimTimeout?.kill();
         this._upgradeAnimTimeout = undefined;
@@ -842,6 +906,7 @@ class TFTeleporterEntrance extends TFTeleporter<TFBuildingType.TeleEntrance> {
                         () => {
                             this._doTeleportTimeout = undefined;
                             this.specificData.teleportTarget = undefined;
+                            ++this.teleportCount;
                             target.position = Vec.clone(other.position);
                             target.rotation = other.rotation;
                             target.layer = other.layer;
@@ -877,9 +942,13 @@ class TFTeleporterEntrance extends TFTeleporter<TFBuildingType.TeleEntrance> {
                                 Logger.warn(`Somehow, a 'start recharge' timeout was already present; possible state corruption. (id: ${this.id})`);
                                 this._startRechargeTimeout.kill();
                             }
+
+                            this.owner.dirty.tfHudDirty = true;
+                            this.rechargeStart = this.game.now;
                             this._startRechargeTimeout = this.game.addTimeout(
                                 () => {
                                     this._startRechargeTimeout = undefined;
+                                    this.rechargeStart = undefined;
                                     this.setState(TFTeleporterState.Recharging);
                                     this.markAsActiveIn(this.levelData.rechargeTime);
                                 },
@@ -1088,6 +1157,7 @@ class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
     }
 
     protected override _startLevelChange(): void {
+        this.owner.dirty.tfHudDirty = true;
         this.specificData.state = TFSentryState.Idle;
         this.specificData.aimPoint = undefined;
         this.specificData.target = undefined;
@@ -1111,6 +1181,7 @@ class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
     }
 
     protected override _endLevelChange(): void {
+        super._endLevelChange();
         this.specificData.state = this._wranglerRebootTimer !== undefined
             ? TFSentryState.Disabled
             : TFSentryState.Idle;
@@ -1243,22 +1314,6 @@ class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
             // same type -> sort by distance
             return distA - distB;
         });
-
-        const minDist = targets[0]?.[1];
-        if (minDist !== undefined) {
-            // do a second pass for if we have lots of targets that are at a similarly distance to the closest one
-            // in such a scenario, we'll prioritize the one which is closer to our line of fire, so that we can
-            // shoot at something
-            targets.sort(([candA, distA], [candB, distB]) => {
-                const closeToMinA = Numeric.equals(minDist, distA, 50);
-                const closeToMinB = Numeric.equals(minDist, distB, 50);
-
-                if (!closeToMinA || !closeToMinB) return 0;
-
-                // same distance -> sort by closest to crosshair
-                return Math.abs(this.specificData.angle - Angle.betweenPoints(candA.position, this.position)) - Math.abs(this.specificData.angle - Angle.betweenPoints(candB.position, this.position));
-            });
-        }
 
         let lostTarget = false;
         if (targets.length === 0) {
@@ -1467,7 +1522,8 @@ class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
         }
         this.setPartialDirty();
 
-        this.game.pluginManager.emit("tf_sentry_did_fire", this);
+        this.owner.dirty.tfHudDirty = true;
+        this.game.pluginManager.emit("tf_sentry_did_bullet_fire", this);
         clearTimeout(this._autofireTimeout);
         this._autofireTimeout = setTimeout(() => this._doBulletAttack(wrangled), fireDelay);
     }
@@ -1555,6 +1611,8 @@ class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
 
         this.setPartialDirty();
 
+        this.owner.dirty.tfHudDirty = true;
+        this.game.pluginManager.emit("tf_sentry_did_rocket_fire", this);
         clearTimeout(this._rocketFireTimeout);
         this._rocketFireTimeout = setTimeout(() => this._doRocketAttack(wrangled), rocketFireDelay);
     }
@@ -1593,6 +1651,9 @@ class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
             isWrangled: this.isWrangled,
             aimPoint: this._aimPoint,
             angleTarget: this._angleTarget,
+            ammo: Numeric.clamp(this.ammo / this.levelData.capacity, 0, 1),
+            rockets: this.levelData.rockets === undefined ? undefined : Numeric.clamp(this.rockets / this.levelData.rockets.capacity, 0, 1),
+            kills: this.kills,
             animations: this._animationsToPlay.length !== 0 ? this._animationsToPlay : undefined
         };
     }
@@ -1831,6 +1892,7 @@ class TFDispenser extends TFBuilding<TFBuildingType.Dispenser> {
     }
 
     protected override _startLevelChange(): void {
+        this.owner.dirty.tfHudDirty = true;
         this.clearTargets();
 
         this.lastDispenserUpdate = -1;
@@ -1839,6 +1901,7 @@ class TFDispenser extends TFBuilding<TFBuildingType.Dispenser> {
     }
 
     protected override _endLevelChange(): void {
+        super._endLevelChange();
         this.lastDispenserUpdate = this.game.now;
         this.nextDiscreteProp = this.game.now;
         this.metalRegenInterval = 0;
@@ -1970,6 +2033,8 @@ class TFDispenser extends TFBuilding<TFBuildingType.Dispenser> {
                 target.dirty.items = true;
                 for (const ammoTarget of ammoTargets) {
                     const max = maxCapacity[ammoTarget];
+                    if (max === undefined) continue;
+
                     inventory.items.setItem(
                         ammoTarget,
                         Numeric.min(

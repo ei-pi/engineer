@@ -444,7 +444,7 @@
           <i class="fa-solid fa-close"></i>
         </button>
 
-        <!-- Minimap, gas timer, mobile options, coordinate display, & spectating controls -->
+        <!-- Minimap, gas timer, mobile options, coordinate display, TF building HUD, & spectating controls -->
         <div id="top-left-container">
           <!-- Minimap border -->
           <div id="minimap-border"></div>
@@ -467,6 +467,21 @@
             <div id="debug-hud">
               <div id="coordinates-hud">X: -- Y: -- Z: --</div>
             </div>
+          </div>
+
+          <!-- TF building HUD -->
+          <div id="tf-building-container" class="inventory-container">
+            <!-- Sentry Gun -->
+            <div id="tf-sentry-hud-container" class="inventory-slot tf-building-hud-container"></div>
+
+            <!-- Dispenser -->
+            <div id="tf-dispenser-hud-container" class="inventory-slot tf-building-hud-container"></div>
+
+            <!-- Teleporter Entrance -->
+            <div id="tf-tele-entrance-hud-container" class="inventory-slot tf-building-hud-container"></div>
+
+            <!-- Teleporter Exit -->
+            <div id="tf-tele-exit-hud-container" class="inventory-slot tf-building-hud-container"></div>
           </div>
 
           <!-- Spectating controls -->
@@ -671,7 +686,7 @@
         <!-- TF Metal -->
         <div class="inventory-container" id="tf-metal-container">
           <div class="inventory-slot has-item" id="tf-metal-counter">
-            <img src="./img/misc/tf_metal_icon.svg" />
+            <img src="./img/misc/tf/tf_metal_icon.svg" />
             <span id="tf-metal-amount">200</span>
             <div class="item-tooltip">Metal</div>
           </div>

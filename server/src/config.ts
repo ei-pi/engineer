@@ -15,7 +15,7 @@ export const Config = {
     host: "127.0.0.1",
     port: 8000,
 
-    map: "arena",
+    map: "abcd",
 
     spawn: { mode: SpawnMode.Default },
 

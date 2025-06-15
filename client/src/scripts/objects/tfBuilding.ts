@@ -14,6 +14,7 @@ import { GameConsole } from "../console/gameConsole";
 import { Game } from "../game";
 import { ParticleManager, type ParticleOptions } from "../managers/particleManager";
 import { SoundManager, type GameSound } from "../managers/soundManager";
+import { TFBuildingHUDManager } from "../managers/tfBuildingHudManager";
 import { HITBOX_COLORS, PIXI_SCALE } from "../utils/constants";
 import { DebugRenderer } from "../utils/debugRenderer";
 import { SuroiSprite, toPixiCoords } from "../utils/pixi";
@@ -70,7 +71,8 @@ export class TFBuilding<Type extends TFBuildingType = TFBuildingType> extends Ga
 
     lastUpgradeUpdate?: [time: number, progress: number, length: number];
 
-    ownerId = -1;
+    ownerId = -2;
+    get ownedByActivePlayer(): boolean { return this.ownerId === Game.activePlayerID; }
 
     constructor(id: number, data: TFBuildingNetData<Type>) {
         super(id);
@@ -151,15 +153,15 @@ export class TFBuilding<Type extends TFBuildingType = TFBuildingType> extends Ga
             console.warn(`TF Building id ${this.id} received a definition change request (${this.definition.idString} -> ${data.definition.idString})`);
         }
 
-        const upgradeProgress = data.upgradeProgress;
-        const upgrading = upgradeProgress !== undefined;
-        const constructing = data.level === 0;
+        const upgradeAnimProgress = data.upgradeAnimProgress;
+        const upgrading = upgradeAnimProgress !== undefined;
+        const constructing = upgrading && data.level === 0;
 
         if (upgrading) {
             const length = constructing ? this.definition.constructionTime : TFConstants.upgradeAnimTime;
 
-            this.upgradeStart = Date.now() - upgradeProgress * length;
-            this.lastUpgradeUpdate = [Date.now(), upgradeProgress, length];
+            this.upgradeStart = Date.now() - upgradeAnimProgress * length;
+            this.lastUpgradeUpdate = [Date.now(), upgradeAnimProgress, length];
         } else {
             this.upgradeStart = undefined;
             this.lastUpgradeUpdate = undefined;
@@ -168,9 +170,14 @@ export class TFBuilding<Type extends TFBuildingType = TFBuildingType> extends Ga
         if (this.level !== data.level) {
             this.level = data.level;
             this.levelData = this.definition.levels[data.level];
+
             if (this.levelData === undefined) {
                 throw new RangeError(`Unknown level ${data.level} for TF building ${this.definition.idString}`);
             }
+        }
+
+        if (this.ownedByActivePlayer) {
+            Game.activePlayerBuildings[this.definition.idString] = !data.dead;
         }
 
         if (!this.dead && data.dead) {
@@ -252,10 +259,11 @@ export class TFBuilding<Type extends TFBuildingType = TFBuildingType> extends Ga
             }
         }
 
-        this.health = data.health * this.levelData.maxHealth;
+        const health = data.health;
+        this.health = health * this.levelData.maxHealth;
 
         if (
-            data.health < 0.5
+            health < 0.5
             && !this.fire.visible
             && !this.dead
             && !(this.upgrading && this.level === 0) // initial construction
@@ -443,7 +451,7 @@ export abstract class TFTeleporter<TeleType extends TFBuildingType.TeleEntrance 
                 }
 
                 activate
-                    .setVisible(true)
+                    .setVisible(!this.constructing)
                     .setAlpha(
                         Numeric.min(
                             2 * delta / TFTeleporterConstants.activationTime,
@@ -451,7 +459,7 @@ export abstract class TFTeleporter<TeleType extends TFBuildingType.TeleEntrance 
                         )
                     );
 
-                glow.setVisible(true)
+                glow.setVisible(!this.constructing)
                     .setAlpha(
                         Numeric.clamp(
                             (2 * delta / TFTeleporterConstants.activationTime - 1),
@@ -587,6 +595,11 @@ export abstract class TFTeleporter<TeleType extends TFBuildingType.TeleEntrance 
             this.animator = this.constructing
                 ? new TFTeleporterConstructor(this, oldAnimator, true)
                 : undefined;
+
+            if (this.upgrading) {
+                this.glow.visible = false;
+            }
+
             oldAnimator?.destroy();
         }
 
@@ -660,6 +673,15 @@ class TFTeleporterEntrance extends TFTeleporter<TFBuildingType.TeleEntrance> {
     override update(): void {
         super.update();
         super._updateRingAndGlow(false);
+
+        if (this.state === TFTeleporterState.Recharging && this.ownedByActivePlayer) {
+            // the reason this is done client-side is because the server doesn't really
+            // keep track of recharge status as a numerical value; it just says "in x seconds, go to the 'active' state",
+            // it doesn't say "ok i'm at 60% recharge state rn"
+            // so it'd be a lot of mildly pointless work to get the server to send a decimal amount when we can just calculate that
+
+            TFBuildingHUDManager.teleEntranceHud.recharge.displayValue((Date.now() - this.changeTime) / this.levelData.rechargeTime);
+        }
     }
 
     override destroy(): void {
@@ -1142,7 +1164,8 @@ export class TFDispenser extends TFBuilding<TFBuildingType.Dispenser> {
                     .setPos(alignX[this.tfTeam.imgSuffix], -5.9);
             }
 
-            const indicatorScore = this.specificData.metal * indicatorSegmentCount / TFDispenserConstants.metalMaxCapacity;
+            const metalRatio = this.specificData.metal / TFDispenserConstants.metalMaxCapacity;
+            const indicatorScore = metalRatio * indicatorSegmentCount;
 
             for (let i = 0; i < indicatorSegmentCount; ++i) {
                 let light = 0;
