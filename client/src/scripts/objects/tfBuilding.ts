@@ -171,8 +171,6 @@ export class TFBuilding<Type extends TFBuildingType = TFBuildingType> extends Ga
                 });
             }
         }
-        this.container.zIndex = this.definition.zIndex ?? ZIndexes.ObstaclesLayer1;
-        this.updateLayer();
 
         this.upgradeTarget = data.upgradeTarget;
 
@@ -288,6 +286,11 @@ export class TFBuilding<Type extends TFBuildingType = TFBuildingType> extends Ga
                 this.update();
             }
         }
+
+        this.container.zIndex = this.dead
+            ? ZIndexes.DeadObstacles
+            : this.definition.zIndex ?? ZIndexes.ObstaclesLayer1;
+        this.updateLayer();
 
         const health = data.health;
         const oldHealth = this.health;

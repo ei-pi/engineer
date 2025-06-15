@@ -16,7 +16,6 @@ import { randomFloat } from "@common/utils/random";
 import { areFriendlyPlayers, idxOfTeam, type TFTeamObj } from "@common/utils/tfTeam";
 import { Vec, type Vector } from "@common/utils/vector";
 import type { Game } from "../game";
-import { ThrowableItem } from "../inventory/throwableItem";
 import { BaseGameObject, itemToDamageSource, type DamageParams, type GameObject } from "./gameObject";
 import { type Player } from "./player";
 
