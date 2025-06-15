@@ -3466,7 +3466,7 @@ export const Guns = new InventoryItemDefinitions<GunDefinition>(([
         speedMultiplier: 1,
         tier: Tier.C,
         ammoType: "needle",
-        ammoSpawnAmount: 40,
+        ammoSpawnAmount: 0,
         fireDelay: 240,
         switchDelay: 250,
         recoilMultiplier: 0.8,

@@ -1624,7 +1624,7 @@ export class Player extends GameObject.derive(ObjectCategory.Player) {
 
         if (this.tfIsHauling) {
             const { left, right } = (
-                this.tfMovingBuilding
+                this.tfMovingBuilding !== undefined
                     ? TFConstants.toolboxRedeploymentRigging
                     : TFConstants.toolboxConstructionRigging
             ).fists;
@@ -1720,7 +1720,7 @@ export class Player extends GameObject.derive(ObjectCategory.Player) {
 
         if (this.tfIsHauling) {
             const { fists, image: rigging } = (
-                this.tfMovingBuilding
+                this.tfMovingBuilding !== undefined
                     ? TFConstants.toolboxRedeploymentRigging
                     : TFConstants.toolboxConstructionRigging
             );

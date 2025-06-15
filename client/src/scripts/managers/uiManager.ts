@@ -2015,6 +2015,8 @@ class UIManagerClass {
         this.ui.tfMetalAmount.text("0");
         this.ui.tfRevengeAmount.text("0");
 
+        this.ui.tfBuildingHud.hide();
+
         this.clearTFMetalDiffCache();
         this.clearTeammateCache();
         this.clearWeaponCache();
