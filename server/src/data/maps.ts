@@ -1309,7 +1309,7 @@ const maps = {
                 loot_barrel: 1,
 
                 viking_chest: Math.random() > 0.9 ? 1 : 0,
-                river_chest: Math.random() > 0.9 ? 1 : 0,
+                // river_chest: Math.random() > 0.9 ? 1 : 0,
                 tango_crate: Math.random() > 0.8 ? 1 : 0,
                 lux_crate: Math.random() > 0.8 ? 1 : 0
             };

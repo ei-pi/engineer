@@ -911,6 +911,7 @@ export class GameMap {
                     // rivers that aren't trails must have a waterHitbox
                     return () => {
                         river ??= pickRandomInArray(this.terrain.rivers.filter(({ isTrail }) => !isTrail));
+                        if (!river) return Vec.create(0, 0);
                         return river.getRandomPosition(
                             false,
                             initialHitbox.type === HitboxType.Circle ? initialHitbox.radius : 0
@@ -946,6 +947,7 @@ export class GameMap {
                 case MapObjectSpawnMode.Trail: {
                     return () => {
                         river ??= pickRandomInArray(this.terrain.rivers.filter(({ isTrail }) => isTrail));
+                        if (!river) return Vec.create(0, 0);
                         return river.getRandomPosition(
                             true,
                             initialHitbox.type === HitboxType.Circle ? initialHitbox.radius : 0
