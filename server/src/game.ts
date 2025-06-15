@@ -26,7 +26,6 @@ import { removeFrom, Timeout } from "@common/utils/misc";
 import { ItemType, type ReferenceTo, type ReifiableDef } from "@common/utils/objectDefinitions";
 import { pickRandomInArray, randomPointInsideCircle, randomRotation } from "@common/utils/random";
 import { SuroiByteStream } from "@common/utils/suroiByteStream";
-import { TFTeam, type TFTeams } from "@common/utils/tfTeam";
 import { Vec, type Vector } from "@common/utils/vector";
 
 import type { WebSocket } from "uWebSockets.js";
@@ -655,22 +654,21 @@ export class Game implements GameData {
         }
 
         let spawnPosition = Vec.create(this.map.width / 2, this.map.height / 2);
-        let spawnLayer;
+        let spawnLayer: Layer | undefined;
 
         let team: Team | undefined;
         if (this.teamMode) {
             const { teamID, autoFill } = socket?.getUserData() ?? {};
 
-            if (teamID) {
+            if (teamID !== undefined) {
                 team = this.customTeams.get(teamID);
 
                 if (
-                    !team // team doesn't exist
+                    team === undefined // team doesn't exist
                     || (team.players.length && !team.hasLivingPlayers()) // team isn't empty but has no living players
                     || team.players.length >= (this.teamSize as number) // team is full
                 ) {
                     this.teams.add(team = new Team(this.nextTeamID, autoFill));
-                    team.tfTeam = TFTeam[pickRandomInArray(Object.keys(TFTeam)) as TFTeams];
                     this.customTeams.set(teamID, team);
                 }
             } else {
@@ -684,7 +682,6 @@ export class Game implements GameData {
                     team = pickRandomInArray(vacantTeams);
                 } else {
                     this.teams.add(team = new Team(this.nextTeamID));
-                    team.tfTeam = TFTeam[pickRandomInArray(Object.keys(TFTeam)) as TFTeams];
                 }
             }
         }

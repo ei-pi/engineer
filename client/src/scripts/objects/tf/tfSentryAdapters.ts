@@ -1,9 +1,10 @@
 import { ZIndexes } from "@common/constants";
 import type { TFBuildingLevelData } from "@common/definitions/tf/tfBuildings";
 import { type TFBuildingType, TFSentryAnimation, TFSentryConstants, TFSentryState } from "@common/definitions/tf/tfConstants";
-import { Angle, EaseFunctions, Geometry, Numeric } from "@common/utils/math";
+import { Angle, Numeric } from "@common/utils/math";
 import type { Timeout } from "@common/utils/misc";
 import { randomBoolean, randomFloat, randomSign } from "@common/utils/random";
+import { withTeamName } from "@common/utils/tfTeam";
 import { type Vector, Vec } from "@common/utils/vector";
 import { Container } from "pixi.js";
 import { Game } from "../../game";
@@ -13,7 +14,6 @@ import { DebugRenderer } from "../../utils/debugRenderer";
 import { SuroiSprite } from "../../utils/pixi";
 import type { Tween } from "../../utils/tween";
 import { type TFSentry } from "../tfBuilding";
-import { withTeamName } from "@common/utils/tfTeam";
 
 /**
  * An adapter in this context is a class responsible for animating a sentry gun's various functions
@@ -37,11 +37,6 @@ export abstract class TFSentryCommonAdapter {
     readonly owner: TFSentry;
     bodyContainer: Container;
     body: SuroiSprite;
-    wranglerShield: SuroiSprite;
-    wranglerLaser: SuroiSprite;
-    wranglerSpot: SuroiSprite;
-
-    wranglerTargetSpot?: Vector;
 
     abstract bodyRestPosition: Vector;
 
@@ -133,27 +128,6 @@ export abstract class TFSentryCommonAdapter {
             this.bodyContainer = new Container();
             this.body = new SuroiSprite();
         }
-        this.wranglerShield = new SuroiSprite();
-        this.wranglerLaser = new SuroiSprite();
-        this.wranglerSpot = new SuroiSprite();
-
-        this.wranglerShield
-            .setFrame(this.withTeamName("tf_wrangler_shield"))
-            .setZIndex(5)
-            .setScale(3)
-            .setVisible(false);
-
-        this.wranglerLaser
-            .setFrame(this.withTeamName("tf_wrangler_laser"))
-            .setZIndex(3)
-            .setVisible(false)
-            .setAnchor(Vec.create(0, 0.5))
-            .setVPos(Vec.scale(this.def.laserSpot, PIXI_SCALE));
-
-        this.wranglerSpot
-            .setFrame(this.withTeamName("tf_wrangler_spot"))
-            .setZIndex(3)
-            .setVisible(false);
 
         this.body
             .setFrame(this.withTeamName(`tf_sentry_${this.owner.level}_body`))
@@ -170,8 +144,6 @@ export abstract class TFSentryCommonAdapter {
         if (!takeOwnership) {
             owner.containers.push(this.bodyContainer);
         }
-        this.bodyContainer
-            .addChild(this.wranglerShield, this.wranglerLaser, this.wranglerSpot);
 
         if (this.owner.dead) {
             this.bodyContainer.visible = false;
@@ -180,10 +152,6 @@ export abstract class TFSentryCommonAdapter {
         if (ancestor !== undefined) {
             this._performHandoff(ancestor, takeOwnership);
         }
-
-        ancestor?.wranglerShield.destroy();
-        ancestor?.wranglerLaser.destroy();
-        ancestor?.wranglerSpot.destroy();
     }
 
     /**
@@ -198,65 +166,13 @@ export abstract class TFSentryCommonAdapter {
      *                      (specifically, `old`'s) fields as part of its construction process.
      *                      This usually implies that there is no need to copy over data.
      */
-    protected _performHandoff(old: TFSentryCommonAdapter, tookOwnership: boolean): void {
-        this.wranglerShield.alpha = old.wranglerShield.alpha;
-        this.wranglerShield.visible = old.wranglerShield.visible;
-
-        this.wranglerLaser.scale.x = old.wranglerLaser.scale.x;
-        this.wranglerLaser.visible = old.wranglerLaser.visible;
-        this.wranglerLaser.rotation = old.wranglerLaser.rotation;
-
-        this.wranglerSpot.alpha = old.wranglerSpot.alpha;
-        this.wranglerSpot.visible = old.wranglerSpot.visible;
-        this.wranglerSpot.position.copyFrom(old.wranglerSpot.position);
-
-        this.wranglerTargetSpot = old.wranglerTargetSpot;
-
-        // compensate for the fact that the laser's origin shifts
-        if (this.owner.specificData.isWrangled) {
-            this._aimLaser();
-        }
-    }
+    protected _performHandoff(old: TFSentryCommonAdapter, tookOwnership: boolean): void { /* does nothing by default */ }
 
     protected withTeamName(name: string): string {
         return withTeamName(name, this.owner.tfTeam);
     }
 
     disabled = false;
-    delayedWranglerLaser = false;
-    wranglerShieldFadeOut?: Tween<SuroiSprite>;
-    startWrangle(): void {
-        this.wranglerShield.visible = true;
-        this.wranglerShield.alpha = 1;
-        this.wranglerShieldFadeOut?.kill();
-        this.wranglerShieldFadeOut = undefined;
-        this.delayedWranglerLaser = this.owner.upgrading;
-        this.wranglerLaser.visible = !this.delayedWranglerLaser;
-        this.wranglerSpot.visible = !this.delayedWranglerLaser;
-    }
-
-    endWrangle(): void {
-        this.wranglerShieldFadeOut = Game.addTween({
-            target: this.wranglerShield,
-            to: { alpha: 0 },
-            ease: EaseFunctions.circIn,
-            duration: TFSentryConstants.wranglerDisableTime,
-            onComplete: () => {
-                this.killWranglerFX();
-            }
-        });
-        this.delayedWranglerLaser = false;
-        this.wranglerLaser.visible = false;
-        this.wranglerSpot.visible = false;
-    }
-
-    killWranglerFX(): void {
-        this.wranglerShieldFadeOut = undefined;
-        this.wranglerShield.alpha = 1;
-        this.wranglerShield.visible = false;
-        this.wranglerLaser.visible = false;
-        this.wranglerSpot.visible = false;
-    }
 
     update(): void {
         if (this.owner.state === TFSentryState.Disabled) {
@@ -265,43 +181,7 @@ export abstract class TFSentryCommonAdapter {
             if (this.disabled) {
                 this.enable();
             }
-
-            if (!this.owner.upgrading) {
-                this.wranglerTargetSpot = this.owner.specificData.aimPoint;
-            }
-            this._aimLaser();
         }
-    }
-
-    protected _aimLaser(): void {
-        const owner = this.owner;
-        if (this.wranglerTargetSpot === undefined) return;
-
-        const laserOrigin = Vec.add(
-            owner.position,
-            Vec.rotate(owner.levelData.laserSpot, owner.specificData.angle + owner.rotation)
-        );
-        const aimPoint = this.wranglerTargetSpot;
-
-        this.wranglerLaser.scale.x = Geometry.distance(
-            laserOrigin,
-            aimPoint
-        ) * PIXI_SCALE / 100;
-
-        this.wranglerLaser.rotation = Math.atan2(
-            aimPoint.y - laserOrigin.y,
-            aimPoint.x - laserOrigin.x
-        ) - this.owner.specificData.angle - this.owner.rotation;
-
-        this.wranglerSpot.setVPos(
-            Vec.scale(
-                Vec.rotate(
-                    Vec.sub(aimPoint, owner.position),
-                    -owner.specificData.angle - owner.rotation
-                ),
-                PIXI_SCALE
-            )
-        );
     }
 
     disable(): void {
@@ -369,13 +249,8 @@ export abstract class TFSentryCommonAdapter {
     destroy(): void {
         if (!this.ownsCommonResources) return;
 
-        this.wranglerShieldFadeOut?.kill();
-        this.wranglerShieldFadeOut = undefined;
         this.bodyContainer.destroy();
         this.body.destroy();
-        this.wranglerShield.destroy();
-        this.wranglerLaser.destroy();
-        this.wranglerSpot.destroy();
     }
 }
 
@@ -579,7 +454,7 @@ export class TFSentryMiniAdapter extends TFSentrySingleAdapter {
             .setFrame(this.withTeamName("tf_mini_sentry_body"))
             .setPivot(this.bodyRestPosition);
 
-        this.wranglerShield.scale = 2.25;
+        this.owner.wranglerShield.scale = 2.25;
 
         this.barrel
             .setFrame(this.withTeamName("tf_mini_sentry_barrel"))

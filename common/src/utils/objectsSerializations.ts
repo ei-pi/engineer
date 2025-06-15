@@ -1126,7 +1126,8 @@ export const ObjectSerializations: { [K in ObjectCategory]: ObjectSerialization<
             strm.writePosition(full.position)
                 .writeLayer(full.layer)
                 .writeUint8((useOrientation ? 128 : 0) + full.tfTeamIdx)
-                .writeObjectId(full.ownerId);
+                .writeObjectId(full.ownerId)
+                .writeUint8(full.teamId);
 
             if (useOrientation) {
                 strm.writeUint8(full.rotation);
@@ -1238,6 +1239,7 @@ export const ObjectSerializations: { [K in ObjectCategory]: ObjectSerialization<
             const layer = stream.readLayer();
             const tfTeamIdx = stream.readUint8();
             const ownerId = stream.readObjectId();
+            const teamId = stream.readUint8();
             const rotation = (tfTeamIdx & 128) !== 0
                 ? stream.readUint8()
                 : stream.readRotation2();
@@ -1247,7 +1249,8 @@ export const ObjectSerializations: { [K in ObjectCategory]: ObjectSerialization<
                 layer,
                 tfTeamIdx: tfTeamIdx & 127,
                 rotation,
-                ownerId
+                ownerId,
+                teamId
             };
         }
     }

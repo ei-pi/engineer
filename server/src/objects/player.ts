@@ -615,8 +615,8 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
     }
 
     // tfTeam: TFTeamObj = teamForIdx(random(0, 2));
-    tfTeam: TFTeamObj = fst ? TFTeam.RED : TFTeam.BLU;
-    // tfTeam: TFTeamObj = TFTeam.RED;
+    // tfTeam: TFTeamObj = fst ? TFTeam.RED : TFTeam.BLU;
+    tfTeam: TFTeamObj = TFTeam.FFA;
 
     tfIncomingMetalPenalty = 1;
 
@@ -815,7 +815,7 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
         //     }
         // }
 
-        if (fst) {
+        {
             const level = 2;
             const clearance = TFBuildings.fromString(TFBuildingType.Sentry).clearance;
             const pos = this.game.map.getRandomPosition(
@@ -906,7 +906,7 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
 
         if (fst) {
             this.inventory.addOrReplaceWeapon(0, "frontier_justice_aus");
-            this.inventory.addOrReplaceWeapon(1, "rescue_ranger");
+            this.inventory.addOrReplaceWeapon(1, "wrangler");
             this.inventory.addOrReplaceWeapon(2, "wrench_aus");
 
             this.inventory.items.setItem("gauze", Infinity);
@@ -2164,6 +2164,7 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
 
         this.dirty.tfPlacing = true;
         this.dirty.tfPlacementValid = true;
+        this.inventory.setActiveWeaponIndex(2);
         this.setDirty();
     }
 

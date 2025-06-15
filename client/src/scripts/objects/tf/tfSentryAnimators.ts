@@ -454,6 +454,7 @@ export class TFSentryConstructor extends TFSentryUpgradeAnimator {
         }
 
         if (this._finishBodyRotation) {
+            this.holder.setFrame(this.withMiniTeam("tf_sentry_ua_0_holder_1"));
             this._finishBodyRotation = false;
             this.body.rotation = this.holder.rotation = 0;
         }
@@ -575,7 +576,7 @@ export class TFSentryConstructor extends TFSentryUpgradeAnimator {
         if (this._startCloseHolder) {
             this._startCloseHolder = false;
 
-            this.holder.setFrame(this.withMiniTeam("tf_sentry_ua_0_holder_1"));
+            this.holder.setFrame(this.withMiniTeam("tf_sentry_ua_0_holder_2"));
         }
 
         if (interp < 0.9) return;

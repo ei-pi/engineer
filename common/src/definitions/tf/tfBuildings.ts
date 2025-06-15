@@ -80,6 +80,8 @@ export type TFBuildingNetData<Type extends TFBuildingType> = {
         readonly layer: Layer
         readonly tfTeamIdx: number
         readonly ownerId: number
+        // the id of the squad/duo, not the tfteam
+        readonly teamId: number
     }
 };
 
