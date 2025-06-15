@@ -1,4 +1,4 @@
-import { ObjectCategory } from "@common/constants";
+import { FlyoverPref, ObjectCategory } from "@common/constants";
 import type { BulletDefinition } from "@common/definitions/bullets";
 import { StatusFXIds } from "@common/definitions/statusFX";
 import { TFBuildings, tfMiniSentryBullet, tfMiniSentryBulletWrangled, tfSentryBullet, tfSentryBulletWrangled, tfSentryRockets, tfSentryRocketsWrangled, type TFBuildingDataMap, type TFBuildingDefinitionSpecific, type TFBuildingLevelData } from "@common/definitions/tf/tfBuildings";
@@ -159,6 +159,18 @@ export abstract class TFBuilding<Type extends TFBuildingType = TFBuildingType> e
     set kills(value: number) {
         this._kills = value;
         this.owner.dirty.tfHudDirty = true;
+    }
+
+    get height(): number {
+        switch (this.definition.allowFlyover) {
+            case FlyoverPref.Always:
+                return 0.2;
+            case FlyoverPref.Never:
+                return Infinity;
+            case FlyoverPref.Sometimes:
+            default:
+                return 0.5;
+        }
     }
 
     static create<Type extends TFBuildingType = TFBuildingType>(

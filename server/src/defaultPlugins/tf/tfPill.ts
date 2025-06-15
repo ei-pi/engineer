@@ -175,11 +175,14 @@ export class TFPill extends Projectile {
             const { object } = collision;
             if (object.hitbox === undefined) continue;
 
-            if (object.isObstacle) {
-                if (object.definition.isStair) {
+            const { isObstacle, isPlayer, isTFBuilding } = object;
+
+            if (isObstacle) {
+                if (isObstacle && object.definition.isStair) {
                     object.handleStairInteraction(this);
                     continue;
                 }
+
                 const height = object.height;
 
                 if (this._height >= height) {
@@ -189,32 +192,36 @@ export class TFPill extends Projectile {
                 if (this._obstaclesBelow.has(object)) continue;
             }
 
-            // let pills slide through players & engi buildings
-            if (collision.isLine && !this.inAir && !(object.isPlayer || object.isTFBuilding)) {
+            const playerOrTFBuilding = isPlayer || isTFBuilding;
+
+            if (!playerOrTFBuilding && collision.isLine) {
                 this.position = collision.position;
             }
 
+            // not quite equivalent to !treatAsRoller
             if (
                 this.inAir
-                && (object.isPlayer || object.isTFBuilding)
+                && !this.hasBounced
+                && playerOrTFBuilding
             ) {
-                if (areFriendlyPlayers(this.owner, object.isPlayer ? object : object.owner)) {
-                    continue;
+                if (!areFriendlyPlayers(this.owner, isPlayer ? object : object.owner)) {
+                    this._detonate(directPillExplosionId);
+                    return;
                 }
-
-                this._detonate(directPillExplosionId);
             }
 
-            if (object.isObstacle && object.definition.isWindow) {
+            if (isObstacle && object.definition.isWindow) {
                 object.damage({ amount: Infinity });
                 continue;
             }
 
             if (object.dead) continue;
 
-            this.hasBounced = true;
-            this.hitbox.resolveCollision(object.hitbox);
-            this._reflect(collision.normal);
+            if (!playerOrTFBuilding) {
+                this.hasBounced = true;
+                this.hitbox.resolveCollision(object.hitbox);
+                this._reflect(collision.normal);
+            }
             break;
         }
 

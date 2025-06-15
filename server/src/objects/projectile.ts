@@ -57,7 +57,7 @@ export class Projectile extends BaseGameObject.derive(ObjectCategory.Projectile)
 
     protected _lastPosition: Vector;
 
-    inAir = false;
+    inAir: boolean;
 
     hitbox = new CircleHitbox(0);
     protected _height: number;
@@ -67,7 +67,7 @@ export class Projectile extends BaseGameObject.derive(ObjectCategory.Projectile)
 
     protected _angularVelocity: number;
     protected _fuseTime: number;
-    protected readonly _obstaclesBelow = new Set<Obstacle>();
+    protected readonly _obstaclesBelow = new Set<Obstacle | TFBuilding>();
 
     readonly tfTeam: TFTeamObj;
     readonly tfAttributes: TFDamageConds;
@@ -105,6 +105,8 @@ export class Projectile extends BaseGameObject.derive(ObjectCategory.Projectile)
 
         this._angularVelocity = this.definition.physics.initialAngularVelocity;
         this._velocityZ = this.definition.physics.initialZVelocity;
+
+        this.inAir = this._height > 0;
     }
 
     update(): void {
@@ -183,8 +185,10 @@ export class Projectile extends BaseGameObject.derive(ObjectCategory.Projectile)
             const { object } = collision;
             if (!object.hitbox) continue;
 
-            if (object.isObstacle) {
-                if (object.definition.isStair) {
+            const { isObstacle, isPlayer, isTFBuilding } = object;
+
+            if (isObstacle || isTFBuilding) {
+                if (isObstacle && object.definition.isStair) {
                     object.handleStairInteraction(this);
                     continue;
                 }
@@ -203,11 +207,11 @@ export class Projectile extends BaseGameObject.derive(ObjectCategory.Projectile)
 
             if (
                 this.inAir
-                && (object.isObstacle || object.isPlayer || object.isTFBuilding)
+                && (isObstacle || isPlayer || isTFBuilding)
                 && this.definition.impactDamage
             ) {
                 const damage = this.definition.impactDamage
-                    * (object.isObstacle ? this.definition.obstacleMultiplier ?? 1 : 1);
+                    * (isObstacle ? this.definition.obstacleMultiplier ?? 1 : 1);
                 object.damage({ amount: damage, source: this.owner, weaponUsed: this.source });
             }
 

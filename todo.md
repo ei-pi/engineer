@@ -286,6 +286,9 @@
   [x] Crit Grenade Launcher creates bullets that live forever
   [x] Investigate using the bloom filter to give nicer visual indicators for crits (accepted)
   [x] Don't tint toolboxes and PDAs! (crit-boosting)
+  [x] Grenade launcher pipe fix
+  [ ] Destroying buildings gives metal based on level
+  [ ] Unify gamemode export
   [ ] Misc. balancing stuffs
     [ ] Dispenser rock
     [ ] Dispenser healing w/ armor

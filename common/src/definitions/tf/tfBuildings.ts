@@ -1,4 +1,4 @@
-import { GameConstants, ZIndexes, type Layer } from "../../constants";
+import { FlyoverPref, GameConstants, ZIndexes, type Layer } from "../../constants";
 import { CircleHitbox, RectangleHitbox, type Hitbox } from "../../utils/hitbox";
 import { DefinitionType, ObjectDefinitions } from "../../utils/objectDefinitions";
 import { Vec, type Vector } from "../../utils/vector";
@@ -109,6 +109,10 @@ export type TFBuildingDefinitionSpecific<Type extends TFBuildingType> = {
         readonly clearance: CircleHitbox
     }
     readonly noCollisions?: boolean
+    /**
+     * @default {FlyoverPref.Sometimes}
+     */
+    readonly allowFlyover?: FlyoverPref
     readonly noBulletCollision?: boolean
     readonly zIndex?: ZIndexes
 };
@@ -246,6 +250,7 @@ export const TFBuildings: TFDefinitions = new ObjectDefinitions<TFBuildingDefini
         zIndex: ZIndexes.ObstaclesLayer3,
         constructionTime: 21e3,
         clearance: new CircleHitbox(4),
+        allowFlyover: FlyoverPref.Never,
         levels: [
             {
                 hitbox: RectangleHitbox.fromRect(7, 7),
