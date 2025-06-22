@@ -15,10 +15,10 @@ import { DIFF_LAYER_HITBOX_OPACITY, HITBOX_COLORS } from "../utils/constants";
 import { DebugRenderer } from "../utils/debugRenderer";
 import { SuroiSprite, toPixiCoords } from "../utils/pixi";
 import type { Tween } from "../utils/tween";
-import { GameObject } from "./gameObject";
+import { BaseGameObject } from "./gameObject";
 import type { Player } from "./player";
 
-export class Loot extends GameObject.derive(ObjectCategory.Loot) {
+export class Loot extends BaseGameObject.derive(ObjectCategory.Loot) {
     definition!: LootDefinition;
 
     readonly images: {
@@ -31,7 +31,7 @@ export class Loot extends GameObject.derive(ObjectCategory.Loot) {
     private _count = 0;
     get count(): number { return this._count; }
 
-    hitbox!: CircleHitbox;
+    declare hitbox: CircleHitbox;
 
     animation?: Tween<Vector>;
 

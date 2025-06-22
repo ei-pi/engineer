@@ -5,9 +5,9 @@ import { Game } from "../game";
 import { DIFF_LAYER_HITBOX_OPACITY, HITBOX_COLORS } from "../utils/constants";
 import { DebugRenderer } from "../utils/debugRenderer";
 import { SuroiSprite, toPixiCoords } from "../utils/pixi";
-import { GameObject } from "./gameObject";
+import { BaseGameObject } from "./gameObject";
 
-export class Decal extends GameObject.derive(ObjectCategory.Decal) {
+export class Decal extends BaseGameObject.derive(ObjectCategory.Decal) {
     definition!: DecalDefinition;
 
     readonly image: SuroiSprite;

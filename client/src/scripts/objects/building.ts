@@ -9,6 +9,7 @@ import type { ObjectsNetData } from "@common/utils/objectsSerializations";
 import { randomBoolean, randomFloat, randomRotation } from "@common/utils/random";
 import { Vec, type Vector } from "@common/utils/vector";
 import { Container, Graphics } from "pixi.js";
+import { GameConsole } from "../console/gameConsole";
 import { Game } from "../game";
 import { ParticleManager } from "../managers/particleManager";
 import { SoundManager, type GameSound } from "../managers/soundManager";
@@ -16,13 +17,10 @@ import { DIFF_LAYER_HITBOX_OPACITY, HITBOX_COLORS, LAYER_TRANSITION_DELAY, PIXI_
 import { DebugRenderer } from "../utils/debugRenderer";
 import { drawGroundGraphics, SuroiSprite, toPixiCoords } from "../utils/pixi";
 import type { Tween } from "../utils/tween";
-import { GameObject } from "./gameObject";
-import { GameConsole } from "../console/gameConsole";
+import { BaseGameObject } from "./gameObject";
 
-export class Building extends GameObject.derive(ObjectCategory.Building) {
+export class Building extends BaseGameObject.derive(ObjectCategory.Building) {
     definition!: BuildingDefinition;
-
-    hitbox?: Hitbox;
 
     graphics?: Graphics;
 
@@ -82,10 +80,7 @@ export class Building extends GameObject.derive(ObjectCategory.Building) {
             const rayStart = player.position;
             const playerHitbox = new CircleHitbox(visionSize, rayStart);
             const halfPi = Math.PI / 2;
-            const potentials = [
-                ...Game.objects.getCategory(ObjectCategory.Obstacle),
-                ...Game.objects.getCategory(ObjectCategory.Building)
-            ];
+            const potentials = Game.grid.intersectsHitbox(playerHitbox.scale(1.15));
 
             const hitboxes = this.ceilingHitbox instanceof GroupHitbox ? this.ceilingHitbox.hitboxes : [this.ceilingHitbox];
             for (const hitbox of hitboxes) {
@@ -109,7 +104,10 @@ export class Building extends GameObject.derive(ObjectCategory.Building) {
                     if (!rayCeilingIntersection) continue;
 
                     let collided = false;
-                    for (const { damageable, dead, isBuilding, definition, layer, hitbox } of potentials) {
+                    for (const object of potentials) {
+                        if (!object.isBuilding && !object.isObstacle) continue;
+
+                        const { damageable, dead, isBuilding, definition, layer, hitbox } = object;
                         if (
                             !damageable
                             || (dead && !(isBuilding && definition.hasDamagedCeiling))

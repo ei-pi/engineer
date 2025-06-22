@@ -16,13 +16,13 @@ import { SoundManager, type GameSound } from "../managers/soundManager";
 import { DIFF_LAYER_HITBOX_OPACITY, HITBOX_COLORS, TEAMMATE_COLORS } from "../utils/constants";
 import { DebugRenderer } from "../utils/debugRenderer";
 import { SuroiSprite, toPixiCoords } from "../utils/pixi";
-import { GameObject } from "./gameObject";
+import { BaseGameObject } from "./gameObject";
 import type { Timeout } from "@common/utils/misc";
 
-export class Projectile extends GameObject.derive(ObjectCategory.Projectile) {
+export class Projectile extends BaseGameObject.derive(ObjectCategory.Projectile) {
     definition!: ThrowableDefinition;
 
-    hitbox = new CircleHitbox(0);
+    declare hitbox: CircleHitbox;
 
     readonly image = new SuroiSprite();
     hitSound?: GameSound;
@@ -84,6 +84,7 @@ export class Projectile extends GameObject.derive(ObjectCategory.Projectile) {
     constructor(id: number, data: ObjectsNetData[ObjectCategory.Projectile]) {
         super(id);
 
+        this.hitbox = new CircleHitbox(0);
         this.container.addChild(this.image);
 
         this.updateFromData(data, true);

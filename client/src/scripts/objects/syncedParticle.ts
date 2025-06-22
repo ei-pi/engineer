@@ -7,10 +7,10 @@ import { Game } from "../game";
 import { DIFF_LAYER_HITBOX_OPACITY, HITBOX_COLORS } from "../utils/constants";
 import { DebugRenderer } from "../utils/debugRenderer";
 import { SuroiSprite, toPixiCoords } from "../utils/pixi";
-import { GameObject } from "./gameObject";
+import { BaseGameObject } from "./gameObject";
 import { GameConsole } from "../console/gameConsole";
 
-export class SyncedParticle extends GameObject.derive(ObjectCategory.SyncedParticle) {
+export class SyncedParticle extends BaseGameObject.derive(ObjectCategory.SyncedParticle) {
     readonly image = new SuroiSprite();
 
     private _spawnTime = 0;
@@ -81,6 +81,7 @@ export class SyncedParticle extends GameObject.derive(ObjectCategory.SyncedParti
             const scale = resolveNumericSpecifier(definition.scale as NumericSpecifier);
             this.container.scale.set(scale, scale);
         }
+        this.hitbox = definition.hitbox?.transform(this.position, this.container.scale._x);
 
         if (
             creatorID === Game.activePlayerID
@@ -144,6 +145,8 @@ export class SyncedParticle extends GameObject.derive(ObjectCategory.SyncedParti
 
         this.updateScale();
         this.updateAlpha();
+
+        this.hitbox = this.definition.hitbox?.transform(this.position, this.container.scale._x);
     }
 
     override updateInterpolation(): void { /* bleh */ }

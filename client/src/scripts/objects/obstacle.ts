@@ -19,10 +19,10 @@ import { DIFF_LAYER_HITBOX_OPACITY, HITBOX_COLORS, PIXI_SCALE } from "../utils/c
 import { DebugRenderer } from "../utils/debugRenderer";
 import { drawGroundGraphics, SuroiSprite, toPixiCoords } from "../utils/pixi";
 import type { Tween } from "../utils/tween";
-import { GameObject } from "./gameObject";
+import { BaseGameObject } from "./gameObject";
 import type { Player } from "./player";
 
-export class Obstacle extends GameObject.derive(ObjectCategory.Obstacle) {
+export class Obstacle extends BaseGameObject.derive(ObjectCategory.Obstacle) {
     override readonly damageable = true;
 
     readonly image: SuroiSprite;
@@ -57,7 +57,7 @@ export class Obstacle extends GameObject.derive(ObjectCategory.Obstacle) {
     get isDoor(): boolean { return this._door !== undefined; }
 
     activated?: boolean;
-    hitbox!: Hitbox;
+    declare hitbox: Hitbox;
     orientation: Orientation = 0;
 
     mountSpriteInitialized = false;

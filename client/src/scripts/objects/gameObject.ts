@@ -1,18 +1,47 @@
-import type { Layer } from "@common/constants";
-import type { ObjectCategory } from "@common/constants";
+import type { Layer, ObjectCategory } from "@common/constants";
 import { makeGameObjectTemplate } from "@common/utils/gameObject";
+import type { Hitbox } from "@common/utils/hitbox";
+import { getLayerContainer } from "@common/utils/layer";
 import { Angle, Numeric } from "@common/utils/math";
 import type { Timeout } from "@common/utils/misc";
 import type { ObjectsNetData } from "@common/utils/objectsSerializations";
 import { Vec, type Vector } from "@common/utils/vector";
 import { Container } from "pixi.js";
 import { Game } from "../game";
+import { CameraManager } from "../managers/cameraManager";
 import { SoundManager, type GameSound, type SoundOptions } from "../managers/soundManager";
 import { toPixiCoords } from "../utils/pixi";
-import { CameraManager } from "../managers/cameraManager";
-import { getLayerContainer } from "@common/utils/layer";
+import type { Building } from "./building";
+import type { DeathMarker } from "./deathMarker";
+import type { Decal } from "./decal";
+import type { Loot } from "./loot";
+import type { Obstacle } from "./obstacle";
+import type { Parachute } from "./parachute";
+import type { Player } from "./player";
+import type { Projectile } from "./projectile";
+import type { SyncedParticle } from "./syncedParticle";
+import type { TFBuilding } from "./tfBuilding";
 
-export abstract class GameObject<Cat extends ObjectCategory = ObjectCategory> extends makeGameObjectTemplate() {
+export type ObjectClassMapping = {
+    readonly [ObjectCategory.Player]: typeof Player
+    readonly [ObjectCategory.Obstacle]: typeof Obstacle
+    readonly [ObjectCategory.DeathMarker]: typeof DeathMarker
+    readonly [ObjectCategory.Loot]: typeof Loot
+    readonly [ObjectCategory.Building]: typeof Building
+    readonly [ObjectCategory.Decal]: typeof Decal
+    readonly [ObjectCategory.Parachute]: typeof Parachute
+    readonly [ObjectCategory.Projectile]: typeof Projectile
+    readonly [ObjectCategory.SyncedParticle]: typeof SyncedParticle
+    readonly [ObjectCategory.TFBuilding]: typeof TFBuilding
+};
+
+export type ObjectMapping = {
+    readonly [Cat in keyof ObjectClassMapping]: InstanceType<ObjectClassMapping[Cat]>;
+};
+
+export type GameObject = ObjectMapping[ObjectCategory];
+
+export abstract class BaseGameObject<Cat extends ObjectCategory = ObjectCategory> extends makeGameObjectTemplate() {
     damageable = false;
     destroyed = false;
 
@@ -32,6 +61,8 @@ export abstract class GameObject<Cat extends ObjectCategory = ObjectCategory> ex
         this._lastPositionChange = Date.now();
         this._position = position;
     }
+
+    hitbox?: Hitbox;
 
     updateContainerPosition(): void {
         if (

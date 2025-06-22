@@ -419,7 +419,7 @@ export type SegmentSpec = { readonly name: string, readonly color: ColorSource, 
  * It is undefined behavior to have the sum be greater than the total, or to give mores segments than declared.
  */
 export class SegmentedBarGraph extends SVSGraph<readonly [number, readonly number[]]> {
-    //                                      total ^^^^^^  ^^^^^^^^ segments (must sum to ≤ total)
+    //                                              total ^^^^^^  ^^^^^^^^ segments (must sum to ≤ total)
 
     _segmentSpec: readonly SegmentSpec[];
     get segmentSpec(): readonly SegmentSpec[] { return this._segmentSpec; }

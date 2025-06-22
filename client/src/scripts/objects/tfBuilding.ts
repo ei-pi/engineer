@@ -21,7 +21,7 @@ import { DebugRenderer } from "../utils/debugRenderer";
 import { SuroiSprite, toPixiCoords } from "../utils/pixi";
 import type { Tween } from "../utils/tween";
 import { explosion } from "./explosion";
-import { GameObject } from "./gameObject";
+import { BaseGameObject } from "./gameObject";
 import type { Player } from "./player";
 import type { TFBuildingAnimator } from "./tf/tfAnimator";
 import { TFDispenserConstructor, TFDispenserUpgrader_01, TFDispenserUpgrader_12 } from "./tf/tfDispenserUpgrader";
@@ -37,12 +37,12 @@ export type TFBuildingForType<Type extends TFBuildingType> = {
     [TFBuildingType.Dispenser]: TFDispenser
 }[Type];
 
-export class TFBuilding<Type extends TFBuildingType = TFBuildingType> extends GameObject.derive(ObjectCategory.TFBuilding) {
+export class TFBuilding<Type extends TFBuildingType = TFBuildingType> extends BaseGameObject.derive(ObjectCategory.TFBuilding) {
     readonly image: SuroiSprite;
     readonly damageable = true;
     readonly fire: SuroiSprite;
 
-    hitbox!: Hitbox;
+    declare hitbox: Hitbox;
     definition!: TFBuildingDefinitionSpecific<Type>;
     level!: number;
     levelData!: TFBuildingLevelData<Type>;
@@ -1547,7 +1547,7 @@ export class TFDispenser extends TFBuilding<TFBuildingType.Dispenser> {
         }
 
         for (const [id, times] of this.targets) {
-            const obj = Game.objects.get(id);
+            const obj = Game.grid.pool.get(id);
             if (!obj?.isPlayer) {
                 if (obj !== undefined) {
                     console.warn(`Non-player target found in dispenser target list (${ObjectCategory[obj.type]})`);

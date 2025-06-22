@@ -125,7 +125,7 @@ class CameraManagerClass {
 
         if (!initial) {
             this.objectUpdateTimeout = Game.addTimeout(() => {
-                for (const object of Game.objects) {
+                for (const object of Game.grid.pool) {
                     object.updateLayer();
                 }
             }, LAYER_TRANSITION_DELAY);
@@ -185,7 +185,7 @@ class CameraManagerClass {
         }
 
         if (initial) {
-            for (const object of Game.objects) {
+            for (const object of Game.grid.pool) {
                 object.updateLayer();
             }
         } else {
@@ -203,7 +203,7 @@ class CameraManagerClass {
             this.tempLayerContainer.zIndex = tempContainerIndex;
 
             this.layerTransition = true;
-            for (const object of Game.objects) {
+            for (const object of Game.grid.pool) {
                 object.updateLayer();
             }
             this.layerTransition = false;

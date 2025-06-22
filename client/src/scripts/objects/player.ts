@@ -48,7 +48,7 @@ import { getTranslatedString } from "../utils/translations/translations";
 import type { TranslationKeys } from "../utils/translations/typings";
 import type { Tween } from "../utils/tween";
 import type { Building } from "./building";
-import { GameObject } from "./gameObject";
+import { BaseGameObject } from "./gameObject";
 import { Loot } from "./loot";
 import type { Obstacle } from "./obstacle";
 import type { Projectile } from "./projectile";
@@ -57,7 +57,7 @@ import { type TFBuilding } from "./tfBuilding";
 const tfCritEffectColors: Record<string, ColorSource> = {};
 const tfMiniCritEffectColors: Record<string, ColorSource> = {};
 
-export class Player extends GameObject.derive(ObjectCategory.Player) {
+export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
     teamID!: number;
 
     activeItem: WeaponDefinition = Loots.fromString("fists");
@@ -605,8 +605,7 @@ export class Player extends GameObject.derive(ObjectCategory.Player) {
     vestLevel = NaN;
     backpackLevel = NaN;
 
-    private _hitbox = new CircleHitbox(GameConstants.player.radius);
-    get hitbox(): CircleHitbox { return this._hitbox; }
+    declare hitbox: CircleHitbox;
 
     private readonly _bulletWhizHitbox = new CircleHitbox(GameConstants.player.radius * BULLET_WHIZ_SCALE);
     get bulletWhizHitbox(): CircleHitbox { return this._bulletWhizHitbox; }
@@ -631,6 +630,8 @@ export class Player extends GameObject.derive(ObjectCategory.Player) {
 
     constructor(id: number, data: ObjectsNetData[ObjectCategory.Player]) {
         super(id);
+
+        this.hitbox = new CircleHitbox(GameConstants.player.radius);
 
         this.images = {
             vest: new SuroiSprite().setVisible(false),
@@ -716,7 +717,7 @@ export class Player extends GameObject.derive(ObjectCategory.Player) {
 
                 return {
                     frames: `${frame}_particle`,
-                    position: this._hitbox.randomPoint(),
+                    position: this.hitbox.randomPoint(),
                     lifetime: 1000,
                     zIndex: ZIndexes.Players,
                     layer: this.layer,
@@ -946,7 +947,7 @@ export class Player extends GameObject.derive(ObjectCategory.Player) {
         // Position and rotation
         const oldPosition = Vec.clone(this.position);
         this.position = data.position;
-        this._hitbox.position = this.position;
+        this.hitbox.position = this.position;
         this._bulletWhizHitbox.position = this.position;
 
         if (data.statusFx !== undefined) {
@@ -1063,7 +1064,7 @@ export class Player extends GameObject.derive(ObjectCategory.Player) {
                     const options = {
                         frames: "ripple_particle",
                         zIndex: ZIndexes.Ground + 0.9,
-                        position: this._hitbox.randomPoint(),
+                        position: this.hitbox.randomPoint(),
                         lifetime: 1000,
                         layer: this.layer,
                         speed: Vec.create(0, 0)
@@ -1358,7 +1359,7 @@ export class Player extends GameObject.derive(ObjectCategory.Player) {
 
             if (sizeMod !== undefined) {
                 this.sizeMod = this.container.scale = sizeMod;
-                this._hitbox = new CircleHitbox(GameConstants.player.radius * sizeMod, this._hitbox.position);
+                this.hitbox = new CircleHitbox(GameConstants.player.radius * sizeMod, this.hitbox.position);
             }
 
             const { hideEquipment, helmetLevel, vestLevel, backpackLevel } = this;
@@ -2523,7 +2524,7 @@ export class Player extends GameObject.derive(ObjectCategory.Player) {
                     const hitbox = new CircleHitbox(weaponDef.radius * this.sizeMod, position);
                     const targets: MeleeObject[] = [];
 
-                    for (const object of Game.objects) {
+                    for (const object of Game.grid.intersectsHitbox(hitbox.scale(1.5))) {
                         if (
                             (object.dead && !(object.isBuilding && object.definition.hasDamagedCeiling))
                             || object === this

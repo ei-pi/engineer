@@ -41,6 +41,8 @@ export type CommonObjectMapping = {
         rotation: number
         dead: boolean
         layer: Layer
+        id: number
+        hitbox?: Hitbox
     }
 } & {
     [ObjectCategory.Player]: {

@@ -9,9 +9,9 @@ import { DIFF_LAYER_HITBOX_OPACITY, HITBOX_COLORS } from "../utils/constants";
 import { DebugRenderer } from "../utils/debugRenderer";
 import { SuroiSprite, toPixiCoords } from "../utils/pixi";
 import type { Tween } from "../utils/tween";
-import { GameObject } from "./gameObject";
+import { BaseGameObject } from "./gameObject";
 
-export class DeathMarker extends GameObject.derive(ObjectCategory.DeathMarker) {
+export class DeathMarker extends BaseGameObject.derive(ObjectCategory.DeathMarker) {
     playerName!: string;
     nameColor = 0xdcdcdc;
     playerBadge!: BadgeDefinition;

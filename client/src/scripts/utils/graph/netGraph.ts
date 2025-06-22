@@ -85,7 +85,7 @@ export function setUpNetGraph() {
             .addLabel(() => `lerp: ${time(Game.serverDt).padStart(5)}`, { style: { fill: "lightgreen" } }, { y: -34 }),
 
         fps: fps
-            .addLabel(({ last }) => `fps : ${last.toFixed(2).padStart(5)}`, { style: { fill: "pink" } }, { y: -38 })
+            .addLabel(({ mean }) => `fps : ${mean.toFixed(2).padStart(5)}`, { style: { fill: "pink" } }, { y: -38 })
             .addLabel(({ min }) => `min: ${min.toFixed(2).padStart(5)}`, { style: { fill: "pink" } }, { y: -38 })
             .addLabel(({ max }) => `max: ${max.toFixed(2).padStart(5)}`, { style: { fill: "pink" } }, { y: -38 })
     });

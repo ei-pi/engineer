@@ -18,6 +18,7 @@ import { SoundManager } from "../managers/soundManager";
 import { DIFF_LAYER_HITBOX_OPACITY, SHOCKWAVE_EXPLOSION_MULTIPLIERS } from "../utils/constants";
 import { DebugRenderer } from "../utils/debugRenderer";
 import { SuroiSprite, toPixiCoords } from "../utils/pixi";
+import { CircleHitbox } from "@common/utils/hitbox";
 
 export function explosion(
     definition: ExplosionDefinition,
@@ -176,20 +177,19 @@ export function explosion(
     }
 
     if (tfAttributes?.tfMiniCrit || tfAttributes?.tfCrit) {
-        for (const obj of Game.objects) {
+        for (const obj of Game.grid.intersectsHitbox(new CircleHitbox(definition.radius.max, position))) {
             if (
                 Geometry.distanceSquared(position, obj.position) >= definition.radius.max ** 2
                 || obj.dead
+                || !obj.isPlayer
             ) continue;
 
-            if (obj.isPlayer) {
-                obj.hitEffect(
-                    randomPointInsideCircle(obj.position, 1),
-                    randomRotation(),
-                    undefined,
-                    tfAttributes.tfCrit ? "crit" : "mini"
-                );
-            }
+            obj.hitEffect(
+                randomPointInsideCircle(obj.position, 1),
+                randomRotation(),
+                undefined,
+                tfAttributes.tfCrit ? "crit" : "mini"
+            );
         }
     }
 }

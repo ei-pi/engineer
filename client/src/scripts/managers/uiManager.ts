@@ -10,6 +10,7 @@ import { Skins } from "@common/definitions/items/skins";
 import { Loots, type WeaponDefinition } from "@common/definitions/loots";
 import { MapPings, type PlayerPing } from "@common/definitions/mapPings";
 import type { TFBuildingDefinition } from "@common/definitions/tf/tfBuildings";
+import { TFBuildingType } from "@common/definitions/tf/tfConstants";
 import type { GameOverData } from "@common/packets/gameOverPacket";
 import type { KillData } from "@common/packets/killPacket";
 import { DamageSources } from "@common/packets/killPacket";
@@ -24,7 +25,6 @@ import { Color } from "pixi.js";
 import { GameConsole } from "../console/gameConsole";
 import { Game } from "../game";
 import type { GameObject } from "../objects/gameObject";
-import type { Player } from "../objects/player";
 import { TEAMMATE_COLORS, UI_DEBUG_MODE } from "../utils/constants";
 import { formatDate, html } from "../utils/misc";
 import { SuroiSprite } from "../utils/pixi";
@@ -38,7 +38,6 @@ import { ScreenRecordManager } from "./screenRecordManager";
 import { SoundManager } from "./soundManager";
 import { TFBuildingHUDManager } from "./tf/tfBuildingHudManager";
 import { TFPdaHUD } from "./tf/tfPdaHudManager";
-import { TFBuildingType } from "@common/definitions/tf/tfConstants";
 
 function safeRound(value: number): number {
     if (0 < value && value <= 1) return 1;
@@ -671,7 +670,7 @@ class UIManagerClass {
             const oldID = Game.activePlayerID;
             Game.activePlayerID = id.id;
             if (oldID !== id.id) {
-                for (const player of Game.objects.getCategory(ObjectCategory.Player)) {
+                for (const player of Game.grid.pool.getCategory(ObjectCategory.Player)) {
                     player.updateTeammateName();
                 }
                 this.cancelAction();
@@ -1724,9 +1723,9 @@ class UIManagerClass {
                 && (
                     this._teammateDataCache.has(id)
                     || (
-                        (target = Game.objects.get(id))
+                        (target = Game.grid.pool.get(id))
                         && target.isPlayer
-                        && (target as Player).teamID === Game.teamID
+                        && target.teamID === Game.teamID
                     )
                 )
             );

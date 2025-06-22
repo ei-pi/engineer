@@ -1,7 +1,7 @@
-import { Layer, ObjectCategory, ZIndexes } from "@common/constants";
+import { Layer, ZIndexes } from "@common/constants";
 import { BaseBullet, type BulletOptions } from "@common/utils/baseBullet";
 import { resolveStairInteraction } from "@common/utils/gameHelpers";
-import type { RectangleHitbox } from "@common/utils/hitbox";
+import { RectangleHitbox } from "@common/utils/hitbox";
 import { adjacentOrEqualLayer, isVisibleFromLayer } from "@common/utils/layer";
 import { EaseFunctions, Geometry, Numeric } from "@common/utils/math";
 import { isArray, type Timeout } from "@common/utils/misc";
@@ -19,6 +19,7 @@ import { SoundManager } from "../managers/soundManager";
 import { PIXI_SCALE } from "../utils/constants";
 import { SuroiSprite, toPixiCoords } from "../utils/pixi";
 import type { Building } from "./building";
+import type { GameObject } from "./gameObject";
 import type { Obstacle } from "./obstacle";
 import type { Player } from "./player";
 import type { TFBuilding } from "./tfBuilding";
@@ -184,8 +185,18 @@ export class Bullet extends BaseBullet {
     }
 
     update(delta: number): void {
+        let objects: Set<GameObject> | undefined;
+
         if (!this.dead) {
-            for (const collision of this.updateAndGetCollisions(delta, Game.objects)) {
+            for (
+                const collision of
+                this.updateAndGetCollisions(
+                    delta,
+                    objects ??= Game.grid.intersectsHitbox(
+                        RectangleHitbox.fromLine(this._oldPosition, this.position)
+                    )
+                )
+            ) {
                 const object = collision.object;
                 const { isPlayer, isObstacle, isTFBuilding } = object;
 
@@ -280,17 +291,27 @@ export class Bullet extends BaseBullet {
                 && Game.layer === Layer.Ground
             )
         ) {
-            let hasMask = false;
-            for (const building of Game.objects.getCategory(ObjectCategory.Building)) {
-                if (!building.maskHitbox?.isPointInside(this.position)) continue;
+            let noMask = true;
+            for (
+                const building of (
+                    objects ??= Game.grid.intersectsHitbox(
+                        RectangleHitbox.fromLine(this._oldPosition, this.position)
+                    )
+                )
+            ) {
+                if (
+                    !building.isBuilding
+                    || !building.maskHitbox?.isPointInside(this.position)
+                ) continue;
 
                 if (building.mask) {
-                    hasMask = true;
+                    noMask = false;
                     this._image.mask = building.mask;
                     break;
                 }
             }
-            if (!hasMask) this._image.mask = null;
+
+            if (noMask) this._image.mask = null;
         }
 
         if (

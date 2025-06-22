@@ -11,9 +11,9 @@ import type { GameSound } from "../managers/soundManager";
 import { DebugRenderer } from "../utils/debugRenderer";
 import { SuroiSprite, toPixiCoords } from "../utils/pixi";
 import type { Tween } from "../utils/tween";
-import { GameObject } from "./gameObject";
+import { BaseGameObject } from "./gameObject";
 
-export class Parachute extends GameObject.derive(ObjectCategory.Parachute) {
+export class Parachute extends BaseGameObject.derive(ObjectCategory.Parachute) {
     private readonly image = new SuroiSprite("airdrop_parachute");
 
     private scaleAnim?: Tween<Vector>;

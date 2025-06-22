@@ -1,6 +1,6 @@
 import { ObjectCategory } from "../constants";
 
-interface GameObject<T extends ObjectCategory = ObjectCategory> {
+export interface GameObject<T extends ObjectCategory = ObjectCategory> {
     readonly type: T
     readonly id: number
 }

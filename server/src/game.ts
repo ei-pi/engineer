@@ -54,7 +54,7 @@ import { SyncedParticle } from "./objects/syncedParticle";
 import { TFBuilding, type TFBuildingForType } from "./objects/tfBuilding";
 import { PluginManager } from "./pluginManager";
 import { Team } from "./team";
-import { Grid } from "./utils/grid";
+import { ServerGrid } from "./utils/grid";
 import { HashGrid } from "./utils/hashGrid";
 import { IDAllocator } from "./utils/idAllocator";
 import type { Cache, ItemRegistry } from "./utils/lootHelpers";
@@ -66,7 +66,7 @@ export class Game implements GameData {
 
     readonly map: GameMap;
     readonly gas: Gas;
-    readonly grid: Grid;
+    readonly grid: ServerGrid;
     readonly lootGrid: HashGrid;
     readonly pluginManager = new PluginManager(this);
 
@@ -260,7 +260,7 @@ export class Game implements GameData {
         this.pluginManager.loadPlugins();
 
         const { width, height } = Maps[map.split(":")[0] as MapName];
-        this.grid = new Grid(this, width, height);
+        this.grid = new ServerGrid(this, width, height);
         this.lootGrid = new HashGrid(width, height, 32);
         this.map = new GameMap(this, map);
         this.gas = new Gas(this);

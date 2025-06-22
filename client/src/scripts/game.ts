@@ -17,7 +17,6 @@ import { adjacentOrEqualLayer, equalLayer } from "@common/utils/layer";
 import { EaseFunctions, Geometry, Numeric } from "@common/utils/math";
 import { Timeout } from "@common/utils/misc";
 import { ItemType } from "@common/utils/objectDefinitions";
-import { ObjectPool } from "@common/utils/objectPool";
 import type { ObjectsNetData } from "@common/utils/objectsSerializations";
 import { random, randomFloat, randomRotation, randomVector } from "@common/utils/random";
 import { Vec, type Vector } from "@common/utils/vector";
@@ -32,6 +31,7 @@ import { GameConsole } from "./console/gameConsole";
 import { defaultClientCVars } from "./console/variables";
 import { CameraManager } from "./managers/cameraManager";
 import { GasManager, GasRender } from "./managers/gasManager";
+import type { ClientGrid } from "./managers/grid";
 import { InputManager } from "./managers/inputManager";
 import { MapManager } from "./managers/mapManager";
 import { ParticleManager } from "./managers/particleManager";
@@ -45,7 +45,7 @@ import { Bullet } from "./objects/bullet";
 import { DeathMarker } from "./objects/deathMarker";
 import { Decal } from "./objects/decal";
 import { explosion } from "./objects/explosion";
-import type { GameObject } from "./objects/gameObject";
+import type { BaseGameObject, ObjectClassMapping } from "./objects/gameObject";
 import { Loot } from "./objects/loot";
 import { Obstacle } from "./objects/obstacle";
 import { Parachute } from "./objects/parachute";
@@ -65,21 +65,6 @@ import { getTranslatedString, initTranslation } from "./utils/translations/trans
 import type { TranslationKeys } from "./utils/translations/typings";
 import { Tween, type TweenOptions } from "./utils/tween";
 
-/* eslint-disable @stylistic/indent */
-
-type ObjectClassMapping = {
-    readonly [ObjectCategory.Player]: typeof Player
-    readonly [ObjectCategory.Obstacle]: typeof Obstacle
-    readonly [ObjectCategory.DeathMarker]: typeof DeathMarker
-    readonly [ObjectCategory.Loot]: typeof Loot
-    readonly [ObjectCategory.Building]: typeof Building
-    readonly [ObjectCategory.Decal]: typeof Decal
-    readonly [ObjectCategory.Parachute]: typeof Parachute
-    readonly [ObjectCategory.Projectile]: typeof Projectile
-    readonly [ObjectCategory.SyncedParticle]: typeof SyncedParticle
-    readonly [ObjectCategory.TFBuilding]: typeof TFBuilding
-};
-
 const ObjectClassMapping: ObjectClassMapping = Object.freeze({
     [ObjectCategory.Player]: Player,
     [ObjectCategory.Obstacle]: Obstacle,
@@ -95,16 +80,13 @@ const ObjectClassMapping: ObjectClassMapping = Object.freeze({
     readonly [K in ObjectCategory]: new (id: number, data: ObjectsNetData[K]) => InstanceType<ObjectClassMapping[K]>
 });
 
-type ObjectMapping = {
-    readonly [Cat in keyof ObjectClassMapping]: InstanceType<ObjectClassMapping[Cat]>
-};
-
 type Colors = Record<ColorKeys | "ghillie", Color>;
 
 export const Game = new (class Game {
     private _socket?: WebSocket;
 
-    readonly objects = new ObjectPool<ObjectMapping>();
+    get grid(): ClientGrid { return MapManager.grid; }
+
     readonly bullets = new Set<Bullet>();
     bulletsMarkedForDeletion: number[] = [];
     readonly planes = new Set<Plane>();
@@ -181,7 +163,7 @@ export const Game = new (class Game {
     }
 
     get activePlayer(): Player | undefined {
-        return this.objects.get(this.activePlayerID) as Player;
+        return this.grid.pool.get(this.activePlayerID) as Player;
     }
 
     connecting = false;
@@ -357,10 +339,10 @@ export const Game = new (class Game {
             if (river.isTrail) continue;
 
             const closestPoint = river.getPosition(river.getClosestT(position)),
-                  distanceToRiver = Geometry.distanceSquared(position, closestPoint),
-                  riverWidth = river.waterWidths[i] + 2,
-                  normalizedDistance = Numeric.delerp(distanceToRiver, (30 + riverWidth) ** 2, riverWidth ** 2),
-                  riverStrength = Numeric.clamp(river.waterWidths[i] / 8, 0.25, 1);
+                distanceToRiver = Geometry.distanceSquared(position, closestPoint),
+                riverWidth = river.waterWidths[i] + 2,
+                normalizedDistance = Numeric.delerp(distanceToRiver, (30 + riverWidth) ** 2, riverWidth ** 2),
+                riverStrength = Numeric.clamp(river.waterWidths[i] / 8, 0.25, 1);
             riverWeight = Numeric.max(normalizedDistance * riverStrength, riverWeight);
         }
         this.riverAmbience.volume = riverWeight;
@@ -650,9 +632,7 @@ export const Game = new (class Game {
                 this.pixi.stop();
                 void this.music?.play();
 
-                for (const object of this.objects) object.destroy();
                 for (const plane of this.planes) plane.destroy();
-                this.objects.clear();
                 this.bullets.clear();
                 this.planes.clear();
                 this.playerNames.clear();
@@ -720,7 +700,7 @@ export const Game = new (class Game {
 
         const showHitboxes = GameConsole.getBuiltInCVar("db_show_hitboxes");
 
-        for (const object of this.objects) {
+        for (const object of this.grid.pool) {
             object.update();
             if (hasMovementSmoothing) object.updateInterpolation();
 
@@ -785,6 +765,11 @@ export const Game = new (class Game {
     }
 
     processUpdate(updateData: UpdateDataOut): void {
+        const grid = this.grid;
+        if (grid === undefined) {
+            throw new Error("FATAL: received an update before the grid was initialized");
+        }
+
         const now = Date.now();
         this._serverDt = now - this._lastUpdateTime;
         this._lastUpdateTime = now;
@@ -813,7 +798,7 @@ export const Game = new (class Game {
         }
 
         for (const { id, type, data } of updateData.fullDirtyObjects ?? []) {
-            const object: GameObject | undefined = this.objects.get(id);
+            const object = grid.pool.get(id);
 
             if (object === undefined || object.destroyed) {
                 type K = typeof type;
@@ -821,31 +806,33 @@ export const Game = new (class Game {
                 const _object = new (
                     ObjectClassMapping[type] as new (id: number, data: ObjectsNetData[K]) => InstanceType<ObjectClassMapping[K]>
                 )(id, data);
-                this.objects.add(_object);
+                grid.addObject(_object);
             } else {
-                object.updateFromData(data, false);
+                (object as BaseGameObject).updateFromData(data, false);
+                grid.updateObject(object);
             }
         }
 
         for (const { id, data } of updateData.partialDirtyObjects ?? []) {
-            const object = this.objects.get(id);
+            const object = grid.pool.get(id);
             if (object === undefined) {
                 console.warn(`Trying to partially update non-existant object with ID ${id}`);
                 continue;
             }
 
-            (object as GameObject).updateFromData(data, false);
+            (object as BaseGameObject).updateFromData(data, false);
+            grid.updateObject(object);
         }
 
         for (const id of updateData.deletedObjects ?? []) {
-            const object = this.objects.get(id);
+            const object = grid.pool.get(id);
             if (object === undefined) {
                 console.warn(`Trying to delete unknown object with ID ${id}`);
                 continue;
             }
 
             object.destroy();
-            this.objects.delete(object);
+            grid.removeObject(object);
         }
 
         for (const bullet of updateData.deserializedBullets ?? []) {
@@ -870,7 +857,7 @@ export const Game = new (class Game {
                 && !("itemType" in emote.definition) // Never hide team emotes (ammo & healing items)
             ) break;
 
-            const player = this.objects.get(emote.playerID);
+            const player = grid.pool.get(emote.playerID);
             if (player?.isPlayer) {
                 player.showEmote(emote.definition);
             } else {
@@ -1031,7 +1018,7 @@ export const Game = new (class Game {
 
             let hideSecondFloor = false;
 
-            for (const object of this.objects) {
+            for (const object of this.grid.intersectsHitbox(new CircleHitbox(interactionRange * 1.5, player.position))) {
                 const { isLoot, isObstacle, isPlayer, isBuilding, isTFBuilding } = object;
                 const isInteractable = (isLoot || isObstacle || isPlayer || isTFBuilding) && object.canInteract(player);
 
@@ -1062,9 +1049,10 @@ export const Game = new (class Game {
 
                 // metal detectors
                 } else if (isObstacle && object.definition.detector && object.notOnCoolDown) {
-                    for (const player of this.objects.getCategory(ObjectCategory.Player)) {
+                    for (const player of this.grid.intersectsHitbox(object.hitbox.scale(1.5))) {
                         if (
-                            !object.hitbox.collidesWith(player.hitbox)
+                            !player.isPlayer
+                            || !object.hitbox.collidesWith(player.hitbox)
                             || !equalLayer(object.layer, player.layer)
                             || player.dead
                         ) continue;
@@ -1081,12 +1069,17 @@ export const Game = new (class Game {
 
                 // bush particles
                 } else if (isObstacle && object.definition.material === "bush" && object.definition.noCollisions) {
-                    for (const player of this.objects.getCategory(ObjectCategory.Player)) {
+                    for (const player of this.grid.intersectsHitbox(object.hitbox.scale(1.5))) {
+                        if (!player.isPlayer) continue;
+
                         const inBush = equalLayer(object.layer, player.layer) && object.hitbox.isPointInside(player.position);
 
                         if (
-                            (player.bushID === undefined && !inBush) // not in this bush
-                            || (player.bushID !== undefined && player.bushID !== object.id) // in a different bush
+                            (
+                                player.bushID === undefined
+                                    ? !inBush // not in this bush
+                                    : player.bushID !== object.id// in a different bush
+                            )
                             || player.dead
                         ) continue;
 
@@ -1101,11 +1094,11 @@ export const Game = new (class Game {
                             player.bushID = object.id;
                             bushSound = "bush_rustle_1";
                         } else if (!inBush) {
-                            // in this case we exit bushh lol
+                            // in this case we exit bush lol
                             player.bushID = undefined;
                             bushSound = "bush_rustle_2";
                         }
-                        if (!bushSound) continue;
+                        if (bushSound === undefined) continue;
 
                         let particle = object.definition.frames?.particle ?? `${object.definition.idString}_particle`;
                         if (object.definition.particleVariations) {
@@ -1267,7 +1260,7 @@ export const Game = new (class Game {
                         ) interactMsg.hide();
                     }
                 } else {
-                   if (!UI_DEBUG_MODE) interactMsg.hide();
+                    if (!UI_DEBUG_MODE) interactMsg.hide();
                 }
 
                 // Mobile stuff
@@ -1302,26 +1295,26 @@ export const Game = new (class Game {
                             ) || (
                                 type === ItemType.Gun
                                 && weapons?.some(
-                                        weapon => {
-                                            const definition = weapon?.definition;
+                                    weapon => {
+                                        const definition = weapon?.definition;
 
-                                            return definition?.itemType === ItemType.Gun
-                                                && (
+                                        return definition?.itemType === ItemType.Gun
+                                            && (
+                                                (
+                                                    object?.definition === definition
+                                                    && !definition.isDual
+                                                    && definition.dualVariant
+                                                ) // Picking up a single pistol when inventory has single pistol
+                                                || (
                                                     (
-                                                        object?.definition === definition
-                                                        && !definition.isDual
-                                                        && definition.dualVariant
-                                                    ) // Picking up a single pistol when inventory has single pistol
-                                                    || (
-                                                        (
-                                                            object.definition as DualGunNarrowing | undefined
-                                                        )?.singleVariant === definition.idString
-                                                    )
-                                                    // Picking up dual pistols when inventory has a pistol
-                                                    // TODO implement splitting of dual guns to not lost reload later
-                                                );
-                                        }
-                                    )
+                                                        object.definition as DualGunNarrowing | undefined
+                                                    )?.singleVariant === definition.idString
+                                                )
+                                                // Picking up dual pistols when inventory has a pistol
+                                                // TODO implement splitting of dual guns to not lost reload later
+                                            );
+                                    }
+                                )
                             )
                         )
                     ) {

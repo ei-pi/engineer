@@ -1704,7 +1704,7 @@ export async function setUpUI(): Promise<void> {
         "cv_cooler_graphics",
         (newVal, oldVal) => {
             if (newVal !== oldVal && !newVal) {
-                for (const player of Game.objects.getCategory(ObjectCategory.Player)) {
+                for (const player of Game.grid.pool.getCategory(ObjectCategory.Player)) {
                     const { images: { blood: { children } }, bloodDecals } = player;
 
                     for (const child of children) {
