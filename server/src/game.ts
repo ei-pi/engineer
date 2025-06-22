@@ -18,7 +18,7 @@ import type { PacketDataIn } from "@common/packets/packet";
 import { PacketType } from "@common/packets/packet";
 import { PacketStream } from "@common/packets/packetStream";
 import type { PingSerialization } from "@common/packets/updatePacket";
-import { CircleHitbox, type Hitbox } from "@common/utils/hitbox";
+import { CircleHitbox } from "@common/utils/hitbox";
 import { equalLayer } from "@common/utils/layer";
 import { ColorStyles, Logger, styleText } from "@common/utils/logging";
 import { Angle, Collision, Geometry, Numeric, Statistics } from "@common/utils/math";
@@ -1307,8 +1307,7 @@ export class Game implements GameData {
 
             for (const airdrop of this.airdrops) {
                 thisHitbox = crateHitbox.transform(position);
-                const thatHitbox = (airdrop.type.spawnHitbox ?? airdrop.type.hitbox).transform(airdrop.position);
-                thatHitbox.scale(paddingFactor);
+                const thatHitbox = (airdrop.type.spawnHitbox ?? airdrop.type.hitbox).transform(airdrop.position, paddingFactor);
 
                 if (Vec.equals(thisHitbox.getCenter(), thatHitbox.getCenter())) {
                     /*
@@ -1331,15 +1330,15 @@ export class Game implements GameData {
             thisHitbox = crateHitbox.transform(position);
 
             {
-                const padded = thisHitbox.clone();
-                padded.scale(paddingFactor);
-                for (const object of this.grid.intersectsHitbox(padded, Layer.Ground)) {
-                    let hitbox: Hitbox;
+                for (
+                    const object of
+                    this.grid.intersectsHitbox(thisHitbox.scale(paddingFactor), Layer.Ground)
+                ) {
                     if (
                         object.isObstacle
                         && !object.dead
                         && object.definition.indestructible
-                        && ((hitbox = object.spawnHitbox.clone()).scale(paddingFactor), hitbox.collidesWith(thisHitbox))
+                        && object.spawnHitbox.scale(paddingFactor).collidesWith(thisHitbox)
                     ) {
                         collided = true;
                         if (attempts >= 500) continue;
@@ -1352,8 +1351,6 @@ export class Game implements GameData {
             thisHitbox = crateHitbox.transform(position);
 
             {
-                const padded = thisHitbox.clone();
-                padded.scale(paddingFactor);
                 // second loop, buildings
                 for (const object of this.grid.intersectsHitbox(thisHitbox, Layer.Ground)) {
                     if (
@@ -1361,9 +1358,7 @@ export class Game implements GameData {
                         && object.scopeHitbox
                         && object.definition.wallsToDestroy === undefined
                     ) {
-                        const hitbox = object.scopeHitbox.clone();
-                        hitbox.scale(paddingFactor);
-                        if (!thisHitbox.collidesWith(hitbox)) continue;
+                        if (!thisHitbox.collidesWith(object.scopeHitbox.scale(paddingFactor))) continue;
                         collided = true;
                         if (attempts >= 500) continue;
                         thisHitbox.resolveCollision(object.scopeHitbox);

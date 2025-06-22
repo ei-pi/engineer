@@ -1,6 +1,5 @@
 import type { ModeName } from "@common/definitions/modes";
 import { Obstacles } from "@common/definitions/obstacles";
-import type { RectangleHitbox } from "@common/utils/hitbox";
 import { HitboxType, type Hitbox } from "@common/utils/hitbox";
 import { Vec, type Vector } from "@common/utils/vector";
 import { Assets, Container, Graphics, ImageSource, RendererType, RenderTexture, Sprite, Spritesheet, Texture, type ColorSource, type Renderer, type WebGLRenderer } from "pixi.js";
@@ -99,12 +98,10 @@ export async function loadTextures(modeName: ModeName, renderer: Renderer, highR
         // Walls
         //
         ...Obstacles.definitions
-            .filter(obj => obj.wall)
             .map(def => new Promise<void>(resolve => {
-                if (def.wall) {
+                if (def.useWallGphx) {
                     const { color, borderColor, rounded } = def.wall;
-                    const dimensions = (def.hitbox as RectangleHitbox).clone();
-                    dimensions.scale(PIXI_SCALE);
+                    const dimensions = def.hitbox.scale(PIXI_SCALE);
                     const { x, y } = dimensions.min;
                     const [w, h] = [dimensions.max.x - x, dimensions.max.y - y];
                     const s = WALL_STROKE_WIDTH;

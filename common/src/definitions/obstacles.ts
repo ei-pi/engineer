@@ -117,12 +117,6 @@ type CommonObstacleDefinition = ObjectDefinition & {
         }
     }
 
-    readonly wall?: {
-        readonly color: number
-        readonly borderColor: number
-        readonly rounded?: boolean
-    }
-
     readonly spawnMode?: MapObjectSpawnMode
     readonly tint?: number
     readonly particlesOnDestroy?: ReferenceTo<SyncedParticleDefinition>
@@ -135,9 +129,10 @@ type CommonObstacleDefinition = ObjectDefinition & {
     & DoorMixin
     & StairMixin
     & ActivatableMixin
+    & WallGphxMixin
     & { readonly isWindow?: boolean }
     & { readonly isWall?: boolean }
-    );
+);
 
 type VariationMixin = {
     readonly variations: Exclude<Variation, 0>
@@ -204,6 +199,16 @@ type ActivatableMixin = {
         readonly delay: number
     }
 } | { readonly isActivatable?: false };
+
+type WallGphxMixin = {
+    readonly useWallGphx: true
+    readonly wall: {
+        readonly color: number
+        readonly borderColor: number
+        readonly rounded?: boolean
+    }
+    readonly hitbox: RectangleHitbox
+} | { readonly useWallGphx?: false };
 
 export const Materials = [
     "tree",
@@ -407,12 +412,13 @@ const houseWall = (
     rotationMode: RotationMode.Limited,
     allowFlyover: FlyoverPref.Never,
     frames: {
-        particle: (tintProperties?.particle) ?? "wall_particle"
+        particle: tintProperties?.particle ?? "wall_particle"
     },
     isWall: true,
+    useWallGphx: true,
     wall: {
-        borderColor: (tintProperties?.border) ?? 0x4a4134,
-        color: (tintProperties?.color) ?? 0xafa08c,
+        borderColor: tintProperties?.border ?? 0x4a4134,
+        color: tintProperties?.color ?? 0xafa08c,
         rounded: true
     }
 });
@@ -437,6 +443,7 @@ const hqWall = (lengthNumber: number, hitbox: RectangleHitbox, customHealth = fa
     },
     hitbox,
     isWall: true,
+    useWallGphx: true,
     wall: {
         borderColor: customHealth ? 0x23282a : 0x4a4134,
         color: customHealth ? 0x74858b : 0xafa08c,
@@ -464,6 +471,7 @@ const lodgeWall = (id: string, length: number): RawObstacleDefinition => ({
         particle: "lodge_wall_particle"
     },
     isWall: true,
+    useWallGphx: true,
     wall: {
         borderColor: 0x291e0f,
         color: 0x5a4320,
@@ -494,6 +502,7 @@ const portMainOfficeWall = (
         particle: "port_office_wall_particle"
     },
     isWall: true,
+    useWallGphx: true,
     wall: {
         borderColor: 0x302412,
         color: 0xb98a46
@@ -523,13 +532,14 @@ const lighthouseWall = (
         particle: "port_office_wall_particle"
     },
     isWall: true,
+    useWallGphx: true,
     wall: {
         borderColor: 0x352719,
         color: 0x85613c
     }
 });
 
-const innerConcreteWall = (id: number, hitbox: Hitbox): RawObstacleDefinition => ({
+const innerConcreteWall = (id: number, hitbox: RectangleHitbox): RawObstacleDefinition => ({
     idString: `inner_concrete_wall_${id}`,
     name: "Inner Concrete Wall",
     defType: DefinitionType.Obstacle,
@@ -550,6 +560,7 @@ const innerConcreteWall = (id: number, hitbox: Hitbox): RawObstacleDefinition =>
         particle: "rock_particle"
     },
     isWall: true,
+    useWallGphx: true,
     wall: {
         color: 0x808080,
         borderColor: 0x484848,
@@ -577,6 +588,7 @@ const mobileHomeWall = (lengthNumber: string, hitbox: RectangleHitbox): RawObsta
         particle: "briefcase_particle"
     },
     isWall: true,
+    useWallGphx: true,
     wall: {
         borderColor: 0x666666,
         color: 0xbfbfbf
@@ -636,6 +648,7 @@ const portaPottyWall = (
     rotationMode: RotationMode.Limited,
     allowFlyover: FlyoverPref.Never,
     isWall: true,
+    useWallGphx: true,
     wall: outhouse
         ? { color: 0x6e4d2f, borderColor: 0x261b14 }
         : { color: 0x1c71d8, borderColor: 0x0d3565 },
@@ -3606,10 +3619,13 @@ export const Obstacles = new ObjectDefinitions<ObstacleDefinition>(([
         frames: {
             particle: "rock_particle"
         }
-        /* wall: {
+        /*
+        useWallGphx: true,
+        wall: {
             color: 0x606060,
             borderColor: 0x262626
-        } */
+        }
+        */
     },
     {
         idString: "large_warehouse_wall", // todo: make this wall only damageable by big white barrel explosion

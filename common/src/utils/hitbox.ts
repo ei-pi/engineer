@@ -181,10 +181,10 @@ export abstract class BaseHitbox<T extends HitboxType = HitboxType> implements D
     /**
      * Scale this {@link Hitbox}.
      *
-     * NOTE: This does change the initial {@link Hitbox}
+     * NOTE: This doesn't change the initial {@link Hitbox}
      * @param scale The scale
      */
-    abstract scale(scale: number): void;
+    abstract scale(scale: number): HitboxMapping[T];
 
     /**
      * Checks if this {@link Hitbox} collides with another one
@@ -311,8 +311,8 @@ export class CircleHitbox extends BaseHitbox<HitboxType.Circle> {
         return new CircleHitbox(this.radius * scale, Vec.addAdjust(position, this.position, orientation));
     }
 
-    override scale(scale: number): void {
-        this.radius *= scale;
+    override scale(scale: number): CircleHitbox {
+        return new CircleHitbox(this.radius * scale, Vec.clone(this.position));
     }
 
     override getIntersection(hitbox: ShapeHitbox): CollisionResponse {
@@ -459,12 +459,20 @@ export class RectangleHitbox extends BaseHitbox<HitboxType.Rect> {
         return new RectangleHitbox(rect.min, rect.max);
     }
 
-    override scale(scale: number): void {
+    override scale(scale: number): RectangleHitbox {
         const centerX = (this.min.x + this.max.x) / 2;
         const centerY = (this.min.y + this.max.y) / 2;
 
-        this.min = Vec.create((this.min.x - centerX) * scale + centerX, (this.min.y - centerY) * scale + centerY);
-        this.max = Vec.create((this.max.x - centerX) * scale + centerX, (this.max.y - centerY) * scale + centerY);
+        return new RectangleHitbox(
+            Vec.create(
+                (this.min.x - centerX) * scale + centerX,
+                (this.min.y - centerY) * scale + centerY
+            ),
+            Vec.create(
+                (this.max.x - centerX) * scale + centerX,
+                (this.max.y - centerY) * scale + centerY
+            )
+        );
     }
 
     override getIntersection(hitbox: ShapeHitbox): CollisionResponse {
@@ -612,8 +620,8 @@ export class GroupHitbox<GroupType extends ShapeHitbox[] = ShapeHitbox[]> extend
         );
     }
 
-    override scale(scale: number): void {
-        for (const hitbox of this.hitboxes) hitbox.scale(scale);
+    override scale(scale: number): GroupHitbox {
+        return new GroupHitbox(...this.hitboxes.map(h => h.scale(scale)));
     }
 
     override getIntersection(_hitbox: ShapeHitbox): CollisionResponse {
@@ -736,10 +744,10 @@ export class PolygonHitbox extends BaseHitbox<HitboxType.Polygon> {
         );
     }
 
-    override scale(scale: number): void {
-        for (let i = 0, length = this.points.length; i < length; i++) {
-            this.points[i] = Vec.scale(this.points[i], scale);
-        }
+    override scale(scale: number): PolygonHitbox {
+        return new PolygonHitbox(
+            this.points.map(p => Vec.scale(p, scale))
+        );
     }
 
     override getIntersection(hitbox: Hitbox): CollisionResponse {

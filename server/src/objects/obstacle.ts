@@ -198,7 +198,7 @@ export class Obstacle extends BaseGameObject.derive(ObjectCategory.Obstacle) {
             // Calculate new scale & scale hitbox
             const destroyScale = definition.scale?.destroy ?? 1;
             this.scale = this.health / this.maxHealth * (this.maxScale - destroyScale) + destroyScale;
-            this.hitbox.scale(this.scale / oldScale);
+            this.hitbox = this.hitbox.scale(this.scale / oldScale);
         }
 
         this.game.pluginManager.emit("obstacle_did_damage", {
