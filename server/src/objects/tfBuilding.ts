@@ -993,14 +993,13 @@ class TFTeleporterEntrance extends TFTeleporter<TFBuildingType.TeleEntrance> {
                             this._doTeleportTimeout = undefined;
                             this.specificData.teleportTarget = undefined;
                             ++this.teleportCount;
-                            target.position = Vec.clone(other.position);
+
+                            target.teleportTo(Vec.clone(other.position));
                             target.rotation = other.rotation;
                             target.layer = other.layer;
-                            target.updateObjects = true;
                             target.tfIsBeingTeleported = false;
                             target.tfDoTeleportFx = true;
                             target.forceRotation = true;
-                            target.setDirty();
 
                             // telefragging
                             for (const player of this.game.grid.intersectsHitbox(target.hitbox, target.layer)) {

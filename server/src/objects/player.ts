@@ -480,11 +480,25 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
         return this._hitbox.position;
     }
 
+    /**
+     * `get`: Returns `this._hitbox.position` by reference
+     * `set`: Doesn't clone `position`
+     */
     set position(position: Vector) {
         if (Vec.equals(position, this.position)) return;
 
         this._hitbox.position = position;
         this._team?.setDirty();
+    }
+
+    /**
+     * Does not clone `position` (assigned by reference). Convenience method to
+     * both update player position and set the relevant flags
+     */
+    teleportTo(position: Vector): void {
+        this.position = position;
+        this.updateObjects = true;
+        this.setDirty();
     }
 
     baseSpeed = GameConstants.player.baseSpeed;

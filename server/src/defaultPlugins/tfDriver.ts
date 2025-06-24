@@ -26,10 +26,10 @@ import { type Player } from "../objects/player";
 import { TFBuilding, type TFBuildingForType } from "../objects/tfBuilding";
 import { GamePlugin } from "../pluginManager";
 import { TFCrossbowSyringe } from "./tf/crossbowSyringe";
+import * as gamemodes from "./tf/gamemodes/index";
 import { TFScNrgBall } from "./tf/scNrgBall";
 import { TFPill } from "./tf/tfPill";
 import { axtinguisherId, cowManglerChargeId, cowManglerExplosionId, cowManglerId, crusadersCrossbowId, directPillExplosionId, disciplinaryActionId, eurekaEffectId, flareGunId, frontierJusticeAusId, frontierJusticeId, grenadeLauncherId, grenadeLauncherPill, gunslingerId, isFrontierJustice, jagId, neonAnnihilatorId, pomsonId, rescueRangerId, rollerPillExplosionId, scExplosionId, shortCircuitId, southernHospitalityId, specialAmmoId, ullapoolCaberId, ullapoolCaberUsedId, widowmakerId, wranglerId } from "./tf/tfUtils";
-import * as gamemodes from "./tf/gamemodes/index";
 
 export type TFGamemode = (plugin: TFDriver) => void;
 
@@ -393,7 +393,7 @@ export class TFDriver extends GamePlugin {
                 }
                 case rescueRangerId: {
                     const aimPoint = Vec.add(player.position, Vec.fromPolar(player.rotation, player.distanceToMouse));
-                    const lineOfSightObjects = this.game.grid.intersectsHitbox(RectangleHitbox.fromLine(player.position, aimPoint));
+                    let lineOfSightObjects: Set<GameObject> | undefined;
 
                     buildingLoop:
                     for (const [, building] of player.tfBuildings) {
@@ -401,6 +401,7 @@ export class TFDriver extends GamePlugin {
                             building?.canInteract(player)
                             && building.hitbox.isPointInside(aimPoint)
                         ) {
+                            // grace distance
                             if (player.distanceToMouse > 10) {
                                 if (player.tfMetal < TFConstants.rescueRangerYoinkCost) {
                                     ev.cancel();
@@ -414,6 +415,8 @@ export class TFDriver extends GamePlugin {
                                 }
 
                                 if (!adjacentOrEqualLayer(player.layer, building.layer)) {
+                                    lineOfSightObjects ??= this.game.grid.intersectsHitbox(RectangleHitbox.fromLine(player.position, aimPoint));
+
                                     for (const object of lineOfSightObjects) {
                                         if (                        // disallow yoinking if the object in question…
                                             !object.dead                                                           // isn't dead
@@ -561,13 +564,11 @@ export class TFDriver extends GamePlugin {
                             }
                         }
 
-                        target.position = Vec.clone(teleExit.position);
+                        target.teleportTo(Vec.clone(teleExit.position));
                         target.rotation = teleExit.rotation;
                         target.layer = teleExit.layer;
-                        target.updateObjects = true;
                         target.tfIsBeingTeleported = false;
                         target.forceRotation = true;
-                        target.setDirty();
 
                         // telefragging
                         for (const player of this.game.grid.intersectsHitbox(target.hitbox, target.layer)) {
