@@ -24,8 +24,7 @@ import { Vec, type Vector } from "@common/utils/vector";
 import { sound, type Sound } from "@pixi/sound";
 import FontFaceObserver from "fontfaceobserver";
 import $ from "jquery";
-import type { Container } from "pixi.js";
-import { Application, Color, loadTextures } from "pixi.js";
+import { Application, Color, Container, loadTextures } from "pixi.js";
 import "pixi.js/prepare";
 import { setUpCommands } from "./console/commands";
 import { GameConsole } from "./console/gameConsole";
@@ -276,13 +275,18 @@ export const Game = new (class Game {
 
             pixi.ticker.add(this.render.bind(this));
 
-            pixi.stage.addChild(
-                CameraManager.container,
-                DebugRenderer.graphics,
+            const gameContainer = new Container({ isRenderGroup: true });
+            gameContainer.addChild(CameraManager.container);
+            if (DEBUG_CLIENT) gameContainer.addChild(DebugRenderer.graphics);
+
+            const uiContainer = new Container({ isRenderGroup: true });
+            uiContainer.addChild(
                 MapManager.container,
                 MapManager.mask,
                 ...Object.values(this.netGraph).map(g => g.container)
             );
+
+            pixi.stage.addChild(gameContainer, uiContainer);
 
             MapManager.visible = !GameConsole.getBuiltInCVar("cv_minimap_minimized");
             MapManager.expanded = GameConsole.getBuiltInCVar("cv_map_expanded");
