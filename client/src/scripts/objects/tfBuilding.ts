@@ -1139,7 +1139,12 @@ export class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
                 this.wranglerLaser.visible = true;
                 this.wranglerSpot.visible = true;
             }
-            oldAdapter?.destroy();
+
+            if (oldAdapter === undefined) {
+                this.updateOutlineEffect();
+            } else {
+                oldAdapter.destroy();
+            }
             const bodyContainer = this._adapter.bodyContainer;
             bodyContainer.addChild(this.fire);
             bodyContainer.zIndex = ZIndexes.ObstaclesLayer3;
@@ -1215,7 +1220,10 @@ export class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
 
     override updateOutlineEffect(): void {
         super.updateOutlineEffect();
-        this._adapter.bodyContainer.filters = this.container.filters;
+
+        if (this._adapter !== undefined) {
+            this._adapter.bodyContainer.filters = this.container.filters;
+        }
     }
 
     protected hitDidWork(player: Player): boolean {
