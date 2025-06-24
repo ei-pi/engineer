@@ -16,6 +16,7 @@ import { Game } from "../game";
 import { ParticleManager, type ParticleOptions } from "../managers/particleManager";
 import { SoundManager, type GameSound } from "../managers/soundManager";
 import { TFBuildingHUDManager } from "../managers/tf/tfBuildingHudManager";
+import { TFPdaHUD } from "../managers/tf/tfPdaHudManager";
 import { HITBOX_COLORS, PIXI_SCALE } from "../utils/constants";
 import { DebugRenderer } from "../utils/debugRenderer";
 import { SuroiSprite, toPixiCoords } from "../utils/pixi";
@@ -28,7 +29,6 @@ import { TFDispenserConstructor, TFDispenserUpgrader_01, TFDispenserUpgrader_12 
 import { TFSentryGatlingAdapter, TFSentryMiniAdapter, TFSentryRocketAdapter, TFSentrySingleAdapter, type TFSentryCommonAdapter } from "./tf/tfSentryAdapters";
 import { TFSentryConstructor, TFSentryGatlingToRocketAdapter, TFSentrySingleToGatlingAdapter, TFSentryUpgradeAnimator } from "./tf/tfSentryAnimators";
 import { TFTeleporterConstructor } from "./tf/tfTeleporterAnimator";
-import { TFPdaHUD } from "../managers/tf/tfPdaHudManager";
 
 export type TFBuildingForType<Type extends TFBuildingType> = {
     [TFBuildingType.TeleEntrance]: TFTeleporterEntrance
@@ -959,6 +959,46 @@ export class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
     lastAmmo = 0;
     lastRocket: number | undefined = 0;
 
+    rescueRangerBolts: Array<
+        readonly [
+            angle: number,
+            tilt: number,
+            distance: number,
+            SuroiSprite
+        ]
+    > = [];
+
+    addRescueRangerBolt(position: Vector, sprite: SuroiSprite): void {
+        const diffY = position.y - this.position.y;
+        const diffX = position.x - this.position.x;
+        sprite.scale = 1;
+
+        this.rescueRangerBolts.push([
+            Math.atan2(diffY, diffX) - this.specificData.angle,
+            sprite.rotation - this.specificData.angle,
+            Math.sqrt(diffY ** 2 + diffX ** 2),
+            sprite
+        ]);
+    }
+
+    protected updateRescueRangerBolts(): void {
+        const rescueRangerBolts = this.rescueRangerBolts;
+        const boltCount = rescueRangerBolts.length;
+        for (let i = 0; i < boltCount; ++i) {
+            const [angle, tilt, distance, bolt] = rescueRangerBolts[i];
+
+            bolt.position = toPixiCoords(Vec.add(this.position, Vec.fromPolar(angle + this.specificData.angle, distance)));
+            bolt.rotation = this.specificData.angle + tilt;
+        }
+    }
+
+    destroyRescueRangerBolts(): void {
+        for (const [, , , bolt] of this.rescueRangerBolts) {
+            bolt.destroy();
+        }
+        this.rescueRangerBolts.length = 0;
+    }
+
     protected onInit(): void {
         this.fire
             .setAnchor(Vec.create(0.5, 0.75))
@@ -989,8 +1029,9 @@ export class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
         this.wranglerSpot
             .setVisible(false);
 
-        // CameraManager.addObject(this.wranglerShield, this.wranglerLaser, this.wranglerSpot);
         this.containers.push(this.wranglerShield, this.wranglerLaser, this.wranglerSpot);
+
+        this.rescueRangerBolts = [];
     }
 
     override updateFromData(data: TFBuildingNetData<TFBuildingType.Sentry>, isNew: boolean): void {
@@ -1024,6 +1065,7 @@ export class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
                 ));
 
             this._adapter?.onDeath();
+            this.destroyRescueRangerBolts();
             this.killWranglerFX();
         } else if (!this.upgrading) {
             this.image
@@ -1166,6 +1208,11 @@ export class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
         }
     }
 
+    override update(): void {
+        super.update();
+        this.updateRescueRangerBolts();
+    }
+
     override updateOutlineEffect(): void {
         super.updateOutlineEffect();
         this._adapter.bodyContainer.filters = this.container.filters;
@@ -1267,8 +1314,9 @@ export class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
         this.updateContainerRotation();
     }
 
-    updateContainerRotation(): void {
+    override updateContainerRotation(): void {
         this._adapter.updateContainerRotation();
+        this.updateRescueRangerBolts();
     }
 
     override updateDebugGraphics(): void {
@@ -1312,6 +1360,8 @@ export class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
         this.wranglerShield.destroy();
         this.wranglerLaser.destroy();
         this.wranglerSpot.destroy();
+
+        this.destroyRescueRangerBolts();
     }
 }
 

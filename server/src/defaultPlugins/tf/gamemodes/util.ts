@@ -135,21 +135,38 @@ export function assignToTeam<P extends Player>(player: P, tfTeam: TFTeamObj): P 
     return player;
 }
 
-export function giveGun(player: Player, idString: ReferenceTo<GunDefinition>): void {
+export function giveGun(
+    player: Player,
+    idString: ReferenceTo<GunDefinition>,
+    options?: {
+        preload?: boolean
+        fillReserve?: number
+    }
+): void {
     const primaryItem = player.inventory.getWeapon(player.inventory.appendWeapon(idString)) as GunItem;
     const primaryDefinition = primaryItem.definition;
 
-    primaryItem.ammo = primaryDefinition.capacity;
+    if (options?.preload) {
+        primaryItem.ammo = primaryDefinition.capacity;
+    }
 
-    if (!Ammos.fromString(primaryDefinition.ammoType).ephemeral) {
+    const ammoType = primaryDefinition.ammoType;
+    if (!Ammos.fromString(ammoType).ephemeral) {
         player.inventory.items.setItem(
-            primaryDefinition.ammoType,
-            Infinity
+            ammoType,
+            (options?.fillReserve ?? 1) * player.inventory.backpack.maxCapacity[ammoType]
         );
     }
 }
 
-export function giveGunFromPool(player: Player, pool: ReadonlyArray<ReferenceTo<GunDefinition>>): void {
+export function giveGunFromPool(
+    player: Player,
+    pool: ReadonlyArray<ReferenceTo<GunDefinition>>,
+    options?: {
+        preload?: boolean
+        fillReserve?: number
+    }
+): void {
     giveGun(player, pickRandomInArray(pool));
 }
 

@@ -6,6 +6,7 @@ import { adjacentOrEqualLayer, isVisibleFromLayer } from "@common/utils/layer";
 import { EaseFunctions, Geometry, Numeric } from "@common/utils/math";
 import { isArray, type Timeout } from "@common/utils/misc";
 import { pickRandomInArray, random, randomFloat, randomPointInsideCircle, randomRotation, randomSign } from "@common/utils/random";
+import { areFriendlyTeams } from "@common/utils/tfTeam";
 import { Vec } from "@common/utils/vector";
 import { colord } from "colord";
 import { BloomFilter } from "pixi-filters";
@@ -22,12 +23,14 @@ import type { Building } from "./building";
 import type { GameObject } from "./gameObject";
 import type { Obstacle } from "./obstacle";
 import type { Player } from "./player";
-import type { TFBuilding } from "./tfBuilding";
+import { TFSentry, type TFBuilding } from "./tfBuilding";
 
 const white = 0xFFFFFF;
 
 export class Bullet extends BaseBullet {
     private readonly _image: SuroiSprite;
+    private _ownsImage = true;
+
     readonly maxLength: number;
     readonly tracerLength: number;
 
@@ -239,6 +242,27 @@ export class Bullet extends BaseBullet {
 
                 if ((isObstacle || isTFBuilding) && object.definition.noCollisions) continue;
 
+                if (isTFBuilding && object instanceof TFSentry) {
+                    let possibleOwner: GameObject | undefined;
+
+                    if (
+                        this.definition.idString === "rescue_ranger_bullet"
+                        && (
+                            areFriendlyTeams(object.tfTeam, this.tfTeam)
+                            || (
+                                (possibleOwner = Game.grid.pool.get(object.ownerId)),
+                                possibleOwner?.isPlayer && possibleOwner.id === this.sourceID
+                            )
+                        )
+                    ) {
+                        this._ownsImage = false;
+                        object.addRescueRangerBolt(point, this._image);
+                        Game.bullets.delete(this);
+                        this.dead = true;
+                        return;
+                    }
+                }
+
                 this.dead = true;
                 break;
             }
@@ -426,7 +450,9 @@ export class Bullet extends BaseBullet {
     }
 
     destroy(): void {
-        this._image.destroy();
+        if (this._ownsImage) {
+            this._image.destroy();
+        }
         this._tfCritEmitter?.destroy();
         this._tfCritEmitter = undefined;
         this._frameAnim?.kill();
