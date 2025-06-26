@@ -2,7 +2,6 @@ import { Bullets, type BulletDefinition } from "@common/definitions/bullets";
 import { PerkIds } from "@common/definitions/items/perks";
 import type { TFDamageConds } from "@common/definitions/statusFX";
 import { BaseBullet, type BulletOptions } from "@common/utils/baseBullet";
-import { RectangleHitbox } from "@common/utils/hitbox";
 import { Angle } from "@common/utils/math";
 import { DefinitionType, type ReferenceTo } from "@common/utils/objectDefinitions";
 import { randomFloat } from "@common/utils/random";
@@ -15,12 +14,13 @@ import type { Explosion } from "./explosion";
 import type { GameObject } from "./gameObject";
 import type { Obstacle } from "./obstacle";
 import type { Player } from "./player";
+import type { Projectile } from "./projectile";
 import type { TFBuilding } from "./tfBuilding";
 
 export type Weapon = GunItem | Explosion | TFBuilding;
 
 export interface DamageRecord {
-    readonly object: Obstacle | Building | Player | TFBuilding
+    readonly object: Obstacle | Building | Player | TFBuilding | Projectile
     readonly damage: number
     readonly tfAttributes?: TFDamageConds
     readonly weapon: Weapon
@@ -87,10 +87,6 @@ export class Bullet extends BaseBullet {
     }
 
     update(): DamageRecord[] {
-        const lineRect = RectangleHitbox.fromLine(
-            this.position,
-            Vec.add(this.position, Vec.scale(this.velocity, this.game.dt))
-        );
         const { grid, dt, map: { width: mapWidth, height: mapHeight } } = this.game;
 
         // Bullets from dead players should not deal damage so delete them
@@ -107,12 +103,20 @@ export class Bullet extends BaseBullet {
         const records: DamageRecord[] = [];
         const definition = this.definition;
 
-        const objects = grid.intersectsHitbox(lineRect);
+        const objects = grid.intersectsLine(
+            this.position,
+            Vec.add(this.position, Vec.scale(this.velocity, this.game.dt))
+        );
 
         const damageMod = (this.modifiers?.damage ?? 1) / (this.reflectionCount + 1);
         for (const collision of this.updateAndGetCollisions(dt, objects)) {
             const object = collision.object as DamageRecord["object"];
-            const { isObstacle, isTFBuilding } = object;
+            const { isObstacle, isTFBuilding, isProjectile } = object;
+
+            if (isProjectile && object.definition.health !== undefined && collision.dealDamage) {
+                object.damage({ amount: definition.damage });
+                continue;
+            }
 
             if (isObstacle && object.definition.isStair) {
                 object.handleStairInteraction(this);
@@ -200,16 +204,6 @@ export class Bullet extends BaseBullet {
 
             this.dead = true;
             break;
-        }
-
-        for (const object of objects) {
-            if (
-                object.isProjectile
-                && object.definition.health
-                && lineRect.collidesWith(object.hitbox)
-            ) {
-                object.damage({ amount: definition.damage });
-            }
         }
 
         return records;

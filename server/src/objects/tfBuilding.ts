@@ -1379,7 +1379,7 @@ class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
 
             // check all the objects between us and the target
             // now for each of those objects…
-            for (const object of this.game.grid.intersectsHitbox(RectangleHitbox.fromLine(this.position, cand.position))) {
+            for (const object of this.game.grid.intersectsLine(this.position, cand.position)) {
                 if (                        // …remove the target from the list if the object in question…
                     !object.dead                                                           // isn't dead
                     && object.hitbox !== undefined                                         // has a hitbox
@@ -2074,7 +2074,7 @@ class TFDispenser extends TFBuilding<TFBuildingType.Dispenser> {
 
             // check all the objects between us and the target
             // now for each of those objects…
-            for (const object of this.game.grid.intersectsHitbox(RectangleHitbox.fromLine(this.position, cand.position))) {
+            for (const object of this.game.grid.intersectsLine(this.position, cand.position)) {
                 if (                        // …remove the target from the list if the object in question…
                     !object.dead                                                           // isn't dead
                     && object.hitbox !== undefined                                         // has a hitbox

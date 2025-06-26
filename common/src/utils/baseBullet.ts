@@ -282,13 +282,13 @@ export class BaseBullet {
         const collisions: BulletCollision[] = [];
 
         for (const object of objects) {
-            const { isPlayer, isObstacle, isBuilding, isTFBuilding } = object;
+            const { isPlayer, isObstacle, isBuilding, isProjectile, isTFBuilding } = object;
             if (
                 ((isObstacle || isBuilding) && (
                     object.definition.noBulletCollision
                     || !equivLayer(object, this)
                 ))
-                || ((isPlayer || isTFBuilding) && !adjacentOrEqualLayer(this.layer, object.layer))
+                || ((isPlayer || isTFBuilding || isProjectile) && !adjacentOrEqualLayer(this.layer, object.layer))
                 || !object.damageable
                 || object.dead
                 || this.collidedIDs.has(object.id)

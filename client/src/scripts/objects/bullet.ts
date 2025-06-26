@@ -195,9 +195,7 @@ export class Bullet extends BaseBullet {
                 const collision of
                 this.updateAndGetCollisions(
                     delta,
-                    objects ??= Game.grid.intersectsHitbox(
-                        RectangleHitbox.fromLine(this._oldPosition, this.position)
-                    )
+                    objects ??= Game.grid.intersectsLine(this._oldPosition, this.position)
                 )
             ) {
                 const object = collision.object;
@@ -318,9 +316,7 @@ export class Bullet extends BaseBullet {
             let noMask = true;
             for (
                 const building of (
-                    objects ??= Game.grid.intersectsHitbox(
-                        RectangleHitbox.fromLine(this._oldPosition, this.position)
-                    )
+                    objects ??= Game.grid.intersectsHitbox(this._oldPosition, this.position)
                 )
             ) {
                 if (

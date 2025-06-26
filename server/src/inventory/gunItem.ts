@@ -4,7 +4,9 @@ import { PerkData, PerkIds } from "@common/definitions/items/perks";
 import { PickupPacket } from "@common/packets/pickupPacket";
 import type { Orientation } from "@common/typings";
 import type { BulletOptions } from "@common/utils/baseBullet";
-import { CircleHitbox, RectangleHitbox } from "@common/utils/hitbox";
+import { resolveStairInteraction } from "@common/utils/gameHelpers";
+import type { RectangleHitbox } from "@common/utils/hitbox";
+import { CircleHitbox } from "@common/utils/hitbox";
 import { adjacentOrEqualLayer, isStairLayer } from "@common/utils/layer";
 import { Angle, Geometry, HALF_PI } from "@common/utils/math";
 import type { DeepMutable, DeepRequired, Timeout } from "@common/utils/misc";
@@ -16,7 +18,6 @@ import type { Player } from "../objects/player";
 import { getPatterningShape } from "../utils/misc";
 import { ReloadAction } from "./action";
 import { InventoryItemBase } from "./inventoryItem";
-import { resolveStairInteraction } from "@common/utils/gameHelpers";
 
 /**
  * A class representing a firearm
@@ -148,7 +149,7 @@ export class GunItem extends InventoryItemBase.derive(ItemType.Gun) {
         );
 
         let distToPos = Geometry.distanceSquared(startPosition, position);
-        for (const object of owner.game.grid.intersectsHitbox(RectangleHitbox.fromLine(startPosition, position))) {
+        for (const object of owner.game.grid.intersectsLine(startPosition, position)) {
             if (
                 object.dead
                 || object.hitbox === undefined

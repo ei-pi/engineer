@@ -3,7 +3,7 @@ import { PerkData, PerkIds } from "@common/definitions/items/perks";
 import type { ThrowableDefinition } from "@common/definitions/items/throwables";
 import { Throwables } from "@common/definitions/items/throwables";
 import type { TFDamageConds } from "@common/definitions/statusFX";
-import { CircleHitbox, HitboxType, RectangleHitbox } from "@common/utils/hitbox";
+import { CircleHitbox, HitboxType } from "@common/utils/hitbox";
 import { equivLayer } from "@common/utils/layer";
 import { Angle, Geometry, Numeric } from "@common/utils/math";
 import type { ReifiableDef } from "@common/utils/objectDefinitions";
@@ -122,10 +122,7 @@ export class Projectile extends BaseGameObject.derive(ObjectCategory.Projectile)
         const initialLastPosition = Vec.clone(this.position);
         const dt = this.game.dt / 1000;
 
-        const objects = this.game.grid.intersectsHitbox(
-            RectangleHitbox.fromLine(this._lastPosition, this.position),
-            this.layer
-        );
+        const objects = this.game.grid.intersectsLine(this._lastPosition, this.position);
 
         const collisions: Array<{
             position: Vector

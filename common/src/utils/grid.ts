@@ -152,6 +152,59 @@ export class Grid<
         return objects;
     }
 
+    intersectsLine(start: Vector, end: Vector): Set<Mapping[ObjectCategory]> {
+        const diff = Vec.sub(end, start);
+
+        const gridDeltaX = end.x >= start.x ? 1 : -1;
+        const gridDeltaY = end.y >= start.y ? 1 : -1;
+
+        const deltaX = Math.abs(diff.x) > 1e-5
+            ? (gridDeltaX * this.cellSize) / diff.x
+            : Number.MAX_VALUE;
+        const deltaY = Math.abs(diff.y) > 1e-5
+            ? (gridDeltaY * this.cellSize) / diff.y
+            : Number.MAX_VALUE;
+
+        const relativeX = (start.x / this.cellSize) % 1;
+        const relativeY = (start.y / this.cellSize) % 1;
+
+        let x = deltaX * (gridDeltaX > 0 ? 1 - relativeX : relativeX);
+        let y = deltaY * (gridDeltaY > 0 ? 1 - relativeY : relativeY);
+
+        const objects = new Set<Mapping[ObjectCategory]>();
+
+        const current = this._roundToCells(start);
+        while (true) {
+            const cell = this._grid[current.x][current.y];
+
+            if (cell !== undefined) {
+                for (const [, object] of cell) {
+                    objects.add(object);
+                }
+            }
+
+            if (x >= 1 && y >= 1) {
+                break;
+            }
+
+            if (x < y) {
+                x += deltaX;
+                current.x += gridDeltaX;
+                if (current.x < 0 || current.x >= this.width) {
+                    break;
+                }
+            } else {
+                y += deltaY;
+                current.y += gridDeltaY;
+                if (current.y < 0 || current.y >= this.height) {
+                    break;
+                }
+            }
+        }
+
+        return objects;
+    }
+
     /**
      * Rounds a position to this grid cells
      */

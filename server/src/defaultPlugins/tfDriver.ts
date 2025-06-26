@@ -7,7 +7,6 @@ import { cowManglerChargeShot, TFBuildings, tfSentryRockets } from "@common/defi
 import { TFBuildingType, TFConstants, TFSentryConstants } from "@common/definitions/tf/tfConstants";
 import { DamageSources, type KillData } from "@common/packets/killPacket";
 import { PacketType } from "@common/packets/packet";
-import { RectangleHitbox } from "@common/utils/hitbox";
 import { adjacentOrEqualLayer } from "@common/utils/layer";
 import { ColorStyles, Logger, styleText } from "@common/utils/logging";
 import { Angle, Geometry, HALF_PI, Numeric } from "@common/utils/math";
@@ -330,7 +329,7 @@ export class TFDriver extends GamePlugin {
             );
 
             let distToPos = Geometry.distanceSquared(startPosition, position);
-            for (const object of owner.game.grid.intersectsHitbox(RectangleHitbox.fromLine(startPosition, position))) {
+            for (const object of owner.game.grid.intersectsLine(startPosition, position)) {
                 if (
                     object.dead
                     || object.hitbox === undefined
@@ -415,7 +414,7 @@ export class TFDriver extends GamePlugin {
                                 }
 
                                 if (!adjacentOrEqualLayer(player.layer, building.layer)) {
-                                    lineOfSightObjects ??= this.game.grid.intersectsHitbox(RectangleHitbox.fromLine(player.position, aimPoint));
+                                    lineOfSightObjects ??= this.game.grid.intersectsLine(player.position, aimPoint);
 
                                     for (const object of lineOfSightObjects) {
                                         if (                        // disallow yoinking if the object in question…

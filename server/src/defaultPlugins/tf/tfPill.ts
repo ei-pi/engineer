@@ -3,7 +3,7 @@ import { Guns } from "@common/definitions/items/guns";
 import { PerkData, PerkIds } from "@common/definitions/items/perks";
 import { Throwables } from "@common/definitions/items/throwables";
 import { hammerUnits } from "@common/definitions/tf/tfConstants";
-import { HitboxType, RectangleHitbox } from "@common/utils/hitbox";
+import { HitboxType } from "@common/utils/hitbox";
 import { equivLayer } from "@common/utils/layer";
 import { Angle, Geometry, Numeric } from "@common/utils/math";
 import { randomFloat, randomSign } from "@common/utils/random";
@@ -112,10 +112,7 @@ export class TFPill extends Projectile {
         const initialLastPosition = Vec.clone(this.position);
         const dt = this.game.dt / 1000;
 
-        const objects = this.game.grid.intersectsHitbox(
-            RectangleHitbox.fromLine(this._lastPosition, this.position),
-            this.layer
-        );
+        const objects = this.game.grid.intersectsLine(this._lastPosition, this.position);
 
         const collisions: Array<{
             position: Vector
