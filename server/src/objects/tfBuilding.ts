@@ -895,7 +895,7 @@ class TFTeleporterEntrance extends TFTeleporter<TFBuildingType.TeleEntrance> {
             && !player.tfEurekaEffectTeleporting
             && areFriendlyPlayers(this.owner, player)
             && this.hitbox.collidesWith(player.hitbox)
-            && Vec.squaredLength(player.movementVector) <= TFTeleporterConstants.sqSpeedCap;
+            && Vec.squaredLength(player.velocity) <= TFTeleporterConstants.sqSpeedCap;
     }
 
     protected override getSerializationSpecificData(): TFBuildingDataMap[TFBuildingType.TeleEntrance] {
@@ -1504,8 +1504,8 @@ class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
                     : Vec.add(
                         targetCenter,
                         Vec.scale(
-                            Vec.sub(obj.position, obj.oldPosition),
-                            distToTarget / (tfSentryBullet.speed * this.game.dt)
+                            obj.velocity,
+                            distToTarget / tfSentryBullet.speed
                         )
                     );
 

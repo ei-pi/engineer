@@ -217,6 +217,43 @@ export const Geometry = Object.freeze({
             min: Vec.addAdjust(pos, min, orientation),
             max: Vec.addAdjust(pos, max, orientation)
         };
+    },
+
+    /**
+     * Checks whether a point is within an observer's field of view
+     * @param viewerPosition The viewer's position
+     * @param targetPosition The point which we want to test
+     * @param viewerLookingDirection In what direction the viewer is looking.
+     *                               Specified in radians, following the same
+     *                               angle convention as `Vector`
+     * @param cosHalfFov The cosine of half the viewer's FOV
+     */
+    pointWithinViewAngle(
+        viewerPosition: Vector,
+        targetPosition: Vector,
+        viewerLookingDirection: number,
+        cosHalfFov: number
+    ): boolean {
+        // cos(fov / 2) === -1 implies fov is 360°
+        if (cosHalfFov === -1) return true;
+
+        if (cosHalfFov < 0) {
+            // cos(fov / 2) < 0 implies fov > 180
+            // so call the function again, but look the other way and flip the fov
+            // and negate the result
+            return !this.pointWithinViewAngle(
+                viewerPosition,
+                targetPosition,
+                viewerLookingDirection + PI,
+                -cosHalfFov
+            );
+        }
+
+        const delta = Vec.sub(targetPosition, viewerPosition);
+        const cosDiff = Vec.dotProduct(Vec.fromPolar(viewerLookingDirection, 1), delta);
+        const deltaSq = Vec.squaredLength(delta);
+
+        return cosDiff * cosDiff > deltaSq * cosHalfFov * cosHalfFov;
     }
 });
 
@@ -788,6 +825,9 @@ export const Collision = Object.freeze({
 
 export interface CollisionRecord {
     readonly collided: boolean
+    /**
+     * get scammed bozo, this is actually the squared distance lmao
+     */
     readonly distance: number
 }
 

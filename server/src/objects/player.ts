@@ -503,9 +503,6 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
 
     baseSpeed = GameConstants.player.baseSpeed;
 
-    private _movementVector = Vec.create(0, 0);
-    get movementVector(): Vector { return Vec.clone(this._movementVector); }
-
     spawnPosition: Vector = Vec.create(this.game.map.width / 2, this.game.map.height / 2);
     oldPosition = Vec.clone(this.spawnPosition);
 
@@ -745,7 +742,8 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
                 ) return;
 
                 this.inventory.addOrReplaceWeapon(slot, weaponDef);
-                const weapon = this.inventory.getWeapon(slot) as GunItem | MeleeItem;
+                // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+                const weapon = this.inventory.getWeapon(slot)!;
 
                 let killCount: number;
                 if (!Number.isNaN(killCount = parseInt(kills ?? "", 10))) {
@@ -1404,108 +1402,17 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
             this.tfNextMetalRegen = now + TFConstants.metalRegenInterval;
         }
 
-        // Recoil
-        const recoilMultiplier = this.recoil.active && (this.recoil.active = (this.recoil.time >= this.game.now))
-            ? this.recoil.multiplier
-            : 1;
-
         // building & smoke checks
-        let isInsideBuilding = false;
-        const depleters = new Set<SyncedParticle>();
-        for (const object of this.nearObjects) {
-            if (
-                !isInsideBuilding
-                && object?.isBuilding
-                && (!object.dead || (object.dead && object.definition.hasDamagedCeiling))
-                && object.scopeHitbox?.collidesWith(this._hitbox)
-                && !Config.disableBuildingCheck
-            ) {
-                isInsideBuilding = true;
-            } else if (
-                object.isSyncedParticle
-                && object.hitbox?.collidesWith(this._hitbox)
-                && adjacentOrEqualLayer(object.layer, this.layer)
-            ) {
-                depleters.add(object);
-
-                if ((object.definition as SyncedParticleDefinition & { readonly hitbox: CircleHitbox }).tfExtinguishFire) {
-                    this.removeAfterburn();
-                }
-            }
-        }
-
-        // Speed multiplier for perks
-        const perkSpeedMod
-            = this.mapPerkOrDefault(
-                PerkIds.AdvancedAthletics,
-                ({ waterSpeedMod, smokeSpeedMod }) => {
-                    return (
-                        (FloorTypes[this.floor].overlay ? waterSpeedMod : 1) // man do we need a better way of detecting water lol
-                        * (depleters.size !== 0 ? smokeSpeedMod : 1)
-                    );
-                },
-                1
-            )
-            * this.mapPerkOrDefault(
-                PerkIds.Claustrophobic,
-                ({ speedMod }) => isInsideBuilding ? speedMod : 1,
-                1
-            )
-            * this.statusFx.mapOrDefault(
-                StatusFXIds.TFSpeedBoost,
-                ({ speedBoost }) => speedBoost,
-                1
-            );
-
-        const adrenSpeedMod = (() => {
-            /*
-                The relation between speed and adrenaline is modelled around these three points:
-
-                adren. | speed multiplier
-                -------|---------------
-                   0   |       1
-                  30   |     1.10
-                  100  |     1.15
-
-                Using a logarithmic regression model, we obtain:
-
-                a = 0.944297822457
-                b = -0.0158132859327
-                c = 0.699999999995
-                d = 3.51269916486
-
-                y = b•log[c](x + d) + a
-
-                or, using the change of base law,
-                y = b•log(x + d) / log(c) + a
-
-                https://www.desmos.com/calculator/sgimzzda0b
-            */
-            const a = 0.944297822457;
-            const b = -0.0158132859327;
-            const c = 0.699999999995;
-            const d = 3.51269916486;
-
-            return b * Math.log(this._adrenaline + d) / Math.log(c) + a;
-        })();
+        const out = { isInsideBuilding: false, depleters: new Set<SyncedParticle>() };
 
         // Calculate speed
-        const speed = this.baseSpeed                                                 // Base speed
-            * (FloorTypes[this.floor].speedMultiplier ?? 1)                          // Speed multiplier from floor player is standing in
-            * recoilMultiplier                                                       // Recoil from items
-            * perkSpeedMod                                                           // See above
-            * (this.action?.speedMultiplier ?? 1)                                    // Speed modifier from performing actions
-            * (this.tfHaulingBuilding !== undefined ? 0.9 : 1)                       // Penalty for hauling
-            * adrenSpeedMod                                                          // Speed boost from adrenaline
-            * (this.downed ? 0.5 : (this.activeItemDefinition.speedMultiplier ?? 1)) // Active item/knocked out speed modifier
-            * (this.beingRevivedBy ? 0.5 : 1)                                        // Being revived speed multiplier
-            * this.effectSpeedMultiplier                                             // Effect speed multiplier (currently only used for vaccinator slowdown)
-            * this._modifiers.baseSpeed;                                             // Current on-wearer modifier
+        const speed = this.calculateSpeed(out);
+        const { isInsideBuilding, depleters } = out;
 
         // Update position
         const oldPosition = Vec.clone(this.position);
         const movementVector = Vec.add(Vec.scale(movement, speed), this.tfBuildingPushForce);
-        this._movementVector = movementVector;
+        this.velocity = movementVector;
         this.oldPosition = this.position;
 
         // Cancel reviving when out of range
@@ -1533,7 +1440,7 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
         for (let step = 0; step < stepCount; step++) {
             this.position = Vec.add(
                 this.position,
-                Vec.scale(this.movementVector, scaled)
+                Vec.scale(this.velocity, scaled)
             );
 
             for (const potential of this.nearObjects) {
@@ -1869,6 +1776,117 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
         }
 
         this.game.pluginManager.emit("player_update", this);
+    }
+
+    /**
+     * `units/ms`
+     *
+     * building and depleters are calculated as part of speed, so
+     * you can get them back if you want by using the 'out' parameter,
+     * like a true C programmer would
+     */
+    calculateSpeed(out?: { isInsideBuilding: boolean, depleters: Set<SyncedParticle> }): number {
+        // Recoil
+        const recoilMultiplier = this.recoil.active && (this.recoil.active = (this.recoil.time >= this.game.now))
+            ? this.recoil.multiplier
+            : 1;
+
+        // building & smoke checks
+        let isInsideBuilding = false;
+        const depleters = new Set<SyncedParticle>();
+        for (const object of this.nearObjects) {
+            if (
+                !isInsideBuilding
+                && object?.isBuilding
+                && (!object.dead || (object.dead && object.definition.hasDamagedCeiling))
+                && object.scopeHitbox?.collidesWith(this._hitbox)
+                && !Config.disableBuildingCheck
+            ) {
+                isInsideBuilding = true;
+            } else if (
+                object.isSyncedParticle
+                && object.hitbox?.collidesWith(this._hitbox)
+                && adjacentOrEqualLayer(object.layer, this.layer)
+            ) {
+                depleters.add(object);
+
+                if ((object.definition as SyncedParticleDefinition & { readonly hitbox: CircleHitbox }).tfExtinguishFire) {
+                    this.removeAfterburn();
+                }
+            }
+        }
+
+        if (out !== undefined) {
+            out.isInsideBuilding = isInsideBuilding;
+            out.depleters = depleters;
+        }
+
+        // Speed multiplier for perks
+        const perkSpeedMod
+            = this.mapPerkOrDefault(
+                PerkIds.AdvancedAthletics,
+                ({ waterSpeedMod, smokeSpeedMod }) => {
+                    return (
+                        (FloorTypes[this.floor].overlay ? waterSpeedMod : 1) // man do we need a better way of detecting water lol
+                        * (depleters.size !== 0 ? smokeSpeedMod : 1)
+                    );
+                },
+                1
+            )
+            * this.mapPerkOrDefault(
+                PerkIds.Claustrophobic,
+                ({ speedMod }) => isInsideBuilding ? speedMod : 1,
+                1
+            )
+            * this.statusFx.mapOrDefault(
+                StatusFXIds.TFSpeedBoost,
+                ({ speedBoost }) => speedBoost,
+                1
+            );
+
+        const adrenSpeedMod = (() => {
+            /*
+                The relation between speed and adrenaline is modelled around these three points:
+
+                adren. | speed multiplier
+                -------|---------------
+                   0   |       1
+                  30   |     1.10
+                  100  |     1.15
+
+                Using a logarithmic regression model, we obtain:
+
+                a = 0.944297822457
+                b = -0.0158132859327
+                c = 0.699999999995
+                d = 3.51269916486
+
+                y = b•log[c](x + d) + a
+
+                or, using the change of base law,
+                y = b•log(x + d) / log(c) + a
+
+                https://www.desmos.com/calculator/sgimzzda0b
+            */
+            const a = 0.944297822457;
+            const b = -0.0158132859327;
+            const c = 0.699999999995;
+            const d = 3.51269916486;
+
+            return b * Math.log(this._adrenaline + d) / Math.log(c) + a;
+        })();
+
+        return this.baseSpeed                                                        // Base speed
+            * (FloorTypes[this.floor].speedMultiplier ?? 1)                          // Speed multiplier from floor player is standing in
+            * recoilMultiplier                                                       // Recoil from items
+            * perkSpeedMod                                                           // See above
+            * (this.action?.speedMultiplier ?? 1)                                    // Speed modifier from performing actions
+            * (this.tfHaulingBuilding !== undefined ? 0.9 : 1)                       // Penalty for hauling
+            * adrenSpeedMod                                                          // Speed boost from adrenaline
+            * (this.downed ? 0.5 : (this.activeItemDefinition.speedMultiplier ?? 1)) // Active item/knocked out speed modifier
+            * (this.beingRevivedBy ? 0.5 : 1)                                        // Being revived speed multiplier
+            * this.effectSpeedMultiplier                                             // Effect speed multiplier (currently only used for vaccinator slowdown)
+            * this._modifiers.baseSpeed;                                             // Current on-wearer modifier
     }
 
     private _firstPacket = true;

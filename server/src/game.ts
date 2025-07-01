@@ -60,6 +60,7 @@ import { IDAllocator } from "./utils/idAllocator";
 import type { Cache, ItemRegistry } from "./utils/lootHelpers";
 import { getAllLoots, getSpawnableLoots } from "./utils/lootHelpers";
 import { cleanUsername, modeFromMap } from "./utils/misc";
+import { BotManager } from "./bot/core/botManager";
 
 export class Game implements GameData {
     public readonly id: number;
@@ -98,6 +99,8 @@ export class Game implements GameData {
     readonly teamSize: TeamSize;
 
     readonly teamMode: boolean;
+
+    readonly botManager = new BotManager(this);
 
     readonly teams = new (class SetArray<T> extends Set<T> {
         private _valueCache?: T[];
@@ -481,6 +484,8 @@ export class Game implements GameData {
 
         // Update gas
         this.gas.tick();
+
+        this.botManager.update();
 
         // First loop over players: movement, animations, & actions
         for (const player of this.livingPlayers) {

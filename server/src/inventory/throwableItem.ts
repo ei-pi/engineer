@@ -170,7 +170,7 @@ export class ThrowableItem extends CountableInventoryItem.derive(ItemType.Throwa
             source: this,
             velocity: Vec.add(
                 Vec.fromPolar(owner.rotation, speed),
-                owner.movementVector
+                owner.velocity
             ),
             height: this.definition.physics.initialHeight,
             fuseTime: this.definition.fuseTime - time,

@@ -1,0 +1,344 @@
+import { deleteAndDestroy } from "@common/utils/misc";
+import { Vec, type Vector } from "@common/utils/vector";
+import type { GameObject } from "../../objects/gameObject";
+import type { Loot } from "../../objects/loot";
+import type { Player } from "../../objects/player";
+import type { Action } from "./action";
+import type { AbstractBot } from "./bot";
+import { type ContextualQuery, isContextQuery, QueryResult } from "./contextQuery";
+import type { KnownEntity } from "./knownEntity";
+import { BotEventResponder } from "./util/eventResponder";
+
+/**
+ * The possible consequences of an Action
+ */
+export const enum ActionResultType {
+    /**
+     * Continue executing this action next tick - nothing has changed
+     */
+    Continue,
+    /**
+     * Change actions next tick
+     */
+    ChangeTo,
+    /**
+     * Put the current action on hold for the new action
+     */
+    SuspendFor,
+    /**
+     * This action has finished, resume suspended action
+     */
+    Done,
+    /**
+     * For use with event handlers - a way to say "It's important to keep doing what I'm doing"
+     */
+    Sustain
+}
+
+export class ActionResult<Actor> extends BotEventResponder {
+    constructor(
+        readonly type: ActionResultType = ActionResultType.Continue,
+        readonly action?: Action<Actor>,
+        readonly reason?: string
+    ) {
+        super();
+    }
+
+    isDone(): boolean { return this.type === ActionResultType.Done; }
+    isContinue(): boolean { return this.type === ActionResultType.Continue; }
+    isRequestingChange(): boolean {
+        return this.type === ActionResultType.ChangeTo
+            || this.type === ActionResultType.SuspendFor
+            || this.type === ActionResultType.Done;
+    }
+
+    typeName(): string {
+        switch (this.type) {
+            case ActionResultType.Continue: return "CONTINUE";
+            case ActionResultType.ChangeTo: return "CHANGE_TO";
+            case ActionResultType.SuspendFor: return "SUSPEND_FOR";
+            case ActionResultType.Done: return "DONE";
+            case ActionResultType.Sustain: return "SUSTAIN";
+        }
+    }
+}
+
+/**
+ * When an event is processed, it returns this DESIRED result,
+ * which may or MAY NOT happen, depending on other event results
+ * that occur simultaneously.
+ * Do not assemble this yourself - use the {@linkcode Action.tryContinue()},
+ * {@linkcode Action.tryChangeTo()}, {@linkcode Action.tryDone()},
+ * {@linkcode Action.trySustain()}, and {@linkcode Action.trySuspendFor()}
+ * methods.
+ */
+export const enum EventResultPriorityType {
+    /**
+     * No result
+     */
+    None,
+    /**
+     * Use this result, or toss it out, either is ok
+     */
+    Try,
+    /**
+     * Try extra-hard to use this result
+     */
+    Important,
+    /**
+     * This result must be used - emit an error if it can't be
+     */
+    Critical
+}
+
+export class EventDesiredResult<Actor> extends ActionResult<Actor> {
+    constructor(
+        type: ActionResultType = ActionResultType.Continue,
+        action?: Action<Actor>,
+        readonly priority: EventResultPriorityType = EventResultPriorityType.Try,
+        reason?: string
+    ) {
+        super(type, action, reason);
+    }
+}
+
+/**
+ * A Behavior is the root of an Action hierarchy as well as its container/manager.
+ * Instantiate a Behavior with the root Action of your behavioral system, and
+ * call {@linkcode Behavior.update()} to drive it.
+ */
+export class Behavior<Actor> implements ContextualQuery {
+    [isContextQuery] = true;
+
+    action: Action<Actor> | undefined;
+    me: Actor | undefined;
+
+    protected readonly deadActions: Array<Action<Actor>> = [];
+
+    constructor(
+        initialAction: Action<Actor>,
+        readonly name: string
+    ) {
+        this.action = initialAction;
+        this.me = undefined;
+    }
+
+    reset(action?: Action<Actor>): void {
+        if (this.me !== undefined && this.action !== undefined) {
+            this.action.invokeOnEnd(this.me, this);
+            this.me = undefined;
+        }
+
+        deleteAndDestroy(this.deadActions);
+        this.action = action;
+    }
+
+    isEmpty(): boolean { return this.action === undefined; }
+
+    /**
+     * Execute this behavior's logic, delegating to its internal action tree
+     */
+    update(actor?: Actor, interval = 0): void {
+        if (actor === undefined || this.action === undefined) return;
+
+        this.me = actor;
+        this.action = this.action.applyResult(actor, this, this.action.invokeUpdate(actor, this, interval));
+        deleteAndDestroy(this.deadActions);
+    }
+
+    /**
+     * If this Behavior has not been {@linkcode update}'d in a long time,
+     * call {@linkcode resume()} to let the system know its internal state may
+     * be out of date.
+     */
+    resume(actor: Actor): void {
+        if (actor === undefined || this.action === undefined) return;
+
+        this.action = this.action.applyResult(actor, this, this.action.onResume(actor, undefined));
+    }
+
+    /**
+     * Use this method to destroy Actions used by this Behavior.
+     * @param action The action to remove
+     */
+    removeAction(action: Action<Actor>): void {
+        this.deadActions.push(action);
+    }
+
+    shouldPickUp(me: AbstractBot, item: Loot): QueryResult {
+        let result = QueryResult.Undefined;
+
+        if (this.action !== undefined) {
+            let action: Action<Actor> | undefined = this.action;
+            for (; action.child !== undefined; action = action.child);
+
+            while (action !== undefined && result === QueryResult.Undefined) {
+                const containing: Action<Actor> | undefined = action.parent;
+
+                while (action !== undefined && result === QueryResult.Undefined) {
+                    result = action.shouldPickUp(me, item);
+                    action = action.buriedUnderMe;
+                }
+
+                action = containing;
+            }
+        }
+
+        return result;
+    }
+
+    shouldHurry(me: AbstractBot): QueryResult {
+        let result = QueryResult.Undefined;
+
+        if (this.action !== undefined) {
+            let action: Action<Actor> | undefined = this.action;
+            for (; action.child !== undefined; action = action.child);
+
+            while (action !== undefined && result === QueryResult.Undefined) {
+                const containing: Action<Actor> | undefined = action.parent;
+
+                while (action !== undefined && result === QueryResult.Undefined) {
+                    result = action.shouldHurry(me);
+                    action = action.buriedUnderMe;
+                }
+
+                action = containing;
+            }
+        }
+
+        return result;
+    }
+
+    shouldRetreat(me: AbstractBot): QueryResult {
+        let result = QueryResult.Undefined;
+
+        if (this.action !== undefined) {
+            let action: Action<Actor> | undefined = this.action;
+            for (; action.child !== undefined; action = action.child);
+
+            while (action !== undefined && result === QueryResult.Undefined) {
+                const containing: Action<Actor> | undefined = action.parent;
+
+                while (action !== undefined && result === QueryResult.Undefined) {
+                    result = action.shouldRetreat(me);
+                    action = action.buriedUnderMe;
+                }
+
+                action = containing;
+            }
+        }
+
+        return result;
+    }
+
+    shouldAttack(me: AbstractBot, them: KnownEntity): QueryResult {
+        let result = QueryResult.Undefined;
+
+        if (this.action !== undefined) {
+            let action: Action<Actor> | undefined = this.action;
+            for (; action.child !== undefined; action = action.child);
+
+            while (action !== undefined && result === QueryResult.Undefined) {
+                const containing: Action<Actor> | undefined = action.parent;
+
+                while (action !== undefined && result === QueryResult.Undefined) {
+                    result = action.shouldAttack(me, them);
+                    action = action.buriedUnderMe;
+                }
+
+                action = containing;
+            }
+        }
+
+        return result;
+    }
+
+    isHindrance(me: AbstractBot, blocker: GameObject): QueryResult {
+        let result = QueryResult.Undefined;
+
+        if (this.action !== undefined) {
+            let action: Action<Actor> | undefined = this.action;
+            for (; action.child !== undefined; action = action.child);
+
+            while (action !== undefined && result === QueryResult.Undefined) {
+                const containing: Action<Actor> | undefined = action.parent;
+
+                while (action !== undefined && result === QueryResult.Undefined) {
+                    result = action.isHindrance(me, blocker);
+                    action = action.buriedUnderMe;
+                }
+
+                action = containing;
+            }
+        }
+
+        return result;
+    }
+
+    selectTargetPoint(me: AbstractBot, target: GameObject): Vector {
+        const origin = Vec.create(0, 0);
+        let result = origin;
+
+        if (this.action !== undefined) {
+            let action: Action<Actor> | undefined = this.action;
+            for (; action.child !== undefined; action = action.child);
+
+            while (action !== undefined && Vec.equals(result, origin)) {
+                const containing: Action<Actor> | undefined = action.parent;
+
+                while (action !== undefined && Vec.equals(result, origin)) {
+                    result = action.selectTargetPoint(me, target);
+                    action = action.buriedUnderMe;
+                }
+
+                action = containing;
+            }
+        }
+
+        return result;
+    }
+
+    isPositionAllowed(me: AbstractBot, pos: Vector): QueryResult {
+        let result = QueryResult.Undefined;
+
+        if (this.action !== undefined) {
+            let action: Action<Actor> | undefined = this.action;
+            for (; action.child !== undefined; action = action.child);
+
+            while (action !== undefined && result === QueryResult.Undefined) {
+                const containing: Action<Actor> | undefined = action.parent;
+
+                while (action !== undefined && result === QueryResult.Undefined) {
+                    result = action.isPositionAllowed(me, pos);
+                    action = action.buriedUnderMe;
+                }
+
+                action = containing;
+            }
+        }
+
+        return result;
+    }
+
+    selectMoreDangerousThreat(me: AbstractBot, subject: Player, threat1: KnownEntity, threat2: KnownEntity): KnownEntity | undefined {
+        let result = undefined;
+
+        if (this.action !== undefined) {
+            let action: Action<Actor> | undefined = this.action;
+            for (; action.child !== undefined; action = action.child);
+
+            while (action !== undefined && result === undefined) {
+                const containing: Action<Actor> | undefined = action.parent;
+
+                while (action !== undefined && result === undefined) {
+                    result = action.selectMoreDangerousThreat(me, subject, threat1, threat2);
+                    action = action.buriedUnderMe;
+                }
+
+                action = containing;
+            }
+        }
+
+        return result;
+    }
+}

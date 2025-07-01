@@ -1,12 +1,13 @@
-import { GameConstants } from "@common/constants";
+import { GameConstants, type InventorySlotTypings } from "@common/constants";
+import { DEFAULT_INVENTORY } from "@common/defaultInventory";
 import { Ammos, type AmmoDefinition } from "@common/definitions/items/ammos";
 import { ArmorType, type ArmorDefinition } from "@common/definitions/items/armors";
 import type { BackpackDefinition } from "@common/definitions/items/backpacks";
 import type { DualGunNarrowing, GunDefinition } from "@common/definitions/items/guns";
 import { HealType, HealingItems, type HealingItemDefinition } from "@common/definitions/items/healingItems";
-import { Loots, type LootDefForType, type LootDefinition, type WeaponDefinition, type WeaponTypes } from "@common/definitions/loots";
 import { DEFAULT_SCOPE, Scopes, type ScopeDefinition } from "@common/definitions/items/scopes";
 import { Throwables, type ThrowableDefinition } from "@common/definitions/items/throwables";
+import { Loots, type LootDefForType, type LootDefinition, type WeaponDefinition, type WeaponTypes } from "@common/definitions/loots";
 import { Numeric } from "@common/utils/math";
 import { ExtendedMap, type AbstractConstructor, type GetEnumMemberName, type PredicateFor, type Timeout } from "@common/utils/misc";
 import { ItemType, type ReferenceTo, type ReifiableDef } from "@common/utils/objectDefinitions";
@@ -17,7 +18,6 @@ import { GunItem } from "./gunItem";
 import { InventoryItemBase } from "./inventoryItem";
 import { MeleeItem } from "./meleeItem";
 import { ThrowableItem } from "./throwableItem";
-import { DEFAULT_INVENTORY } from "@common/defaultInventory";
 
 export type ReifiableItem = InventoryItem | ReifiableDef<InventoryItem["definition"]>;
 
@@ -678,8 +678,8 @@ export class Inventory {
      * @param index The weapon index
      * @returns The weapon at the given index, undefined if empty
      */
-    getWeapon(index: number): InventoryItem | undefined {
-        return this.weapons[index];
+    getWeapon<N extends number>(index: N): InventoryItemMapping[InventorySlotTypings[N]] | undefined {
+        return this.weapons[index] as InventoryItemMapping[InventorySlotTypings[N]];
     }
 
     /**

@@ -95,7 +95,6 @@ export function equivLayer(
     }
 }
 
-
 export function equivalentLayers(
     referenceLayer: Layer,
     evalLayer: Layer,
