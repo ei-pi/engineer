@@ -1020,7 +1020,16 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
 
         const noMovementSmoothing = !GameConsole.getBuiltInCVar("cv_movement_smoothing");
 
-        if (noMovementSmoothing || isNew || data.forceRotation) this.container.rotation = this.rotation;
+        if (
+            isNew
+            || data.forceRotation
+            || (
+                noMovementSmoothing
+                && !(this.isActivePlayer && GameConsole.getBuiltInCVar("cv_responsive_rotation"))
+            )
+        ) {
+            this.container.rotation = this.rotation;
+        }
 
         if (this.isActivePlayer) {
             SoundManager.position = this.position;
