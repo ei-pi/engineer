@@ -1328,7 +1328,7 @@ export class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
     }
 
     override updateDebugGraphics(): void {
-        if (!DEBUG_CLIENT) return;
+        if (!DEBUG_CLIENT || !GameConsole.getBuiltInCVar("db_show_hitboxes_tf_buildings")) return;
 
         super.updateDebugGraphics();
 
@@ -1802,7 +1802,7 @@ export class TFDispenser extends TFBuilding<TFBuildingType.Dispenser> {
     }
 
     override updateDebugGraphics(): void {
-        if (!DEBUG_CLIENT) return;
+        if (!DEBUG_CLIENT || !GameConsole.getBuiltInCVar("db_show_hitboxes_tf_buildings")) return;
 
         super.updateDebugGraphics();
 
