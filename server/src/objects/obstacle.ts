@@ -239,7 +239,7 @@ export class Obstacle extends BaseGameObject.derive(ObjectCategory.Obstacle) {
                     definition.explosion,
                     this.position,
                     source,
-                    source.layer,
+                    this.layer,
                     {
                         weapon: weaponIsItem
                             ? weaponUsed
@@ -257,7 +257,7 @@ export class Obstacle extends BaseGameObject.derive(ObjectCategory.Obstacle) {
                     && definition.material === "pumpkin"
                 ) {
                     this.playMaterialDestroyedSound = false;
-                    this.game.addExplosion("pumpkin_explosion", this.position, source, source.layer);
+                    this.game.addExplosion("pumpkin_explosion", this.position, source, this.layer);
                 }
 
                 // Infected perk
