@@ -1079,10 +1079,10 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
 
                 this.distSinceLastFootstep = 0;
 
-                if (FloorTypes[floorType].particles && this.layer >= Layer.Ground) {
+                if (FloorTypes[floorType].particles) {
                     const options = {
                         frames: "ripple_particle",
-                        zIndex: ZIndexes.Ground + 0.9,
+                        zIndex: ZIndexes.BuildingsFloor + 0.9,
                         position: this.hitbox.randomPoint(),
                         lifetime: 1000,
                         layer: this.layer,
