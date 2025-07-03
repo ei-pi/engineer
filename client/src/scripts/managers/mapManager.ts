@@ -15,7 +15,6 @@ import { SuroiSprite, drawGroundGraphics, drawHitbox, toPixiCoords } from "../ut
 import { getTranslatedString } from "../utils/translations/translations";
 import { CameraManager } from "./cameraManager";
 import { GasManager, GasRender } from "./gasManager";
-import { ClientGrid } from "./grid";
 import { InputManager } from "./inputManager";
 import { SoundManager } from "./soundManager";
 import { UIManager } from "./uiManager";
@@ -63,8 +62,6 @@ class MapManagerClass {
 
     readonly teammateIndicators = new Map<number, SuroiSprite>();
     readonly teammateIndicatorContainer = new Container();
-
-    grid!: ClientGrid;
 
     private _width = 0;
     get width(): number { return this._width; }
@@ -508,8 +505,6 @@ class MapManagerClass {
         const width = this._width = mapPacket.width;
         const height = this._height = mapPacket.height;
 
-        // MapPacket better be received before any game objects
-        this.grid = new ClientGrid(width, height);
         this._objects = mapPacket.objects;
         this._places = mapPacket.places;
 
@@ -839,7 +834,6 @@ class MapManagerClass {
         this.pingsContainer.removeChildren();
         this.teammateIndicators.clear();
         this.teammateIndicatorContainer.removeChildren();
-        this.grid.reset();
     }
 }
 

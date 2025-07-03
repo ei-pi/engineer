@@ -1,7 +1,7 @@
 import { Layer, ZIndexes } from "@common/constants";
 import { BaseBullet, type BulletOptions } from "@common/utils/baseBullet";
 import { resolveStairInteraction } from "@common/utils/gameHelpers";
-import { RectangleHitbox } from "@common/utils/hitbox";
+import type { RectangleHitbox } from "@common/utils/hitbox";
 import { adjacentOrEqualLayer, isVisibleFromLayer } from "@common/utils/layer";
 import { EaseFunctions, Geometry, Numeric } from "@common/utils/math";
 import { isArray, type Timeout } from "@common/utils/misc";
@@ -316,7 +316,7 @@ export class Bullet extends BaseBullet {
             let noMask = true;
             for (
                 const building of (
-                    objects ??= Game.grid.intersectsHitbox(this._oldPosition, this.position)
+                    objects ??= Game.grid.intersectsLine(this._oldPosition, this.position)
                 )
             ) {
                 if (

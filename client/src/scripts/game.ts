@@ -1,4 +1,4 @@
-import { InputActions, InventoryMessages, Layer, ObjectCategory, TeamSize, ZIndexes } from "@common/constants";
+import { GameConstants, InputActions, InventoryMessages, Layer, ObjectCategory, TeamSize, ZIndexes } from "@common/constants";
 import { Badges, type BadgeDefinition } from "@common/definitions/badges";
 import { Emotes } from "@common/definitions/emotes";
 import { ArmorType } from "@common/definitions/items/armors";
@@ -31,7 +31,7 @@ import { GameConsole } from "./console/gameConsole";
 import { defaultClientCVars } from "./console/variables";
 import { CameraManager } from "./managers/cameraManager";
 import { GasManager, GasRender } from "./managers/gasManager";
-import type { ClientGrid } from "./managers/grid";
+import { ClientGrid } from "./managers/grid";
 import { InputManager } from "./managers/inputManager";
 import { MapManager } from "./managers/mapManager";
 import { ParticleManager } from "./managers/particleManager";
@@ -85,7 +85,7 @@ type Colors = Record<ColorKeys | "ghillie", Color>;
 export const Game = new (class Game {
     private _socket?: WebSocket;
 
-    get grid(): ClientGrid { return MapManager.grid; }
+    grid!: ClientGrid;
 
     readonly bullets = new Set<Bullet>();
     bulletsMarkedForDeletion: number[] = [];
@@ -364,6 +364,8 @@ export const Game = new (class Game {
             this.gameOver = false;
             this.spectating = false;
 
+            this.grid = new ClientGrid(GameConstants.maxPosition, GameConstants.maxPosition);
+
             for (const graph of Object.values(this.netGraph)) graph.clear();
 
             if (!UI_DEBUG_MODE) {
@@ -637,6 +639,7 @@ export const Game = new (class Game {
                 this.planes.clear();
                 this.playerNames.clear();
                 this._timeouts.clear();
+                this.grid.clear();
 
                 CameraManager.reset();
                 GasManager.reset();
@@ -1018,7 +1021,7 @@ export const Game = new (class Game {
 
             let hideSecondFloor = false;
 
-            for (const object of this.grid.intersectsHitbox(new CircleHitbox(interactionRange * 1.5, player.position))) {
+            for (const object of this.grid.pool) {
                 const { isLoot, isObstacle, isPlayer, isBuilding, isTFBuilding } = object;
                 const isInteractable = (isLoot || isObstacle || isPlayer || isTFBuilding) && object.canInteract(player);
 

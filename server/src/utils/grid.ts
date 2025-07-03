@@ -23,6 +23,8 @@ export class ServerGrid extends Grid<ObjectMapping> {
             this.game.warn(`[Grid] Tried to add object ${ObjectCategory[object.type]} again`);
         }
 
+        this.game.updateObjects = true;
+
         return res;
     }
 }
