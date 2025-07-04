@@ -67,7 +67,7 @@ export class Projectile extends BaseGameObject.derive(ObjectCategory.Projectile)
 
     protected _angularVelocity: number;
     protected _fuseTime: number;
-    protected readonly _obstaclesBelow = new Set<Obstacle | TFBuilding>();
+    protected readonly _obstaclesBelow = new Set<Obstacle | Building | TFBuilding>();
 
     readonly tfTeam: TFTeamObj;
     readonly tfAttributes: TFDamageConds;
@@ -182,9 +182,9 @@ export class Projectile extends BaseGameObject.derive(ObjectCategory.Projectile)
             const { object } = collision;
             if (!object.hitbox) continue;
 
-            const { isObstacle, isPlayer, isTFBuilding } = object;
+            const { isObstacle, isBuilding, isPlayer, isTFBuilding } = object;
 
-            if (isObstacle || isTFBuilding) {
+            if (isObstacle || isBuilding || isTFBuilding) {
                 if (isObstacle && object.definition.isStair) {
                     object.handleStairInteraction(this);
                     continue;
@@ -222,7 +222,7 @@ export class Projectile extends BaseGameObject.derive(ObjectCategory.Projectile)
         let sittingOnObstacle = false;
         // find obstacle with highest height
         for (const obstacle of this._obstaclesBelow) {
-            if (!obstacle.hitbox.collidesWith(this.hitbox) || obstacle.dead) {
+            if (!obstacle.hitbox?.collidesWith(this.hitbox) || obstacle.dead) {
                 this._obstaclesBelow.delete(obstacle);
                 continue;
             }

@@ -2,7 +2,7 @@
 
 This file is a report of all errors and missing keys in the translation files of this game.
 
-## 🇦🇱 Shqip (61% Complete) - ab.hjson
+## 🇦🇱 Shqip (62% Complete) - ab.hjson
 
 ### Invalid Keys
 
@@ -88,8 +88,6 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `create_team_force_start` is not defined
 - Key `create_team_ready` is not defined
 - Key `create_team_not_ready` is not defined
-- Key `flues` is not defined
-- Key `mp40` is not defined
 - Key `m16a4` is not defined
 - Key `region_oc` is not defined
 - Key `vaccine_syringe` is not defined
@@ -442,7 +440,7 @@ This file is a report of all errors and missing keys in the translation files of
 
 ### (No Undefined Keys)
 
-## 🇪🇸 Español (70% Complete) - es.hjson
+## 🇪🇸 Español (69% Complete) - es.hjson
 
 ### Invalid Keys
 
@@ -563,7 +561,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `partners` is not defined
 - Key `username_placeholder` is not defined
 
-## 🇪🇪 eesti (70% Complete) - et.hjson
+## 🇪🇪 eesti (69% Complete) - et.hjson
 
 ### Invalid Keys
 
@@ -975,7 +973,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `partners` is not defined
 - Key `username_placeholder` is not defined
 
-## 🇭🇰 🇲🇴 廣東話(香港/澳門) (64% Complete) - hk_mo.hjson
+## 🇭🇰 🇲🇴 廣東話(香港/澳門) (63% Complete) - hk_mo.hjson
 
 ### Invalid Keys
 
@@ -1312,8 +1310,6 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `create_team_force_start` is not defined
 - Key `create_team_ready` is not defined
 - Key `create_team_not_ready` is not defined
-- Key `radio` is not defined
-- Key `mp40` is not defined
 - Key `m16a4` is not defined
 - Key `region_oc` is not defined
 - Key `vaccine_syringe` is not defined
@@ -1991,8 +1987,6 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `tt_desc` is not defined
 - Key `create_team_force_start` is not defined
 - Key `create_team_not_ready` is not defined
-- Key `flues` is not defined
-- Key `mp40` is not defined
 - Key `region_oc` is not defined
 - Key `vaccine_syringe` is not defined
 - Key `vaccine_syringe_desc` is not defined
@@ -2056,7 +2050,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `partners` is not defined
 - Key `username_placeholder` is not defined
 
-## 🇷🇴 Română (81% Complete) - ro.hjson
+## 🇷🇴 Română (80% Complete) - ro.hjson
 
 ### Invalid Keys
 
@@ -2157,7 +2151,6 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `kf_destroyed` is not defined
 - Key `kf_building_dropped` is not defined
 - Key `tt_desc` is not defined
-- Key `mp40` is not defined
 - Key `m16a4` is not defined
 - Key `vaccine_syringe` is not defined
 - Key `vaccine_syringe_desc` is not defined
@@ -2383,7 +2376,6 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `tt_desc` is not defined
 - Key `create_team_force_start` is not defined
 - Key `create_team_not_ready` is not defined
-- Key `mp40` is not defined
 - Key `vaccine_syringe` is not defined
 - Key `vaccine_syringe_desc` is not defined
 - Key `second_wind` is not defined
