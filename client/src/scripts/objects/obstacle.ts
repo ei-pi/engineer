@@ -1,4 +1,4 @@
-import { ObjectCategory, RotationMode, ZIndexes } from "@common/constants";
+import { ObjectCategory, ZIndexes } from "@common/constants";
 import { MaterialSounds, type ObstacleDefinition } from "@common/definitions/obstacles";
 import type { Orientation, Variation } from "@common/typings";
 import { calculateDoorHitboxes } from "@common/utils/gameHelpers";
@@ -420,19 +420,11 @@ export class Obstacle extends GameObject.derive(ObjectCategory.Obstacle) {
             : this.definition.zIndex ?? ZIndexes.ObstaclesLayer1;
 
         if (this._door === undefined) {
-            if (definition.rotationMode === RotationMode.Full) {
-                this.hitbox = definition.hitbox.transformWithAngle(
-                    this.position,
-                    this.scale,
-                    this.rotation
-                );
-            } else {
-                this.hitbox = definition.hitbox.transform(
-                    this.position,
-                    this.scale,
-                    this.orientation
-                );
-            }
+            this.hitbox = definition.hitbox.transform(
+                this.position,
+                this.scale,
+                this.orientation
+            );
         }
 
         const pos = toPixiCoords(this.position);

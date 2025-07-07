@@ -1,6 +1,6 @@
 import type { Orientation } from "../typings";
-import { Collision, type CollisionResponse, Geometry, Numeric, type IntersectionResponse, Angle } from "./math";
-import { cloneDeepSymbol, cloneSymbol, type Mutable, type Cloneable, type DeepCloneable } from "./misc";
+import { Collision, Geometry, Numeric, type CollisionResponse, type IntersectionResponse } from "./math";
+import { cloneDeepSymbol, cloneSymbol, type Cloneable, type DeepCloneable, type Mutable } from "./misc";
 import { pickRandomInArray, randomFloat, randomPointInsideCircle } from "./random";
 import { Vec, type Vector } from "./vector";
 
@@ -275,8 +275,6 @@ export abstract class BaseHitbox<T extends HitboxType = HitboxType> implements D
      */
     abstract transform(position: Vector, scale?: number, orientation?: Orientation): Hitbox;
 
-    abstract transformWithAngle(position: Vector, scale: number, angle: number): Hitbox;
-
     /**
      * Scale this {@link Hitbox}.
      *
@@ -424,13 +422,6 @@ export class CircleHitbox extends BaseHitbox<HitboxType.Circle> {
         return new CircleHitbox(this.radius * scale, Vec.addAdjust(position, this.position, orientation));
     }
 
-    override transformWithAngle(position: Vector, scale: number, angle: number): CircleHitbox {
-        return new CircleHitbox(
-            this.radius * scale,
-            Vec.add(Vec.rotate(Vec.scale(this.position, scale), angle), position)
-        );
-    }
-
     override scale(scale: number): void {
         this.radius *= scale;
     }
@@ -551,11 +542,6 @@ export class RectangleHitbox extends BaseHitbox<HitboxType.Rect> {
         const rect = Geometry.transformRectangle(position, this.min, this.max, scale, orientation);
 
         return new RectangleHitbox(rect.min, rect.max);
-    }
-
-    override transformWithAngle(position: Vector, scale: number, angle: number): RectangleHitbox {
-        const ori = Angle.rotationToOrientation(angle);
-        return this.transform(position, scale, ori);
     }
 
     override scale(scale: number): void {
@@ -689,14 +675,6 @@ export class GroupHitbox<GroupType extends ShapeHitbox[] = ShapeHitbox[]> extend
         );
     }
 
-    override transformWithAngle(position: Vector, scale: number, angle: number): Hitbox {
-        this.position = position;
-
-        return new GroupHitbox(
-            ...this.hitboxes.map(hitbox => hitbox.transformWithAngle(position, scale, angle))
-        );
-    }
-
     override scale(scale: number): void {
         for (const hitbox of this.hitboxes) hitbox.scale(scale);
         this.updateBounds();
@@ -800,19 +778,8 @@ export class PolygonHitbox extends BaseHitbox<HitboxType.Polygon> {
     }
 
     override transform(position: Vector, scale = 1, orientation: Orientation = 0): PolygonHitbox {
-        const angle = Angle.orientationToRotation(orientation);
-        return this.transformWithAngle(position, scale, angle);
-    }
-
-    override transformWithAngle(position: Vector, scale: number, angle: number): PolygonHitbox {
         return new PolygonHitbox(
-            Geometry.transformPolygon(
-                position,
-                scale,
-                angle,
-                this.points,
-                this.center
-            )
+            this.points.map(point => Vec.scale(Vec.addAdjust(position, point, orientation), scale))
         );
     }
 

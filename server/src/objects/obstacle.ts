@@ -117,14 +117,8 @@ export class Obstacle extends BaseGameObject.derive(ObjectCategory.Obstacle) {
 
         const hitboxRotation = this.definition.rotationMode === RotationMode.Limited ? rotation as Orientation : 0;
 
-        const transform = (hitbox: Hitbox): Hitbox => {
-            if (definition.rotationMode === RotationMode.Full) {
-                return hitbox.transformWithAngle(this.position, this.scale, this.rotation);
-            }
-            return definition.hitbox.transform(this.position, this.scale, hitboxRotation);
-        };
-        this.hitbox = transform(definition.hitbox);
-        this.spawnHitbox = transform(definition.spawnHitbox ?? definition.hitbox);
+        this.hitbox = (definition.hitbox).transform(this.position, this.scale, hitboxRotation);
+        this.spawnHitbox = (definition.spawnHitbox ?? definition.hitbox).transform(this.position, this.scale, hitboxRotation);
 
         this.collidable = !definition.noCollisions;
 

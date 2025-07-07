@@ -61,16 +61,6 @@ export const Angle = Object.freeze({
      */
     orientationToRotation(orientation: number): number {
         return -this.normalize(orientation * halfπ);
-    },
-    /**
-     * Converts radians to the closest orientation
-     * @param radians An angle in radians
-     * @return The orientation
-     */
-    rotationToOrientation(radians: number): Orientation {
-        return Math.floor(
-            Numeric.fmod(radians + Math.PI * 0.25, τ) / (halfπ)
-        ) as Orientation;
     }
 });
 
@@ -85,12 +75,6 @@ export const Numeric = Object.freeze({
         return a >= 0
             ? a % n
             : (a % n + n) % n;
-    },
-    /**
-     * Returns the floating-point remainder of the division x / y
-     */
-    fmod(x: number, y: number) {
-        return x - Math.floor(x / y) * y;
     },
     /**
      * Interpolates between two values
