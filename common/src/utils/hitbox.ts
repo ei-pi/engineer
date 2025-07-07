@@ -1,6 +1,6 @@
 import type { Orientation } from "../typings";
-import { Collision, type CollisionResponse, Geometry, Numeric, type CollisionRecord, type IntersectionResponse } from "./math";
-import { cloneDeepSymbol, cloneSymbol, type Mutable, type Cloneable, type DeepCloneable } from "./misc";
+import { Collision, Geometry, Numeric, type CollisionRecord, type CollisionResponse, type IntersectionResponse } from "./math";
+import { cloneDeepSymbol, cloneSymbol, type Cloneable, type DeepCloneable, type Mutable } from "./misc";
 import { pickRandomInArray, randomFloat, randomPointInsideCircle } from "./random";
 import { Vec, type Vector } from "./vector";
 
@@ -24,12 +24,11 @@ export interface HitboxJSONMapping {
     }
     [HitboxType.Group]: {
         readonly type: HitboxType.Group
-        readonly hitboxes: Array<HitboxJSONMapping[HitboxType.Circle | HitboxType.Rect]>
+        readonly hitboxes: Array<HitboxJSONMapping[HitboxType.Circle | HitboxType.Rect | HitboxType.Polygon]>
     }
     [HitboxType.Polygon]: {
         readonly type: HitboxType.Polygon
         readonly points: Vector[]
-        readonly center: Vector
     }
 }
 
@@ -46,7 +45,8 @@ export type Hitbox = HitboxMapping[HitboxType];
 
 const intersectionFunctions: Array<
     Array<{
-        fn: (a: Hitbox, b: Hitbox) => CollisionResponse
+        checkFn: (a: Hitbox, b: Hitbox) => boolean
+        intersectionFn: (a: Hitbox, b: Hitbox) => CollisionResponse
         reverse: boolean
     }>
 > = [];
@@ -59,7 +59,11 @@ function setIntersectionFn<
 >(
     hitboxTypeA: A,
     hitboxTypeB: B,
-    fn: (
+    checkFn: (
+        a: AInst,
+        b: BInst,
+    ) => boolean,
+    intersectionFn: (
         a: AInst,
         b: BInst,
     ) => CollisionResponse
@@ -75,42 +79,124 @@ function setIntersectionFn<
     ): void => {
         intersectionFunctions[typeA] ??= [];
         intersectionFunctions[typeA][typeB] = {
-            fn: fn as (a: Hitbox, B: Hitbox) => CollisionResponse,
+            checkFn: checkFn as (a: Hitbox, B: Hitbox) => boolean,
+            intersectionFn: fn as (a: Hitbox, B: Hitbox) => CollisionResponse,
             reverse
         };
     };
-    setFunction(hitboxTypeA, hitboxTypeB, fn, false);
+    setFunction(hitboxTypeA, hitboxTypeB, intersectionFn, false);
 
     // @ts-expect-error shut up
     if (hitboxTypeA !== hitboxTypeB) {
-        setFunction(hitboxTypeB, hitboxTypeA, fn, true);
+        setFunction(hitboxTypeB, hitboxTypeA, intersectionFn, true);
     }
 }
 
-setIntersectionFn(HitboxType.Circle, HitboxType.Circle, (a, b) => {
-    return Collision.circleCircleIntersection(a.position, a.radius, b.position, b.radius);
-});
+setIntersectionFn(
+    HitboxType.Circle,
+    HitboxType.Circle,
+    (a, b) => {
+        return Collision.circleCollision(a.position, a.radius, b.position, b.radius);
+    },
+    (a, b) => {
+        return Collision.circleCircleIntersection(a.position, a.radius, b.position, b.radius);
+    }
+);
 
-setIntersectionFn(HitboxType.Circle, HitboxType.Rect, (a, b) => {
-    return Collision.rectCircleIntersection(b.min, b.max, a.position, a.radius);
-});
+setIntersectionFn(
+    HitboxType.Circle,
+    HitboxType.Rect,
+    (a, b) => {
+        return Collision.rectangleCollision(b.min, b.max, a.position, a.radius);
+    },
+    (a, b) => {
+        return Collision.rectCircleIntersection(b.min, b.max, a.position, a.radius);
+    }
+);
 
-setIntersectionFn(HitboxType.Rect, HitboxType.Rect, (a, b) => {
-    return Collision.rectRectIntersection(a.min, a.max, b.min, b.max);
-});
+setIntersectionFn(
+    HitboxType.Circle,
+    HitboxType.Polygon,
+    (a, b) => {
+        const rect = a.toRectangle();
+        if (!Collision.rectRectCollision(rect.min, rect.max, b.bounds.min, b.bounds.max)) return false;
 
-export type ShapeHitbox = CircleHitbox | RectangleHitbox; // | PolygonHitbox when i finish polygon hitbox branch :3
+        return Collision.circlePolygonCollision(a.position, a.radius, b.points, b.normals);
+    },
+    (a, b) => {
+        const rect = a.toRectangle();
+        if (!Collision.rectRectCollision(rect.min, rect.max, b.bounds.min, b.bounds.max)) return null;
 
-function getIntersection(hitboxA: ShapeHitbox, hitboxB: ShapeHitbox): CollisionResponse {
+        return Collision.circlePolygonIntersection(a.position, a.radius, b.center, b.points, b.normals);
+    }
+);
+
+setIntersectionFn(
+    HitboxType.Rect,
+    HitboxType.Rect,
+    (a, b) => {
+        return Collision.rectRectCollision(a.min, a.max, b.min, b.max);
+    },
+    (a, b) => {
+        return Collision.rectRectIntersection(a.min, a.max, b.min, b.max);
+    }
+);
+
+setIntersectionFn(
+    HitboxType.Rect,
+    HitboxType.Polygon,
+    (a, b) => {
+        if (!Collision.rectRectCollision(a.min, a.max, b.bounds.min, b.bounds.max)) return false;
+
+        // just convert the AABB to a polygon for now...
+        const poly = a.toPolygon();
+        return Collision.polygonPolygonCollision(poly.points, poly.normals, b.points, b.points);
+    },
+    (a, b) => {
+        const poly = a.toPolygon();
+        if (!Collision.rectRectCollision(a.min, a.max, b.bounds.min, b.bounds.max)) return null;
+
+        return Collision.polygonPolygonIntersection(poly.points, poly.normals, poly.center, b.points, b.points, b.center);
+    }
+);
+
+setIntersectionFn(
+    HitboxType.Polygon,
+    HitboxType.Polygon,
+    (a, b) => {
+        if (!Collision.rectRectCollision(a.bounds.min, a.bounds.max, b.bounds.min, b.bounds.max)) return false;
+
+        return Collision.polygonPolygonCollision(a.points, a.normals, b.points, b.points);
+    },
+    (a, b) => {
+        if (!Collision.rectRectCollision(a.bounds.min, a.bounds.max, b.bounds.min, b.bounds.max)) return null;
+
+        return Collision.polygonPolygonIntersection(a.points, a.normals, a.center, b.points, b.points, b.center);
+    }
+);
+
+export type ShapeHitbox = CircleHitbox | RectangleHitbox | PolygonHitbox;
+
+function collidesWith(hitboxA: ShapeHitbox, hitboxB: ShapeHitbox): boolean {
     const collisionFn = intersectionFunctions[hitboxA.type][hitboxB.type];
     if (!collisionFn) {
-        throw new Error(`${hitboxA.type} doesn't support intersection with ${hitboxB.type}`);
+        throw new Error(`${HitboxType[hitboxA.type]} doesn't support intersection with ${HitboxType[hitboxB.type]}`);
+    }
+    return collisionFn.reverse
+        ? collisionFn.checkFn(hitboxB, hitboxA)
+        : collisionFn.checkFn(hitboxA, hitboxB);
+}
+
+function getIntersection(hitboxA: ShapeHitbox, hitboxB: ShapeHitbox): CollisionResponse {
+    const collisionFn = intersectionFunctions[hitboxA.type]?.[hitboxB.type];
+    if (!collisionFn) {
+        throw new Error(`${HitboxType[hitboxA.type]} doesn't support intersection with ${HitboxType[hitboxB.type]}`);
     }
 
     const response: Mutable<CollisionResponse> = collisionFn.reverse
-        ? collisionFn.fn(hitboxB, hitboxA)
-        : collisionFn.fn(hitboxA, hitboxB);
-    if (response && collisionFn.reverse) {
+        ? collisionFn.intersectionFn(hitboxB, hitboxA)
+        : collisionFn.intersectionFn(hitboxA, hitboxB);
+    if (response !== null && collisionFn.reverse) {
         response.dir = Vec.invert(response.dir);
     }
     return response;
@@ -118,6 +204,41 @@ function getIntersection(hitboxA: ShapeHitbox, hitboxB: ShapeHitbox): CollisionR
 
 export abstract class BaseHitbox<T extends HitboxType = HitboxType> implements DeepCloneable<HitboxMapping[T]>, Cloneable<HitboxMapping[T]> {
     abstract type: HitboxType;
+
+    /**
+     * Checks if this {@link Hitbox} collides with another one
+     * @param that The other {@link Hitbox}
+     * @return `true` if both {@link Hitbox}es collide
+     */
+    collidesWith(this: Hitbox, that: Hitbox): boolean {
+        if (that.type === HitboxType.Group) {
+            if (this.type === HitboxType.Group) {
+                // check for the group hitbox AABB first as an optimization
+                if (!collidesWith(this.bounds, that.bounds)) return false;
+
+                for (const hitboxA of this.hitboxes) {
+                    for (const hitboxB of that.hitboxes) {
+                        if (collidesWith(hitboxA, hitboxB)) return true;
+                    }
+                }
+            } else {
+                if (!collidesWith(this, that.bounds)) return false;
+
+                for (const hitbox of that.hitboxes) {
+                    if (collidesWith(this, hitbox)) return true;
+                }
+            }
+            return false;
+        } else if (this.type === HitboxType.Group) {
+            if (!collidesWith(this.bounds, that)) return false;
+            for (const hitbox of this.hitboxes) {
+                if (collidesWith(hitbox, that)) return true;
+            }
+            return false;
+        }
+
+        return collidesWith(this, that);
+    }
 
     abstract toJSON(): HitboxJSONMapping[T];
 
@@ -130,19 +251,12 @@ export abstract class BaseHitbox<T extends HitboxType = HitboxType> implements D
                 return new RectangleHitbox(data.min, data.max);
             case HitboxType.Group:
                 return new GroupHitbox(
-                    ...data.hitboxes.map(d => BaseHitbox.fromJSON<HitboxType.Circle | HitboxType.Rect>(d))
+                    ...data.hitboxes.map(d => BaseHitbox.fromJSON<HitboxType.Circle | HitboxType.Rect | HitboxType.Polygon>(d))
                 );
             case HitboxType.Polygon:
                 return new PolygonHitbox(data.points);
         }
     }
-
-    /**
-     * Checks if this {@link Hitbox} collides with another one
-     * @param that The other {@link Hitbox}
-     * @return `true` if both {@link Hitbox}es collide
-     */
-    abstract collidesWith(that: Hitbox): boolean;
 
     /**
      * Resolve collision between {@link Hitbox}es.
@@ -191,7 +305,22 @@ export abstract class BaseHitbox<T extends HitboxType = HitboxType> implements D
      * @param that The other {@link Hitbox}
      * @return An array of intersection responses, only has more than 1 item for {@link GroupHitbox}
      */
-    abstract getIntersection(hitbox: Hitbox): CollisionResponse;
+    getIntersection(this: ShapeHitbox, that: Hitbox): CollisionResponse {
+        if (that.type === HitboxType.Group) {
+            let intersection: CollisionResponse = null;
+            for (const hitbox of that.hitboxes) {
+                const hit = getIntersection(this, hitbox);
+                if (intersection === null) {
+                    intersection = hit;
+                } else if (hit !== null && intersection.pen < hit.pen) {
+                    intersection = hit;
+                }
+            }
+            return intersection;
+        } else {
+            return getIntersection(this, that);
+        }
+    }
 
     /**
      * Check if a line intersects with this {@link Hitbox}.
@@ -247,24 +376,15 @@ export class CircleHitbox extends BaseHitbox<HitboxType.Circle> {
         };
     }
 
-    override collidesWith(that: Hitbox): boolean {
-        switch (that.type) {
-            case HitboxType.Circle:
-                return Collision.circleCollision(that.position, that.radius, this.position, this.radius);
-            case HitboxType.Rect:
-                return Collision.rectangleCollision(that.min, that.max, this.position, this.radius);
-            case HitboxType.Group:
-                return that.collidesWith(this);
-            case HitboxType.Polygon:
-                // TODO: proper circle to polygon detection
-                return that.collidesWith(this.toRectangle());
-        }
-    }
-
     override resolveCollision(that: Hitbox): void {
         switch (that.type) {
             case HitboxType.Circle: {
-                const collision = Collision.circleCircleIntersection(this.position, this.radius, that.position, that.radius);
+                const collision = Collision.circleCircleIntersection(
+                    this.position,
+                    this.radius,
+                    that.position,
+                    that.radius
+                );
 
                 if (collision) {
                     this.position = Vec.sub(this.position, Vec.scale(collision.dir, collision.pen));
@@ -272,7 +392,12 @@ export class CircleHitbox extends BaseHitbox<HitboxType.Circle> {
                 break;
             }
             case HitboxType.Rect: {
-                const collision = Collision.rectCircleIntersection(that.min, that.max, this.position, this.radius);
+                const collision = Collision.rectCircleIntersection(
+                    that.min,
+                    that.max,
+                    this.position,
+                    this.radius
+                );
                 if (collision) {
                     this.position = Vec.sub(this.position, Vec.scale(collision.dir, collision.pen));
                 }
@@ -283,6 +408,20 @@ export class CircleHitbox extends BaseHitbox<HitboxType.Circle> {
                     if (this.collidesWith(hitbox)) {
                         this.resolveCollision(hitbox);
                     }
+                }
+                break;
+            }
+            case HitboxType.Polygon: {
+                const collision = Collision.circlePolygonIntersection(
+                    this.position,
+                    this.radius,
+                    that.center,
+                    that.points,
+                    that.normals,
+                    that.center
+                );
+                if (collision) {
+                    this.position = Vec.sub(this.position, Vec.scale(collision.dir, collision.pen));
                 }
                 break;
             }
@@ -313,10 +452,6 @@ export class CircleHitbox extends BaseHitbox<HitboxType.Circle> {
 
     override scale(scale: number): CircleHitbox {
         return new CircleHitbox(this.radius * scale, Vec.clone(this.position));
-    }
-
-    override getIntersection(hitbox: ShapeHitbox): CollisionResponse {
-        return getIntersection(this, hitbox);
     }
 
     override intersectsLine(a: Vector, b: Vector): IntersectionResponse {
@@ -393,18 +528,6 @@ export class RectangleHitbox extends BaseHitbox<HitboxType.Rect> {
         };
     }
 
-    override collidesWith(that: Hitbox): boolean {
-        switch (that.type) {
-            case HitboxType.Circle:
-                return Collision.rectangleCollision(this.min, this.max, that.position, that.radius);
-            case HitboxType.Rect:
-                return Collision.rectRectCollision(that.min, that.max, this.min, this.max);
-            case HitboxType.Group:
-            case HitboxType.Polygon:
-                return that.collidesWith(this);
-        }
-    }
-
     override resolveCollision(that: Hitbox): void {
         switch (that.type) {
             case HitboxType.Circle: {
@@ -475,10 +598,6 @@ export class RectangleHitbox extends BaseHitbox<HitboxType.Rect> {
         );
     }
 
-    override getIntersection(hitbox: ShapeHitbox): CollisionResponse {
-        return getIntersection(this, hitbox);
-    }
-
     override intersectsLine(a: Vector, b: Vector): IntersectionResponse {
         return Collision.lineIntersectsRect(a, b, this.min, this.max);
     }
@@ -492,6 +611,20 @@ export class RectangleHitbox extends BaseHitbox<HitboxType.Rect> {
 
     override toRectangle(): RectangleHitbox {
         return this.clone();
+    }
+
+    vertices(): Vector[] {
+        const { min, max } = this;
+        return [
+            Vec.create(min.x, min.y),
+            Vec.create(max.x, min.y),
+            Vec.create(max.x, max.y),
+            Vec.create(min.x, max.y)
+        ];
+    }
+
+    toPolygon(): PolygonHitbox {
+        return new PolygonHitbox(this.vertices());
     }
 
     override isPointInside(point: Vector): boolean {
@@ -533,6 +666,12 @@ export class GroupHitbox<GroupType extends ShapeHitbox[] = ShapeHitbox[]> extend
     position = Vec.create(0, 0);
     hitboxes: GroupType;
 
+    /**
+     * !!!NOTE: IF YOU UPDATE ANY HITBOX INSIDE {@link GroupHitbox.hitboxes}
+     * YOU MUST CALL `{@link GroupHitbox.updateBounds} TO RECALCULATE THIS!
+     */
+    bounds: RectangleHitbox;
+
     static simple<ChildType extends readonly ShapeHitbox[] = readonly ShapeHitbox[]>(...hitboxes: ChildType): HitboxJSONMapping[HitboxType.Group] {
         return {
             type: HitboxType.Group,
@@ -545,6 +684,12 @@ export class GroupHitbox<GroupType extends ShapeHitbox[] = ShapeHitbox[]> extend
         // yes? no? maybe?
         // if (hitboxes.length === 0) throw new class StupidityError extends Error {} ("you're stupid");
         this.hitboxes = hitboxes;
+
+        this.bounds = this.toRectangle();
+    }
+
+    updateBounds(): void {
+        this.bounds = this.toRectangle();
     }
 
     override toJSON(): HitboxJSONMapping[HitboxType.Group] {
@@ -552,10 +697,6 @@ export class GroupHitbox<GroupType extends ShapeHitbox[] = ShapeHitbox[]> extend
             type: HitboxType.Group,
             hitboxes: this.hitboxes.map(hitbox => hitbox.toJSON())
         };
-    }
-
-    override collidesWith(that: Hitbox): boolean {
-        return this.hitboxes.some(hitbox => hitbox.collidesWith(that));
     }
 
     override resolveCollision(that: Hitbox): void {
@@ -578,6 +719,8 @@ export class GroupHitbox<GroupType extends ShapeHitbox[] = ShapeHitbox[]> extend
                         case HitboxType.Rect:
                             newRecord = Collision.distanceBetweenRectangleCircle(that.min, that.max, hitbox.position, hitbox.radius);
                             break;
+                        default:
+                            this.throwUnknownSubclassError(that);
                     }
                     break;
                 case HitboxType.Rect:
@@ -587,8 +730,13 @@ export class GroupHitbox<GroupType extends ShapeHitbox[] = ShapeHitbox[]> extend
                             break;
                         case HitboxType.Rect:
                             newRecord = Collision.distanceBetweenRectangles(that.min, that.max, hitbox.min, hitbox.max);
+                            break;
+                        default:
+                            this.throwUnknownSubclassError(that);
                     }
                     break;
+                default:
+                    this.throwUnknownSubclassError(that);
             }
 
             if (newRecord.distance < distance) {
@@ -674,66 +822,57 @@ export class PolygonHitbox extends BaseHitbox<HitboxType.Polygon> {
     override readonly type = HitboxType.Polygon;
 
     points: Vector[];
+    normals: Vector[];
     center: Vector;
+    /**
+     * !!!NOTE: IF YOU UPDATE ANY HITBOX INSIDE {@link GroupHitbox.hitboxes}
+     * YOU MUST CALL `{@link GroupHitbox.updateBounds} TO RECALCULATE THIS!
+     */
+    bounds: RectangleHitbox;
 
-    static simple(points: Vector[], center = Vec.create(0, 0)): HitboxJSONMapping[HitboxType.Polygon] {
+    static simple(points: Vector[]): HitboxJSONMapping[HitboxType.Polygon] {
         return {
             type: HitboxType.Polygon,
-            points,
-            center
+            points
         };
     }
 
-    constructor(points: Vector[], center = Vec.create(0, 0)) {
+    constructor(points: Vector[]) {
         super();
-        this.points = points;
-        this.center = center;
+        const isCCW = Geometry.isTriangleCounterClockWise(
+            points[0],
+            points[1],
+            points[2]
+        );
+        this.points = isCCW ? [...points] : [...points].reverse();
+        this.normals = Geometry.polygonNormals(this.points);
+        this.center = Geometry.polygonCenter(this.points);
+        this.bounds = this.toRectangle();
+    }
+
+    updateBounds(): void {
+        this.bounds = this.toRectangle();
     }
 
     override toJSON(): HitboxJSONMapping[HitboxType.Polygon] {
         return {
             type: this.type,
-            points: this.points.map(point => Vec.clone(point)),
-            center: this.center
+            points: this.points.map(point => Vec.clone(point))
         };
-    }
-
-    override collidesWith(that: Hitbox): boolean {
-        switch (that.type) {
-            case HitboxType.Rect: {
-                if (this.isPointInside(that.min) || this.isPointInside(that.max)) return true;
-                const length = this.points.length;
-                for (let i = 0; i < length; i++) {
-                    const a = this.points[i];
-                    if (that.isPointInside(a)) return true;
-                    const b = this.points[(i + 1) % length];
-
-                    if (Collision.lineIntersectsRectTest(b, a, that.min, that.max)) {
-                        return true;
-                    }
-                }
-                return false;
-            }
-            case HitboxType.Group:
-            case HitboxType.Circle: {
-                return that.collidesWith(this);
-            }
-        }
-        this.throwUnknownSubclassError(that);
     }
 
     override resolveCollision(that: Hitbox): void {
         this.throwUnknownSubclassError(that);
     }
 
-    override distanceTo(that: CircleHitbox | RectangleHitbox): CollisionRecord {
+    override distanceTo(that: Hitbox): CollisionRecord {
         this.throwUnknownSubclassError(that);
     }
 
     override clone(deep = true): PolygonHitbox {
         return new PolygonHitbox(
             deep
-                ? this.points.map(Vec.clone)
+                ? this.points.map(v => Vec.clone(v))
                 : this.points
         );
     }
@@ -750,12 +889,8 @@ export class PolygonHitbox extends BaseHitbox<HitboxType.Polygon> {
         );
     }
 
-    override getIntersection(hitbox: Hitbox): CollisionResponse {
-        this.throwUnknownSubclassError(hitbox);
-    }
-
-    override intersectsLine(_a: Vector, _b: Vector): IntersectionResponse {
-        throw new Error("Operation not supported");
+    override intersectsLine(a: Vector, b: Vector): IntersectionResponse {
+        return Collision.lineIntersectsPolygon(a, b, this.points);
     }
 
     override randomPoint(): Vector {
@@ -770,35 +905,12 @@ export class PolygonHitbox extends BaseHitbox<HitboxType.Polygon> {
     }
 
     override toRectangle(): RectangleHitbox {
-        const min = Vec.create(Number.MAX_VALUE, Number.MAX_VALUE);
-        const max = Vec.create(0, 0);
-        for (const point of this.points) {
-            min.x = Numeric.min(min.x, point.x);
-            min.y = Numeric.min(min.y, point.y);
-            max.x = Numeric.max(max.x, point.x);
-            max.y = Numeric.max(max.y, point.y);
-        }
-
+        const { min, max } = Geometry.polygonToRectangle(this.points);
         return new RectangleHitbox(min, max);
     }
 
     override isPointInside(point: Vector): boolean {
-        const { x, y } = point;
-        let inside = false;
-        const count = this.points.length;
-        // take first and last
-        // then take second and second last
-        // so on
-        for (let i = 0, j = count - 1; i < count; j = i++) {
-            const { x: xi, y: yi } = this.points[i];
-            const { x: xj, y: yj } = this.points[j];
-
-            if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) {
-                inside = !inside;
-            }
-        }
-
-        return inside;
+        return Collision.pointInsidePolygon(point, this.points);
     }
 
     override getCenter(): Vector {

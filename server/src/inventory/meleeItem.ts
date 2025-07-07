@@ -1,17 +1,11 @@
 import { AnimationType, FireMode, GameConstants } from "@common/constants";
 import type { MeleeDefinition } from "@common/definitions/items/melees";
 import { PerkIds } from "@common/definitions/items/perks";
-import { CircleHitbox } from "@common/utils/hitbox";
-import { adjacentOrEquivLayer } from "@common/utils/layer";
-import { Numeric } from "@common/utils/math";
+import { getMeleeHitbox, getMeleeTargets } from "@common/utils/gameHelpers";
 import { ItemType, type ReifiableDef } from "@common/utils/objectDefinitions";
-import { Vec } from "@common/utils/vector";
-import type { Building } from "../objects/building";
+import type { ObjectMapping } from "../objects/gameObject";
 import type { ItemData } from "../objects/loot";
-import type { Obstacle } from "../objects/obstacle";
 import type { Player } from "../objects/player";
-import type { Projectile } from "../objects/projectile";
-import type { TFBuilding } from "../objects/tfBuilding";
 import { InventoryItemBase } from "./inventoryItem";
 
 /**
@@ -78,71 +72,45 @@ export class MeleeItem extends InventoryItemBase.derive(ItemType.Melee) {
         this.owner.game.addTimeout((): void => {
             if (!satisfiesPreflights()) return;
 
-            type MeleeObject = Player | Obstacle | TFBuilding | Building | Projectile;
+            const hitbox = getMeleeHitbox(owner, definition);
+            const objects = owner.game.grid.intersectsHitbox(hitbox);
+            const targets = getMeleeTargets<ObjectMapping>(hitbox, definition, owner, owner.game.teamMode, objects);
 
-            const position = Vec.add(
-                owner.position,
-                Vec.scale(Vec.rotate(definition.offset, owner.rotation), owner.sizeMod)
-            );
-            const hitbox = new CircleHitbox(definition.radius * owner.sizeMod, position);
-            const targets: MeleeObject[] = [];
+            for (const target of targets) {
+                const object = target.object;
 
-            for (const object of owner.game.grid.intersectsHitbox(hitbox)) {
-                if (
-                    (object.dead && !(object.isBuilding && object.definition.hasDamagedCeiling))
-                    || object === owner
-                    || !(object.isPlayer || object.isObstacle || object.isBuilding || object.isTFBuilding || object.isProjectile)
-                    || !object.damageable
-                    || (object.isObstacle && (object.definition.isStair || object.definition.noMeleeCollision))
-                    || !adjacentOrEquivLayer(object, owner.layer)
-                    || !object.hitbox?.collidesWith(hitbox)
-                ) continue;
-
-                targets.push(object);
-            }
-
-            targets.sort((a, b) => {
-                if (owner.game.teamMode && a.isPlayer && a.teamID === owner.teamID) return Infinity;
-                if (owner.game.teamMode && b.isPlayer && b.teamID === owner.teamID) return -Infinity;
-
-                return (a.hitbox?.distanceTo(owner.hitbox).distance ?? 0) - (b.hitbox?.distanceTo(owner.hitbox).distance ?? 0);
-            });
-
-            const numTargets = Numeric.min(targets.length, definition.maxTargets ?? 1);
-            for (let i = 0; i < numTargets; i++) {
-                const target = targets[i];
                 let multiplier = 1;
 
                 multiplier *= this.owner.mapPerkOrDefault(PerkIds.Berserker, ({ damageMod }) => damageMod, 1);
                 multiplier *= this.owner.mapPerkOrDefault(PerkIds.Lycanthropy, ({ damageMod }) => damageMod, 1);
                 multiplier *= this.owner.mapPerkOrDefault(PerkIds.Infected, ({ damageMod }) => damageMod, 1);
 
-                if (target.isObstacle) {
-                    multiplier *= definition.piercingMultiplier !== undefined && target.definition.impenetrable
+                if (object.isObstacle) {
+                    multiplier *= definition.piercingMultiplier !== undefined && object.definition.impenetrable
                         ? definition.piercingMultiplier
                         : definition.obstacleMultiplier;
 
-                    if (target.definition.material === "ice") {
+                    if (object.definition.material === "ice") {
                         multiplier *= definition.iceMultiplier ?? 0.01;
                     }
                 }
 
-                if (target.isTFBuilding) {
+                if (object.isTFBuilding) {
                     multiplier *= definition.tfBuildingMultiplier ?? 1;
                 }
 
-                if (target.isProjectile) {
+                if (object.isProjectile) {
                     multiplier *= definition.obstacleMultiplier;
                 }
 
-                const notDead = !target.dead;
+                const notDead = !object.dead;
 
-                if (target.isPlayer && notDead) {
-                    const record = this.hitRecords.get(target);
+                if (object.isPlayer && notDead) {
+                    const record = this.hitRecords.get(object);
                     const now = this.owner.game.now;
 
                     if (record === undefined) {
-                        this.hitRecords.set(target, [now, 1]);
+                        this.hitRecords.set(object, [now, 1]);
                     } else {
                         if (now - record[0] > GameConstants.player.noisyMeleeFadeTime) {
                             record[1] = 1;
@@ -154,22 +122,22 @@ export class MeleeItem extends InventoryItemBase.derive(ItemType.Melee) {
                     }
                 }
 
-                target.damage({
+                object.damage({
                     amount: definition.damage * multiplier,
                     source: owner,
                     weaponUsed: this,
                     tfAttributes: owner.statusFx.asDamageConds()
                 });
 
-                if (target.isObstacle && notDead) {
-                    target.interact(this.owner);
+                if (object.isObstacle && notDead) {
+                    object.interact(this.owner);
                 }
             }
 
-            if (numTargets > 0 && definition.onHitExplosion !== undefined) {
+            if (targets.length > 0 && definition.onHitExplosion !== undefined) {
                 owner.game.addExplosion(
                     definition.onHitExplosion,
-                    position,
+                    targets[0].position,
                     owner,
                     owner.layer,
                     {

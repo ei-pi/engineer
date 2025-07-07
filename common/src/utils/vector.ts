@@ -117,6 +117,15 @@ export const Vec = Object.freeze({
         return a.x * b.x + a.y * b.y;
     },
     /**
+     * Performs the cross product between two vectors, returning the result. This operation is anticommutative
+     * @param a The first `Vector`
+     * @param b The second `Vector`
+     * @returns The result of performing the cross product
+     */
+    crossProduct(a: Vector, b: Vector): number {
+        return a.x * b.y - a.y * b.x;
+    },
+    /**
      * Projects a `Vector` onto another
      * @param projected The `Vector` to be projected
      * @param projectOnto The `Vector` that will be projected onto

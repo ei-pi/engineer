@@ -1,6 +1,6 @@
 import type { Layer } from "../constants";
-import { PolygonHitbox, RectangleHitbox, type Hitbox } from "./hitbox";
-import { Collision, Numeric } from "./math";
+import { HitboxType, PolygonHitbox, RectangleHitbox, type Hitbox, type HitboxJSONMapping } from "./hitbox";
+import { Collision, Geometry, Numeric } from "./math";
 import { randomBoolean, randomFloat, SeededRandom } from "./random";
 import { Vec, type Vector } from "./vector";
 
@@ -158,7 +158,7 @@ export class Terrain {
 
         // add rivers
         for (const river of rivers) {
-            const rect = river.bankHitbox.toRectangle();
+            const rect = river.bankHitbox.bounds;
 
             const min = this._roundToCells(rect.min);
             const max = this._roundToCells(rect.max);
@@ -305,10 +305,10 @@ function catmullRom(t: number, p0: number, p1: number, p2: number, p3: number): 
     return 0.5 * (2 * p1 + t * (p2 - p0) + tSquared * (2 * p0 - 5 * p1 + 4 * p2 - p3) + tSquared * t * (3 * p1 - 3 * p2 + p3 - p0));
 }
 
-function clipRayToPoly(point: Vector, direction: Vector, polygon: PolygonHitbox): Vector {
+function clipRayToPoly(point: Vector, direction: Vector, polygon: readonly Vector[]): Vector {
     const end = Vec.add(point, direction);
-    if (!polygon.isPointInside(end)) {
-        const t = Collision.rayIntersectsPolygon(point, direction, polygon.points);
+    if (!Collision.pointInsidePolygon(end, polygon)) {
+        const t = Collision.rayIntersectsPolygon(point, direction, polygon);
         if (t) {
             return Vec.scale(direction, t);
         }
@@ -316,11 +316,85 @@ function clipRayToPoly(point: Vector, direction: Vector, polygon: PolygonHitbox)
     return direction;
 }
 
+type PolygonJSON = HitboxJSONMapping[HitboxType.Polygon];
+
+/**
+ * Simpler polygon hitbox for rivers... with the old hacky methods to handle concave polygons...
+ * Since now the polygon hitbox has actual proper collision but only for convex
+ */
+export class RiverPolygon implements PolygonJSON {
+    readonly type = HitboxType.Polygon;
+
+    points: Vector[];
+
+    bounds: RectangleHitbox;
+
+    constructor(points: Vector[]) {
+        this.points = points;
+
+        const { min, max } = Geometry.polygonToRectangle(this.points);
+        this.bounds = new RectangleHitbox(min, max);
+    }
+
+    isPointInside(point: Vector): boolean {
+        return Collision.pointInsidePolygon(point, this.points);
+    }
+
+    collidesWith(that: Hitbox): boolean {
+        let thatPoints: Vector[];
+        const thisPoints = this.points;
+
+        switch (that.type) {
+            case HitboxType.Rect:
+                thatPoints = that.vertices();
+                break;
+            case HitboxType.Circle:
+                thatPoints = that.toRectangle().vertices();
+                break;
+            case HitboxType.Polygon:
+                thatPoints = that.points;
+                break;
+            case HitboxType.Group:
+                for (const hitbox of that.hitboxes) {
+                    if (this.collidesWith(hitbox)) return true;
+                }
+                return false;
+        }
+
+        for (let i = 0; i < thatPoints.length; i++) {
+            const a = thatPoints[i];
+            if (this.isPointInside(a)) return true;
+            const b = thatPoints[(i + 1) % thatPoints.length];
+
+            for (let j = 0; j < thisPoints.length; j++) {
+                const a2 = thisPoints[j];
+                const b2 = thisPoints[(j + 1) % thisPoints.length];
+
+                if (Collision.lineIntersectsLine(a, b, a2, b2)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    randomPoint(): Vector {
+        const rect = this.bounds;
+        let point: Vector;
+
+        do {
+            point = rect.randomPoint();
+        } while (!this.isPointInside(point));
+
+        return point;
+    }
+}
+
 export class River {
     readonly bankWidth: number;
 
-    readonly waterHitbox?: PolygonHitbox;
-    readonly bankHitbox: PolygonHitbox;
+    readonly waterHitbox?: RiverPolygon;
+    readonly bankHitbox: RiverPolygon;
 
     readonly isTrail: boolean;
 
@@ -380,13 +454,13 @@ export class River {
                 width = (1 + end ** 3 * 1.5) * this.width;
             }
 
-            const calculatePoints = (width: number, hitbox: PolygonHitbox | undefined, points: Vector[]): void => {
+            const calculatePoints = (width: number, hitbox: RiverPolygon | undefined, points: Vector[]): void => {
                 let ray1 = Vec.scale(normal, width);
                 let ray2 = Vec.scale(normal, -width);
 
                 if (hitbox) {
-                    ray1 = clipRayToPoly(current, ray1, hitbox);
-                    ray2 = clipRayToPoly(current, ray2, hitbox);
+                    ray1 = clipRayToPoly(current, ray1, hitbox.points);
+                    ray2 = clipRayToPoly(current, ray2, hitbox.points);
                 }
 
                 points[i] = Vec.add(current, ray1);
@@ -402,8 +476,8 @@ export class River {
             calculatePoints(width + bankWidth, collidingRiver?.bankHitbox, bankPoints);
         }
 
-        this.waterHitbox = isRiver ? new PolygonHitbox(waterPoints) : undefined;
-        this.bankHitbox = new PolygonHitbox(bankPoints);
+        this.waterHitbox = isRiver ? new RiverPolygon(waterPoints) : undefined;
+        this.bankHitbox = new RiverPolygon(bankPoints);
     }
 
     getControlPoints(t: number): {

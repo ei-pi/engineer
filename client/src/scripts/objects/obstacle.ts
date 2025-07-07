@@ -2,8 +2,7 @@ import { ObjectCategory, ZIndexes } from "@common/constants";
 import { MaterialSounds, type ObstacleDefinition } from "@common/definitions/obstacles";
 import type { Orientation, Variation } from "@common/typings";
 import { calculateDoorHitboxes } from "@common/utils/gameHelpers";
-import type { RectangleHitbox } from "@common/utils/hitbox";
-import { HitboxType, type Hitbox } from "@common/utils/hitbox";
+import { HitboxType, type Hitbox, type RectangleHitbox } from "@common/utils/hitbox";
 import { equivLayer } from "@common/utils/layer";
 import { Angle, EaseFunctions, Numeric } from "@common/utils/math";
 import type { Timeout } from "@common/utils/misc";
@@ -421,7 +420,11 @@ export class Obstacle extends BaseGameObject.derive(ObjectCategory.Obstacle) {
             : this.definition.zIndex ?? ZIndexes.ObstaclesLayer1;
 
         if (this._door === undefined) {
-            this.hitbox = definition.hitbox.transform(this.position, this.scale, this.orientation);
+            this.hitbox = definition.hitbox.transform(
+                this.position,
+                this.scale,
+                this.orientation
+            );
         }
 
         const pos = toPixiCoords(this.position);

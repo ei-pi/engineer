@@ -10,6 +10,7 @@ import type { TFBuildingDefinition } from "../definitions/tf/tfBuildings";
 import type { Orientation } from "../typings";
 import type { CircleHitbox, Hitbox } from "./hitbox";
 import type { AbstractConstructor, Constructor, PredicateFor } from "./misc";
+import type { TFTeamObj } from "./tfTeam";
 import type { Vector } from "./vector";
 
 export type BaseGameObject = InstanceType<ReturnType<typeof makeGameObjectTemplate>>;
@@ -43,16 +44,20 @@ export type CommonObjectMapping = {
         layer: Layer
         id: number
         hitbox?: Hitbox
+        damageable?: boolean
     }
 } & {
     [ObjectCategory.Player]: {
         readonly hitbox: CircleHitbox
+        readonly tfTeam: TFTeamObj
         readonly activeItemDefinition: WeaponDefinition
         readonly backEquippedMelee?: MeleeDefinition
+        readonly sizeMod: number
+        readonly teamID?: number
     }
     [ObjectCategory.Obstacle]: {
         readonly definition: ObstacleDefinition
-        hitbox: Hitbox
+        readonly hitbox: Hitbox
     }
     [ObjectCategory.DeathMarker]: object
     [ObjectCategory.Loot]: {
@@ -61,7 +66,7 @@ export type CommonObjectMapping = {
     [ObjectCategory.Building]: {
         readonly definition: BuildingDefinition
         orientation: Orientation
-        hitbox?: Hitbox
+        readonly hitbox?: Hitbox
     }
     [ObjectCategory.Decal]: {
         readonly definition: DecalDefinition
@@ -69,12 +74,14 @@ export type CommonObjectMapping = {
     [ObjectCategory.Parachute]: object
     [ObjectCategory.Projectile]: {
         readonly definition: ThrowableDefinition
+        readonly hitbox: Hitbox
     }
     [ObjectCategory.SyncedParticle]: {
         readonly definition: SyncedParticleDefinition
     }
     [ObjectCategory.TFBuilding]: {
         readonly definition: TFBuildingDefinition
+        readonly tfTeam: TFTeamObj
     }
 };
 

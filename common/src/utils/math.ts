@@ -54,6 +54,11 @@ export const Angle = Object.freeze({
     radiansToDegrees(radians: number): number {
         return radians / π * 180;
     },
+    /**
+     * Converts an orientation to radians
+     * @param orientation The orientation
+     * @return The rotation in radians
+     */
     orientationToRotation(orientation: number): number {
         return -this.normalize(orientation * halfπ);
     }
@@ -218,7 +223,6 @@ export const Geometry = Object.freeze({
             max: Vec.addAdjust(pos, max, orientation)
         };
     },
-
     /**
      * Checks whether a point is within an observer's field of view
      * @param viewerPosition The viewer's position
@@ -254,6 +258,151 @@ export const Geometry = Object.freeze({
         const deltaSq = Vec.squaredLength(delta);
 
         return cosDiff * cosDiff > deltaSq * cosHalfFov * cosHalfFov;
+    },
+    /**
+     * Transform a polygon by a given position, scale and angle
+     * @param position The position to transform the rectangle by
+     * @param scale The scale to scale the polygon by
+     * @param angle The angle to rotate the polygon
+     * @param points The vertices of the polygon you want to rotate
+     * @return A new Polygon transformed by the given position, scale and angle
+     */
+    transformPolygon(
+        position: Vector,
+        scale: number,
+        angle: number,
+        points: readonly Vector[],
+        center: Vector
+    ): Vector[] {
+        const newCenter = Vec.add(center, position);
+        return points.map(point => {
+            const dist = Geometry.distance(point, center) * scale;
+            const rot = Angle.betweenPoints(point, center) + angle;
+            return Vec.add(newCenter, Vec.rotate(Vec.create(dist, 0), rot));
+        });
+    },
+    /**
+     * Checks if a triangle points are in counter clock wise order
+     */
+    isTriangleCounterClockWise(a: Vector, b: Vector, c: Vector): boolean {
+        return b.x * a.y + c.x * b.y + a.x * c.y < a.x * b.y + b.x * c.y + c.x * a.y;
+    },
+    /**
+     * Checks if a polygon is convex
+     * @param verts The polygon vertices
+     * @return true if the polygon is convex, false if concave
+     */
+    isPolygonConvex(verts: readonly Vector[]) {
+        let lastDirection = 0;
+
+        for (let i = 0; i < verts.length; i++) {
+            const prevIndex = i === 0 ? verts.length - 1 : i - 1;
+            const nextIndex = i === verts.length - 1 ? 0 : i + 1;
+
+            const currentToPrev = Vec.sub(verts[i], verts[prevIndex]);
+            const nextToCurrent = Vec.sub(verts[nextIndex], verts[i]);
+
+            const direction = Vec.crossProduct(currentToPrev, nextToCurrent) > 0 ? 1 : -1;
+
+            if (i !== 0 && direction !== lastDirection) {
+                return false;
+            }
+            lastDirection = direction;
+        }
+
+        return true;
+    },
+    /**
+     * Calculates the normals of a polygon (the direction each face is pointing)
+     * @param verts The polygon vertices
+     * @return An array of vectors representing the polygon faces directions
+     */
+    polygonNormals(verts: readonly Vector[]): Vector[] {
+        return verts.map((_, i) => {
+            const va = verts[i];
+            const vb = verts[(i + 1) % verts.length];
+            const edge = Vec.sub(vb, va);
+            return Vec.normalizeSafe(Vec.create(-edge.y, edge.x));
+        });
+    },
+    /**
+     * Projects a circle in a normal
+     * @param center The circle center
+     * @param radius The circle radius
+     * @param normal the normal to project the vertices
+     */
+    projectCircle(
+        center: Vector,
+        radius: number,
+        normal: Vector
+    ): { min: number, max: number } {
+        const directionAndRadius = Vec.scale(normal, radius);
+
+        const p1 = Vec.add(center, directionAndRadius);
+        const p2 = Vec.sub(center, directionAndRadius);
+
+        let min = Vec.dotProduct(p1, normal);
+        let max = Vec.dotProduct(p2, normal);
+
+        if (min > max) {
+            [min, max] = [max, min];
+        }
+        return { min, max };
+    },
+
+    /**
+     * Projects polygon vertices in a normal
+     * @param center The polygon's center
+     * @param points The polygon vertices
+     * @param normal The normal to project the vertices onto
+     */
+    projectVertices(
+        points: readonly Vector[],
+        normal: Vector,
+        center: Vector = Geometry.polygonCenter(points)
+    ): { min: number, max: number } {
+        let min = Number.MAX_VALUE;
+        let max = -Number.MAX_VALUE;
+
+        for (let i = 0; i < points.length; i++) {
+            const v = points[i];
+            const proj = Vec.dotProduct(Vec.sub(center, v), normal);
+
+            if (proj < min) {
+                min = proj;
+            }
+            if (proj > max) {
+                max = proj;
+            }
+        }
+        return { min, max };
+    },
+
+    /**
+     * Gets the center of a polygon
+     * @param points The polygon vertices
+     * @return A vector representing the polygon center
+     */
+    polygonCenter(points: readonly Vector[]): Vector {
+        let center = Vec.create(0, 0);
+        for (let i = 0; i < points.length; i++) {
+            center = Vec.add(center, points[i]);
+        }
+        center = Vec.scale(center, 1 / points.length);
+        return center;
+    },
+
+    polygonToRectangle(points: readonly Vector[]) {
+        const min = Vec.create(Number.MAX_VALUE, Number.MAX_VALUE);
+        const max = Vec.create(0, 0);
+        for (const point of points) {
+            min.x = Numeric.min(min.x, point.x);
+            min.y = Numeric.min(min.y, point.y);
+            max.x = Numeric.max(max.x, point.x);
+            max.y = Numeric.max(max.y, point.y);
+        }
+
+        return { min, max };
     }
 });
 
@@ -366,15 +515,120 @@ export const Collision = Object.freeze({
     distanceBetweenRectangles(min1: Vector, max1: Vector, min2: Vector, max2: Vector): CollisionRecord {
         const distX = Numeric.max(min1.x, Math.min(max1.x, min2.x, max2.x)) - Numeric.min(min1.x, Math.max(max1.x, min2.x, max2.x));
         const distY = Numeric.max(min1.y, Math.min(max1.y, min2.y, max2.y)) - Numeric.min(min1.y, Math.max(max1.y, min2.y, max2.y));
-
         // If distX or distY is negative, the rectangles are overlapping in that dimension, and the distance is 0
         if (distX < 0 || distY < 0) {
             return { collided: true, distance: 0 };
         }
-
         // Calculate the squared distance between the rectangles
         const distSquared = distX * distX + distY * distY;
         return { collided: false, distance: distSquared };
+    },
+    /**
+     * Check whether a polygon and a circle collide
+     * @param position The circle center position
+     * @param radius The circle radius
+     * @param points The polygon vertices
+     * @param normals The polygon normals
+     */
+    circlePolygonCollision(
+        position: Vector,
+        radius: number,
+        points: readonly Vector[],
+        normals: readonly Vector[] = Geometry.polygonNormals(points),
+        center: Vector = Geometry.polygonCenter(points)
+    ): boolean {
+        let normal = Vec.create(0, 0);
+        const circToPoly = Vec.sub(center, position);
+
+        let closestPoint: Vector = Vec.create(0, 0);
+        let minDistance = Number.MAX_VALUE;
+
+        for (let i = 0; i < normals.length; i++) {
+            normal = normals[i];
+
+            const { min: minA, max: maxA } = Geometry.projectVertices(points, normal, center);
+            const { min: minB, max: maxB } = Geometry.projectCircle(
+                circToPoly,
+                radius,
+                normal
+            );
+
+            if (minA >= maxB || minB >= maxA) {
+                return false;
+            }
+
+            const point = points[i];
+            const distance = Geometry.distanceSquared(point, position);
+
+            if (distance < minDistance) {
+                minDistance = distance;
+                closestPoint = point;
+            }
+        }
+
+        normal = Vec.normalize(Vec.sub(closestPoint, position));
+
+        const { min: minA, max: maxA } = Geometry.projectVertices(points, normal, center);
+        const { min: minB, max: maxB } = Geometry.projectCircle(
+            circToPoly,
+            radius,
+            normal
+        );
+
+        if (minA >= maxB || minB >= maxA) {
+            return false;
+        }
+
+        return true;
+    },
+    /**
+     * Check whether two polygons collide
+     * @param pointsA The first polygon vertices
+     * @param normalsA The first polygon normals
+     * @param pointsB The second polygon vertices
+     * @param normalsB The second polygon normals
+     */
+    polygonPolygonCollision(
+        pointsA: readonly Vector[],
+        normalsA: readonly Vector[],
+        pointsB: readonly Vector[],
+        normalsB: readonly Vector[]
+    ): boolean {
+        for (let i = 0; i < normalsA.length; i++) {
+            const vertNormal = normalsA[i];
+
+            const { min: minA, max: maxA } = Geometry.projectVertices(
+                pointsA,
+                vertNormal
+            );
+            const { min: minB, max: maxB } = Geometry.projectVertices(
+                pointsB,
+                vertNormal
+            );
+
+            if (minA >= maxB || minB >= maxA) {
+                return false;
+            }
+        }
+
+        for (let i = 0; i < normalsB.length; i++) {
+            const vertNormal = normalsB[i];
+
+            const { min: minA, max: maxA } = Geometry.projectVertices(
+                pointsA,
+                vertNormal
+            );
+            const { min: minB, max: maxB } = Geometry.projectVertices(
+                pointsB,
+                vertNormal
+            );
+
+            if (minA >= maxB || minB >= maxA) {
+                return false;
+            }
+        }
+
+        return true;
     },
     /**
      * Determines where a line intersects another line
@@ -608,6 +862,45 @@ export const Collision = Object.freeze({
         };
     },
     /**
+     * Checks if a line intersects a polygon
+     * @param s0 The start of the line
+     * @param s1 The end of the line
+     * @param points The polygon vertices
+     * @return An intersection response with the intersection position and normal Vectors, returns null if they don't intersect
+     */
+    lineIntersectsPolygon(a: Vector, b: Vector, points: readonly Vector[]): IntersectionResponse {
+        let closestDist = Number.MAX_VALUE;
+        let normal: Vector | undefined = undefined;
+        let point: Vector | undefined = undefined;
+
+        for (let i = 0; i < points.length; i++) {
+            const va = points[i];
+            const vb = points[(i + 1) % points.length];
+
+            const intersection = Collision.lineIntersectsLine(a, b, va, vb);
+
+            if (intersection) {
+                const newDist = Geometry.distanceSquared(intersection, a);
+
+                if (newDist < closestDist) {
+                    closestDist = newDist;
+                    const s = Vec.sub(va, vb);
+                    normal = Vec.normalize(Vec.create(-s.y, s.x));
+                    point = intersection;
+                }
+            }
+        }
+
+        if (point && normal) {
+            return {
+                point,
+                normal
+            };
+        }
+
+        return null;
+    },
+    /**
      * Checks if a line intersects a rectangle
      * @param s0 The start of the line
      * @param s1 The end of the line
@@ -719,6 +1012,176 @@ export const Collision = Object.freeze({
 
         return null;
     },
+
+    /**
+     * Checks if a circle intersects a polygon
+     * @param position The center of the circle
+     * @param radius The radius of the circle
+     * @param polygonCenter The center of the polygon
+     * @param points The polygon vertices
+     * @link https://www.youtube.com/watch?v=V2JI_P9bvik
+     * @return An intersection response with the intersection normal and penetration returns null if they don't intersect
+     */
+    circlePolygonIntersection(
+        position: Vector,
+        radius: number,
+        polygonCenter: Vector,
+        points: readonly Vector[],
+        normals: readonly Vector[] = Geometry.polygonNormals(points),
+        center: Vector = Geometry.polygonCenter(points)
+    ): CollisionResponse {
+        let dir = Vec.create(0, 0);
+        let pen = Number.MAX_VALUE;
+
+        let normal = Vec.create(0, 0);
+        let axisDepth = 0;
+
+        // HAAAAAAAAAAAAANK DONT ABBREVIATE THIS
+        let closestPoint: Vector = Vec.create(0, 0);
+        let minDistance = Number.MAX_VALUE;
+
+        const circToPoly = Vec.sub(center, position);
+        for (let i = 0; i < normals.length; i++) {
+            normal = normals[i];
+
+            const { min: minA, max: maxA } = Geometry.projectVertices(points, normal, center);
+            const { min: minB, max: maxB } = Geometry.projectCircle(
+                circToPoly,
+                radius,
+                normal
+            );
+
+            if (minA >= maxB || minB >= maxA) {
+                return null;
+            }
+
+            axisDepth = Numeric.min(maxB - minA, maxA - minB);
+
+            if (axisDepth < pen) {
+                pen = axisDepth;
+                dir = normal;
+            }
+
+            const point = points[i];
+            const distance = Geometry.distanceSquared(point, position);
+
+            if (distance < minDistance) {
+                minDistance = distance;
+                closestPoint = point;
+            }
+        }
+
+        normal = Vec.normalize(Vec.sub(closestPoint, position));
+
+        const { min: minA, max: maxA } = Geometry.projectVertices(points, normal, center);
+        const { min: minB, max: maxB } = Geometry.projectCircle(
+            circToPoly,
+            radius,
+            normal
+        );
+
+        if (minA >= maxB || minB >= maxA) {
+            return null;
+        }
+
+        axisDepth = Numeric.min(maxB - minA, maxA - minB);
+
+        if (axisDepth < pen) {
+            pen = axisDepth;
+            dir = normal;
+        }
+
+        const direction = Vec.sub(polygonCenter, position);
+
+        if (Vec.dotProduct(direction, dir) < 0) {
+            dir = Vec.invert(dir);
+        }
+
+        return {
+            pen,
+            dir
+        };
+    },
+    /**
+     * Checks if two polygons intersect
+     * @param pointsA The vertices of the first polygon
+     * @param normalsA The normals of the first polygon
+     * @param centerA The center of the first polygon
+     * @param pointsB The vertices of the second polygon
+     * @param normalsB The normals of the second polygon
+     * @param centerB The center of the second polygon
+     * @return An intersection response with the intersection normal and penetration returns null if they don't intersect
+     */
+    polygonPolygonIntersection(
+        pointsA: readonly Vector[],
+        normalsA: readonly Vector[],
+        centerA: Vector,
+        pointsB: readonly Vector[],
+        normalsB: readonly Vector[],
+        centerB: Vector
+    ): CollisionResponse {
+        let dir = Vec.create(0, 0);
+        let pen = Number.MAX_VALUE;
+
+        for (let i = 0; i < normalsA.length; i++) {
+            const vertNormal = normalsA[i];
+
+            const { min: minA, max: maxA } = Geometry.projectVertices(
+                pointsA,
+                vertNormal
+            );
+            const { min: minB, max: maxB } = Geometry.projectVertices(
+                pointsB,
+                vertNormal
+            );
+
+            if (minA >= maxB || minB >= maxA) {
+                return null;
+            }
+
+            const axisDepth = Numeric.min(maxB - minA, maxA - minB);
+
+            if (axisDepth < pen) {
+                pen = axisDepth;
+                dir = vertNormal;
+            }
+        }
+
+        for (let i = 0; i < normalsB.length; i++) {
+            const vertNormal = normalsB[i];
+
+            const { min: minA, max: maxA } = Geometry.projectVertices(
+                pointsA,
+                vertNormal
+            );
+            const { min: minB, max: maxB } = Geometry.projectVertices(
+                pointsB,
+                vertNormal
+            );
+
+            if (minA >= maxB || minB >= maxA) {
+                return null;
+            }
+
+            const axisDepth = Numeric.min(maxB - minA, maxA - minB);
+
+            if (axisDepth < pen) {
+                pen = axisDepth;
+                dir = vertNormal;
+            }
+        }
+
+        const direction = Vec.sub(centerB, centerA);
+
+        if (Vec.dotProduct(direction, dir) < 0) {
+            dir = Vec.create(-dir.x, -dir.y);
+        }
+
+        return {
+            dir,
+            pen
+        };
+    },
     distanceToLine(p: Vector, a: Vector, b: Vector): number {
         const ab = Vec.sub(b, a);
 
@@ -779,7 +1242,7 @@ export const Collision = Object.freeze({
         // If t is positive and s lies within the line it intersects; returns t
         return distanceAlongRay >= 0 && distanceAlongLine >= 0 && distanceAlongLine <= 1 ? distanceAlongRay : null;
     },
-    rayIntersectsPolygon(origin: Vector, direction: Vector, polygon: Vector[]): number | null {
+    rayIntersectsPolygon(origin: Vector, direction: Vector, polygon: readonly Vector[]): number | null {
         let t = Number.MAX_VALUE;
 
         let intersected = false;
@@ -820,6 +1283,24 @@ export const Collision = Object.freeze({
                     pen: yo
                 }
             : null;
+    },
+    pointInsidePolygon(point: Vector, polygonPoints: readonly Vector[]) {
+        const { x, y } = point;
+        let inside = false;
+        const count = polygonPoints.length;
+        // take first and last
+        // then take second and second last
+        // so on
+        for (let i = 0, j = count - 1; i < count; j = i++) {
+            const { x: xi, y: yi } = polygonPoints[i];
+            const { x: xj, y: yj } = polygonPoints[j];
+
+            if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) {
+                inside = !inside;
+            }
+        }
+
+        return inside;
     }
 });
 
