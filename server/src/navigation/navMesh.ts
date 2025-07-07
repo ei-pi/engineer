@@ -167,6 +167,7 @@ export class NavMesh {
 
                     if (
                         (isObstacle || isBuilding)
+                        && !object.definition.navNodeIgnore
                         && (
                             !isObstacle || (
                                 !object.definition.isStair
@@ -194,7 +195,7 @@ export class NavMesh {
                         if (target.collidesWith(hitbox)) {
                             // we've collided… generate a blocked node if this element
                             // is breakable (eg. a rock) and abandon generation if it's
-                            // not (eg. a silo)
+                            // not (eg. an oil tank)
 
                             if (isBuilding || (isObstacle && (object.definition.indestructible || object.definition.isWindow))) {
                                 doAdd = false;
@@ -396,7 +397,6 @@ export class NavMesh {
         this.mergeGeneratedAreas();
         this.printPostMergeNavAreaStats();
         this.assignBlockedAreas();
-        this.computeAreaVisibilities();
 
         this._timingHelper.pop();
     }
@@ -843,21 +843,6 @@ export class NavMesh {
         }
 
         this._timingHelper.pop();
-    }
-
-    private computeAreaVisibilities(): void {
-        this._timingHelper.push("Compute area visibilities");
-
-        NavArea.initVisibilitySearch();
-
-        let vis = 0;
-        for (const area of this._navAreas) {
-            area.computeVisibilities(this._timingHelper);
-            vis += area.potentiallyVisibleAreas.length;
-        }
-
-        this._timingHelper.pop();
-        Logger.log(`Established ${vis} visual connections`);
     }
 
     private testArea(node: NavNode, width: number, height: number): boolean {

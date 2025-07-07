@@ -45,6 +45,7 @@ export class GameMap {
     readonly seed: number;
 
     readonly terrain: Terrain;
+    readonly navMesh: NavMesh;
 
     private readonly _packet: SDeepMutable<MapData>;
 
@@ -182,33 +183,20 @@ export class GameMap {
             });
         }
 
-        const bcm = new NavMesh(this);
-        bcm.build();
-        packet.navAreas = bcm.navAreas
+        this.navMesh = new NavMesh(this);
+        this.navMesh.build();
+
+        packet.navAreas = this.navMesh.navAreas
             .map(v => {
                 return {
                     id: v.id,
-                    hitbox: new RectangleHitbox(v.nwCorner, Vec.addComponent(v.seCorner, bcm.cellSize, bcm.cellSize)),
+                    hitbox: new RectangleHitbox(v.nwCorner, Vec.addComponent(v.seCorner, this.navMesh.cellSize, this.navMesh.cellSize)),
                     isWater: v.isWater,
                     isBlocked: v.isBlocked,
                     // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-                    // connections: v.connect.map(c => [...new Set(c.map(a => a.area!.id))])
-                    connections: [[], [], [], []],
-                    // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-                    visible: v.potentiallyVisibleAreas.map(a => a.area!.id)
+                    connections: v.connect.map(c => [...new Set(c.map(a => a.area!.id))])
                 };
             });
-        // packet.navAreas = bcm.nodes.flat()
-        //     .filter(v => v !== undefined)
-        //     .map(v => {
-        //         return {
-        //             id: 0,
-        //             hitbox: new RectangleHitbox(v.position, Vec.addComponent(v.position, bcm.cellSize, bcm.cellSize)),
-        //             isWater: v.isWater,
-        //             connections: [[], [], [], []],
-        //             visible: []
-        //         };
-        //     });
 
         const stream = new PacketStream(new ArrayBuffer(2 ** 32));
         stream.serialize(packet);
@@ -1116,6 +1104,17 @@ export class GameMap {
             }
         }
         return false;
+    }
+
+    destroy(): void {
+        this.navMesh.discard();
+        this.terrain.destroy();
+
+        this.quadMajorBuildings.length = 0;
+        this.majorBuildingPositions.length = 0;
+        this.occupiedBridgePositions.length = 0;
+        this.clearings.length = 0;
+        this.beachHitbox.hitboxes.length = 0;
     }
 }
 

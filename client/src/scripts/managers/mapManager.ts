@@ -540,18 +540,6 @@ class MapManagerClass {
                     .stroke({ color: 0xff0000, width: 3, alpha: 0.6 });
             }
 
-            if (navArea.visible.length > 0) {
-                gphx.beginPath();
-                for (const id of navArea.visible) {
-                    // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-                    const area = this._navAreaById.get(id)!.hitbox;
-
-                    gphx.moveTo((selfMinX + selfMaxX) / 2 * PIXI_SCALE, (selfMinY + selfMaxY) / 2 * PIXI_SCALE)
-                        .lineTo((area.min.x + area.max.x) / 2 * PIXI_SCALE, (area.min.y + area.max.y) / 2 * PIXI_SCALE);
-                }
-                gphx.stroke({ color: 0xffffff });
-            }
-
             continue;
             for (let i = 0; i < 4; ++i) {
                 const connect = navArea.connections[i];

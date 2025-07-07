@@ -1,20 +1,12 @@
-import { Layer, Layers } from "@common/constants";
-import { doesHitLine } from "@common/utils/gameHelpers";
-import { Geometry, Numeric } from "@common/utils/math";
-import { deleteAndDestroy, findAndRemove } from "@common/utils/misc";
+import { Geometry } from "@common/utils/math";
+import { findAndRemove } from "@common/utils/misc";
 import { Vec, type Vector } from "@common/utils/vector";
-import type { GameObject } from "../objects/gameObject";
 import type { Obstacle } from "../objects/obstacle";
 import { ASSERT } from "./debug";
 import { makeNavCornerMap, makeNavDirMap, NavCornerType, NavDirType, oppositeDirection, type NavCornerMap, type NavDirMap } from "./direction";
 import { Extent } from "./extent";
-import { makeNavBlockFilter, navBlockFilter } from "./misc";
 import type { NavMesh } from "./navMesh";
 import type { NavNode } from "./navNode";
-import type { Profiler } from "./timingHelper";
-import { Logger } from "@common/utils/logging";
-
-const maxNavAreaVisibility = 50;
 
 /**
  * Used to refer to areas' connections
@@ -46,23 +38,6 @@ export class NavConnect {
     equals(other: NavConnect): boolean {
         return this.area === other.area;
     }
-
-    destroy(): void {
-        this.area = undefined;
-    }
-}
-
-export const enum VisibilityType {
-    NotVisible = 0,
-    PotentiallyVisible,
-    CompletelyVisible
-}
-
-export class AreaBindInfo {
-    constructor(
-        public area: NavArea | undefined,
-        public visibility: VisibilityType = VisibilityType.NotVisible
-    ) {}
 
     destroy(): void {
         this.area = undefined;
@@ -157,12 +132,6 @@ export class NavArea {
     */
     readonly incomingConnect: NavDirMap<NavConnect[]>;
 
-    private readonly _potentiallyVisibleAreas: AreaBindInfo[] = [];
-    get potentiallyVisibleAreas(): readonly AreaBindInfo[] { return this._potentiallyVisibleAreas; }
-
-    private readonly _inheritVisibilityFrom: AreaBindInfo;
-    _isInheritedFrom: boolean;
-
     /**
      * Whether this area's destructor has been called. Do not use a destroyed
      * nav area _at all_! Most of its fields will be `undefined` or otherwise
@@ -184,8 +153,6 @@ export class NavArea {
         this.blockedBy = undefined;
         this._prevArea = undefined;
         this._nextArea = undefined;
-        this._inheritVisibilityFrom = new AreaBindInfo(undefined);
-        this._isInheritedFrom = false;
     }
 
     /**
@@ -250,256 +217,6 @@ export class NavArea {
             this.blockedBy = undefined;
             this.isBlocked = false;
         }
-    }
-
-    static initVisibilitySearch(): void {
-        this.navVisPair.clear();
-    }
-
-    static readonly navVisPair = new Set<string>();
-
-    computeVisibilities(timingHelper?: Profiler): void {
-        this._inheritVisibilityFrom.area = undefined;
-        this._isInheritedFrom = false;
-
-        const potentials = this.navMesh.collectAreasInRadius(this._center, maxNavAreaVisibility);
-
-        for (const area of potentials) {
-            const [fst, snd] = Numeric.sort(this.id, area.id);
-            const key = `${fst}${snd}`;
-            if (NavArea.navVisPair.has(key)) {
-                // already checked this pair
-                potentials.delete(area);
-            }
-
-            this.computeVisToArea(area, timingHelper);
-            NavArea.navVisPair.add(key);
-        }
-    }
-
-    computeVisToArea(area: NavArea, timingHelper?: Profiler): void {
-        timingHelper?.push("Computing vis to area");
-
-        let visThisToOther = area === this
-            ? VisibilityType.CompletelyVisible
-            : VisibilityType.NotVisible;
-        let visOtherToThis = VisibilityType.NotVisible;
-
-        if (area !== this) {
-            visOtherToThis = this.computeVisibility(area, timingHelper);
-
-            if (visOtherToThis || (Geometry.distanceSquared(area._center, this._center) < maxNavAreaVisibility ** 2)) {
-                visThisToOther = area.computeVisibility(this, timingHelper);
-            }
-
-            if (!visOtherToThis && visThisToOther) {
-                visOtherToThis = VisibilityType.PotentiallyVisible;
-            }
-
-            if (!visThisToOther && visOtherToThis) {
-                visThisToOther = VisibilityType.PotentiallyVisible;
-            }
-        }
-
-        const info = new AreaBindInfo(undefined);
-        if (visThisToOther !== VisibilityType.NotVisible) {
-            info.area = area;
-            info.visibility = visThisToOther;
-            this._potentiallyVisibleAreas.push(info);
-        }
-
-        if (visOtherToThis !== VisibilityType.NotVisible) {
-            info.area = this;
-            info.visibility = visOtherToThis;
-            area._potentiallyVisibleAreas.push(info);
-        }
-
-        timingHelper?.pop();
-    }
-
-    computeVisibility(area: NavArea, timingHelper?: Profiler): VisibilityType {
-        timingHelper?.push("Computing visibility");
-        const distSq = Geometry.distanceSquared(area._center, this._center);
-
-        if (distSq > maxNavAreaVisibility ** 2) {
-            timingHelper?.pop();
-            return VisibilityType.NotVisible;
-        }
-
-        const thisNw = this.getCorner(NavCornerType.NorthWest);
-        const thisSe = this.getCorner(NavCornerType.SouthEast);
-        const thisCenter = this._center;
-
-        const traceMins = Vec.sub(thisNw, thisCenter);
-        const traceMaxs = Vec.sub(thisSe, thisCenter);
-
-        const otherMins = area.getCorner(NavCornerType.NorthWest);
-        const otherMaxs = area.getCorner(NavCornerType.SouthEast);
-
-        const target = Vec.create(
-            Numeric.clamp(thisCenter.x, otherMins.x, otherMaxs.x),
-            Numeric.clamp(thisCenter.y, otherMins.y, otherMaxs.y)
-        );
-
-        const grid = this.navMesh.map.game.grid;
-
-        // as a substitute for doing an entire traceHull (which is not something we have or that i know how to do)
-        // trace 5 rays that should catch the most obvious offenders
-        // nav visibility is meant to be a hint anyways
-
-        const doTrace = (start: Vector, end: Vector): boolean => {
-            timingHelper?.push("traceLine");
-            const res = doesHitLine(
-                grid,
-                start,
-                end,
-                navBlockFilter,
-                Layer.Ground,
-                Layers.Equal
-            );
-            timingHelper?.pop();
-            return res;
-        };
-
-        if (
-            !doTrace(
-                thisCenter,
-                area._center
-            )
-            && !doTrace(
-                this._nwCorner,
-                area._nwCorner
-            )
-            && !doTrace(
-                this._seCorner,
-                area._seCorner
-            )
-            && !doTrace(
-                this._nwCorner,
-                area._seCorner
-            )
-            && !doTrace(
-                this._seCorner,
-                area._nwCorner
-            )
-        ) {
-            timingHelper?.pop();
-            return VisibilityType.CompletelyVisible;
-        }
-
-        const eyeToCenter = Vec.normalizeSafe(Vec.sub(this._center, area._center));
-        const angleTolerance = 0.98;
-
-        let vis = VisibilityType.CompletelyVisible;
-        if (area.isPartiallyVisible(this._center, undefined, timingHelper)) {
-            vis |= VisibilityType.PotentiallyVisible;
-        } else {
-            vis &= ~VisibilityType.CompletelyVisible;
-        }
-
-        const shift = Vec.create(0, 0);
-        const cellSize = this.navMesh.cellSize;
-        const padding = cellSize / 2;
-        const selfSizeX = this.getSizeX();
-        const selfSizeY = this.getSizeY();
-        const ne = this.getCorner(NavCornerType.NorthEast);
-
-        const right = selfSizeX - padding;
-        const bottom = selfSizeY - padding;
-        const testPos = Vec.add(ne, shift);
-
-        for (shift.y = padding; shift.y <= bottom; shift.y += cellSize) {
-            testPos.y += cellSize;
-
-            for (shift.x = padding; shift.x <= right; shift.x += cellSize) {
-                if (vis === VisibilityType.PotentiallyVisible) {
-                    timingHelper?.pop();
-                    return VisibilityType.PotentiallyVisible;
-                }
-
-                testPos.x += cellSize;
-
-                if (distSq > 8435) {
-                    const eyeToCorner = Vec.normalizeSafe(Vec.sub(testPos, this._center));
-                    if (Vec.dotProduct(eyeToCorner, eyeToCenter) >= angleTolerance) {
-                        continue;
-                    }
-                }
-
-                if (area.isPartiallyVisible(testPos, undefined, timingHelper)) {
-                    vis |= VisibilityType.PotentiallyVisible;
-                } else {
-                    vis &= ~VisibilityType.CompletelyVisible;
-                }
-            }
-        }
-
-        timingHelper?.pop();
-        return vis;
-    }
-
-    isPartiallyVisible(eye: Vector, ignore?: GameObject, timingHelper?: Profiler): boolean {
-        timingHelper?.push("Partial vis test");
-        const grid = this.navMesh.map.game.grid;
-        const filter = ignore !== undefined ? makeNavBlockFilter(ignore) : navBlockFilter;
-
-        timingHelper?.push("center");
-        if (
-            !doesHitLine(
-                grid,
-                eye,
-                this._center,
-                filter
-            )
-        ) {
-            timingHelper?.pop();
-            timingHelper?.pop();
-            return true;
-        }
-        timingHelper?.pop();
-
-        let corner: Vector;
-        const toCenter = Vec.normalizeSafe(Vec.sub(this._center, eye));
-        const angleTolerance = 0.98;
-
-        timingHelper?.push("loop");
-        for (let i: NavCornerType = 0; i < NavCornerType.NumCorners; ++i) {
-            corner = this.getCorner(i);
-
-            timingHelper?.push("dot");
-            if (
-                Vec.dotProduct(
-                    Vec.normalizeSafe(Vec.sub(corner, eye)),
-                    toCenter
-                ) >= angleTolerance
-            ) {
-                timingHelper?.pop();
-                continue;
-            }
-            timingHelper?.pop();
-            // corner is basically colinear with center, which we already
-            // checked… skip this corner
-
-            timingHelper?.push("trace");
-            if (
-                !doesHitLine(
-                    grid,
-                    eye,
-                    corner,
-                    filter
-                )
-            ) {
-                timingHelper?.pop();
-                timingHelper?.pop();
-                timingHelper?.pop();
-                return true;
-            }
-            timingHelper?.pop();
-        }
-
-        timingHelper?.pop();
-        timingHelper?.pop();
-        return false;
     }
 
     /**
@@ -796,8 +513,6 @@ export class NavArea {
                 incoming.length = 0;
             }
         }
-
-        deleteAndDestroy(this._potentiallyVisibleAreas);
 
         this.blockedBy?.clear();
         this.nodes.length = 0;

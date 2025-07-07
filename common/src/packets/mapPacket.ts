@@ -19,7 +19,6 @@ export interface NavAreaData {
     readonly isWater: boolean
     readonly isBlocked: boolean
     readonly connections: number[][]
-    readonly visible: number[]
 }
 
 export interface MapData {
@@ -107,8 +106,7 @@ export const MapPacket = new Packet<MapData>(PacketType.Map, {
             .writeArray(data.navAreas, area => {
                 strm.writeUint16(area.id)
                     .writePosition(area.hitbox.min)
-                    .writePosition(area.hitbox.max)
-                    .writeArray(area.visible, a => strm.writeUint16(a));
+                    .writePosition(area.hitbox.max);
 
                 const hasNorth = area.connections[0].length !== 0;
                 const hasEast = area.connections[1].length !== 0;
@@ -226,7 +224,6 @@ export const MapPacket = new Packet<MapData>(PacketType.Map, {
         data.navAreas = stream.readArray(() => {
             const id = stream.readUint16();
             const hitbox = new RectangleHitbox(stream.readPosition(), stream.readPosition());
-            const visible = stream.readArray(() => stream.readUint16());
             const [
                 isWater,
                 isBlocked,
@@ -254,8 +251,7 @@ export const MapPacket = new Packet<MapData>(PacketType.Map, {
                     hasWest
                         ? stream.readArray(() => stream.readUint16())
                         : []
-                ],
-                visible
+                ]
             };
         }, 2);
 

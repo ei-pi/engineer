@@ -572,6 +572,7 @@ export class Game implements GameData {
                     player.disconnect("Game ended");
                 }
                 this.setGameData({ stopped: true });
+                this.map.destroy();
                 this.log("Ended");
             }, 1000);
         }

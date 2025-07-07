@@ -118,6 +118,10 @@ type CommonObstacleDefinition = ObjectDefinition & {
         }
     }
 
+    // nav nodes will ignore this object when deciding whether or not to spawn. defaults to false
+    // todo reevaluate if this is needed once layers are done & merged
+    readonly navNodeIgnore?: boolean
+
     readonly spawnMode?: MapObjectSpawnMode
     readonly tint?: number
     readonly particlesOnDestroy?: ReferenceTo<SyncedParticleDefinition>
@@ -5075,6 +5079,7 @@ export const Obstacles = new ObjectDefinitions<ObstacleDefinition>(([
         name: "HQ Second Floor Collider Hack",
         defType: DefinitionType.Obstacle,
         material: "stone",
+        navNodeIgnore: true,
         hitbox: new GroupHitbox(
             RectangleHitbox.fromRect(84.9, 1.75, Vec.create(-28.9, -105.9)),
             RectangleHitbox.fromRect(1.75, 40.8, Vec.create(-33.35, -85.5)),
@@ -5136,6 +5141,7 @@ export const Obstacles = new ObjectDefinitions<ObstacleDefinition>(([
         health: 1000,
         hideOnMap: true,
         indestructible: true,
+        navNodeIgnore: true,
         hitbox: new GroupHitbox(
             // left
             RectangleHitbox.fromRect(0.25, 12.5, Vec.create(-40.9, 43)),
@@ -5165,6 +5171,7 @@ export const Obstacles = new ObjectDefinitions<ObstacleDefinition>(([
         indestructible: true,
         collideWithLayers: Layers.Adjacent,
         reflectBullets: true,
+        navNodeIgnore: true,
         hitbox: new GroupHitbox(
             RectangleHitbox.fromRect(1, 9, Vec.create(-45, 0.5)),
             RectangleHitbox.fromRect(1, 9, Vec.create(-52.8, 0.5)),
@@ -5187,6 +5194,7 @@ export const Obstacles = new ObjectDefinitions<ObstacleDefinition>(([
         hideOnMap: true,
         indestructible: true,
         reflectBullets: true,
+        navNodeIgnore: true,
         hitbox: new GroupHitbox(
             RectangleHitbox.fromRect(1, 8, Vec.create(-45, 0)),
             RectangleHitbox.fromRect(1, 8, Vec.create(-52.8, 0)),
@@ -5209,6 +5217,7 @@ export const Obstacles = new ObjectDefinitions<ObstacleDefinition>(([
         hideOnMap: true,
         indestructible: true,
         reflectBullets: true,
+        navNodeIgnore: true,
         hitbox: new GroupHitbox(
             RectangleHitbox.fromRect(8, 1.5, Vec.create(-48.5, 4.25)),
             RectangleHitbox.fromRect(1.5, 8, Vec.create(5.25, -35))
@@ -5403,9 +5412,7 @@ export const Obstacles = new ObjectDefinitions<ObstacleDefinition>(([
         health: 1000,
         hideOnMap: true,
         indestructible: true,
-        hitbox: new GroupHitbox(
-            RectangleHitbox.fromRect(34, 6, Vec.create(-7.4, -103.5))
-        ),
+        hitbox: RectangleHitbox.fromRect(34, 6, Vec.create(-7.4, -103.5)),
         rotationMode: RotationMode.Limited,
         allowFlyover: FlyoverPref.Always,
         invisible: true,

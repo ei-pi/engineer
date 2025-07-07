@@ -187,6 +187,8 @@ export interface BuildingDefinition extends ObjectDefinition {
      * @default {RotationMode.Limited}
      */
     readonly rotationMode?: RotationMode.Limited | RotationMode.Binary | RotationMode.None
+
+    readonly navNodeIgnore?: boolean
 }
 
 const randomBigTent = {

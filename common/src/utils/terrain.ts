@@ -281,6 +281,19 @@ export class Terrain {
             Numeric.clamp(Math.floor(vector.y / this.cellSize), 0, this.height)
         );
     }
+
+    destroy(): void {
+        this.floors.clear();
+        for (const col of this.grid) {
+            for (const cell of col) {
+                cell.floors.length = 0;
+                cell.rivers.length = 0;
+            }
+
+            col.length = 0;
+        }
+        this.grid.length = 0;
+    }
 }
 
 function catmullRomDerivative(t: number, p0: number, p1: number, p2: number, p3: number): number {
