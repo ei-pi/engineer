@@ -10,6 +10,7 @@ import type { FullData } from "@common/utils/objectsSerializations";
 import { Vec, type Vector } from "@common/utils/vector";
 import type { Game } from "../game";
 import { InventoryItemBase } from "../inventory/inventoryItem";
+import type { NavArea } from "../navigation/navArea";
 import type { LootItem } from "../utils/lootHelpers";
 import { getLootFromTable } from "../utils/lootHelpers";
 import { getRandomIDString, runOrWait } from "../utils/misc";
@@ -65,6 +66,9 @@ export class Obstacle extends BaseGameObject.derive(ObjectCategory.Obstacle) {
     scale = 1;
 
     override hitbox: Hitbox;
+    readonly navMeshHitbox?: Hitbox;
+
+    readonly blockedAreas: Set<NavArea>;
 
     puzzlePiece?: string | boolean;
 
@@ -94,7 +98,8 @@ export class Obstacle extends BaseGameObject.derive(ObjectCategory.Obstacle) {
         puzzlePiece?: string | boolean,
         locked?: boolean,
         activated?: boolean,
-        waterOverlay?: boolean
+        waterOverlay?: boolean,
+        updateNavBlockerOnDeath?: boolean
     ) {
         super(game, position);
 
@@ -120,6 +125,9 @@ export class Obstacle extends BaseGameObject.derive(ObjectCategory.Obstacle) {
 
         this.hitbox = definition.hitbox.transform(this.position, this.scale, hitboxRotation);
         this.spawnHitbox = (definition.spawnHitbox ?? definition.hitbox).transform(this.position, this.scale, hitboxRotation);
+        this.navMeshHitbox = definition.navMeshHitbox?.transform(this.position, this.scale, hitboxRotation);
+
+        this.blockedAreas = new Set();
 
         this.collidable = !definition.noCollisions;
 

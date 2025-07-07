@@ -365,6 +365,78 @@ export function removeFrom<T>(array: T[], value: NoInfer<T>): void {
     if (index !== -1) array.splice(index, 1);
 }
 
+/**
+ * Remove an element from an array, if it exists
+ * @param arr      The array to remove from. Is modified if `ele` is found
+ * @param ele      The element to remove
+ * @param equality Optionally specify a function by which two elements are to be considered equal.
+ *                 By default, equality is determined using `===`.
+ * @returns A pair whose first element is the index where the value was found (or `-1` if it wasn't),
+ *          and whose second element is the element that was removed from the collection (which is not
+ *          necessarily `ele`)
+ */
+export function findAndRemove<T>(
+    arr: T[],
+    ele: T,
+    equality?: (a: T, b: T) => boolean
+): [idx: -1] | [idx: number, ele: T];
+/**
+ * Remove an element from an array, if it exists
+ * @param arr      The array to remove from. Is modified if `ele` is found
+ * @param removeIf A function that determines if a given element should be the one to be removed
+ * @returns A pair whose first element is the index where `removeIf` return `true` (or `-1` if it never did),
+ *          and whose second element is the element that was removed from the collection
+ */
+export function findAndRemove<T>(
+    removeIf: (ele: T) => boolean, // flipped args to prevent potentially ambiguous overload resolution
+    arr: T[]
+): [idx: -1] | [idx: number, ele: T];
+export function findAndRemove<T>(
+    arg0: T[] | ((ele: T) => boolean),
+    arg1: T | T[],
+    arg2?: (a: T, b: T) => boolean
+): [idx: -1] | [idx: number, ele: T] {
+    const [arr, idx] = typeof arg0 === "function"
+        ? [
+            arg1 as T[],
+            (arg1 as T[]).findIndex(arg0 as (ele: T) => boolean)
+        ]
+        : [
+            arg0,
+            arg0.findIndex(
+                (arg2 ?? ((a: T, b: T) => a === b)).bind(undefined, arg1 as T)
+            )
+        ];
+
+    if (idx === -1) return [idx];
+    return [idx, arr.splice(idx, 1)[0]];
+}
+
+export function identicalSets<T>(a: ReadonlySet<T>, b: ReadonlySet<T>): boolean {
+    if (a.size !== b.size) return false;
+
+    for (const ele of a) {
+        if (!b.has(ele)) return false;
+    }
+
+    return true;
+}
+
+/**
+ * Destroy all elements inside an array and clear the array. Destruction happens by calling a custom
+ * `destroy` method that should exist on the array's elements
+ * @template T The type of object held by this array. Must provide a no-arg `destroy` method
+ * @param arr The array to clear. Mutated by this function
+ * @returns `arr`. When this function exits, `arr.length` will be `0`.
+ */
+export function deleteAndDestroy<T extends { destroy(): void }>(arr: T[]): T[] {
+    for (const ele of arr) {
+        ele.destroy();
+    }
+    arr.length = 0;
+    return arr;
+}
+
 export class Timeout {
     callback: () => void;
     end: number;

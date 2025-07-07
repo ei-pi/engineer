@@ -30,6 +30,7 @@ type CommonObstacleDefinition = ObjectDefinition & {
     }
     readonly hitbox: Hitbox
     readonly spawnHitbox?: Hitbox
+    readonly navMeshHitbox?: Hitbox
     readonly noCollisions?: boolean
     readonly noCollisionAfterDestroyed?: boolean
     readonly pallet?: boolean
@@ -897,9 +898,9 @@ export const Obstacles = new ObjectDefinitions<ObstacleDefinition>(([
             spawnMax: 1.2,
             destroy: 0.75
         },
+        hitbox: new CircleHitbox(3.5),
         spawnHitbox: new CircleHitbox(8.5),
         rotationMode: RotationMode.Full,
-        hitbox: new CircleHitbox(3.5),
         variations: 6,
         zIndex: ZIndexes.ObstaclesLayer4,
         frames: {
@@ -918,9 +919,9 @@ export const Obstacles = new ObjectDefinitions<ObstacleDefinition>(([
             spawnMax: 1.2,
             destroy: 0.75
         },
+        hitbox: new CircleHitbox(5.5),
         spawnHitbox: new CircleHitbox(20),
         rotationMode: RotationMode.Full,
-        hitbox: new CircleHitbox(5.5),
         variations: 3,
         allowFlyover: FlyoverPref.Never,
         zIndex: ZIndexes.ObstaclesLayer4
@@ -936,9 +937,9 @@ export const Obstacles = new ObjectDefinitions<ObstacleDefinition>(([
             spawnMax: 1.1,
             destroy: 0.75
         },
+        hitbox: new CircleHitbox(2.5),
         spawnHitbox: new CircleHitbox(8.5),
         rotationMode: RotationMode.Full,
-        hitbox: new CircleHitbox(2.5),
         variations: 2,
         allowFlyover: FlyoverPref.Never,
         zIndex: ZIndexes.ObstaclesLayer4
@@ -1431,8 +1432,8 @@ export const Obstacles = new ObjectDefinitions<ObstacleDefinition>(([
         reflectBullets: true,
         indestructible: true,
         hitbox: new GroupHitbox(
-            RectangleHitbox.fromRect(1, 9.1, Vec.create(4, 0)),
-            RectangleHitbox.fromRect(1, 9, Vec.create(-3.9, 0.1))
+            RectangleHitbox.fromRect(1, 9, Vec.create(4, 0)),
+            RectangleHitbox.fromRect(1, 9, Vec.create(-4, 0))
         ),
         noResidue: true,
         rotationMode: RotationMode.Limited,

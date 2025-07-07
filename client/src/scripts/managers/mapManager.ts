@@ -1,6 +1,6 @@
 import { GameConstants, GasState, Layer, ObjectCategory, ZIndexes, Z_INDEX_COUNT } from "@common/constants";
 import type { MapPingDefinition } from "@common/definitions/mapPings";
-import type { MapData } from "@common/packets/mapPacket";
+import type { MapData, NavAreaData } from "@common/packets/mapPacket";
 import type { PingSerialization, PlayerPingSerialization } from "@common/packets/updatePacket";
 import { RectangleHitbox } from "@common/utils/hitbox";
 import { Collision, Numeric } from "@common/utils/math";
@@ -10,7 +10,7 @@ import $ from "jquery";
 import { Container, Graphics, RenderTexture, Sprite, Text, isMobile, type ColorSource, type Texture } from "pixi.js";
 import { GameConsole } from "../console/gameConsole";
 import { Game } from "../game";
-import { DIFF_LAYER_HITBOX_OPACITY, FOOTSTEP_HITBOX_LAYER, PIXI_SCALE, TEAMMATE_COLORS } from "../utils/constants";
+import { DIFF_LAYER_HITBOX_OPACITY, FOOTSTEP_HITBOX_LAYER, HITBOX_COLORS, PIXI_SCALE, TEAMMATE_COLORS } from "../utils/constants";
 import { SuroiSprite, drawGroundGraphics, drawHitbox, toPixiCoords } from "../utils/pixi";
 import { getTranslatedString } from "../utils/translations/translations";
 import { CameraManager } from "./cameraManager";
@@ -93,6 +93,9 @@ class MapManagerClass {
     private _objects: MapData["objects"] = [];
     private _places: MapData["places"] = [];
 
+    private _navAreas: MapData["navAreas"] = [];
+    private _navAreaById = new Map<number, NavAreaData>();
+
     readonly debugGraphics = new Graphics();
 
     private _initialized = false;
@@ -148,21 +151,17 @@ class MapManagerClass {
         });
 
         if (DEBUG_CLIENT) {
-            GameConsole.variables.addChangeListener("db_show_hitboxes", val => {
+            GameConsole.variables.addChangeListener("db_show_hitboxes", () => {
                 if (!Game.gameStarted) return;
-                val = val && GameConsole.getBuiltInCVar("db_show_hitboxes_terrain");
-                if (val) {
-                    this.renderMapDebug();
-                }
-                this.debugGraphics.visible = val;
+                this.determineDebugVis();
             });
-            GameConsole.variables.addChangeListener("db_show_hitboxes_terrain", val => {
+            GameConsole.variables.addChangeListener("db_show_hitboxes_terrain", () => {
                 if (!Game.gameStarted) return;
-                val = val && GameConsole.getBuiltInCVar("db_show_hitboxes");
-                if (val) {
-                    this.renderMapDebug();
-                }
-                this.debugGraphics.visible = val;
+                this.determineDebugVis();
+            });
+            GameConsole.variables.addChangeListener("db_show_hitboxes_navareas", () => {
+                if (!Game.gameStarted) return;
+                this.determineDebugVis();
             });
         }
     }
@@ -279,11 +278,30 @@ class MapManagerClass {
         }
 
         if (DEBUG_CLIENT) {
-            if (GameConsole.getBuiltInCVar("db_show_hitboxes") && GameConsole.getBuiltInCVar("db_show_hitboxes_terrain")) {
-                this.renderMapDebug();
-                this.debugGraphics.visible = true;
-            }
+            this.determineDebugVis();
         }
+    }
+
+    private _added = false;
+    determineDebugVis(): void {
+        this.debugGraphics.clear();
+        if (!GameConsole.getBuiltInCVar("db_show_hitboxes")) return;
+        if (!this._added) {
+            this.debugGraphics.zIndex = 999;
+            CameraManager.addObject(this.debugGraphics);
+            this._added = true;
+        }
+
+        const doTerrain = GameConsole.getBuiltInCVar("db_show_hitboxes_terrain");
+        const doNavmesh = GameConsole.getBuiltInCVar("db_show_hitboxes_navareas");
+
+        if (doTerrain) {
+            this.renderMapDebug();
+        }
+        if (doNavmesh) {
+            this.renderNavMesh();
+        }
+        this.debugGraphics.visible = doTerrain || doNavmesh;
     }
 
     async renderMap(): Promise<void> {
@@ -459,8 +477,6 @@ class MapManagerClass {
         if (!DEBUG_CLIENT) return;
 
         const debugGraphics = this.debugGraphics;
-        debugGraphics.clear();
-        debugGraphics.zIndex = 999;
         for (const [hitbox, { floorType, layer }] of this._terrain.floors) {
             drawHitbox(hitbox, (FloorTypes[floorType].debugColor * (2 ** 8) + 0x80).toString(16), debugGraphics, layer as Layer === FOOTSTEP_HITBOX_LAYER ? 1 : DIFF_LAYER_HITBOX_OPACITY);
             //                                                      ^^^^^^ using << 8 can cause 32-bit overflow lol
@@ -494,8 +510,139 @@ class MapManagerClass {
                 debugGraphics.fill(0xff0000);
             }
         }
+    }
 
-        CameraManager.addObject(debugGraphics);
+    private renderNavMesh(): void {
+        if (!DEBUG_CLIENT) return;
+
+        const gphx = this.debugGraphics;
+        const conWidth = 1.5;
+
+        for (const navArea of this._navAreas) {
+            const selfHitbox = navArea.hitbox;
+            drawHitbox(selfHitbox, HITBOX_COLORS.navArea, gphx);
+            gphx.fill({ color: (navArea.isWater ? 0x0000ff : 0x00ff00) + (navArea.isBlocked ? 0xff0000 : 0), alpha: 0.2 });
+
+            const selfMinX = selfHitbox.min.x;
+            const selfMaxX = selfHitbox.max.x;
+            const selfMinY = selfHitbox.min.y;
+            const selfMaxY = selfHitbox.max.y;
+
+            const selfWidth = selfMaxX - selfMinX;
+            const selfHeight = selfMaxY - selfMaxX;
+
+            if (navArea.isBlocked) {
+                gphx.beginPath()
+                    .moveTo(selfMinX * PIXI_SCALE, selfMinY * PIXI_SCALE)
+                    .lineTo(selfMaxX * PIXI_SCALE, selfMaxY * PIXI_SCALE)
+                    .moveTo(selfMaxX * PIXI_SCALE, selfMinY * PIXI_SCALE)
+                    .lineTo(selfMinX * PIXI_SCALE, selfMaxY * PIXI_SCALE)
+                    .stroke({ color: 0xff0000, width: 3, alpha: 0.6 });
+            }
+
+            if (navArea.visible.length > 0) {
+                gphx.beginPath();
+                for (const id of navArea.visible) {
+                    // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+                    const area = this._navAreaById.get(id)!.hitbox;
+
+                    gphx.moveTo((selfMinX + selfMaxX) / 2 * PIXI_SCALE, (selfMinY + selfMaxY) / 2 * PIXI_SCALE)
+                        .lineTo((area.min.x + area.max.x) / 2 * PIXI_SCALE, (area.min.y + area.max.y) / 2 * PIXI_SCALE);
+                }
+                gphx.stroke({ color: 0xffffff });
+            }
+
+            continue;
+            for (let i = 0; i < 4; ++i) {
+                const connect = navArea.connections[i];
+                if (connect.length === 0) continue;
+
+                // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+                const areas = connect.map(c => this._navAreaById.get(c)!);
+
+                for (const area of areas) {
+                    const areaHitbox = area.hitbox;
+                    const areaWidth = areaHitbox.max.x - areaHitbox.min.x;
+                    const areaHeight = areaHitbox.max.y - areaHitbox.min.y;
+
+                    let sx: number;
+                    let sy: number;
+                    let ex: number;
+                    let ey: number;
+                    if (i % 2 === 0) {
+                        // use width
+                        if (selfWidth > areaWidth) {
+                            if (selfMinX > areaHitbox.min.x) {
+                                sx = selfMinX + (areaHitbox.max.x - selfMinX) / 2;
+                            } else {
+                                if (areaHitbox.max.x > selfMaxX) {
+                                    sx = areaHitbox.min.x + (selfMaxX - areaHitbox.min.x) / 2;
+                                } else {
+                                    sx = areaHitbox.min.x + Numeric.min(selfWidth, areaWidth) / 2;
+                                }
+                            }
+                        } else {
+                            if (selfMinX >= areaHitbox.min.x) {
+                                if (areaHitbox.max.x > selfMaxX) {
+                                    sx = selfMinX + Numeric.min(selfWidth, areaWidth) / 2;
+                                } else {
+                                    sx = selfMinX + (areaHitbox.max.x - selfMinX) / 2;
+                                }
+                            } else {
+                                sx = areaHitbox.min.x + (selfMaxX - areaHitbox.min.x) / 2;
+                            }
+                        }
+                        ex = sx;
+
+                        if (i === 0) {
+                            sy = selfMinY + conWidth;
+                            ey = selfMinY - conWidth;
+                        } else {
+                            sy = selfMaxY - conWidth;
+                            ey = selfMaxY + conWidth;
+                        }
+                    } else {
+                        // use height
+                        if (selfHeight > areaHeight) {
+                            if (selfMinY > areaHitbox.min.y) {
+                                sy = selfMinY + (areaHitbox.max.y - selfMinY) / 2;
+                            } else {
+                                if (areaHitbox.max.y > selfMaxY) {
+                                    sy = areaHitbox.min.y + (selfMaxY - areaHitbox.min.y) / 2;
+                                } else {
+                                    sy = areaHitbox.min.y + Numeric.min(selfHeight, areaHeight) / 2;
+                                }
+                            }
+                        } else {
+                            if (selfMinY >= areaHitbox.min.y) {
+                                if (areaHitbox.max.y > selfMaxY) {
+                                    sy = selfMinY + Numeric.min(selfHeight, areaHeight) / 2;
+                                } else {
+                                    sy = selfMinY + (areaHitbox.max.y - selfMinY) / 2;
+                                }
+                            } else {
+                                sy = areaHitbox.min.y + (selfMaxY - areaHitbox.min.y) / 2;
+                            }
+                        }
+                        ey = sy;
+
+                        if (i === 1) {
+                            sx = selfMaxX - conWidth;
+                            ex = selfMaxX + conWidth;
+                        } else {
+                            sx = selfMinX + conWidth;
+                            ex = selfMinX - conWidth;
+                        }
+                    }
+
+                    gphx.beginPath()
+                        .moveTo(sx * PIXI_SCALE, sy * PIXI_SCALE)
+                        .lineTo(ex * PIXI_SCALE, ey * PIXI_SCALE)
+                        .closePath()
+                        .stroke({ color: 0xffffff, width: 1 });
+                }
+            }
+        }
     }
 
     updateFromPacket(mapPacket: MapData): void {
@@ -507,6 +654,10 @@ class MapManagerClass {
 
         this._objects = mapPacket.objects;
         this._places = mapPacket.places;
+        this._navAreas = mapPacket.navAreas;
+        this._navAreaById = new Map(
+            this._navAreas.map(v => [v.id, v] as const)
+        );
 
         const mapBounds = new RectangleHitbox(
             Vec.create(mapPacket.oceanSize, mapPacket.oceanSize),
@@ -834,6 +985,11 @@ class MapManagerClass {
         this.pingsContainer.removeChildren();
         this.teammateIndicators.clear();
         this.teammateIndicatorContainer.removeChildren();
+        this._added = false;
+
+        this._navAreaById.clear();
+        // @ts-expect-error reset
+        this._navAreas.length = 0;
     }
 }
 

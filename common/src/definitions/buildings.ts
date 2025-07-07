@@ -7,7 +7,7 @@ import { FloorNames } from "../utils/terrain";
 import { Vec, type Vector } from "../utils/vector";
 import type { Materials, ObstacleDefinition } from "./obstacles";
 
-interface BuildingObstacle {
+export interface BuildingObstacle {
     readonly idString: ReferenceOrRandom<ObstacleDefinition>
     readonly position: Vector
     readonly rotation?: number
@@ -79,6 +79,7 @@ export interface BuildingDefinition extends ObjectDefinition {
 
     readonly hitbox?: Hitbox
     readonly spawnHitbox: Hitbox
+    readonly navMeshHitbox?: Hitbox
     readonly ceilingHitbox?: Hitbox
     /**
      * @default {FlyoverPref.Never}

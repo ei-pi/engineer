@@ -133,6 +133,18 @@ export const Numeric = Object.freeze({
         return a > b ? a : b;
     },
     /**
+     * Sorts two values. Can be used as a convenience to replace a min & max call
+     * @param a The first value
+     * @param b The second value
+     * @returns A triplet containing, in order, the smaller value, the larger value, and
+     *          whether the two were swapped with respect to the order they were given in
+     */
+    sort<N extends number | bigint>(a: N, b: N): [small: N, big: N, swapped: boolean] {
+        return a < b
+            ? [a, b, false]
+            : [b, a, true];
+    },
+    /**
      * Tests whether two numbers are equal, within a certain tolerance
      * @param a The first number
      * @param b The second number

@@ -16,6 +16,7 @@ import type { MapWithParams } from "./config";
 import type { MapDefinition, MapName, ObstacleClump, RiverDefinition } from "./data/maps";
 import { Maps } from "./data/maps";
 import type { Game } from "./game";
+import { NavMesh } from "./navigation/navMesh";
 import { Building } from "./objects/building";
 import { Obstacle } from "./objects/obstacle";
 import { getLootFromTable } from "./utils/lootHelpers";
@@ -181,7 +182,35 @@ export class GameMap {
             });
         }
 
-        const stream = new PacketStream(new ArrayBuffer(1 << 16));
+        const bcm = new NavMesh(this);
+        bcm.build();
+        packet.navAreas = bcm.navAreas
+            .map(v => {
+                return {
+                    id: v.id,
+                    hitbox: new RectangleHitbox(v.nwCorner, Vec.addComponent(v.seCorner, bcm.cellSize, bcm.cellSize)),
+                    isWater: v.isWater,
+                    isBlocked: v.isBlocked,
+                    // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+                    // connections: v.connect.map(c => [...new Set(c.map(a => a.area!.id))])
+                    connections: [[], [], [], []],
+                    // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+                    visible: v.potentiallyVisibleAreas.map(a => a.area!.id)
+                };
+            });
+        // packet.navAreas = bcm.nodes.flat()
+        //     .filter(v => v !== undefined)
+        //     .map(v => {
+        //         return {
+        //             id: 0,
+        //             hitbox: new RectangleHitbox(v.position, Vec.addComponent(v.position, bcm.cellSize, bcm.cellSize)),
+        //             isWater: v.isWater,
+        //             connections: [[], [], [], []],
+        //             visible: []
+        //         };
+        //     });
+
+        const stream = new PacketStream(new ArrayBuffer(2 ** 32));
         stream.serialize(packet);
         this.buffer = stream.getBuffer();
     }

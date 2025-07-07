@@ -1419,7 +1419,7 @@ export class TFDriver extends GamePlugin {
             }
         });
 
-        const gamemode: TFGamemode = gamemodes.vsBotsDefense;
+        const gamemode: TFGamemode = gamemodes.ffa;
         Logger.log(`${styleText("[TFDriver]", ColorStyles.foreground.yellow.bright)} Loading gamemode '${gamemode.name}'`);
         gamemode(this);
     }

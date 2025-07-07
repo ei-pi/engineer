@@ -1,6 +1,6 @@
 import type { Layer } from "../constants";
 import { PolygonHitbox, RectangleHitbox, type Hitbox } from "./hitbox";
-import { Collision, Geometry, Numeric } from "./math";
+import { Collision, Numeric } from "./math";
 import { randomBoolean, randomFloat, SeededRandom } from "./random";
 import { Vec, type Vector } from "./vector";
 
@@ -106,7 +106,7 @@ export class Terrain {
 
     readonly groundRect: RectangleHitbox;
 
-    private readonly _grid: Array<
+    readonly grid: Array<
         Array<{
             readonly rivers: River[]
             readonly floors: Array<{ readonly type: FloorNames, readonly hitbox: Hitbox, readonly layer: number }>
@@ -125,9 +125,9 @@ export class Terrain {
         this.height = Math.floor(height / this.cellSize);
 
         for (let x = 0; x <= this.width; x++) {
-            this._grid[x] = [];
+            this.grid[x] = [];
             for (let y = 0; y <= this.height; y++) {
-                this._grid[x][y] = {
+                this.grid[x][y] = {
                     rivers: [],
                     floors: []
                 };
@@ -154,15 +154,6 @@ export class Terrain {
         this.beachHitbox = new PolygonHitbox(jaggedRectangle(beachRect, spacing, Numeric.min(8, 2 * oceanSize), random));
         this.grassHitbox = new PolygonHitbox(jaggedRectangle(grassRect, spacing, Numeric.min(8, 2 * beachSize), random));
 
-        const point = Vec.create(0, 0);
-        Geometry.distanceSquared(
-            point,
-            Vec.create(
-                Math.max(-point.x, 0, point.x - width),
-                Math.max(-point.y, 0, point.y - height)
-            )
-        );
-
         this.rivers = rivers;
 
         // add rivers
@@ -181,7 +172,7 @@ export class Terrain {
                     );
                     // only add it to cells it collides with
                     if (river.bankHitbox.collidesWith(rect)) {
-                        this._grid[x][y].rivers.push(river);
+                        this.grid[x][y].rivers.push(river);
                     }
                 }
             }
@@ -199,7 +190,7 @@ export class Terrain {
         // add it to all grid cells that it intersects
         for (let x = min.x; x <= max.x; x++) {
             for (let y = min.y; y <= max.y; y++) {
-                this._grid[x][y].floors.push({ type, hitbox, layer });
+                this.grid[x][y].floors.push({ type, hitbox, layer });
             }
         }
     }
@@ -226,7 +217,7 @@ export class Terrain {
             }
         }
 
-        const cell = this._grid[pos.x][pos.y];
+        const cell = this.grid[pos.x][pos.y];
 
         // rivers need to be clipped inside the map polygon
         if (isInsideMap) {
@@ -260,7 +251,7 @@ export class Terrain {
      */
     getRiversInPosition(position: Vector): River[] {
         const pos = this._roundToCells(position);
-        return this._grid[pos.x][pos.y].rivers;
+        return this.grid[pos.x][pos.y].rivers;
     }
 
     /**
@@ -275,7 +266,7 @@ export class Terrain {
 
         for (let x = min.x; x <= max.x; x++) {
             for (let y = min.y; y <= max.y; y++) {
-                for (const river of this._grid[x][y].rivers) {
+                for (const river of this.grid[x][y].rivers) {
                     if (ignoreTrails && river.isTrail) continue;
                     rivers.add(river);
                 }

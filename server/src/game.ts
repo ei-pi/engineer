@@ -23,7 +23,7 @@ import { equalLayer } from "@common/utils/layer";
 import { ColorStyles, Logger, styleText } from "@common/utils/logging";
 import { Angle, Collision, Geometry, Numeric, Statistics } from "@common/utils/math";
 import { removeFrom, Timeout } from "@common/utils/misc";
-import { ItemType, type ReferenceTo, type ReifiableDef } from "@common/utils/objectDefinitions";
+import { DefinitionType, ItemType, type ReferenceTo, type ReifiableDef } from "@common/utils/objectDefinitions";
 import { pickRandomInArray, randomPointInsideCircle, randomRotation } from "@common/utils/random";
 import { SuroiByteStream } from "@common/utils/suroiByteStream";
 import { Vec, type Vector } from "@common/utils/vector";
@@ -432,6 +432,7 @@ export class Game implements GameData {
                 onHitProjectile
                 && !(
                     "definition" in object
+                    && object.definition.defType !== DefinitionType.Throwable
                     && (object.definition.noCollisions || object.definition.noBulletCollision)
                 )
             ) {

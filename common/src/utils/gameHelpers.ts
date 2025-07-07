@@ -1,8 +1,10 @@
-import type { ObjectCategory } from "../constants";
+import { Layer, Layers, type ObjectCategory } from "../constants";
 import type { ObstacleDefinition } from "../definitions/obstacles";
 import type { Orientation } from "../typings";
 import type { CommonGameObject, CommonObjectMapping } from "./gameObject";
-import { RectangleHitbox } from "./hitbox";
+import type { Grid } from "./grid";
+import { RectangleHitbox, type Hitbox } from "./hitbox";
+import { equivalentLayers } from "./layer";
 import { Geometry, Numeric } from "./math";
 import { Vec, type Vector } from "./vector";
 
@@ -277,4 +279,127 @@ export function raycastSolids<T extends CommonGameObject>(
         res.distance = Math.sqrt(res.distance);
     }
     return res;
+}
+
+export type WithHitbox<Mapping extends CommonObjectMapping> = Mapping[ObjectCategory] & { hitbox: Hitbox };
+
+/**
+ * Performs a raycast
+ * @param game            The {@link Game} instance in which the segment exists
+ * @param start           The start of the segment
+ * @param end             The end of the segment
+ * @param filter          A function that returns `true` if a given entity should be considered and `false` if it should be ignored.
+ *                        As a convenience, you are also allowed to pass a `GameObject` or `ObjectCategory`. If you give it a `GameObject`,
+ *                        the trace will *ignore* that object; however, if you give it an `ObjectCategory`, *only* objects of that category
+ *                        will match. Objects passed to this function will have a hitbox, and will have already passed the layer check
+ * @param layer           Game layer on which the segment exists. Defaults to {@link Layer.Ground}
+ * @param collisionPolicy Specifies with which layers the segment should collide
+ */
+export function traceLine<
+    Mapping extends CommonObjectMapping
+>(
+    grid: Grid<Mapping>,
+    start: Vector,
+    end: Vector,
+    filter?: Mapping[ObjectCategory] | ObjectCategory | ((ent: WithHitbox<Mapping>) => boolean),
+    layer: number = Layer.Ground,
+    collisionPolicy: Layers = Layers.Equal
+): RaycastResponse<Mapping[ObjectCategory]> | null {
+    switch (typeof filter) {
+        case "function": { break; }
+        case "undefined": { filter = () => true; break; }
+        case "number": {
+            const onlyCat = filter;
+            filter = o => o.type === onlyCat;
+            break;
+        }
+        case "object": {
+            const excludeEnt = filter;
+            filter = o => o !== (excludeEnt as unknown as WithHitbox<Mapping>);
+            break;
+        }
+    }
+
+    const objects = grid.intersectsLine(start, end);
+
+    let res: RaycastResponse<Mapping[ObjectCategory]> | null = null;
+
+    for (const object of objects) {
+        if (object.hitbox === undefined) continue;
+        if (!equivalentLayers(layer, object.layer, collisionPolicy)) continue;
+        if (!filter(object as unknown as WithHitbox<Mapping>)) continue;
+
+        const rayRes = object.hitbox.intersectsLine(start, end);
+        if (!rayRes) continue;
+
+        const dist = Geometry.distanceSquared(start, rayRes.point);
+        if (res === null || res.distance > dist) {
+            res = {
+                object: object,
+                position: rayRes.point,
+                normal: rayRes.normal,
+                distance: dist
+            };
+        }
+    }
+
+    if (res !== null) {
+        res.distance = Math.sqrt(res.distance);
+    }
+    return res;
+}
+
+/**
+ * Variant of {@link traceLine} that you should use if you only care
+ * about _if_ a line hits something and not _where_ it does. In other
+ * words, if you find yourself writing `traceLine(…) === null`, use this
+ * function instead
+ * @param game            The {@link Game} instance in which the segment exists
+ * @param start           The start of the segment
+ * @param end             The end of the segment
+ * @param filter          A function that returns `true` if a given entity should be considered and `false` if it should be ignored.
+ *                        As a convenience, you are also allowed to pass a `GameObject` or `ObjectCategory`. If you give it a `GameObject`,
+ *                        the trace will *ignore* that object; however, if you give it an `ObjectCategory`, *only* objects of that category
+ *                        will match. Objects passed to this function will have a hitbox, and will have already passed the layer check
+ * @param layer           Game layer on which the segment exists. Defaults to {@link Layer.Ground}
+ * @param collisionPolicy Specifies with which layers the segment should collide
+ */
+export function doesHitLine<
+    Mapping extends CommonObjectMapping
+>(
+    grid: Grid<Mapping>,
+    start: Vector,
+    end: Vector,
+    filter?: Mapping[ObjectCategory] | ObjectCategory | ((ent: WithHitbox<Mapping>) => boolean),
+    layer: number = Layer.Ground,
+    collisionPolicy: Layers = Layers.Equal
+): boolean {
+    switch (typeof filter) {
+        case "function": { break; }
+        case "undefined": { filter = () => true; break; }
+        case "number": {
+            const onlyCat = filter;
+            filter = o => o.type === onlyCat;
+            break;
+        }
+        case "object": {
+            const excludeEnt = filter;
+            filter = o => o !== (excludeEnt as unknown as WithHitbox<Mapping>);
+            break;
+        }
+    }
+
+    const objects = grid.intersectsLine(start, end);
+
+    for (const object of objects) {
+        if (object.hitbox === undefined) continue;
+        if (!equivalentLayers(layer, object.layer, collisionPolicy)) continue;
+        if (!filter(object as unknown as WithHitbox<Mapping>)) continue;
+
+        const rayRes = object.hitbox.intersectsLine(start, end);
+        if (!rayRes) continue;
+
+        return true;
+    }
+    return false;
 }

@@ -889,7 +889,12 @@ const maps = {
         height: 256,
         spawn: { mode: SpawnMode.Center },
         oceanSize: 0,
-        beachSize: 0
+        beachSize: 0,
+        obstacles: {
+            regular_crate: 30,
+            grenade_crate: 15,
+            rock: 30
+        }
     },
     debug: {
         width: 1620,
