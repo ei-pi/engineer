@@ -1,10 +1,10 @@
 import { Vec, type Vector } from "@common/utils/vector";
 import type { Player } from "../../objects/player";
 import type { AbstractBot } from "../core/bot";
+import { LookAtPriorityType } from "../core/interfaces/botBody";
 import { BotLocomotion } from "../core/interfaces/botLocomotion";
 import { dynamicCast } from "../core/util/misc";
 import { isSimplePlayerInput, type SimplePlayerInput } from "./playerBot";
-import { LookAtPriorityType } from "../core/interfaces/botBody";
 
 export class PlayerLocomotion extends BotLocomotion {
     private readonly _player: Player; // not owned; proxy
@@ -64,6 +64,8 @@ export class PlayerLocomotion extends BotLocomotion {
 
     override run(): void { this._desiredSpeed = this._player.calculateSpeed(); }
     override stop(): void { this._desiredSpeed = 0; }
+
+    override isMoving(): boolean { return Vec.squaredLength(this.velocity) > 1e-8; }
 
     override faceTowards(target: Vector): void {
         this.bot.getBodyInterface().aimTowards(

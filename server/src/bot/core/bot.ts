@@ -1,17 +1,19 @@
 import { Geometry } from "@common/utils/math";
 import { areFriendlyPlayers, areFriendlyTeams } from "@common/utils/tfTeam";
 import { type Vector, Vec } from "@common/utils/vector";
+import type { NavArea } from "../../navigation/navArea";
+import type { PathFollower } from "../../navigation/path/pathFollow";
 import { type GameObject, BaseGameObject } from "../../objects/gameObject";
 import type { Player } from "../../objects/player";
 import type { PlayerBot } from "../integration/playerBot";
 import { type BotComponent } from "./botInterface";
 import type { BotManager } from "./botManager";
 import type { BotBody } from "./interfaces/botBody";
+import { BotEventPropagator } from "./interfaces/botEventPropagator";
 import type { BotIntention } from "./interfaces/botIntention";
 import type { BotLocomotion } from "./interfaces/botLocomotion";
 import type { BotVision } from "./interfaces/botVision";
 import { CountdownTimer } from "./util/countdownTimer";
-import { BotEventResponder } from "./util/eventResponder";
 import { IntervalTimer } from "./util/intervalTimer";
 
 export type BotInterfaceSpecifier<
@@ -31,7 +33,7 @@ export abstract class AbstractBot<
     Body extends BotBody = BotBody,
     Intention extends BotIntention = BotIntention,
     Vision extends BotVision = BotVision
-> extends BotEventResponder {
+> extends BotEventPropagator {
     /**
      * You should not have to read/modify this
      */
@@ -80,6 +82,16 @@ export abstract class AbstractBot<
         return this._vision ??= this._visionSupplier();
     }
 
+    // const reference
+    private _currentPath: PathFollower | undefined;
+    getCurrentPath(): PathFollower | undefined { return this._currentPath; }
+    setCurrentPath(path: PathFollower): void { this._currentPath = path; }
+    forgetPath(): void { this._currentPath = undefined; }
+
+    // #region More events
+    onPursuedBy(chaser: AbstractBot): void { /* does nothing by default */ }
+    // endregion
+
     protected constructor(
         readonly manager: BotManager,
         interfaces: BotInterfaceSpecifier<Locomotion, Body, Intention, Vision>
@@ -93,6 +105,7 @@ export abstract class AbstractBot<
         this._immobileTimer = new IntervalTimer(manager.game);
         this._immobileCheckTimer = new CountdownTimer(manager.game);
         this._immobileAnchor = Vec.create(0, 0);
+        this._currentPath = undefined;
 
         this._id = manager.register(this);
 
@@ -253,6 +266,12 @@ export abstract class AbstractBot<
         this._immobileAnchor = Vec.clone(this.getEntity().position);
     }
 
+    isAreaTraversable(area?: NavArea): boolean {
+        if (area === undefined) return false;
+        if (!this.getLocomotionInterface().isAreaTraversable(area)) return false;
+        return true;
+    }
+
     /**
      * Return units/s below which this actor is considered "immobile"
      */
@@ -292,7 +311,7 @@ export abstract class AbstractBot<
         }
     }
 
-    getRangeTo(target: GameObject | Vector): number {
+    getRangeTo(target?: GameObject | Vector): number {
         if (target === undefined) return 0;
 
         const bot = this.getEntity();
@@ -308,7 +327,7 @@ export abstract class AbstractBot<
         }
     }
 
-    getRangeSquaredTo(target: GameObject | Vector): number {
+    getRangeSquaredTo(target?: GameObject | Vector): number {
         if (target === undefined) return 0;
 
         const bot = this.getEntity();

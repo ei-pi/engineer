@@ -1,9 +1,13 @@
+import { GameConstants, Layer, Layers } from "@common/constants";
+import { doesHitSweptRect, traceRect, type RaycastResponse } from "@common/utils/gameHelpers";
 import { Vec, type Vector } from "@common/utils/vector";
-import { BotComponent } from "../botInterface";
+import { traverseFilter } from "../../../navigation/misc";
+import type { NavArea } from "../../../navigation/navArea";
+import type { GameObject } from "../../../objects/gameObject";
 import { type AbstractBot } from "../bot";
+import { BotComponent } from "../botInterface";
 import { CountdownTimer } from "../util/countdownTimer";
 import { IntervalTimer } from "../util/intervalTimer";
-import { GameConstants } from "@common/constants";
 
 const debugLocomotion = false;
 const stuckRadius = 9;
@@ -42,7 +46,7 @@ export class BotLocomotion extends BotComponent {
     private _stuckPos: Vector;
 
     /**
-     * How long have we been stuck
+     * How long have we been stuck (ms)
      */
     getStuckDuration(): number {
         return this._isStuck ? this._stuckTimer.getElapsedTime() : 0;
@@ -54,7 +58,7 @@ export class BotLocomotion extends BotComponent {
     clearStuckStatus(reason = ""): void {
         if (this._isStuck) {
             this._isStuck = false;
-            this.bot.dispatchEvent("unstuck");
+            this.bot.onUnStuck();
         }
 
         this._stuckPos = this.bot.getPosition();
@@ -134,6 +138,59 @@ export class BotLocomotion extends BotComponent {
         this._moveRequestTimer.start();
     }
 
+    isAreaTraversable(area?: NavArea): boolean {
+        return area?.isBlocked === false;
+    }
+
+    isPotentiallyTraversable(from: Vector, to: Vector, canBreak = true): boolean {
+        // use a smaller hitbox to test here, since we dont't wanna simulate stuff like
+        // collision… but not so small that gaps in world geometry become an issue
+
+        const probeWidth = this.bot.getBodyInterface().getHullWidth() / 8;
+        const probeMins = Vec.create(-probeWidth, -probeWidth);
+        const probeMaxs = Vec.create(probeWidth, probeWidth);
+
+        return !doesHitSweptRect(
+            this.game.grid,
+            from,
+            to,
+            probeMins,
+            probeMaxs,
+            traverseFilter(this.bot.getEntity(), canBreak),
+            Layer.Ground,
+            Layers.Equal
+        );
+    }
+
+    /**
+     * Like {@link isPotentiallyTraversable}, but also computes/returns where the traversal fails, if applicable
+     */
+    isPotentiallyTraversableSlow(from: Vector, to: Vector, canBreak = true): [canTraverse: false, failure: RaycastResponse<GameObject>] | [canTraverse: true, failure?: undefined] {
+        // use a smaller hitbox to test here, since we dont't wanna simulate stuff like
+        // collision… but not so small that gaps in world geometry become an issue
+
+        const probeWidth = this.bot.getBodyInterface().getHullWidth() / 8;
+        const probeMins = Vec.create(-probeWidth, -probeWidth);
+        const probeMaxs = Vec.create(probeWidth, probeWidth);
+
+        const res = traceRect(
+            this.game.grid,
+            from,
+            to,
+            probeMins,
+            probeMaxs,
+            traverseFilter(this.bot.getEntity(), canBreak),
+            Layer.Ground,
+            Layers.Equal
+        );
+
+        if (res === null) {
+            return [true];
+        }
+
+        return [false, res];
+    }
+
     /**
      * Rotate 'ourselves' (whatever that may mean) to face `target`
      */
@@ -157,6 +214,11 @@ export class BotLocomotion extends BotComponent {
      * How fast (in units/ms) do we wanna be moving right now?
      */
     setDesiredSpeed(speed: number): void { /* does nothing */ }
+
+    /**
+     * Are we moving right now?
+     */
+    isMoving(): boolean { return false; }
 
     /**
      * Speed limit on turning (radians/ms)
@@ -197,7 +259,7 @@ export class BotLocomotion extends BotComponent {
                         console.log(`${this.game.now}: ${this.bot.id} STILL STUCK`);
                     }
 
-                    this.bot.dispatchEvent("stuck");
+                    this.bot.onStuck();
                 }
             }
         } else {
@@ -218,7 +280,7 @@ export class BotLocomotion extends BotComponent {
                         console.log(`${this.game.now}: ${this.bot.id} STUCK at position (${this._stuckPos.x.toFixed(2), this._stuckPos.y.toFixed(2)})`);
                     }
 
-                    this.bot.dispatchEvent("stuck");
+                    this.bot.onStuck();
                 }
             }
         }

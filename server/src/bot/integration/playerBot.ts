@@ -1,15 +1,20 @@
 import { InputActions, Layers } from "@common/constants";
 import { PerkIds } from "@common/definitions/items/perks";
+import { TFBuildingType } from "@common/definitions/tf/tfConstants";
 import { InputPacket, type InputData } from "@common/packets/inputPacket";
 import { traceLine, type RaycastResponse } from "@common/utils/gameHelpers";
-import { Geometry } from "@common/utils/math";
+import { Logger } from "@common/utils/logging";
+import { Geometry, Numeric } from "@common/utils/math";
 import type { Mutable } from "@common/utils/misc";
-import type { Vector } from "@common/utils/vector";
+import { randomFloat } from "@common/utils/random";
+import { Vec, type Vector } from "@common/utils/vector";
 import type { Game } from "../../game";
 import type { InventoryItem } from "../../inventory/inventory";
+import type { NavArea } from "../../navigation/navArea";
 import { BaseGameObject, type GameObject } from "../../objects/gameObject";
 import type { Player } from "../../objects/player";
 import { AbstractBot, type BotInterfaceSpecifier } from "../core/bot";
+import { LookAtPriorityType } from "../core/interfaces/botBody";
 import type { BotIntention } from "../core/interfaces/botIntention";
 import type { GameplayEntity, KnownEntity } from "../core/knownEntity";
 import { CountdownTimer } from "../core/util/countdownTimer";
@@ -19,6 +24,7 @@ import type { PlayerLocomotion } from "./playerLocomotion";
 import type { PlayerVision } from "./playerVision";
 
 export const isSimplePlayerInput: unique symbol = Symbol("SimplePlayerInput");
+const nbDebugVision = true;
 
 /**
  * Simplified interface for performing player inputs
@@ -140,19 +146,23 @@ export class PlayerBot<
             && this._attentionFocusEntity === who;
     }
 
-    private readonly _delayedNotices: Array<{ readonly who: GameplayEntity, when: number }>;
+    protected readonly _delayedNotices: Array<{ readonly who: GameplayEntity, when: number }>;
 
     difficulty: Difficulty;
 
+    protected _lookingAroundForEnemies: boolean;
+    startLookingForEnemies(): void { this._lookingAroundForEnemies = true; }
+    stopLookingForEnemies(): void { this._lookingAroundForEnemies = false; }
+
     constructor(
-        private readonly player: Player,
+        protected readonly player: Player,
         interfaces: BotInterfaceSpecifier<Locomotion, Body, Intention, Vision>,
         difficulty: Difficulty = Difficulty.Normal
     ) {
         super(player.game.botManager, interfaces);
 
         // holy fuck i love no multiple inheritance!!!
-        // inheriting from Player has its own, worse problems
+        // but making PlayerBot inheriting from Player has its own, worse problems
         // yes, doing this is also evil!
         const updatePlayer = player.update.bind(player);
         player.update = () => {
@@ -176,6 +186,7 @@ export class PlayerBot<
         this._squadFormationError = -1;
         this._hasBrokenFormation = false;
         this._attentionFocusEntity = undefined;
+        this._lookingAroundForEnemies = false;
         this._delayedNotices = [];
 
         this.getVisionInterface().forgetAllKnownEntities();
@@ -267,11 +278,39 @@ export class PlayerBot<
     }
 
     getDesiredAttackRange(): number {
-        return 0;
+        const myWeapon = this.player.activeItem;
+
+        // TODO grenades
+
+        if (myWeapon.isMelee) {
+            // see comment in maxAttackRange
+            return myWeapon.definition.radius * 2 * this.player.sizeMod + 4;
+        }
+
+        if (myWeapon.isGun) {
+            // scale it based on weapon range
+            // FIXME this ignores spread and other factors
+            return myWeapon.definition.ballistics.range * 0.5;
+        }
+
+        return 50;
     }
 
     getMaxAttackRange(): number {
-        return 0;
+        const myWeapon = this.player.activeItem;
+
+        // TODO grenades
+
+        if (myWeapon.isMelee) {
+            // quick & dirty calc; take the diameter of the melee circle,
+            // and add on some padding to account for the fact that melees are
+            // offset
+            return myWeapon.definition.radius * 2 * this.player.sizeMod + 4;
+        }
+
+        // this isn't accurate, but it means bots will at least return fire
+        // instead of standing around looking like morons
+        return Infinity;
     }
 
     getDistanceBetween(other: GameObject | Vector): number {
@@ -337,6 +376,164 @@ export class PlayerBot<
         return this._squad !== undefined
             && who !== undefined
             && this.getSquad() === who.getSquad();
+    }
+
+    /**
+     * - `0` = no threat
+     * - `1` = immediate & deadly danger
+     */
+    getThreatDanger(threat?: GameplayEntity): number {
+        if (threat === undefined) return 0;
+
+        if (threat.isPlayer) {
+            if (threat.dead) return 0;
+            if (threat.downed) return 0.01;
+            // the player themselves is not a threat, but downed = teammates
+
+            const armorScore = Numeric.clamp(
+                (threat.inventory.vest?.damageReduction ?? 0) + (threat.inventory.helmet?.damageReduction ?? 0),
+                0, 1
+            );
+            // TODO find better metrics? for now, base it on armor
+
+            // base threat level of 1/5, then add on the armor stuff
+            return armorScore * 0.8 + 0.2;
+        }
+
+        if (threat.isTFBuilding) {
+            if (threat.tag !== TFBuildingType.Sentry) return 0;
+
+            if (threat.dead || threat.disabled) return 0;
+
+            if (threat.constructing) return 0.2; // imminent threat
+            let level = threat.level;
+
+            if (threat.isMini) return 0.3; // mini sentries are cute
+
+            if (threat.upgrading) {
+                level += 0.5;
+                // an upgrading sentry may not be dangerous right now, but
+                // the animation is short, and it's about to become a lot
+                // more dangerous than it just was
+            }
+
+            return 0.4 + 0.3 * level;
+            // 2/5 for a level 1 sentry, scale up to 1 for a level 3 sentry
+        }
+
+        return 0;
+    }
+
+    updateLookingForEnemies(): void {
+        if (!this._lookingAroundForEnemies) return;
+
+        const maxLookInterval = 1e3;
+
+        const known = this.getVisionInterface().getPrimaryKnownThreat();
+
+        if (known?.target !== undefined) {
+            const target = known.target;
+
+            if (known.isVisibleNow()) {
+                // i see you!
+                this.getBodyInterface().aimTowards(
+                    target,
+                    LookAtPriorityType.Critical,
+                    1e3,
+                    undefined,
+                    "Aiming at a visible threat"
+                );
+                return;
+            }
+
+            // i know you're around here somewhere…
+            if (this.isLineOfFireClear(target)) {
+                const toThreat = Vec.sub(target.position, this.player.position);
+                const threatRange = Vec.normalizeInPlace(toThreat);
+
+                const error = threatRange * 0.5; // === sin(π / 6);
+                const aimSpot = Vec.addInPlace(Vec.create(randomFloat(-error, error), randomFloat(-error, error)), target.position);
+                this.getBodyInterface().aimTowards(
+                    aimSpot,
+                    LookAtPriorityType.Important,
+                    1e3,
+                    undefined,
+                    "Turning around to find threat behind us"
+                );
+                return;
+            }
+
+            const myArea = this.player.lastNavArea;
+            if (myArea !== undefined) {
+                // look towards the last area we saw the threat in
+                let closeArea: NavArea | undefined;
+                let closeRangeSq = Infinity;
+                const targetPos = target.position;
+
+                for (const area of myArea.navMesh.collectAreasInRadius(this.player.position, 50)) {
+                    const closestPt = area.getClosestPointOnArea(targetPos);
+
+                    const rangeSq = Geometry.distanceSquared(closestPt, targetPos);
+                    if (rangeSq < closeRangeSq) {
+                        closeArea = area;
+                        closeRangeSq = rangeSq;
+                    }
+                }
+
+                if (closeArea !== undefined) {
+                    const gazeSpot = Vec.create(0, 0);
+                    // try not to look into walls lol
+                    for (let i = 0; i < 10; ++i) {
+                        closeArea.getRandomPoint(gazeSpot);
+
+                        if (this.getVisionInterface().isLineOfSightClear(gazeSpot)) {
+                            this.getBodyInterface().aimTowards(
+                                gazeSpot,
+                                LookAtPriorityType.Important,
+                                maxLookInterval,
+                                undefined,
+                                "Looking toward potentially visible area near known—but—hidden threat"
+                            );
+                            return;
+                        }
+                    }
+
+                    if (nbDebugVision) {
+                        Logger.log(
+                            `${this.game.now}: ${this.id} can't find LoS to known—but—hidden entity`
+                        );
+                    }
+                } else if (nbDebugVision) {
+                    Logger.log(
+                        `${this.game.now}: ${this.id} no potential area for known—but—hidden entity`
+                    );
+                }
+            }
+        }
+    }
+
+    isThreatFiringAtMe(who: GameplayEntity): boolean {
+        if (!this.isThreatAimingAtMe(who)) return false;
+
+        if (who.isPlayer) {
+            return who.attacking;
+        }
+
+        return false;
+    }
+
+    /**
+     * @param tolerance In radians
+     */
+    isThreatAimingAtMe(who: GameplayEntity, tolerance = 0.65): boolean {
+        // const to = Vec.sub(this.player.position, who.position);
+        // const threatRange = Vec.normalizeInPlace(to);
+
+        if (who.isPlayer) {
+            return Math.abs(who.rotation - this.player.rotation) < tolerance;
+        }
+
+        return false;
     }
 
     // #region SimplePlayerInput

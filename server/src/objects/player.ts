@@ -55,6 +55,7 @@ import type { UpdatablePerkDefinition } from "../inventory/perkManager";
 import { ServerPerkManager } from "../inventory/perkManager";
 import { ServerStatusFxManager, type UpdatableStatusFXDefinition } from "../inventory/statusFxManager";
 import { ThrowableItem } from "../inventory/throwableItem";
+import type { NavArea } from "../navigation/navArea";
 import type { Team } from "../team";
 import { DeathMarker } from "./deathMarker";
 import { Emote } from "./emote";
@@ -656,6 +657,7 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
     forcedHitEffect?: 0 | 1 | 2;
 
     tfNextMetalRegen = Infinity;
+    lastNavArea: NavArea | undefined = undefined;
 
     constructor(game: Game, socket: WebSocket<PlayerSocketData> | undefined, position: Vector, layer?: Layer, team?: Team) {
         super(game, position);
@@ -1495,6 +1497,20 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
         // World boundaries
         this.position.x = Numeric.clamp(this.position.x, this._hitbox.radius, this.game.map.width - this._hitbox.radius);
         this.position.y = Numeric.clamp(this.position.y, this._hitbox.radius, this.game.map.height - this._hitbox.radius);
+
+        const area = this.game.map.navMesh.getClosestNavArea(this.position);
+        if (area !== undefined && !area.isBlocked) {
+            if (this.lastNavArea !== area) {
+                if (this.lastNavArea !== undefined) {
+                    --this.lastNavArea.playerCount;
+                    this.lastNavArea.onExit(this, area);
+                }
+
+                ++area.playerCount;
+                area.onEnter(this, this.lastNavArea);
+                this.lastNavArea = area;
+            }
+        }
 
         this.isMoving = !Vec.equals(oldPosition, this.position);
         if (this.isMoving) {

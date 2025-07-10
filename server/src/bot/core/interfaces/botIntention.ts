@@ -3,10 +3,13 @@ import { Vec, type Vector } from "@common/utils/vector";
 import type { GameObject } from "../../../objects/gameObject";
 import type { Loot } from "../../../objects/loot";
 import type { Player } from "../../../objects/player";
+import type { Action } from "../action";
+import { Behavior } from "../behavior";
 import { type AbstractBot } from "../bot";
 import { BotComponent } from "../botInterface";
 import { isContextQuery, QueryResult, type ContextualQuery } from "../contextQuery";
-import type { KnownEntity } from "../knownEntity";
+import type { GameplayEntity, KnownEntity } from "../knownEntity";
+import type { EventPropagator } from "./botEventPropagator";
 
 /**
  * The interface for intentional thinking
@@ -84,7 +87,7 @@ export class BotIntention extends BotComponent implements ContextualQuery {
         return QueryResult.Undefined;
     }
 
-    isHindrance(me: AbstractBot, blocker: GameObject): QueryResult {
+    isHindrance(me: AbstractBot, blocker?: GameObject): QueryResult {
         let sub = this.firstContainedResponder();
 
         for (; sub !== undefined; sub = this.nextContainedResponder(sub)) {
@@ -99,7 +102,7 @@ export class BotIntention extends BotComponent implements ContextualQuery {
         return QueryResult.Undefined;
     }
 
-    selectTargetPoint(me: AbstractBot, target: Player): Vector {
+    selectTargetPoint(me: AbstractBot, target: GameplayEntity): Vector {
         let sub = this.firstContainedResponder();
         const origin = Vec.create(0, 0);
 
@@ -175,4 +178,35 @@ export class BotIntention extends BotComponent implements ContextualQuery {
     }
 
     override destroy(): void { super.destroy(); }
+}
+
+// eslint-disable-next-line @typescript-eslint/explicit-function-return-type
+export function createIntentionInterface<Actor extends AbstractBot>(initialAction: new () => Action<Actor>) {
+    return class __derived extends BotIntention {
+        declare readonly bot: Actor;
+
+        protected _behavior: Behavior<Actor>;
+
+        constructor(bot: Actor) {
+            super(bot);
+
+            this._behavior = new Behavior(new initialAction(), "Default behavior");
+        }
+
+        override firstContainedResponder(): EventPropagator | undefined { return this._behavior; }
+        override nextContainedResponder(current: EventPropagator): EventPropagator | undefined { return undefined; }
+
+        override reset(): void {
+            this._behavior.destroy();
+            this._behavior = new Behavior(new initialAction(), "Default behavior");
+        }
+
+        override update(): void {
+            this._behavior.update(this.bot, this.getUpdateInterval());
+        }
+
+        override destroy(): void {
+            this._behavior.destroy();
+        }
+    };
 }

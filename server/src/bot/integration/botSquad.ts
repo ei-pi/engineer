@@ -1,8 +1,8 @@
 import { removeFrom } from "@common/utils/misc";
-import { BotEventResponder } from "../core/util/eventResponder";
+import { BotEventPropagator } from "../core/interfaces/botEventPropagator";
 import type { PlayerBot } from "./playerBot";
 
-export class BotSquad extends BotEventResponder {
+export class BotSquad extends BotEventPropagator {
     private readonly _roster: PlayerBot[];
 
     private _leader: PlayerBot | undefined;

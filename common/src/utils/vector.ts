@@ -1,4 +1,5 @@
 import type { Orientation } from "../typings";
+import { Numeric } from "./math";
 
 /**
  * An interface to represent a 2D vector. The x and y values are coordinates in a 2D space
@@ -28,6 +29,34 @@ export const Vec = Object.freeze({
         return this.create(a.x + b.x, a.y + b.y);
     },
     /**
+     * Adds two `Vector`s together, writing the result into the first
+     *
+     * `Vector& Vector::operator+=(const Vector&)`
+     * @param a The first `Vector`. Written to
+     * @param b The second `Vector`. Not modified
+     * @returns `a`
+     */
+    addInPlace(a: Vector, b: Vector): Vector {
+        a.x += b.x;
+        a.y += b.y;
+        return a;
+    },
+    /**
+     * Adds two `Vector`s together, writing the result into a
+     * 'destination' vector
+     *
+     * `ADD dst, a, b`
+     * @param dst The `Vector` to write the result to.
+     * @param a The first `Vector`. Not modified
+     * @param b The second `Vector`. Not modified
+     * @returns `dst`
+     */
+    addInto(dst: Vector, a: Vector, b: Vector): Vector {
+        dst.x = a.x - b.x;
+        dst.y = a.y - b.y;
+        return dst;
+    },
+    /**
      * Adds two vectors together
      * @param a The first `Vector`
      * @param x The x-coordinate of the second vector
@@ -45,6 +74,34 @@ export const Vec = Object.freeze({
      */
     sub(a: Vector, b: Vector): Vector {
         return this.create(a.x - b.x, a.y - b.y);
+    },
+    /**
+     * Subtracts one `Vector` from another, writing the result into the first
+     *
+     * `Vector& Vector::operator-=(const Vector&)`
+     * @param a The first `Vector`. Written to
+     * @param b The second `Vector`. Not modified
+     * @returns `a`
+     */
+    subInPlace(a: Vector, b: Vector): Vector {
+        a.x -= b.x;
+        a.y -= b.y;
+        return a;
+    },
+    /**
+     * Subtracts one `Vector` from another, writing the result into a
+     * 'destination' vector
+     *
+     * `SUB dst, a, b`
+     * @param dst The `Vector` to write the result to.
+     * @param a The first `Vector`. Not modified
+     * @param b The second `Vector`. Not modified
+     * @returns `dst`
+     */
+    subInto(dst: Vector, a: Vector, b: Vector): Vector {
+        dst.x = a.x - b.x;
+        dst.y = a.y - b.y;
+        return dst;
     },
     /**
      * Subtracts one vector from another
@@ -66,12 +123,51 @@ export const Vec = Object.freeze({
         return this.create(a.x * n, a.y * n);
     },
     /**
+     * Multiplies a `Vector` by a scalar, writing the result into the vector
+     *
+     * `Vector& Vector::operator*=(double)`
+     * @param a The `Vector` to be multiplied. Written to
+     * @param n The scalar value to multiply the `Vector` by
+     * @returns `a`
+     */
+    scaleInPlace(a: Vector, n: number): Vector {
+        a.x *= n;
+        a.y *= n;
+        return a;
+    },
+    /**
+     * Multiplies a `Vector` by a scalar, writing the result into
+     * a 'destination' vector
+     *
+     * `MUL dst, a, n`
+     * @param dst Destination vector. Written to and returned
+     * @param a The `Vector` to be multiplied. Not modified
+     * @param n The scalar value to multiply the `Vector` by
+     * @returns `dst`
+     */
+    scaleInto(dst: Vector, a: Vector, n: number): Vector {
+        dst.x = a.x * n;
+        dst.y = a.y * n;
+        return dst;
+    },
+    /**
      * Clones a `Vector`
      * @param vector The `Vector` to be cloned
      * @returns A new `Vector` with the same components as the input `Vector`
      */
     clone(vector: Vector): Vector {
         return this.create(vector.x, vector.y);
+    },
+    /**
+     * `Vector::operator=(const Vector&)`
+     *
+     * `void operator=(Vector&, const Vector&)`
+     *
+     * Copy the data from one instance to another instance.
+     */
+    copyInto(into: Vector, from: Vector): void {
+        into.x = from.x;
+        into.y = from.y;
     },
     /**
      * Rotates a `Vector` by a given angle
@@ -167,6 +263,20 @@ export const Vec = Object.freeze({
             : Vec.clone(a);
     },
     /**
+     * Modify the given vector such that its length is 1
+     * @param a The `Vector` to normalize. Modified in-place
+     * @returns The length of the original vector
+     */
+    normalizeInPlace(a: Vector): number {
+        const eps = 0.000001;
+        const len = Vec.length(a);
+        if (len > eps) {
+            a.x /= len;
+            a.y /= len;
+        }
+        return len;
+    },
+    /**
      * Returns the additive inverse of this vector; in other words, a `Vector` that, when added to this one, gives the zero vector
      * @param a The `Vector` to invert
      * @returns A `Vector` whose components are -1 multiplied by the corresponding component in the original `Vector`
@@ -197,10 +307,14 @@ export const Vec = Object.freeze({
      * @param start The start `Vector`
      * @param end The end `Vector`
      * @param interpFactor The interpolation factor ranging from 0 to 1
-     *
+     * @param out Vector to write to. If given, the result is written to it, and it's returned. If
+     *            `undefined`, a new vector is created, and that is returned
      */
-    lerp(start: Vector, end: Vector, interpFactor: number): Vector {
-        return Vec.add(Vec.scale(start, 1 - interpFactor), Vec.scale(end, interpFactor));
+    lerp(start: Vector, end: Vector, interpFactor: number, out?: Vector): Vector {
+        out ??= Vec.create(0, 0);
+        out.x = Numeric.lerp(start.x, end.x, interpFactor);
+        out.y = Numeric.lerp(start.y, end.y, interpFactor);
+        return out;
     },
     /**
      * Takes a polar representation of a vector and converts it into a cartesian one

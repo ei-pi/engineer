@@ -1,7 +1,7 @@
 import { Config } from "../../config";
 import type { Game } from "../../game";
-import { BotEventResponder } from "./util/eventResponder";
 import type { AbstractBot } from "./bot";
+import { BotEventPropagator, type EventPropagator } from "./interfaces/botEventPropagator";
 
 /**
  * Some component of a bot's being. The 4 used are:
@@ -15,7 +15,7 @@ import type { AbstractBot } from "./bot";
  * work is that you're supposed to subclass them to suit the type of bots
  * you want to create.
  */
-export abstract class BotComponent extends BotEventResponder {
+export abstract class BotComponent extends BotEventPropagator {
     protected readonly game: Game; // === this.bot.manager.game
 
     private _lastUpdateTime: number;
@@ -27,13 +27,8 @@ export abstract class BotComponent extends BotEventResponder {
      * You should not have to read/modify this
      */
     _nextComponent: BotComponent | undefined;
-    firstContainedResponder(): BotComponent | undefined {
-        return this._nextComponent;
-    }
-
-    nextContainedResponder(current: BotComponent): BotComponent | undefined {
-        return current._nextComponent;
-    }
+    override firstContainedResponder(): EventPropagator | undefined { return this._nextComponent; }
+    override nextContainedResponder(current: EventPropagator): EventPropagator | undefined { if (current instanceof BotComponent) return current._nextComponent; }
 
     readonly bot: AbstractBot;
 

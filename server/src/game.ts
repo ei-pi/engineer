@@ -318,6 +318,8 @@ export class Game implements GameData {
     }
 
     tick(): void {
+        if (this.stopped) return;
+
         const now = Date.now();
         this._dt = now - this._now;
         this._now = now;
@@ -577,7 +579,7 @@ export class Game implements GameData {
                     player.disconnect("Game ended");
                 }
                 this.setGameData({ stopped: true });
-                this.map.destroy();
+
                 this.log("Ended");
             }, 1000);
         }
@@ -597,7 +599,11 @@ export class Game implements GameData {
 
         this.pluginManager.emit("game_tick", this);
 
-        if (!this.stopped) {
+        if (this.stopped) {
+            // last update
+            this.map.destroy();
+            this.grid.destroy();
+        } else {
             setTimeout(this.tick.bind(this), this.idealDt - (Date.now() - now));
         }
     }

@@ -1,19 +1,28 @@
 import { Logger } from "@common/utils/logging";
 import type { Vector } from "@common/utils/vector";
+import type { InventoryItem } from "../../inventory/inventory";
+import type { NavArea } from "../../navigation/navArea";
+import type { MoveToFailureReason, Path } from "../../navigation/path/path";
 import type { GameObject } from "../../objects/gameObject";
 import type { Loot } from "../../objects/loot";
 import type { Player } from "../../objects/player";
 import { ActionResult, ActionResultType, type Behavior, EventDesiredResult, EventResultPriorityType } from "./behavior";
 import type { AbstractBot } from "./bot";
 import { type ContextualQuery, isContextQuery, QueryResult } from "./contextQuery";
-import type { KnownEntity } from "./knownEntity";
-import { BotEventResponder } from "./util/eventResponder";
+import { BotEventPropagator, type EventPropagator, type PlayerDamageEvent, type PlayerDeathEvent } from "./interfaces/botEventPropagator";
+import type { GameplayEntity, KnownEntity } from "./knownEntity";
+import { ASSERT } from "../../navigation/debug";
+
+const nbDebugBehavior = true;
 
 /* eslint-disable @typescript-eslint/prefer-return-this-type */
 // why is eslint trigger-happy about this rule
 
-export abstract class Action<Actor> extends BotEventResponder implements ContextualQuery {
+export abstract class Action<Actor> extends BotEventPropagator implements ContextualQuery {
     [isContextQuery] = true;
+
+    override firstContainedResponder(): EventPropagator | undefined { return this.child; }
+    override nextContainedResponder(current: EventPropagator): EventPropagator | undefined { return undefined; }
 
     abstract getName(): string;
 
@@ -98,8 +107,14 @@ export abstract class Action<Actor> extends BotEventResponder implements Context
             // change to a new action
             case ActionResultType.ChangeTo: {
                 if (newAction === undefined) {
-                    Logger.error("Error: Attempted CHANGE_TO to an undefined Action");
+                    Logger.error("Error: Attempted ChangeTo to an undefined Action");
                     return this;
+                }
+
+                if (nbDebugBehavior) {
+                    Logger.log(
+                        `ChangeTo: ${this.getName()} -> ${newAction.getName()}${result.reason !== undefined ? ` (${result.reason})` : ""}`
+                    );
                 }
 
                 // we're done, start the new action
@@ -123,13 +138,19 @@ export abstract class Action<Actor> extends BotEventResponder implements Context
                     topAction = topAction._coveringMe;
                 }
 
-                // suspend the action we just covered up
-                topAction = topAction.invokeOnSuspend(me, behavior, newAction);
-
                 if (newAction === undefined) {
-                    Logger.error("Error: Attempted SUSPEND_FOR to an undefined Action");
+                    Logger.error("Error: Attempted SuspendFor to an undefined Action");
                     return this;
                 }
+
+                if (nbDebugBehavior) {
+                    Logger.log(
+                        `SuspendFor: ${this.getName()} made ${topAction.getName()} stop for ${newAction.getName()}${result.reason !== undefined ? ` (${result.reason})` : ""}`
+                    );
+                }
+
+                // suspend the action we just covered up
+                topAction = topAction.invokeOnSuspend(me, behavior, newAction);
 
                 const startResult = newAction.invokeOnStart(me, behavior, topAction, topAction);
 
@@ -140,6 +161,12 @@ export abstract class Action<Actor> extends BotEventResponder implements Context
                 const resumedAction = this._buriedUnderMe;
 
                 this.invokeOnEnd(me, behavior, resumedAction);
+
+                if (nbDebugBehavior) {
+                    Logger.log(
+                        `Done: ${this.getName()} finished, continuing ${resumedAction?.getName()}${result.reason !== undefined ? ` (${result.reason})` : ""}`
+                    );
+                }
 
                 if (resumedAction === undefined) {
                     behavior.removeAction(this);
@@ -243,7 +270,7 @@ export abstract class Action<Actor> extends BotEventResponder implements Context
         return QueryResult.Undefined;
     }
 
-    isHindrance(me: AbstractBot, blocker: GameObject): QueryResult {
+    isHindrance(me: AbstractBot, blocker?: GameObject): QueryResult {
         return QueryResult.Undefined;
     }
 
@@ -258,6 +285,38 @@ export abstract class Action<Actor> extends BotEventResponder implements Context
     selectMoreDangerousThreat(me: AbstractBot, subject: Player, threat1: KnownEntity, threat2: KnownEntity): KnownEntity | undefined {
         return threat1;
     }
+    // #endregion
+
+    // #region Transition events
+
+    // these methods not only invoke the given event, they also (possibly) cause
+    // a state transition. cool, that means making a billion proxies!!!! (later)
+    // oh my fucking god
+    /* eslint-disable @stylistic/no-multi-spaces */
+
+    invokeMoveToSuccess(me: Actor, path: Path):                              EventDesiredResult<Actor> { return this.tryContinue(); }
+    invokeMoveToFailure(me: Actor, path: Path, reason: MoveToFailureReason): EventDesiredResult<Actor> { return this.tryContinue(); }
+    invokeStuck(me: Actor):                                                  EventDesiredResult<Actor> { return this.tryContinue(); }
+    invokeUnStuck(me: Actor):                                                EventDesiredResult<Actor> { return this.tryContinue(); }
+    invokeIgnite(me: Actor):                                                 EventDesiredResult<Actor> { return this.tryContinue(); }
+    invokeInjured(me: Actor, info: PlayerDamageEvent):                       EventDesiredResult<Actor> { return this.tryContinue(); }
+    invokeKilled(me: Actor, info: PlayerDeathEvent):                         EventDesiredResult<Actor> { return this.tryContinue(); }
+    invokeOtherKilled(me: Actor, victim: Player, info: PlayerDeathEvent):    EventDesiredResult<Actor> { return this.tryContinue(); }
+    invokeSight(me: Actor, subject: GameplayEntity):                         EventDesiredResult<Actor> { return this.tryContinue(); }
+    invokeLostSight(me: Actor, subject: GameplayEntity):                     EventDesiredResult<Actor> { return this.tryContinue(); }
+    invokeWeaponFired(me: Actor, whoFired: Player, weapon: InventoryItem):   EventDesiredResult<Actor> { return this.tryContinue(); }
+    invokeNavAreaChanged(me: Actor, newArea?: NavArea, oldArea?: NavArea):   EventDesiredResult<Actor> { return this.tryContinue(); }
+    invokePickUp(me: Actor, item: Loot):                                     EventDesiredResult<Actor> { return this.tryContinue(); }
+    invokeDrop(me: Actor, item: Loot):                                       EventDesiredResult<Actor> { return this.tryContinue(); }
+    invokeCommandAttack(me: Actor, victim: GameplayEntity):                  EventDesiredResult<Actor> { return this.tryContinue(); }
+    invokeCommandApproach(me: Actor, pos: Vector, range?: number):           EventDesiredResult<Actor> { return this.tryContinue(); }
+    invokeCommandRetreat(me: Actor, threat: GameplayEntity, range?: number): EventDesiredResult<Actor> { return this.tryContinue(); }
+    invokeCommandPause(me: Actor, duration?: number):                        EventDesiredResult<Actor> { return this.tryContinue(); }
+    invokeCommandResume(me: Actor):                                          EventDesiredResult<Actor> { return this.tryContinue(); }
+    invokeCommandString(me: Actor, command: string):                         EventDesiredResult<Actor> { return this.tryContinue(); }
+
+    /* eslint-enable @stylistic/no-multi-spaces */
+
     // #endregion
 
     /*
@@ -451,3 +510,77 @@ export abstract class Action<Actor> extends BotEventResponder implements Context
         this._eventResult.action?.destroy();
     }
 }
+
+// get names of event functions
+type EventNames = {
+    [K in keyof EventPropagator]: K extends `on${string}`
+        // variance says hello
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        ? EventPropagator[K] extends (...args: any[]) => any
+            ? K
+            : never
+        : never
+}[keyof EventPropagator];
+
+type TransitionNames = {
+    [K in keyof Required<Action<unknown>>]: K extends `invoke${string}`
+        // variance says hello
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        ? Action<unknown>[K] extends (me: any, ...args: any[]) => any
+            ? K
+            : never
+        : never
+}[keyof Action<unknown>];
+
+const makeEventDelegator = <K extends EventNames>(eventName: K) => {
+    // holy fuck :3
+    const transitionName = eventName.replace("on", "invoke") as TransitionNames;
+
+    ASSERT(transitionName in Action.prototype && typeof Action.prototype[transitionName] === "function");
+
+    return function<Actor>(this: Action<Actor>, ...args: Parameters<Action<Actor>[K]>): void {
+        if (!this.isStarted) return;
+        ASSERT(this._actor !== undefined);
+
+        let action: Action<Actor> | undefined = this;
+        let result: EventDesiredResult<Actor>;
+
+        do {
+            result = (
+                action[transitionName] as (me: Actor, ...args: Parameters<Action<Actor>[K]>) => EventDesiredResult<Actor>
+            )(this._actor, ...args);
+            if (!result.isContinue()) break;
+
+            action = action._buriedUnderMe;
+        } while (action !== undefined);
+
+        if (action !== undefined) {
+            action.storePendingEventResult(result, eventName);
+        }
+
+        // @ts-expect-error abcdefg
+        this[eventName](...args);
+    };
+};
+
+// it's time to game
+Action.prototype.onMoveToSuccess = makeEventDelegator("onMoveToSuccess");
+Action.prototype.onMoveToFailure = makeEventDelegator("onMoveToFailure");
+Action.prototype.onStuck = makeEventDelegator("onStuck");
+Action.prototype.onUnStuck = makeEventDelegator("onUnStuck");
+Action.prototype.onIgnite = makeEventDelegator("onIgnite");
+Action.prototype.onInjured = makeEventDelegator("onInjured");
+Action.prototype.onKilled = makeEventDelegator("onKilled");
+Action.prototype.onOtherKilled = makeEventDelegator("onOtherKilled");
+Action.prototype.onSight = makeEventDelegator("onSight");
+Action.prototype.onLostSight = makeEventDelegator("onLostSight");
+Action.prototype.onWeaponFired = makeEventDelegator("onWeaponFired");
+Action.prototype.onNavAreaChanged = makeEventDelegator("onNavAreaChanged");
+Action.prototype.onPickUp = makeEventDelegator("onPickUp");
+Action.prototype.onDrop = makeEventDelegator("onDrop");
+Action.prototype.onCommandAttack = makeEventDelegator("onCommandAttack");
+Action.prototype.onCommandApproach = makeEventDelegator("onCommandApproach");
+Action.prototype.onCommandRetreat = makeEventDelegator("onCommandRetreat");
+Action.prototype.onCommandPause = makeEventDelegator("onCommandPause");
+Action.prototype.onCommandResume = makeEventDelegator("onCommandResume");
+Action.prototype.onCommandString = makeEventDelegator("onCommandString");

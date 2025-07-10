@@ -1,5 +1,10 @@
+import { pickRandomInArray } from "@common/utils/random";
+import type { NavArea } from "../../../navigation/navArea";
+import { makePathCost } from "../../../navigation/path/functors";
+import { PathFollower } from "../../../navigation/path/pathFollow";
+import { RouteType } from "../../../navigation/pathfind";
 import { Action } from "../../core/action";
-import type { ActionResult, Behavior } from "../../core/behavior";
+import type { ActionResult, Behavior, EventDesiredResult } from "../../core/behavior";
 import { CountdownTimer } from "../../core/util/countdownTimer";
 import type { PlayerBot } from "../playerBot";
 import { BotAttack } from "./botAttack";
@@ -9,6 +14,11 @@ export class SeekAndDestroy extends Action<PlayerBot> {
 
     private readonly _duration: number | undefined;
 
+    protected _goalArea: NavArea | undefined;
+
+    protected _path!: PathFollower;
+    protected _repathTimer!: CountdownTimer;
+
     constructor(duration = -1) {
         super();
 
@@ -16,6 +26,8 @@ export class SeekAndDestroy extends Action<PlayerBot> {
         if (duration > 0) {
             this._duration = duration;
         }
+
+        this._goalArea = undefined;
     }
 
     override invokeOnStart(
@@ -24,12 +36,25 @@ export class SeekAndDestroy extends Action<PlayerBot> {
         priorAction?: Action<PlayerBot>,
         buriedUnderMeAction?: Action<PlayerBot>
     ): ActionResult<PlayerBot> {
+        this._path = new PathFollower(me.game.map.navMesh);
+        this._giveUpTimer = new CountdownTimer(me.game);
+        this._repathTimer = new CountdownTimer(me.game);
+
         if (this._duration !== undefined) {
-            this._giveUpTimer = new CountdownTimer(me.game);
             this._giveUpTimer.start(this._duration);
         }
 
         return super.invokeOnStart(me, behavior, priorAction, buriedUnderMeAction);
+    }
+
+    override onStart(me: PlayerBot, priorAction?: Action<PlayerBot>): ActionResult<PlayerBot> {
+        this.recomputeSeekPath(me);
+
+        if (this._giveUpTimer.hasStarted()) {
+            this._giveUpTimer.reset();
+        }
+
+        return this.Continue();
     }
 
     override update(me: PlayerBot, interval: number): ActionResult<PlayerBot> {
@@ -46,7 +71,54 @@ export class SeekAndDestroy extends Action<PlayerBot> {
             }
         }
 
+        this._path.update(me);
+
+        if (!this._path.isValid() && this._repathTimer.isElapsed()) {
+            this._repathTimer.start(1e3);
+            this.recomputeSeekPath(me);
+        }
+
         return this.Continue();
+    }
+
+    override onResume(me: PlayerBot, interruptingAction?: Action<PlayerBot>): ActionResult<PlayerBot> {
+        this.recomputeSeekPath(me);
+        return this.Continue();
+    }
+
+    override invokeStuck(me: PlayerBot): EventDesiredResult<PlayerBot> {
+        this.recomputeSeekPath(me);
+        return this.tryContinue();
+    }
+
+    override invokeMoveToSuccess(me: PlayerBot): EventDesiredResult<PlayerBot> {
+        this.recomputeSeekPath(me);
+        return this.tryContinue();
+    }
+
+    override invokeMoveToFailure(me: PlayerBot): EventDesiredResult<PlayerBot> {
+        this.recomputeSeekPath(me);
+        return this.tryContinue();
+    }
+
+    protected recomputeSeekPath(me: PlayerBot): void {
+        this._goalArea = this.chooseGoalArea(me);
+
+        if (this._goalArea !== undefined) {
+            this._path.computeToPos(
+                me,
+                this._goalArea.center,
+                makePathCost(me, RouteType.Safest)
+            );
+        } else {
+            this._path.invalidate();
+        }
+    }
+
+    protected chooseGoalArea(me: PlayerBot): NavArea | undefined {
+        // TODO improve this, this just makes the bot wander
+        // that's not _bad_ per se, but maybe we can tell the bot to visit hotspots?
+        return pickRandomInArray(me.game.map.navMesh.navAreas.filter(a => !a.isWater && !a.isBlocked));
     }
 
     override getName(): string { return "SeekAndDestroy"; }

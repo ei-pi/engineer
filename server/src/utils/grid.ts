@@ -27,4 +27,23 @@ export class ServerGrid extends Grid<ObjectMapping> {
 
         return res;
     }
+
+    destroy(): void {
+        // add this back if i ever decide to make destructors for server entities
+        // for (const object of this.pool) {
+        //     object.destroy();
+        // }
+
+        this.pool.clear();
+        this._objectsCells.clear();
+
+        for (const row of this._grid) {
+            for (const map of row) {
+                map?.clear();
+            }
+
+            row.length = 0;
+        }
+        this._grid.length = 0;
+    }
 }

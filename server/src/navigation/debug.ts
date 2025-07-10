@@ -18,7 +18,9 @@
 export function ASSERT(cond: false, message?: string | Error): never;
 export function ASSERT(cond: boolean, message?: string | Error): asserts cond;
 export function ASSERT(cond: boolean, message?: string | Error): asserts cond {
-    DEBUG: if (!cond) { throw message instanceof Error ? message : new Error(message); }
+    DEBUG: if (!cond) {
+        throw message instanceof Error ? message : new Error(message);
+    }
 }
 
 /**

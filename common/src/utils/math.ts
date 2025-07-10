@@ -179,6 +179,38 @@ export const Geometry = Object.freeze({
         return (b.x - a.x) ** 2 + (b.y - a.y) ** 2;
     },
     /**
+     * Get the taxicab distance between two points. This is defined
+     * as the distance where one is only allowed to move in the 4 cardinal
+     * directions—like a taxicab in Manhattan's grid-like streets
+     *
+     * - `taxicabDistance( (0, 0), (0, 1) ) == 1`
+     * - `taxicabDistance( (0, 0), (1, 1) ) == 2`
+     * - `taxicabDistance( (0, 0), (1, 2) ) == 3`
+     * - `taxicabDistance( (0, 0), (2, 2) ) == 4`
+     *
+     * @param a The first point
+     * @param b The second point
+     */
+    taxicabDistance(a: Vector, b: Vector): number {
+        return Math.abs(b.x - a.x) + Math.abs(b.y - a.y);
+    },
+    /**
+     * Get the Chebyshev distance between two points. This is defined
+     * as the distance where one is only allowed to move in the 8 cardinal
+     * directions—like a king on a chessboard
+     *
+     * - `chebyshevDistance( (0, 0), (0, 1) ) == 1`
+     * - `chebyshevDistance( (0, 0), (1, 1) ) == 1`
+     * - `chebyshevDistance( (0, 0), (1, 2) ) == 2`
+     * - `chebyshevDistance( (0, 0), (2, 2) ) == 2`
+     *
+     * @param a The first point
+     * @param b The second point
+     */
+    chebyshevDistance(a: Vector, b: Vector): number {
+        return Numeric.max(Math.abs(b.x - a.x), Math.abs(b.y - a.y));
+    },
+    /**
      * Returns the area of a triangle whose vertices are the three vectors passed in
      * @param a The first vertex
      * @param b The second vertex
@@ -278,7 +310,7 @@ export const Geometry = Object.freeze({
         return points.map(point => {
             const dist = Geometry.distance(point, center) * scale;
             const rot = Angle.betweenPoints(point, center) + angle;
-            return Vec.add(newCenter, Vec.rotate(Vec.create(dist, 0), rot));
+            return Vec.addInPlace(Vec.rotate(Vec.create(dist, 0), rot), newCenter);
         });
     },
     /**
@@ -322,7 +354,9 @@ export const Geometry = Object.freeze({
             const va = verts[i];
             const vb = verts[(i + 1) % verts.length];
             const edge = Vec.sub(vb, va);
-            return Vec.normalizeSafe(Vec.create(-edge.y, edge.x));
+            Vec.normalizeInPlace(edge);
+            [edge.x, edge.y] = [-edge.y, edge.x];
+            return edge;
         });
     },
     /**
@@ -386,15 +420,15 @@ export const Geometry = Object.freeze({
     polygonCenter(points: readonly Vector[]): Vector {
         let center = Vec.create(0, 0);
         for (let i = 0; i < points.length; i++) {
-            center = Vec.add(center, points[i]);
+            Vec.addInPlace(center, points[i]);
         }
         center = Vec.scale(center, 1 / points.length);
         return center;
     },
 
-    polygonToRectangle(points: readonly Vector[]) {
+    polygonToRectangle(points: readonly Vector[]): { min: Vector, max: Vector } {
         const min = Vec.create(Number.MAX_VALUE, Number.MAX_VALUE);
-        const max = Vec.create(0, 0);
+        const max = Vec.create(-Number.MAX_VALUE, -Number.MAX_VALUE);
         for (const point of points) {
             min.x = Numeric.min(min.x, point.x);
             min.y = Numeric.min(min.y, point.y);
@@ -649,7 +683,7 @@ export const Collision = Object.freeze({
             if (x3 * x4 < 0) {
                 return Vec.add(
                     startA,
-                    Vec.scale(
+                    Vec.scaleInPlace(
                         Vec.sub(endA, startA),
                         x3 / (x3 - x4)
                     )
@@ -779,7 +813,7 @@ export const Collision = Object.freeze({
             : -b - disc;
 
         if (t <= len) {
-            const point = Vec.add(s0, Vec.scale(d, t));
+            const point = Vec.addInPlace(Vec.scaleInPlace(d, t), s0);
             return {
                 point,
                 normal: Vec.normalize(Vec.sub(point, pos))
@@ -803,9 +837,8 @@ export const Collision = Object.freeze({
         const eps = 1e-5;
         const r = s0;
 
-        let d = Vec.sub(s1, s0);
-        const dist = Vec.length(d);
-        d = Vec.normalizeSafe(d);
+        const d = Vec.sub(s1, s0);
+        const dist = Vec.normalizeInPlace(d);
 
         let absDx = Math.abs(d.x);
         let absDy = Math.abs(d.y);
@@ -843,12 +876,12 @@ export const Collision = Object.freeze({
         if (tmin > dist) return null;
 
         // Hit
-        const p = Vec.add(s0, Vec.scale(d, tmin));
+        const p = Vec.addInPlace(Vec.scaleInPlace(d, tmin), s0);
 
         // Intersection normal
-        const c = Vec.add(min, Vec.scale(Vec.sub(max, min), 0.5));
+        const c = Vec.addInPlace(Vec.scaleInPlace(Vec.sub(max, min), 0.5), min);
         const p0 = Vec.sub(p, c);
-        const d0 = Vec.scale(Vec.sub(min, max), 0.5);
+        const d0 = Vec.scaleInPlace(Vec.sub(min, max), 0.5);
 
         const x = p0.x / Math.abs(d0.x) * 1.001;
         const y = p0.y / Math.abs(d0.y) * 1.001;
@@ -885,7 +918,10 @@ export const Collision = Object.freeze({
                 if (newDist < closestDist) {
                     closestDist = newDist;
                     const s = Vec.sub(va, vb);
-                    normal = Vec.normalize(Vec.create(-s.y, s.x));
+                    Vec.normalizeInPlace(s);
+                    [s.x, s.y] = [-s.y, s.x];
+
+                    normal = s;
                     point = intersection;
                 }
             }
@@ -913,9 +949,8 @@ export const Collision = Object.freeze({
         let tmax = Number.MAX_VALUE;
 
         const eps = 1e-5;
-        let d = Vec.sub(s1, s0);
-        const dist = Vec.length(d);
-        d = Vec.normalizeSafe(d);
+        const d = Vec.sub(s1, s0);
+        const dist = Vec.normalizeInPlace(d);
 
         let absDx = Math.abs(d.x);
         let absDy = Math.abs(d.y);
@@ -971,8 +1006,8 @@ export const Collision = Object.freeze({
         ) {
             // circle center inside rectangle
 
-            const halfDimension = Vec.scale(Vec.sub(max, min), 0.5);
-            const p = Vec.sub(pos, Vec.add(min, halfDimension));
+            const halfDimension = Vec.scaleInPlace(Vec.sub(max, min), 0.5);
+            const p = Vec.subInPlace(Vec.add(min, halfDimension), pos);
             const xp = Math.abs(p.x) - halfDimension.x - radius;
             const yp = Math.abs(p.y) - halfDimension.y - radius;
 
@@ -993,7 +1028,7 @@ export const Collision = Object.freeze({
                 };
         }
 
-        const dir = Vec.sub(
+        const dir = Vec.subInPlace(
             Vec.create(
                 Numeric.clamp(pos.x, min.x, max.x),
                 Numeric.clamp(pos.y, min.y, max.y)
@@ -1037,7 +1072,7 @@ export const Collision = Object.freeze({
         let axisDepth = 0;
 
         // HAAAAAAAAAAAAANK DONT ABBREVIATE THIS
-        let closestPoint: Vector = Vec.create(0, 0);
+        const closestPoint: Vector = Vec.create(0, 0);
         let minDistance = Number.MAX_VALUE;
 
         const circToPoly = Vec.sub(center, position);
@@ -1067,7 +1102,7 @@ export const Collision = Object.freeze({
 
             if (distance < minDistance) {
                 minDistance = distance;
-                closestPoint = point;
+                Vec.copyInto(closestPoint, point);
             }
         }
 
@@ -1120,7 +1155,7 @@ export const Collision = Object.freeze({
         normalsB: readonly Vector[],
         centerB: Vector
     ): CollisionResponse {
-        let dir = Vec.create(0, 0);
+        const dir = Vec.create(0, 0);
         let pen = Number.MAX_VALUE;
 
         for (let i = 0; i < normalsA.length; i++) {
@@ -1143,7 +1178,7 @@ export const Collision = Object.freeze({
 
             if (axisDepth < pen) {
                 pen = axisDepth;
-                dir = vertNormal;
+                Vec.copyInto(dir, vertNormal);
             }
         }
 
@@ -1167,14 +1202,15 @@ export const Collision = Object.freeze({
 
             if (axisDepth < pen) {
                 pen = axisDepth;
-                dir = vertNormal;
+                Vec.copyInto(dir, vertNormal);
             }
         }
 
         const direction = Vec.sub(centerB, centerA);
 
         if (Vec.dotProduct(direction, dir) < 0) {
-            dir = Vec.create(-dir.x, -dir.y);
+            dir.x *= -1;
+            dir.y *= -1;
         }
 
         return {
@@ -1186,27 +1222,44 @@ export const Collision = Object.freeze({
         const ab = Vec.sub(b, a);
 
         return Vec.squaredLength(
-            Vec.sub(
-                Vec.add(
-                    a,
-                    Vec.scale(
+            Vec.subInPlace(
+                Vec.addInPlace(
+                    Vec.scaleInPlace(
                         ab,
                         Numeric.clamp(
                             Vec.dotProduct(Vec.sub(p, a), ab) / Vec.dotProduct(ab, ab),
                             0, 1
                         )
-                    )
+                    ),
+                    a
                 ),
                 p
             )
         );
     },
+    closestPointOnLineSegment(reference: Vector, lineStart: Vector, lineEnd: Vector): { point: Vector, frac: number } {
+        const vDir = Vec.sub(lineEnd, lineStart);
+
+        let t = 0;
+        const div = Vec.squaredLength(vDir);
+        if (div >= 1e-5) {
+            t = Numeric.clamp(
+                (Vec.dotProduct(vDir, reference) - Vec.dotProduct(vDir, lineStart)) / div,
+                0, 1
+            );
+        }
+
+        return {
+            point: Vec.addInPlace(Vec.scaleInPlace(vDir, t), lineStart),
+            frac: t
+        };
+    },
     distToSegmentSq(p: Vector, a: Vector, b: Vector) {
         const ab = Vec.sub(b, a);
         const c = Vec.dotProduct(Vec.sub(p, a), ab) / Vec.dotProduct(ab, ab);
-        const d = Vec.add(a, Vec.scale(ab, Numeric.clamp(c, 0.0, 1.0)));
-        const e = Vec.sub(d, p);
-        return Vec.dotProduct(e, e);
+        const d = Vec.addInPlace(Vec.scaleInPlace(ab, Numeric.clamp(c, 0.0, 1.0)), a);
+        Vec.subInPlace(d, p);
+        return Vec.squaredLength(d);
     },
     distToPolygonSq(p: Vector, poly: Vector[]) {
         let closestDistSq = Number.MAX_VALUE;
@@ -1263,9 +1316,9 @@ export const Collision = Object.freeze({
         return intersected ? t : null;
     },
     rectRectIntersection(min0: Vector, max0: Vector, min1: Vector, max1: Vector): CollisionResponse {
-        const e0 = Vec.scale(Vec.sub(max0, min0), 0.5);
-        const e1 = Vec.scale(Vec.sub(max1, min1), 0.5);
-        const n = Vec.sub(
+        const e0 = Vec.scaleInPlace(Vec.sub(max0, min0), 0.5);
+        const e1 = Vec.scaleInPlace(Vec.sub(max1, min1), 0.5);
+        const n = Vec.subInPlace(
             Vec.add(min1, e1),
             Vec.add(min0, e0)
         );

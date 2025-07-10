@@ -190,11 +190,10 @@ export class GameMap {
             .map(v => {
                 return {
                     id: v.id,
-                    hitbox: new RectangleHitbox(v.nwCorner, Vec.addComponent(v.seCorner, this.navMesh.cellSize, this.navMesh.cellSize)),
+                    hitbox: new RectangleHitbox(v.nwCorner, v.seCorner),
                     isWater: v.isWater,
                     isBlocked: v.isBlocked,
-                    // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-                    connections: v.connect.map(c => [...new Set(c.map(a => a.area!.id))])
+                    connections: v.connect.map(c => [...new Set(c.map(a => a.area.id))])
                 };
             });
 

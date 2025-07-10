@@ -3,7 +3,7 @@ import type { GameObject } from "../../objects/gameObject";
 import type { Loot } from "../../objects/loot";
 import type { Player } from "../../objects/player";
 import type { AbstractBot } from "./bot";
-import type { KnownEntity } from "./knownEntity";
+import type { GameplayEntity, KnownEntity } from "./knownEntity";
 
 export const enum QueryResult {
     Yes,
@@ -34,13 +34,16 @@ export interface ContextualQuery {
      */
     shouldAttack(me: AbstractBot, them: KnownEntity): QueryResult
     /**
-     * Return true if we should wait for `blocker` that is across our path somewhere up ahead
+     * Return true if we should wait for `blocker` that is across our path somewhere up ahead.
+     *
+     * `undefined` represents "any entity". In other words, `isHindrance(bot, undefined)` asks
+     * "is *anyone* hindering us?"
      */
-    isHindrance(me: AbstractBot, blocker: GameObject): QueryResult
+    isHindrance(me: AbstractBot, blocker: GameObject | undefined): QueryResult
     /**
      * Given a subject, return the world space position we should aim at
      */
-    selectTargetPoint(me: AbstractBot, target: Player): Vector
+    selectTargetPoint(me: AbstractBot, target: GameplayEntity): Vector
 
     /**
      * Allow bot to approve of positions game movement tries to put it into

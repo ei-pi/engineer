@@ -128,6 +128,7 @@ export class NavMesh {
             Logger.error("NavMesh.build() called when the navmesh is already built");
         }
 
+        this._initialized = true;
         this._timingHelper.start();
         this._generateGrid();
         this.doBuild();
@@ -388,13 +389,15 @@ export class NavMesh {
 
         this._allocateGrid(minX, maxX, minY, maxY);
 
-        for (const area of this._navAreas) {
-            this.addNavArea(area);
-        }
         this._timingHelper.pop();
 
         this.connectGeneratedAreas();
         this.mergeGeneratedAreas();
+
+        for (const area of this._navAreas) {
+            this.addNavArea(area);
+        }
+
         this.printPostMergeNavAreaStats();
         this.assignBlockedAreas();
 
@@ -735,8 +738,8 @@ export class NavMesh {
                 this._timingHelper.push("Finish merge");
                 area.finishMerge(adjArea);
                 toPush.push(
-                    ...area.connect[NavDirType.East].map(v => v.area).filter(a => a !== undefined),
-                    ...area.connect[NavDirType.West].map(v => v.area).filter(a => a !== undefined)
+                    ...area.connect[NavDirType.East].map(v => v.area),
+                    ...area.connect[NavDirType.West].map(v => v.area)
                 );
                 this._timingHelper.pop();
             }
@@ -762,8 +765,8 @@ export class NavMesh {
                 this._timingHelper.push("Finish merge");
                 area.finishMerge(adjArea);
                 toPush.push(
-                    ...area.connect[NavDirType.East].map(v => v.area).filter(a => a !== undefined),
-                    ...area.connect[NavDirType.West].map(v => v.area).filter(a => a !== undefined)
+                    ...area.connect[NavDirType.East].map(v => v.area),
+                    ...area.connect[NavDirType.West].map(v => v.area)
                 );
                 this._timingHelper.pop();
             }
@@ -789,8 +792,8 @@ export class NavMesh {
                 this._timingHelper.push("Finish merge");
                 area.finishMerge(adjArea);
                 toPush.push(
-                    ...area.connect[NavDirType.North].map(v => v.area).filter(a => a !== undefined),
-                    ...area.connect[NavDirType.South].map(v => v.area).filter(a => a !== undefined)
+                    ...area.connect[NavDirType.North].map(v => v.area),
+                    ...area.connect[NavDirType.South].map(v => v.area)
                 );
                 this._timingHelper.pop();
             }
@@ -816,8 +819,8 @@ export class NavMesh {
                 this._timingHelper.push("Finish merge");
                 area.finishMerge(adjArea);
                 toPush.push(
-                    ...area.connect[NavDirType.North].map(v => v.area).filter(a => a !== undefined),
-                    ...area.connect[NavDirType.South].map(v => v.area).filter(a => a !== undefined)
+                    ...area.connect[NavDirType.North].map(v => v.area),
+                    ...area.connect[NavDirType.South].map(v => v.area)
                 );
                 this._timingHelper.pop();
             }
@@ -1048,6 +1051,21 @@ export class NavMesh {
 
         this._timingHelper.pop();
         return set;
+    }
+
+    getClosestNavArea(position: Vector): NavArea | undefined {
+        ASSERT(this._initialized);
+
+        const gridX = this.worldToGridX(position.x);
+        const gridY = this.worldToGridY(position.y);
+
+        const areaList = this._grid[gridX + gridY * this._gridSizeX];
+
+        for (const area of areaList) {
+            if (area.contains(position)) {
+                return area;
+            }
+        }
     }
 
     private _allocateGrid(

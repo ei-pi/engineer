@@ -2,10 +2,13 @@
 
 import type { Vector } from "@common/utils/vector";
 import type { InventoryItem } from "../../../inventory/inventory";
+import type { NavArea } from "../../../navigation/navArea";
 import type { DamageParams } from "../../../objects/gameObject";
 import type { Loot } from "../../../objects/loot";
 import type { Player } from "../../../objects/player";
 import type { GameplayEntity } from "../knownEntity";
+import type { MoveToFailureReason, Path } from "../../../navigation/path/path";
+import type { AbstractBot } from "../bot";
 
 interface EventDescriptor<
     Data extends object,
@@ -66,6 +69,15 @@ export interface ContactEvent {
     readonly other: GameplayEntity
 }
 
+export interface MoveToSuccessEvent {
+    readonly path: Path
+}
+
+export interface MoveToFailEvent {
+    readonly path: Path
+    readonly reason: MoveToFailureReason
+}
+
 export interface PlayerDamageEvent {
     readonly player: Player
     readonly params: DamageParams
@@ -86,6 +98,10 @@ export interface PickupEvent {
     readonly giver?: Player
 }
 
+export interface PursuedByEvent {
+    readonly pursuer: AbstractBot
+}
+
 export type CommandApproachEvent = {
     readonly pos: Vector
     readonly range: number
@@ -100,10 +116,29 @@ export interface CommandPauseEvent {
     readonly duration: number
 }
 
+export interface NavAreaChangedEvent {
+    readonly enteredArea?: NavArea
+    readonly leftArea?: NavArea
+}
+
+export interface EnterNavAreaEvent {
+    readonly who: Player
+    readonly previousArea?: NavArea
+}
+
+export interface ExitNavAreaEvent {
+    readonly who: Player
+    readonly newArea: NavArea
+}
+
 export const CommonEventMap = {
     contact: makeEvent<ContactEvent>()(),
+
+    moveToSuccess: makeEvent<MoveToSuccessEvent>()(),
+    moveToFail: makeEvent<MoveToFailEvent>()(),
     stuck: makeEvent()(),
     unstuck: makeEvent()(),
+
     ignite: makeEvent()(),
     injured: makeEvent<PlayerDamageEvent>()(),
     killed: makeEvent<PlayerDeathEvent>()(),
@@ -113,12 +148,17 @@ export const CommonEventMap = {
     weaponFired: makeEvent<WeaponFiredEvent>()(),
     pickup: makeEvent<PickupEvent>()(),
     drop: makeEvent<Loot>()(),
+    pursued: makeEvent<PursuedByEvent>()(),
 
     commandAttack: makeEvent<GameplayEntity>()(),
     commandApproach: makeEvent<CommandApproachEvent>()(),
     commandRetreat: makeEvent<CommandRetreatEvent>()(),
     commandPause: makeEvent<CommandPauseEvent>()(),
-    commandResume: makeEvent()()
+    commandResume: makeEvent()(),
+
+    navAreaChanged: makeEvent<NavAreaChangedEvent>()(),
+    onEnter: makeEvent<EnterNavAreaEvent>()(),
+    onExit: makeEvent<ExitNavAreaEvent>()()
 };
 export type CommonEventMap = typeof CommonEventMap;
 export type CommonEventKeys = keyof CommonEventMap;

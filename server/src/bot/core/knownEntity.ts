@@ -2,6 +2,7 @@ import { Vec, type Vector } from "@common/utils/vector";
 import type { GameObject } from "../../objects/gameObject";
 import type { Player } from "../../objects/player";
 import type { TFBuilding } from "../../objects/tfBuilding";
+import type { NavArea } from "../../navigation/navArea";
 
 /**
  * Entities that actively participate in gameplay
@@ -40,10 +41,14 @@ export class KnownEntity {
      */
     markLastKnownPositionSeen(): void { this._lastKnownPositionSeen = true; }
 
+    _lastKnownArea: NavArea | undefined;
+    get lastKnownArea(): NavArea | undefined { return this._lastKnownArea; }
+
     constructor(target: GameplayEntity) {
         const game = target.game;
 
         this._target = target;
+        this._lastKnownArea = undefined;
         this.now = () => game.now;
         this._becameKnown = game.now;
         this.updatePosition();
@@ -51,6 +56,7 @@ export class KnownEntity {
 
     destroy(): void {
         this._target = undefined;
+        this._lastKnownArea = undefined;
         this.visible = false;
     }
 
@@ -58,6 +64,7 @@ export class KnownEntity {
         if (this._target === undefined) return;
 
         this._lastKnownPosition = Vec.clone(this._target.position);
+        this._lastKnownArea = this._target.lastNavArea;
         this._lastKnown = this.now();
     }
 

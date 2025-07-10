@@ -1,10 +1,4 @@
-import { Layer, Layers, type ObjectCategory } from "@common/constants";
-import type { RaycastResponse, WithHitbox } from "@common/utils/gameHelpers";
-import type { CommonObjectMapping } from "@common/utils/gameObject";
-import type { Grid } from "@common/utils/grid";
-import { RectangleHitbox } from "@common/utils/hitbox";
-import { equivalentLayers } from "@common/utils/layer";
-import { Angle, Geometry, HALF_PI } from "@common/utils/math";
+import { Angle, HALF_PI } from "@common/utils/math";
 import { Vec, type Vector } from "@common/utils/vector";
 import { ASSERT } from "./debug";
 
@@ -237,84 +231,4 @@ export function roundToUnits(val: number, unit: number): number {
     ASSERT(!Number.isNaN(unit));
     val = val + ((val < 0.0) ? -unit * 0.5 : unit * 0.5);
     return unit * (((val | 0) / (unit | 0)) | 0);
-}
-
-export function traceRect<
-    Mapping extends CommonObjectMapping
->(
-    grid: Grid<Mapping>,
-    start: Vector,
-    dir: NavDirType,
-    len: number,
-    min: Vector,
-    max: Vector,
-    filter?: Mapping[ObjectCategory] | ObjectCategory | ((ent: WithHitbox<Mapping>) => boolean),
-    layer: number = Layer.Ground,
-    collisionPolicy: Layers = Layers.Equal
-): RaycastResponse<Mapping[ObjectCategory]> | null {
-    switch (typeof filter) {
-        case "function": { break; }
-        case "undefined": { filter = () => true; break; }
-        case "number": {
-            const onlyCat = filter;
-            filter = o => o.type === onlyCat;
-            break;
-        }
-        case "object": {
-            const excludeEnt = filter;
-            filter = o => o !== (excludeEnt as unknown as WithHitbox<Mapping>);
-            break;
-        }
-    }
-
-    ASSERT(len > 0 && Number.isFinite(len));
-    ASSERT(dir !== NavDirType.NumDirections);
-
-    min = Vec.add(min, start);
-    max = Vec.add(max, start);
-
-    const end = Vec.clone(start);
-    addDirectionVector(end, dir, len);
-
-    switch (dir) {
-        case NavDirType.North:
-        case NavDirType.West: {
-            addDirectionVector(min, dir, len);
-            break;
-        }
-        case NavDirType.East:
-        case NavDirType.South: {
-            addDirectionVector(max, dir, len);
-            break;
-        }
-    }
-
-    const rect = new RectangleHitbox(min, max);
-    const objects = grid.intersectsHitbox(rect);
-
-    let res: RaycastResponse<Mapping[ObjectCategory]> | null = null;
-
-    for (const object of objects) {
-        if (object.hitbox === undefined) continue;
-        if (!equivalentLayers(layer, object.layer, collisionPolicy)) continue;
-        if (!filter(object as unknown as WithHitbox<Mapping>)) continue;
-
-        const rayRes = object.hitbox.intersectsLine(start, end);
-        if (!rayRes) continue;
-
-        const dist = Geometry.distanceSquared(start, rayRes.point);
-        if (res === null || res.distance > dist) {
-            res = {
-                object: object,
-                position: rayRes.point,
-                normal: rayRes.normal,
-                distance: dist
-            };
-        }
-    }
-
-    if (res !== null) {
-        res.distance = Math.sqrt(res.distance);
-    }
-    return res;
 }

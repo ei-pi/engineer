@@ -1,5 +1,9 @@
+import { ChasePath } from "../../../navigation/path/chasePath";
+import { makePathCost } from "../../../navigation/path/functors";
+import { PathFollower } from "../../../navigation/path/pathFollow";
+import { RouteType } from "../../../navigation/pathfind";
 import { Action } from "../../core/action";
-import type { ActionResult, Behavior } from "../../core/behavior";
+import type { ActionResult, Behavior, EventDesiredResult } from "../../core/behavior";
 import type { AbstractBot } from "../../core/bot";
 import { QueryResult } from "../../core/contextQuery";
 import type { GameplayEntity } from "../../core/knownEntity";
@@ -11,14 +15,8 @@ const sqaudRadius = 18;
 export class SquadAttack extends Action<PlayerBot> {
     protected _victim: GameplayEntity | undefined;
     protected _victimConsider!: CountdownTimer;
-
-    constructor() {
-        super();
-
-        this.addEventListener("stuck", () => {
-            // this._path.invalidate();
-        });
-    }
+    protected _path!: PathFollower;
+    protected _chasePath!: ChasePath;
 
     override invokeOnStart(
         me: PlayerBot,
@@ -27,7 +25,14 @@ export class SquadAttack extends Action<PlayerBot> {
         buriedUnderMeAction?: Action<PlayerBot>
     ): ActionResult<PlayerBot> {
         this._victimConsider = new CountdownTimer(me.game);
+        this._path = new PathFollower(me.game.map.navMesh);
+        this._chasePath = new ChasePath(me.game.map.navMesh);
         return super.invokeOnStart(me, behavior, priorAction, buriedUnderMeAction);
+    }
+
+    override onStart(me: PlayerBot, priorAction?: Action<PlayerBot>): ActionResult<PlayerBot> {
+        this._victim = undefined;
+        return this.Continue();
     }
 
     override update(me: PlayerBot, interval: number): ActionResult<PlayerBot> {
@@ -46,6 +51,8 @@ export class SquadAttack extends Action<PlayerBot> {
         if (this._victim !== undefined) {
             const iAmLeader = me === leader;
 
+            const cost = makePathCost(me, RouteType.Fastest);
+
             if (
                 me.isRangeGreaterThan(this._victim.position, 46)
                 || !me.getVisionInterface().isAbleToSee(this._victim, true)
@@ -55,7 +62,7 @@ export class SquadAttack extends Action<PlayerBot> {
                     || me.isRangeLessThan(this._victim, sqaudRadius)
                 ) {
                     // update chase path
-                    // this._chasePath.update(me, this._victim, cost);
+                    this._chasePath.update(me, this._victim, cost);
                 }
             }
 
@@ -64,7 +71,7 @@ export class SquadAttack extends Action<PlayerBot> {
                 && me.isRangeGreaterThan(leaderEnt, 1.25 * sqaudRadius)
             ) {
                 // return to leader
-                // this._chasePath.update(me, leader, cost);
+                this._chasePath.update(me, leader?.getEntity(), cost);
             }
         }
 
@@ -91,8 +98,13 @@ export class SquadAttack extends Action<PlayerBot> {
     }
 
     override onResume(me: PlayerBot, interruptingAction?: Action<PlayerBot>): ActionResult<PlayerBot> {
-        // this._path.invalidate();
+        this._path.invalidate();
         return this.Continue();
+    }
+
+    override invokeStuck(me: PlayerBot): EventDesiredResult<PlayerBot> {
+        this._path.invalidate();
+        return this.tryContinue();
     }
 
     override shouldRetreat(me: AbstractBot): QueryResult { return QueryResult.No; }

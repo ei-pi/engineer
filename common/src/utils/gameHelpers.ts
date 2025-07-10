@@ -1,10 +1,12 @@
+import { ASSERT } from "../../../server/src/navigation/debug";
+import { NavDirType, addDirectionVector } from "../../../server/src/navigation/direction";
 import { Layer, Layers, type ObjectCategory } from "../constants";
 import type { MeleeDefinition } from "../definitions/items/melees";
 import type { ObstacleDefinition } from "../definitions/obstacles";
 import type { Orientation } from "../typings";
 import type { CommonGameObject, CommonObjectMapping } from "./gameObject";
 import type { Grid } from "./grid";
-import { CircleHitbox, RectangleHitbox, type Hitbox } from "./hitbox";
+import { CircleHitbox, PolygonHitbox, RectangleHitbox, type Hitbox } from "./hitbox";
 import { adjacentOrEquivLayer, equivalentLayers } from "./layer";
 import { Geometry, Numeric } from "./math";
 import { areFriendlyPlayers } from "./tfTeam";
@@ -286,14 +288,61 @@ export function raycastSolids<T extends CommonGameObject>(
 export type WithHitbox<Mapping extends CommonObjectMapping> = Mapping[ObjectCategory] & { hitbox: Hitbox };
 
 /**
+ * The trace functions accept a 'filter' argument to filter out objects from the trace. Regardless of the
+ * filter used, only objects with a hitbox and on an equivalent layer are considered. This type allows for
+ * further refinement of the types of objects a trace should consider.
+ *
+ * In its most basic form, a trace filter is a function that returns `true` if a given entity should be considered
+ * and `false` if it should be ignored.
+ *
+ * As a convenience, you are also allowed to pass a `GameObject` or `ObjectCategory`. If you give it a `GameObject`,
+ * the trace will *ignore* that object; however, if you give it an `ObjectCategory`, *only* objects of that category
+ * will match
+ */
+export type TraceFilter<Mapping extends CommonObjectMapping> = Mapping[ObjectCategory] | ObjectCategory | TraceFilterFn<Mapping>;
+
+/**
+ * Function type representing a filtration function used by the family of trace functions
+ */
+export type TraceFilterFn<Mapping extends CommonObjectMapping> = ((ent: WithHitbox<Mapping>) => boolean);
+
+/**
+ * The family of trace functions allow you to pass non-function filters as a convenience. This utility function
+ * is used internally to convert those non-function filters to proper trace filters
+ *
+ * @param filter The possibly non-function filter
+ * @returns A trace filter. If `filter` is already a function, it's returned as-is
+ */
+export function toTraceFilterFn<Mapping extends CommonObjectMapping>(
+    filter: Mapping[ObjectCategory] | ObjectCategory | TraceFilterFn<Mapping> | undefined
+): TraceFilterFn<Mapping> {
+    switch (typeof filter) {
+        case "function": { return filter; }
+        case "undefined": { return () => true; }
+        case "number": {
+            const onlyCat = filter;
+            return o => o.type === onlyCat;
+        }
+        case "object": {
+            if (filter.hitbox === undefined) {
+                // optimization: only entities with hitboxes are ever passed to the trace filter
+                return () => true;
+            }
+
+            const excludeEnt = filter as unknown as WithHitbox<Mapping>;
+            return o => o !== excludeEnt;
+        }
+    }
+}
+
+// TODO try harmonizing the valve-style "trace" api with the previous api's (raycastSolids and the two melee functions)
+
+/**
  * Performs a raycast
- * @param game            The {@link Game} instance in which the segment exists
+ * @param grid            The {@link Grid} instance against which to query objects
  * @param start           The start of the segment
  * @param end             The end of the segment
- * @param filter          A function that returns `true` if a given entity should be considered and `false` if it should be ignored.
- *                        As a convenience, you are also allowed to pass a `GameObject` or `ObjectCategory`. If you give it a `GameObject`,
- *                        the trace will *ignore* that object; however, if you give it an `ObjectCategory`, *only* objects of that category
- *                        will match. Objects passed to this function will have a hitbox, and will have already passed the layer check
+ * @param filter          Trace filter
  * @param layer           Game layer on which the segment exists. Defaults to {@link Layer.Ground}
  * @param collisionPolicy Specifies with which layers the segment should collide
  */
@@ -303,24 +352,11 @@ export function traceLine<
     grid: Grid<Mapping>,
     start: Vector,
     end: Vector,
-    filter?: Mapping[ObjectCategory] | ObjectCategory | ((ent: WithHitbox<Mapping>) => boolean),
+    filter?: TraceFilter<Mapping>,
     layer: number = Layer.Ground,
     collisionPolicy: Layers = Layers.Equal
 ): RaycastResponse<Mapping[ObjectCategory]> | null {
-    switch (typeof filter) {
-        case "function": { break; }
-        case "undefined": { filter = () => true; break; }
-        case "number": {
-            const onlyCat = filter;
-            filter = o => o.type === onlyCat;
-            break;
-        }
-        case "object": {
-            const excludeEnt = filter;
-            filter = o => o !== (excludeEnt as unknown as WithHitbox<Mapping>);
-            break;
-        }
-    }
+    filter = toTraceFilterFn(filter);
 
     const objects = grid.intersectsLine(start, end);
 
@@ -356,13 +392,10 @@ export function traceLine<
  * about _if_ a line hits something and not _where_ it does. In other
  * words, if you find yourself writing `traceLine(…) === null`, use this
  * function instead
- * @param game            The {@link Game} instance in which the segment exists
+ * @param grid            The {@link Grid} instance against which to query objects
  * @param start           The start of the segment
  * @param end             The end of the segment
- * @param filter          A function that returns `true` if a given entity should be considered and `false` if it should be ignored.
- *                        As a convenience, you are also allowed to pass a `GameObject` or `ObjectCategory`. If you give it a `GameObject`,
- *                        the trace will *ignore* that object; however, if you give it an `ObjectCategory`, *only* objects of that category
- *                        will match. Objects passed to this function will have a hitbox, and will have already passed the layer check
+ * @param filter          Trace filter
  * @param layer           Game layer on which the segment exists. Defaults to {@link Layer.Ground}
  * @param collisionPolicy Specifies with which layers the segment should collide
  */
@@ -372,24 +405,11 @@ export function doesHitLine<
     grid: Grid<Mapping>,
     start: Vector,
     end: Vector,
-    filter?: Mapping[ObjectCategory] | ObjectCategory | ((ent: WithHitbox<Mapping>) => boolean),
+    filter?: TraceFilter<Mapping>,
     layer: number = Layer.Ground,
     collisionPolicy: Layers = Layers.Equal
 ): boolean {
-    switch (typeof filter) {
-        case "function": { break; }
-        case "undefined": { filter = () => true; break; }
-        case "number": {
-            const onlyCat = filter;
-            filter = o => o.type === onlyCat;
-            break;
-        }
-        case "object": {
-            const excludeEnt = filter;
-            filter = o => o !== (excludeEnt as unknown as WithHitbox<Mapping>);
-            break;
-        }
-    }
+    filter = toTraceFilterFn(filter);
 
     const objects = grid.intersectsLine(start, end);
 
@@ -406,10 +426,279 @@ export function doesHitLine<
     return false;
 }
 
+/**
+ * Sweeps a rectangle in a certain direction
+ * @param grid            The {@link Grid} instance against which to query objects
+ * @param start           The start of the sweep path
+ * @param dir             The direction to sweep in
+ * @param len             For how long to sweep
+ * @param min             The minimums of the box
+ * @param max             The maximums of the box
+ * @param filter          Trace filter
+ * @param layer           Game layer on which the segment exists. Defaults to {@link Layer.Ground}
+ * @param collisionPolicy Specifies with which layers the segment should collide
+ */
+export function traceRectOrtho<
+    Mapping extends CommonObjectMapping
+>(
+    grid: Grid<Mapping>,
+    start: Vector,
+    dir: NavDirType,
+    len: number,
+    min: Vector,
+    max: Vector,
+    filter?: TraceFilter<Mapping>,
+    layer: number = Layer.Ground,
+    collisionPolicy: Layers = Layers.Equal
+): RaycastResponse<Mapping[ObjectCategory]> | null {
+    filter = toTraceFilterFn(filter);
+
+    ASSERT(len > 0 && Number.isFinite(len));
+    ASSERT(dir !== NavDirType.NumDirections);
+
+    min = Vec.add(min, start);
+    max = Vec.add(max, start);
+
+    const end = Vec.clone(start);
+    addDirectionVector(end, dir, len);
+
+    switch (dir) {
+        case NavDirType.North:
+        case NavDirType.West: {
+            addDirectionVector(min, dir, len);
+            break;
+        }
+        case NavDirType.East:
+        case NavDirType.South: {
+            addDirectionVector(max, dir, len);
+            break;
+        }
+    }
+
+    const rect = new RectangleHitbox(min, max);
+    const objects = grid.intersectsHitbox(rect);
+
+    let res: RaycastResponse<Mapping[ObjectCategory]> | null = null;
+
+    for (const object of objects) {
+        if (object.hitbox === undefined) continue;
+        if (!equivalentLayers(layer, object.layer, collisionPolicy)) continue;
+        if (!filter(object as unknown as WithHitbox<Mapping>)) continue;
+
+        const rayRes = object.hitbox.intersectsLine(start, end);
+        if (!rayRes) continue;
+
+        const dist = Geometry.distanceSquared(start, rayRes.point);
+        if (res === null || res.distance > dist) {
+            res = {
+                object: object,
+                position: rayRes.point,
+                normal: rayRes.normal,
+                distance: dist
+            };
+        }
+    }
+
+    if (res !== null) {
+        res.distance = Math.sqrt(res.distance);
+    }
+    return res;
+}
+
+/**
+ * Given a sweep path and the extremums of the rectangle to sweep along said path,
+ * determine the overall area swept. For cardinal directions (example, a path that
+ * only goes up, or only goes left), the sweep area is just a larger rectangle; in
+ * general though, the sweep area is an irregular hexagon
+ * @param start Start of the sweep path
+ * @param end   End of the sweep path
+ * @param min   Minimums of the rectangle
+ * @param max   Maximums of the rectangle
+ */
+function determineSweepArea(
+    start: Vector,
+    end: Vector,
+    min: Vector,
+    max: Vector
+): RectangleHitbox | PolygonHitbox {
+    const diff = Vec.sub(end, start);
+
+    const sgnX = Math.sign(diff.x) as -1 | 0 | 1;
+    const sgnY = Math.sign(diff.y) as -1 | 0 | 1;
+
+    switch (sgnX) {
+        case -1: {
+            switch (sgnY) {
+                case 1: {
+                    return new PolygonHitbox([
+                        Vec.create(min.x + start.x, max.y + start.y),
+                        Vec.add(min, start),
+                        Vec.add(min, start),
+                        Vec.create(max.x + start.x, min.y + start.y),
+                        Vec.add(max, start),
+                        Vec.add(max, start)
+                    ]);
+                }
+                case 0: {
+                    return new RectangleHitbox(Vec.add(min, end), Vec.add(max, start));
+                }
+                case -1: {
+                    return new PolygonHitbox([
+                        Vec.add(min, end),
+                        Vec.create(max.x + end.x, min.y + end.y),
+                        Vec.create(max.x + start.x, min.y + start.y),
+                        Vec.add(max, start),
+                        Vec.create(min.x + start.x, max.y + start.y),
+                        Vec.create(min.x + end.x, max.y + end.y)
+                    ]);
+                }
+            }
+        }
+        // you goddamn moron
+        // eslint-disable-next-line no-fallthrough
+        case 0: {
+            switch (sgnY) {
+                case 1: {
+                    return new RectangleHitbox(Vec.add(min, start), Vec.add(max, end));
+                }
+                case 0: {
+                    return new RectangleHitbox(Vec.add(min, start), Vec.add(max, start));
+                }
+                case -1: {
+                    return new RectangleHitbox(Vec.add(min, end), Vec.add(max, start));
+                }
+            }
+        }
+        // eslint-disable-next-line no-fallthrough
+        case 1: {
+            switch (sgnY) {
+                case 1: {
+                    return new PolygonHitbox([
+                        Vec.add(min, start),
+                        Vec.create(max.x + start.x, min.y + start.y),
+                        Vec.create(max.x + end.x, min.y + end.y),
+                        Vec.add(max, end),
+                        Vec.create(min.x + end.x, max.y + end.y),
+                        Vec.create(min.x + start.x, max.y + start.y)
+                    ]);
+                }
+                case 0: {
+                    return new RectangleHitbox(Vec.add(min, start), Vec.add(max, end));
+                }
+                case -1: {
+                    return new PolygonHitbox([
+                        Vec.create(min.x + start.x, max.y + start.y),
+                        Vec.add(min, start),
+                        Vec.add(min, end),
+                        Vec.create(max.x + end.x, min.y + end.y),
+                        Vec.add(max, end),
+                        Vec.add(max, start)
+                    ]);
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Sweeps a rectangle along a given path
+ * @param grid            The {@link Grid} instance against which to query objects
+ * @param start           The start of the sweep path
+ * @param end             The end of the sweep path
+ * @param min             The minimums of the box
+ * @param max             The maximums of the box
+ * @param filter          Trace filter
+ * @param layer           Game layer on which the segment exists. Defaults to {@link Layer.Ground}
+ * @param collisionPolicy Specifies with which layers the segment should collide
+ */
+export function traceRect<
+    Mapping extends CommonObjectMapping
+>(
+    grid: Grid<Mapping>,
+    start: Vector,
+    end: Vector,
+    min: Vector,
+    max: Vector,
+    filter?: TraceFilter<Mapping>,
+    layer: number = Layer.Ground,
+    collisionPolicy: Layers = Layers.Equal
+): RaycastResponse<Mapping[ObjectCategory]> | null {
+    filter = toTraceFilterFn(filter);
+    const sweepArea = determineSweepArea(start, end, min, max);
+
+    let res: RaycastResponse<Mapping[ObjectCategory]> | null = null;
+    for (const object of grid.intersectsHitbox(sweepArea)) {
+        if (
+            object.hitbox === undefined
+            || !equivalentLayers(layer, object.layer, collisionPolicy)
+            || !filter(object as unknown as WithHitbox<Mapping>)
+            || !object.hitbox.collidesWith(sweepArea)
+        ) continue;
+
+        const int = sweepArea.getIntersection(object.hitbox);
+        if (int === null) continue;
+
+        const position = Vec.sub(
+            object.position,
+            Vec.scale(int.dir, int.pen)
+        );
+
+        if (res !== null && res.distance > int.pen) {
+            res = {
+                position,
+                normal: int.dir,
+                object,
+                distance: int.pen
+            };
+        }
+    }
+
+    return res;
+}
+
+/**
+ * Variant of {@link traceRect} that you should use if you only care
+ * about _if_ a line hits something and not _where_ it does. In other
+ * words, if you find yourself writing `traceRect(…) === null`, use this
+ * function instead
+ * @param grid            The {@link Grid} instance against which to query objects
+ * @param start           The start of the segment
+ * @param end             The end of the segment
+ * @param filter          Trace filter
+ * @param layer           Game layer on which the segment exists. Defaults to {@link Layer.Ground}
+ * @param collisionPolicy Specifies with which layers the segment should collide
+ */
+export function doesHitSweptRect<
+    Mapping extends CommonObjectMapping
+>(
+    grid: Grid<Mapping>,
+    start: Vector,
+    end: Vector,
+    min: Vector,
+    max: Vector,
+    filter?: TraceFilter<Mapping>,
+    layer: number = Layer.Ground,
+    collisionPolicy: Layers = Layers.Equal
+): boolean {
+    filter = toTraceFilterFn(filter);
+    const sweepArea = determineSweepArea(start, end, min, max);
+
+    for (const object of grid.intersectsHitbox(sweepArea)) {
+        if (
+            object.hitbox !== undefined
+            && equivalentLayers(layer, object.layer, collisionPolicy)
+            && filter(object as unknown as WithHitbox<Mapping>)
+            && object.hitbox.collidesWith(sweepArea)
+        ) return true;
+    }
+
+    return false;
+}
+
 export function getMeleeHitbox(player: CommonObjectMapping[ObjectCategory.Player], definition: MeleeDefinition): CircleHitbox {
-    const position = Vec.add(
-        player.position,
-        Vec.scale(Vec.rotate(definition.offset, player.rotation), player.sizeMod)
+    const position = Vec.addInPlace(
+        Vec.scaleInPlace(Vec.rotate(definition.offset, player.rotation), player.sizeMod),
+        player.position
     );
     return new CircleHitbox(definition.radius * player.sizeMod, position);
 }
@@ -455,15 +744,15 @@ export function getMeleeTargets<
         if (object.hitbox === undefined) continue;
 
         const intersection = hitbox.getIntersection(object.hitbox);
-        if (!intersection) continue;
+        if (intersection === null) continue;
 
-        const hitPosition = Vec.add(
-            hitbox.position,
-            Vec.scale(intersection.dir, hitbox.radius - intersection.pen)
+        const hitPosition = Vec.addInPlace(
+            Vec.scale(intersection.dir, hitbox.radius - intersection.pen),
+            hitbox.position
         );
 
         const direction = Vec.normalize(Vec.sub(hitPosition, player.position));
-        const raycastEnd = Vec.add(player.position, Vec.scale(direction, raycastLength));
+        const raycastEnd = Vec.addInPlace(Vec.scale(direction, raycastLength), player.position);
 
         debugRenderer?.addLine(player.position, raycastEnd, 0x0000ff);
 

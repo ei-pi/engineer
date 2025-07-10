@@ -10,12 +10,13 @@ import { KnownEntity, type GameplayEntity } from "../knownEntity";
 import { IntervalTimer } from "../util/intervalTimer";
 import type { AbstractBot } from "../bot";
 import { Logger } from "@common/utils/logging";
+import { NavDirType } from "../../../navigation/direction";
 
 interface DefiniteMap<K, V> extends Map<K, V> {
     get(key: K): V
 }
 
-const nbVisionDebug = false;
+const nbVisionDebug = true;
 
 export class BotVision extends BotComponent {
     /**
@@ -106,7 +107,7 @@ export class BotVision extends BotComponent {
                         Logger.log(`${now}: ${this.bot.id} caught sight of '${target.constructor.name}' (${target.id})`);
                     }
 
-                    this.bot.dispatchEvent("sight", target);
+                    this.bot.onSight(target);
                 }
 
                 this._notVisibleTimer.get(target.tfTeam).start();
@@ -120,7 +121,7 @@ export class BotVision extends BotComponent {
                         Logger.log(`${now}: ${this.bot.id} lost sight of '${target.constructor.name}' (${target.id})`);
                     }
 
-                    this.bot.dispatchEvent("lostSight", target);
+                    this.bot.onLostSight(target);
                 }
 
                 if (
@@ -396,9 +397,16 @@ export class BotVision extends BotComponent {
         }
 
         if (target instanceof BaseGameObject) {
-            // if (target.isPlayer) {
-            //     // TODO nav mesh check?
-            // }
+            if (target.isPlayer) {
+                const subjectArea = target.lastNavArea;
+                const myArea = this.bot.getEntity().lastNavArea;
+
+                if (subjectArea !== undefined && myArea !== undefined) {
+                    if (subjectArea === myArea || subjectArea.isConnected(myArea, NavDirType.NumDirections)) {
+                        return true;
+                    }
+                }
+            }
 
             if (
                 (!disregardFov && !this.isInFieldOfView(target.position))

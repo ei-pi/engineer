@@ -23,6 +23,15 @@ export class BotManager {
     deselectAll(): void { this._selectedBot = undefined; }
     getSelected(): AbstractBot | undefined { return this._selectedBot; }
 
+    protected readonly _playerToBot = new Map<Player, AbstractBot>();
+
+    /**
+     * Get the bot associated to a player, or `undefined` if none exists
+     */
+    forPlayer(player: Player): AbstractBot | undefined {
+        return this._playerToBot.get(player);
+    }
+
     constructor(
         public readonly game: Game
     ) {
@@ -40,7 +49,7 @@ export class BotManager {
 
     private _run = 0;
     private _slid = 0;
-    private _blockedSides = 0;
+    private _blockedSlides = 0;
     private _curFrame = -1;
     update(): void {
         for (const bot of this.bots) {
@@ -119,9 +128,9 @@ export class BotManager {
                 }
 
                 Logger.log(
-                    `Time ${now}: ${this._run} run of ${this.bots.size - dead}, ${this._slid} sliders, ${this._blockedSides} blocked slides, scheduled ${scheduled} for next tick, ${intentionalSliders} intentional sliders, ${nonResponsive} nonresponsive, ${dead} dead`
+                    `Time ${now}: ${this._run} run of ${this.bots.size - dead}, ${this._slid} sliders, ${this._blockedSlides} blocked slides, scheduled ${scheduled} for next tick, ${intentionalSliders} intentional sliders, ${nonResponsive} nonresponsive, ${dead} dead`
                 );
-                this._run = this._slid = this._blockedSides = 0;
+                this._run = this._slid = this._blockedSlides = 0;
             } else {
                 for (const bot of this.bots) {
                     if (targetsToRun <= 0) break;
@@ -215,11 +224,13 @@ export class BotManager {
 
     register(bot: AbstractBot): number {
         this.bots.add(bot);
+        this._playerToBot.set(bot.getEntity(), bot);
         return this.bots.size;
     }
 
     unregister(bot: AbstractBot): void {
         this.bots.delete(bot);
+        this._playerToBot.delete(bot.getEntity());
 
         if (bot === this._selectedBot) {
             this._selectedBot = undefined;
@@ -234,10 +245,13 @@ export class BotManager {
             }
         }
 
+        this._playerToBot.clear();
         this._selectedBot = undefined;
     }
 
     destroy(): void {
-        /* do nothing */
+        this._playerToBot.clear();
+        this._selectedBot = undefined;
+        this.bots.clear();
     }
 }

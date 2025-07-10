@@ -6,8 +6,10 @@ import type { Player } from "../../objects/player";
 import type { Action } from "./action";
 import type { AbstractBot } from "./bot";
 import { type ContextualQuery, isContextQuery, QueryResult } from "./contextQuery";
+import { BotEventPropagator, type EventPropagator } from "./interfaces/botEventPropagator";
 import type { KnownEntity } from "./knownEntity";
-import { BotEventResponder } from "./util/eventResponder";
+
+// const nbDebugBehavior = true;
 
 /**
  * The possible consequences of an Action
@@ -35,7 +37,7 @@ export const enum ActionResultType {
     Sustain
 }
 
-export class ActionResult<Actor> extends BotEventResponder {
+export class ActionResult<Actor> extends BotEventPropagator {
     constructor(
         readonly type: ActionResultType = ActionResultType.Continue,
         readonly action?: Action<Actor>,
@@ -105,9 +107,9 @@ export class EventDesiredResult<Actor> extends ActionResult<Actor> {
 /**
  * A Behavior is the root of an Action hierarchy as well as its container/manager.
  * Instantiate a Behavior with the root Action of your behavioral system, and
- * call {@linkcode Behavior.update()} to drive it.
+ * call {@linkcode update()} to drive it.
  */
-export class Behavior<Actor> implements ContextualQuery {
+export class Behavior<Actor> extends BotEventPropagator implements ContextualQuery {
     [isContextQuery] = true;
 
     action: Action<Actor> | undefined;
@@ -115,10 +117,15 @@ export class Behavior<Actor> implements ContextualQuery {
 
     protected readonly deadActions: Array<Action<Actor>> = [];
 
+    override firstContainedResponder(): EventPropagator | undefined { return this.action; }
+    override nextContainedResponder(current: EventPropagator): EventPropagator | undefined { return undefined; }
+
     constructor(
         initialAction: Action<Actor>,
         readonly name: string
     ) {
+        super();
+
         this.action = initialAction;
         this.me = undefined;
     }
@@ -127,6 +134,13 @@ export class Behavior<Actor> implements ContextualQuery {
         if (this.me !== undefined && this.action !== undefined) {
             this.action.invokeOnEnd(this.me, this);
             this.me = undefined;
+        }
+
+        let bottomAction: Action<Actor> | undefined;
+        for (bottomAction = this.action; bottomAction?.buriedUnderMe !== undefined; bottomAction = bottomAction.buriedUnderMe);
+
+        if (bottomAction !== undefined) {
+            bottomAction.destroy();
         }
 
         deleteAndDestroy(this.deadActions);
@@ -253,7 +267,7 @@ export class Behavior<Actor> implements ContextualQuery {
         return result;
     }
 
-    isHindrance(me: AbstractBot, blocker: GameObject): QueryResult {
+    isHindrance(me: AbstractBot, blocker?: GameObject): QueryResult {
         let result = QueryResult.Undefined;
 
         if (this.action !== undefined) {
@@ -340,5 +354,24 @@ export class Behavior<Actor> implements ContextualQuery {
         }
 
         return result;
+    }
+
+    destroy(): void {
+        if (this.me !== undefined && this.action !== undefined) {
+            this.action.invokeOnEnd(this.me, this);
+            this.me = undefined;
+        }
+
+        let bottomAction: Action<Actor> | undefined;
+        for (bottomAction = this.action; bottomAction?.buriedUnderMe !== undefined; bottomAction = bottomAction.buriedUnderMe);
+
+        if (bottomAction !== undefined) {
+            bottomAction.destroy();
+        }
+
+        deleteAndDestroy(this.deadActions);
+
+        this.me = undefined;
+        this.action = undefined;
     }
 }

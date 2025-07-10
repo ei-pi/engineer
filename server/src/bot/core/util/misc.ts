@@ -1,3 +1,9 @@
+import { Geometry } from "@common/utils/math";
+import type { NavArea } from "../../../navigation/navArea";
+import { getSurroundingAreas } from "../../../navigation/pathfind";
+import type { AbstractBot } from "../bot";
+import type { GameplayEntity } from "../knownEntity";
+
 /**
  * Because this language doesn't support multiple inheritance, and interfaces have no
  * identifiable bearings at runtime, we use this symbol as a tag and safety measure,
@@ -62,3 +68,36 @@ export const dynamicCast = <const Sym extends symbol>(symbol: Sym) => <T extends
         return value as T;
     }
 };
+
+export function selectClosestEntityByTravelDistance(
+    me: AbstractBot,
+    candidates: readonly GameplayEntity[],
+    startArea: NavArea,
+    travelRange: number
+): GameplayEntity | undefined {
+    // we basically just use this to mark a bunch of areas lol, the return result is whatever
+    /* const nearbyAreas =  */getSurroundingAreas(
+        startArea,
+        travelRange
+    );
+
+    const navMesh = startArea.navMesh;
+
+    let closestEntity: GameplayEntity | undefined;
+    let rangeToEnt = Infinity;
+
+    for (const cand of candidates) {
+        const area = navMesh.getClosestNavArea(cand.position);
+
+        if (area === undefined || Geometry.distanceSquared(area.center, cand.position) > 45 ** 2) {
+            continue;
+        }
+
+        if (area.isMarked() && area.costSoFar < rangeToEnt) {
+            closestEntity = cand;
+            rangeToEnt = area.costSoFar;
+        }
+    }
+
+    return closestEntity;
+}
