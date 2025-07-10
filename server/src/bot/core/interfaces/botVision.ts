@@ -16,7 +16,7 @@ interface DefiniteMap<K, V> extends Map<K, V> {
     get(key: K): V
 }
 
-const nbVisionDebug = true;
+const nbVisionDebug = false;
 
 export class BotVision extends BotComponent {
     /**

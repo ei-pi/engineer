@@ -19,7 +19,7 @@ export class Profiler {
         this.name = name;
         this._root = {
             name: name,
-            start: Date.now(),
+            start: Number(process.hrtime.bigint()),
             duration: 0,
             calls: 1,
             parent: undefined,
@@ -29,7 +29,7 @@ export class Profiler {
 
     start(): void {
         // @ts-expect-error start
-        this._root.start = Date.now();
+        this._root.start = Number(process.hrtime.bigint());
     }
 
     push(task: string): void {
@@ -37,13 +37,13 @@ export class Profiler {
         const aggregate = subtasks.find(t => t.name === task);
         if (aggregate !== undefined) {
             // @ts-expect-error restart
-            aggregate.start = Date.now();
+            aggregate.start = 0;
             ++aggregate.calls;
             this._current = aggregate;
         } else {
             const nextLevel: Level = {
                 name: task,
-                start: Date.now(),
+                start: 0,
                 duration: 0,
                 calls: 1,
                 parent: this._current,
@@ -52,16 +52,18 @@ export class Profiler {
             subtasks.push(nextLevel);
             this._current = nextLevel;
         }
+        // @ts-expect-error branching bad
+        this._current.start = Number(process.hrtime.bigint());
     }
 
     pop(): void {
         if (this._current === undefined) return;
-        this._current.duration += Date.now() - this._current.start;
+        this._current.duration += Number(process.hrtime.bigint()) - this._current.start;
         this._current = this._current.parent;
     }
 
     stop(): void {
-        this._root.duration = Date.now() - this._root.start;
+        this._root.duration = Number(process.hrtime.bigint()) - this._root.start;
     }
 
     print(): void {
@@ -69,7 +71,7 @@ export class Profiler {
 
         const totalTime = this._root.duration;
 
-        console.log(`${this.name}: ${styleText("yellow", `${this._root.duration}`)} ms`);
+        console.log(`${this.name}: ${formatNanoseconds(totalTime)}`);
         (function printInternal(base: Level, dashes: boolean[] = []): void {
             const prePrefix = dashes.map(v => `${v ? "│" : " "} `).join("");
 
@@ -81,10 +83,10 @@ export class Profiler {
                 const prefix = `${message.subtasks.length ? "┬" : "─"}─`;
 
                 const fmt = new Intl.NumberFormat("en-UK", { style: "decimal", notation: "compact", compactDisplay: "long" });
-                const count = message.calls > 1 ? ` (${styleText("yellow", fmt.format(message.calls))} calls)` : styleText("yellow", "");
+                const count = message.calls > 1 ? `(${styleText("yellow", fmt.format(message.calls))} calls)` : styleText("yellow", "");
 
                 const name = `${prePrefix}${basePrefix}${prefix} ${message.name}:`;
-                const duration = `${styleText("yellow", `${message.duration}`)} ms${count}`;
+                const duration = `${formatNanoseconds(message.duration)} ${count}`;
                 const loadPercent = 100 * message.duration / totalTime;
                 let color: Parameters<typeof styleText>[0]; // why is that type not exported smh cringe
 
@@ -135,4 +137,18 @@ export class Profiler {
             }
         })(this._root);
     }
+}
+
+function formatNanoseconds(ns: number): string {
+    if (ns < 1e3) return `${styleText("yellow", `${ns}`)} ns`;
+
+    const µs = ns / 1e3;
+    if (µs < 1e3) return `${styleText("yellow", µs.toFixed(2))} µs`;
+
+    const ms = µs / 1e3;
+    if (ms < 1e3) return `${styleText("yellow", ms.toFixed(2))} ms`;
+
+    const s = ms / 1e3;
+
+    return `${styleText("yellow", s.toFixed(3))} s`;
 }

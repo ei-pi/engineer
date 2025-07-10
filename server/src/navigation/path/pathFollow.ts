@@ -1,20 +1,19 @@
 import { Layer, Layers } from "@common/constants";
 import { traceRect, type RaycastResponse, type TraceFilterFn } from "@common/utils/gameHelpers";
 import { Geometry, Numeric } from "@common/utils/math";
+import { randomFloat } from "@common/utils/random";
 import { Vec, type Vector } from "@common/utils/vector";
 import type { AbstractBot } from "../../bot/core/bot";
 import { QueryResult } from "../../bot/core/contextQuery";
 import type { GameplayEntity } from "../../bot/core/knownEntity";
 import { CountdownTimer } from "../../bot/core/util/countdownTimer";
 import type { ObjectMapping } from "../../objects/gameObject";
+import type { Obstacle } from "../../objects/obstacle";
 import type { Player } from "../../objects/player";
 import { ASSERT } from "../debug";
+import { traverseFilter } from "../misc";
 import type { NavMesh } from "../navMesh";
 import { MoveToFailureReason, Path, PathResultType, type Segment } from "./path";
-import { randomFloat } from "@common/utils/random";
-import { traverseFilter } from "../misc";
-import type { Obstacle } from "../../objects/obstacle";
-import { Logger } from "@common/utils/logging";
 
 /**
  * A path with extra mechanisms for following it
@@ -124,11 +123,12 @@ export class PathFollower extends Path {
             return;
         }
 
-        Vec.normalizeInPlace(forward);
-        const left = Vec.create(-forward.y, forward.x);
+        // Vec.normalizeInPlace(forward);
+        // const left = Vec.create(-forward.y, forward.x);
+
+        // that entire system sucks and needs to be redone
         // this.avoid(bot, goalPos, forward, left);
 
-        Logger.log(goalPos);
         const mover = bot.getLocomotionInterface();
         mover.faceTowards(goalPos);
         mover.approach(goalPos);
@@ -159,6 +159,14 @@ export class PathFollower extends Path {
         forward: Vector,
         left: Vector
     ): Vector {
+        // this sucks, rethink it
+        // why does it suck? the intention of this code was to avoid "very nearby obstacles"
+        // but our bots (for now) refuse to even pathfind through navareas with destructible obstacles,
+        // and indestructible things don't even make nav nodes
+        // the only exception is doors, since those don't mark areas as blocked
+        // bots' interactions with obstacles is an entire section of behavior that needs to be
+        // done (because they need to decide to break/go around them), but this code certainly
+        // won't be able to do that
         if (!this._avoidTimer.isElapsed()) {
             return goalPos;
         }
@@ -171,8 +179,7 @@ export class PathFollower extends Path {
         if (this._hindrance !== undefined) {
             // wait a bit
             this._waitTimer.start(randomFloat(500, 1000));
-            Vec.copyInto(goalPos, bot.getPosition());
-            return goalPos;
+            return bot.getPosition();
         }
 
         this._didAvoidCheck = true;
@@ -181,7 +188,7 @@ export class PathFollower extends Path {
         const mover = bot.getLocomotionInterface();
         const body = bot.getBodyInterface();
 
-        const size = body.getHullWidth() / 8;
+        const size = body.getHullWidth() / 4;
         const offset = size + 0.2;
         const selfEnt = bot.getEntity();
         const range = (mover.isMoving() ? 4.5 : 2.75) * selfEnt.sizeMod;
@@ -204,7 +211,7 @@ export class PathFollower extends Path {
             this._leftTo,
             this._hullMin,
             this._hullMax,
-            traverseFilter(selfEnt, true),
+            traverseFilter(selfEnt, false),
             Layer.Ground,
             Layers.Equal
         );
@@ -227,7 +234,7 @@ export class PathFollower extends Path {
         Vec.addInto(this._rightFrom, botPos, Vec.scale(left, -offset));
         Vec.addInto(this._rightTo, this._rightFrom, Vec.scale(forward, range));
 
-        this._isLeftClear = true;
+        this._isRightClear = true;
         let rightAvoid = 0;
 
         const resRight = traceRect(
@@ -236,7 +243,7 @@ export class PathFollower extends Path {
             this._rightTo,
             this._hullMin,
             this._hullMax,
-            traverseFilter(selfEnt, true),
+            traverseFilter(selfEnt, false),
             Layer.Ground,
             Layers.Equal
         );
@@ -264,6 +271,8 @@ export class PathFollower extends Path {
 
         const leftBlocked = !leftClear;
         const rightBlocked = !rightClear;
+
+        if (leftClear && rightClear) return goalPos;
         // there's a door in our way? interact with it to (hopefully)
         // get it out of the way
         if (
@@ -281,7 +290,7 @@ export class PathFollower extends Path {
             } else if (rightClear) {
                 avoidResult = leftAvoid;
             } else {
-                // both left and right are blocked, avoid nearst
+                // both left and right are blocked, avoid nearest
                 const tolerance = 0.01;
 
                 if (Math.abs(rightAvoid - leftAvoid) < tolerance) {
@@ -423,10 +432,12 @@ export class PathFollower extends Path {
         return false;
     }
 
-    protected getBlockerFilter(): TraceFilterFn<ObjectMapping> {
+    protected getBlockerFilter(me: AbstractBot): TraceFilterFn<ObjectMapping> {
         // do we really want players to block bots? it's not really needed…
         // but might make large swarms of bots look better
 
+        return () => true;
+        return traverseFilter(me.getEntity(), false);
         return e => (e.isPlayer || false) && !e.dead && !e.disconnected;
         // return () => false;
     }
@@ -441,11 +452,11 @@ export class PathFollower extends Path {
 
         const body = bot.getBodyInterface();
 
-        const probeWidth = body.getHullWidth() / 8;
+        const probeWidth = body.getHullWidth() / 4;
         const probeMins = Vec.create(-probeWidth, -probeWidth);
         const probeMaxs = Vec.create(probeWidth, probeWidth);
 
-        const from = bot.getPosition();
+        const from = Vec.clone(bot.getPosition());
         let range = 0;
 
         this.moveCursorToClosestPosition(from);
@@ -467,10 +478,12 @@ export class PathFollower extends Path {
                 Vec.addInPlace(Vec.scale(traceFwd, traceRange), from),
                 probeMins,
                 probeMaxs,
-                this.getBlockerFilter(),
+                this.getBlockerFilter(bot),
                 Layer.Ground,
                 Layers.Equal
-            ) as RaycastResponse<Player>;
+            ) as RaycastResponse<Player> | null;
+
+            if (res === null) continue;
 
             const ent = res.object;
             const toBlocker = Vec.sub(ent.position, from);

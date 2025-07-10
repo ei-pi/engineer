@@ -11,10 +11,12 @@ export class BotDead extends Action<PlayerBot> {
 
     override invokeOnStart(me: PlayerBot, behavior: Behavior<PlayerBot>, priorAction?: Action<PlayerBot>, buriedUnderMeAction?: Action<PlayerBot>): ActionResult<PlayerBot> {
         this._deadTimer = new IntervalTimer(me.game);
+        return super.invokeOnStart(me, behavior, priorAction, buriedUnderMeAction);
     }
 
     override onStart(me: PlayerBot, priorAction?: Action<PlayerBot>): ActionResult<PlayerBot> {
         this._deadTimer.start();
+        return this.Continue();
     }
 
     override update(me: PlayerBot, interval: number): ActionResult<PlayerBot> {

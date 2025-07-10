@@ -178,6 +178,8 @@ export class Path {
     readonly navMesh: NavMesh;
 
     protected _path: Segment[];
+    get path(): readonly Segment[] { return this._path; }
+
     protected _segmentCount: number;
 
     protected _pathPos: Vector;
@@ -958,7 +960,6 @@ export class Path {
      * Determine actual path positions
      */
     protected computePathDetails(bot: AbstractBot, start: Vector): boolean {
-        debugger;
         if (this._segmentCount <= 0) return false;
 
         const fst = this._path[0];
@@ -1000,7 +1001,6 @@ export class Path {
      */
     protected optimize(bot: AbstractBot): void {
         if (this._segmentCount < 3) return;
-        return;
 
         // warning: potentially expensive
         let anchor = 0;
@@ -1092,10 +1092,13 @@ export class Path {
         const move = bot.getLocomotionInterface();
         const anchor = this._path[anchorIdx];
         ASSERT(anchor !== undefined);
+        const anchorIsWater = anchor.area.isWater;
 
         for (let i = anchorIdx + 1; i < this._segmentCount; ++i) {
             const to = this._path[i];
             ASSERT(to !== undefined);
+            // don't optimize through 'water boundaries'
+            if (to.area.isWater !== anchorIsWater) return i;
 
             if (!move.isPotentiallyTraversable(anchor.pos, to.pos, false)) {
                 // can't reach 'to' from the anchor

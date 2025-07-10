@@ -132,7 +132,7 @@ export function navAreaBuildPath(
         return { success: false, closestArea };
     }
 
-    const toString = (navArea: NavArea): string => `{ id: ${navArea.id}, (${navArea.nwCorner.x}, ${navArea.nwCorner.y}) -> (${navArea.seCorner.x}, ${navArea.seCorner.y}) }`;
+    // const toString = (navArea: NavArea): string => `{ id: ${navArea.id}, (${navArea.nwCorner.x}, ${navArea.nwCorner.y}) -> (${navArea.seCorner.x}, ${navArea.seCorner.y}) }`;
 
     // console.log(`Start area: ${toString(startArea)}`);
 

@@ -18,21 +18,41 @@ export function makePathCost(me: AbstractBot, routeType: RouteType): PathCost {
 
         let dist = len > 0 ? len : Geometry.distance(cur.center, prev.center);
 
+        const isWater = cur.isWater;
+        const wasWater = prev.isWater;
+
+        const enteringWater = !wasWater && isWater;
+        const leavingWater = wasWater && !isWater;
+        switch (true) {
+            case enteringWater: {
+                dist *= 1.5;
+                break;
+            }
+            case isWater: {
+                dist *= 1.4;
+                break;
+            }
+            case leavingWater: {
+                dist *= 0.9;
+                break;
+            }
+        }
+
         // random penalty to add variance
-        let preference = 1;
-        // if (routeType === RouteType.Default) {
-        //     // makes the bot choose new paths once in a while
-        //     const timeFactor = ((Date.now() / 1e4) | 0) + 1;
+        let jitter = 0;
+        if (routeType === RouteType.Default) {
+            // makes the bot choose new paths once in a while
+            const timeFactor = ((Date.now() / 1e4) | 0) + 1;
 
-        //     preference = 1 + 4.6 * (1 + Math.cos(me.id * cur.id * timeFactor));
-        // }
+            jitter += 3 * Math.cos(me.id * cur.id * timeFactor);
+        }
 
-        // if (routeType === RouteType.Safest) {
-        //     if (cur.isInCombat()) {
-        //         dist *= 4 * cur.getCombatIntensity();
-        //     }
-        // }
+        if (routeType === RouteType.Safest) {
+            if (cur.isInCombat()) {
+                dist *= 4 * cur.getCombatIntensity();
+            }
+        }
 
-        return dist * preference + prev.costSoFar;
+        return dist + jitter + prev.costSoFar;
     };
 }

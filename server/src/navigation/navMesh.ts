@@ -14,7 +14,81 @@ import { NavArea } from "./navArea";
 import { NavNode } from "./navNode";
 import { Profiler } from "./timingHelper";
 
-const navAreaMaxSize = 20;
+/*
+    A nav mesh is made up of areas, which are themselves made up of
+    nodes. A nav node is a square area of terrain which has a certain
+    property. For example, the node may be in water, or it may be blocked.
+
+    The nav mesh is generated using these steps:
+    1: Sample walkable spaces
+        The entire map is transformed into a grid, which the cells' dimensions
+        dictated by the navmesh's configured grid size. By default, this is set
+        to 4. Each square is tested to see if it can become a node, and if so,
+        what its attributes will be. For example, some nodes are in water—others
+        are blocked by destructible obstacles. It's okay to have many nodes,
+        the important part is that each cell is fast to test, and that your
+        grid size is small enough to engrain details of your map—such as narrow
+        passageways, and the boundaries of obstacles.
+
+    2: Construct areas from nodes
+        As previously stated, typical maps have hundreds of thousands of nodes.
+        Although they aptly capture the detail of a map, there are still way too
+        many for them to directly be used by things like pathfinding. Thus,
+        similar nodes are grouped together in squares called 'nav areas'. These
+        nav areas are comprised of nodes sharing the same characteristics—for
+        example, a group of water nodes will create a water area. In this sense,
+        the detail of the terrain is preserved, but large stretches where no details
+        are changing are merged into a single, easier-to-digest entity.
+
+        The maximum size for this initial sweep is controlled by the 'navAreaMaxSize'
+        variable. Because we obviously try to build larger areas first, increasing
+        this variable too high _will_ degrade performance significantly, as the
+        generator will spend a bunch of time failing.
+
+    3: Connect generated areas
+        Because the nav areas are placed in various locations and have varying
+        sizes, it's important to keep track of which ones are connected to which.
+        Each node keeps track—for all 4 cardinal directions—of all other nodes
+        touching it in that direction.
+
+4: Merge generated areas
+        Now that the areas have been created and connected, we can further reduce
+        their amount by merging areas where possible. The reason that this is its
+        own step (and not say, "just increase navAreaMaxSize") is that it's a lot
+        easier/faster to merge areas that have already been created than it is to
+        try and merge dozens or hundreds of nodes. It also allows us to have areas
+        which are non-square. Trying to get comparably-sized non-square areas
+        directly from step 2 would be extremely difficult, and very slow!
+
+        When merging areas, we also take care to merge their connections.
+        Critically, this also answers the concern of "what if I have large, open
+        areas in my map? If navAreaMaxSize is something small, won't that result
+        in something like an ocean having dozens of areas that could be merged?"
+        Yes, it will, and this step rectifies precisely that.
+
+    Nav mesh stats for various maps in the game (all figures are approximate):
+    cell size: 4
+    nav area max size: 10
+
+    Map name | Nodes | Areas (first sweep) |  Connections  |  Areas (post merge)  | Generation time (ms) |
+    ---------|-------|---------------------|---------------|----------------------|----------------------|
+     Normal  |  158k |    15.5k - 16.5k    |  135k - 138k  |   9.2k - 10k (-40%)  |      470 - 500       |
+      Fall   |  227k |    19.5k - 20k      |  194k - 196k  | 11.8k - 12.5k (-38%) |      680 - 710       |
+      Arena  |  16k  |        1200         |  12.5k - 13k  |      600 (-50%)      |       50 - 55        |
+     Gallery |  15k  |        3050         | 21.5k - 22.5k |     2000 (-34%)      |       75 - 80        |
+*/
+
+/**
+ * Max size for the initial sweep (comprised of square areas).
+ * After the initial sweep, areas may be merged into larger,
+ * non-square areas. In practical terms, this basically becomes
+ * a load balancer: higher values make step 2 take longer whereas
+ * lower values make step 4 take longer.
+ *
+ * If you want to verify that you understand the navmesh and its
+ * generation, try to explain why the above is true :3
+ */
+const navAreaMaxSize = 10;
 const printPreNavAreaStats = false;
 const printPostNavAreaStats = true;
 
@@ -131,14 +205,9 @@ export class NavMesh {
         this._initialized = true;
         this._timingHelper.start();
         this._generateGrid();
-        this.doBuild();
+        this.createNavAreasFromNodes(this.sampleWalkableSpaces());
         this._timingHelper.stop();
         this._timingHelper.print();
-    }
-
-    protected doBuild(): void {
-        const walkables = this.sampleWalkableSpaces();
-        this.createNavAreasFromNodes(walkables);
     }
 
     private sampleWalkableSpaces(): NavNode[] {
@@ -431,7 +500,6 @@ export class NavMesh {
             let percentile10th = 0;
             let area10th = 0;
 
-            let aspectRatio = 0;
             let waterAreas = 0;
             let blockedAreas = 0;
 
@@ -478,7 +546,6 @@ export class NavMesh {
 
                 sumX += width;
                 sumY += height;
-                aspectRatio += width / height;
             }
 
             const yellow = (val: string | number | boolean): string => styleText("yellow", `${val}`);
@@ -488,14 +555,12 @@ export class NavMesh {
 
             sumX /= navCount;
             sumY /= navCount;
-            aspectRatio /= navCount;
 
             Logger.log("---------------- PRE MERGE ----------------");
             Logger.log(`${yellow(navCount)} areas`);
             Logger.log(`- ${blue(waterAreas)} water (${green((100 * waterAreas / navCount).toFixed(2))}%)`);
             Logger.log(`- ${red(blockedAreas)} blocked (${green((100 * blockedAreas / navCount).toFixed(2))}%)`);
             Logger.log(`Average size: ${yellow(sumX.toFixed(2))} x ${yellow(sumY.toFixed(2))}`);
-            Logger.log(`Average aspect ratio: ${yellow(aspectRatio.toFixed(4))}`);
             if (maxSizeCount > 0) {
                 Logger.log(`Max size areas: ${maxSizeCount} (${green((100 * maxSizeCount / navCount).toFixed(2))}%)`);
             } else {
@@ -736,7 +801,7 @@ export class NavMesh {
 
                 this._timingHelper.pop();
                 this._timingHelper.push("Finish merge");
-                area.finishMerge(adjArea);
+                area.finishMerge(adjArea, this._timingHelper);
                 toPush.push(
                     ...area.connect[NavDirType.East].map(v => v.area),
                     ...area.connect[NavDirType.West].map(v => v.area)
@@ -763,7 +828,7 @@ export class NavMesh {
 
                 this._timingHelper.pop();
                 this._timingHelper.push("Finish merge");
-                area.finishMerge(adjArea);
+                area.finishMerge(adjArea, this._timingHelper);
                 toPush.push(
                     ...area.connect[NavDirType.East].map(v => v.area),
                     ...area.connect[NavDirType.West].map(v => v.area)
@@ -790,7 +855,7 @@ export class NavMesh {
 
                 this._timingHelper.pop();
                 this._timingHelper.push("Finish merge");
-                area.finishMerge(adjArea);
+                area.finishMerge(adjArea, this._timingHelper);
                 toPush.push(
                     ...area.connect[NavDirType.North].map(v => v.area),
                     ...area.connect[NavDirType.South].map(v => v.area)
@@ -817,7 +882,7 @@ export class NavMesh {
 
                 this._timingHelper.pop();
                 this._timingHelper.push("Finish merge");
-                area.finishMerge(adjArea);
+                area.finishMerge(adjArea, this._timingHelper);
                 toPush.push(
                     ...area.connect[NavDirType.North].map(v => v.area),
                     ...area.connect[NavDirType.South].map(v => v.area)
@@ -828,6 +893,10 @@ export class NavMesh {
             const push = new Set(toPush.reverse());
             toCheck.push(...push);
         } while (toCheck.length > 0);
+
+        this._timingHelper.push("Pruning destroyed areas from list");
+        this._navAreas = this._navAreas.filter(a => !a.destroyed);
+        this._timingHelper.pop();
 
         this._timingHelper.pop();
         const newCount = this._navAreas.length;

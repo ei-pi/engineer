@@ -2,18 +2,19 @@ import { GameConstants } from "@common/constants";
 import { Skins } from "@common/definitions/items/skins";
 import { PacketType } from "@common/packets/packet";
 import { Vec } from "@common/utils/vector";
+import { styleText } from "util";
 import { BotIntention } from "../../../bot/core/interfaces/botIntention";
 import { PlayerBody } from "../../../bot/integration/playerBody";
 import { PlayerBot } from "../../../bot/integration/playerBot";
 import { PlayerLocomotion } from "../../../bot/integration/playerLocomotion";
 import { PlayerVision } from "../../../bot/integration/playerVision";
 import { makePathCost } from "../../../navigation/path/functors";
-import { PathResultType } from "../../../navigation/path/path";
 import { PathFollower } from "../../../navigation/path/pathFollow";
 import { RouteType } from "../../../navigation/pathfind";
 import { Player } from "../../../objects/player";
 import type { TFDriver } from "../../tfDriver";
 import { disableLootDrop, giveGear } from "./util";
+import { randomPointInsideCircle } from "@common/utils/random";
 
 export function ffa(driver: TFDriver): void {
     const game = driver.game;
@@ -32,11 +33,13 @@ export function ffa(driver: TFDriver): void {
             const player = new Player(
                 game,
                 undefined,
-                // randomPointInsideCircle(
+                randomPointInsideCircle(
                     Vec.create(50, 50),
-                //     50
-                // )
+                    50
+                )
             );
+
+            // const traceFilter = traverseFilter(player, false);
 
             const bot = new PlayerBot(
                 player,
@@ -49,7 +52,6 @@ export function ffa(driver: TFDriver): void {
             );
 
             const path = new PathFollower(game.map.navMesh);
-
             const cost = makePathCost(bot, RouteType.Default);
 
             giveGear(player, 3);
@@ -59,16 +61,12 @@ export function ffa(driver: TFDriver): void {
             const body = bot.getBodyInterface();
             const vision = bot.getVisionInterface();
 
-            let done = false;
-            setInterval(() => {
-                if (!done && player.lastNavArea !== undefined) {
-                    path.computeToPos(bot, Vec.create(220, 220), cost);
-                    done = true;
-                    console.log(path._path.map(s => s.pos));
-                }
+            const target = Vec.create(190, 282);
+            let madePath = false;
 
+            setInterval(() => {
                 // bot.update();
-                if (done) {
+                if (madePath) {
                     path.update(bot);
                 }
             }, 25);
@@ -84,6 +82,25 @@ export function ffa(driver: TFDriver): void {
                     skin: Skins.fromString("hazel_jumpsuit")
                 }
             );
-        }, 5e3);
+
+            driver.on("inv_item_use", i => {
+                if (i.owner !== p) return;
+
+                Vec.addInto(target, p.position, Vec.rotate(Vec.create(p.distanceToMouse, 0), p.rotation));
+
+                madePath = path.computeToPos(bot, target, cost, 0, true, false);
+                madePath ||= path.isValid();
+
+                p.navPath = path.path.map(s => s.pos);
+            });
+
+            driver.on("inv_item_use_alt", i => {
+                if (i.owner !== p) return;
+
+                bot.onMoveToSuccess(path);
+                path.invalidate();
+                player.teleportTo(target);
+            });
+        }, 2e3);
     });
 }

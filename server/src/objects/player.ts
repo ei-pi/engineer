@@ -1499,7 +1499,7 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
         this.position.y = Numeric.clamp(this.position.y, this._hitbox.radius, this.game.map.height - this._hitbox.radius);
 
         const area = this.game.map.navMesh.getClosestNavArea(this.position);
-        if (area !== undefined && !area.isBlocked) {
+        if (area !== undefined) {
             if (this.lastNavArea !== area) {
                 if (this.lastNavArea !== undefined) {
                     --this.lastNavArea.playerCount;
@@ -2048,6 +2048,8 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
         this.setDirty();
     }
 
+    navPath: Vector[] = [];
+
     /**
      * Calculate visible objects, check team, and send packets
      */
@@ -2148,6 +2150,10 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
             // this line probably doesn't do anything
             // packet.fullObjectsCache.push(this.spectating);
             this.startedSpectating = false;
+        }
+
+        if (this.navPath.length > 0) {
+            packet.navPath = this.navPath;
         }
 
         packet.playerData = {

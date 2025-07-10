@@ -142,11 +142,12 @@ export class BotLocomotion extends BotComponent {
         return area?.isBlocked === false;
     }
 
-    isPotentiallyTraversable(from: Vector, to: Vector, canBreak = true): boolean {
+    isPotentiallyTraversable(from: Vector, to: Vector, canBreak = false): boolean {
         // use a smaller hitbox to test here, since we dont't wanna simulate stuff like
         // collision… but not so small that gaps in world geometry become an issue
+        // FIXME debug this function
 
-        const probeWidth = this.bot.getBodyInterface().getHullWidth() / 8;
+        const probeWidth = this.bot.getBodyInterface().getHullWidth() / 4;
         const probeMins = Vec.create(-probeWidth, -probeWidth);
         const probeMaxs = Vec.create(probeWidth, probeWidth);
 

@@ -10,6 +10,7 @@ import { makeNavCornerMap, makeNavDirMap, NavCornerType, NavDirType, NavTraverse
 import { Extent } from "./extent";
 import type { NavMesh } from "./navMesh";
 import type { NavNode } from "./navNode";
+import type { Profiler } from "./timingHelper";
 
 /**
  * Used to refer to areas' connections
@@ -141,7 +142,7 @@ export class NavArea {
 
         head.value._openMarker = -1;
 
-        list.head = list.head.next;
+        list.head = head.next;
         if (list.head === undefined) {
             list.tail = undefined;
         }
@@ -157,12 +158,15 @@ export class NavArea {
         if (this.isOpen()) return;
 
         this._openMarker = NavArea._masterMarker;
+        const self = this._selfNode;
+        self.prev = undefined;
+        self.next = undefined;
 
-        ASSERT(this._selfNode.prev === undefined);
-        ASSERT(this._selfNode.next === undefined);
+        ASSERT(list.head?.prev === undefined);
+        ASSERT(list.tail?.next === undefined);
 
         if (list.head === undefined) {
-            list.head = list.tail = this._selfNode;
+            list.head = list.tail = self;
             return;
         }
 
@@ -181,22 +185,22 @@ export class NavArea {
         if (node !== undefined) {
             // not at end of list
             // add ourselves before 'node'
-            this._selfNode.prev = node.prev;
+            self.prev = node.prev;
 
             if (node.prev !== undefined) {
-                node.prev.next = this._selfNode;
+                node.prev.next = self;
             } else {
-                list.head = this._selfNode;
+                list.head = self;
             }
 
-            this._selfNode.next = node;
-            node.prev = this._selfNode;
+            self.next = node;
+            node.prev = self;
         } else {
             // append to end
-            this._selfNode.prev = list.tail;
-            this._selfNode.next = undefined;
-            list.tail.next = this._selfNode;
-            list.tail = this._selfNode;
+            self.prev = list.tail;
+            self.next = undefined;
+            list.tail.next = self;
+            list.tail = self;
         }
     }
 
@@ -210,11 +214,11 @@ export class NavArea {
         ASSERT(this.isOpen());
 
         if (list.head === undefined) {
-            list.head = list.tail = this._selfNode;
+            list.head = list.tail = self;
             return;
         }
 
-        ASSERT(list.head !== undefined && list.tail !== undefined);
+        ASSERT(list.tail !== undefined);
 
         // we're alone… already sorted :3
         if (list.head === list.tail) return;
@@ -240,6 +244,14 @@ export class NavArea {
 
         if (insertSpot === undefined) {
             // we're now the biggest on the list
+            if (self.prev !== undefined) {
+                self.prev.next = self.next;
+            }
+
+            if (self.next !== undefined) {
+                self.next.prev = self.prev;
+            }
+
             self.next = undefined;
             self.prev = list.tail;
             list.tail.next = self;
@@ -289,6 +301,8 @@ export class NavArea {
         if (self.next !== undefined) {
             // make 7 point backwards to 5
             self.next.prev = self.prev;
+        } else {
+            list.tail = self.prev;
         }
 
         // make 3 point backwards to 2
@@ -382,12 +396,6 @@ export class NavArea {
     // #region Events
     onEnter(who: Player, justLeft?: NavArea): void { /* does nothing by default */ }
     onExit(who: Player, justEntered?: NavArea): void { /* does nothing by default */ }
-    onDestroyNotify(destroyed: NavArea): void {
-        for (let i: NavDirType = 0; i < NavDirType.NumDirections; ++i) {
-            findAndRemove(c => c.area === destroyed, this.connect[i]);
-            findAndRemove(c => c.area === destroyed, this.incomingConnect[i]);
-        }
-    }
     // #endregion
 
     constructor(navMesh: NavMesh) {
@@ -612,7 +620,7 @@ export class NavArea {
      * Recompute internal data once nodes have been adjusted during merge
      * @param adjArea The adjacent area that has been merged
      */
-    finishMerge(adjArea: NavArea): void {
+    finishMerge(adjArea: NavArea, timingHelper?: Profiler): void {
         ASSERT(this.nodes[NavCornerType.NorthWest] !== undefined);
         ASSERT(this.nodes[NavCornerType.NorthEast] !== undefined);
         ASSERT(this.nodes[NavCornerType.SouthEast] !== undefined);
@@ -624,16 +632,26 @@ export class NavArea {
         this._center.x = (this._nwCorner.x + this._seCorner.x) / 2;
         this._center.y = (this._nwCorner.y + this._seCorner.y) / 2;
 
+        timingHelper?.push("Reassign nodes");
         // reassign the adj area's nodes to the final one
         adjArea.assignNodes(this);
+        timingHelper?.pop();
 
+        timingHelper?.push("Merge connections");
         // merge adjacency links - we gain all the connections that adjArea had
         this.mergeAdjacentConnections(adjArea);
+        timingHelper?.pop();
 
+        // don't do this here; do it at the end of mergeGeneratedAreas
+        // that way, we only do one traversal through the list
+        // timingHelper?.push("Remove old area");
         // remove subsumed adjacent area
-        findAndRemove(this.navMesh.navAreas, adjArea);
+        // findAndRemove(this.navMesh.navAreas, adjArea);
+        // timingHelper?.pop();
 
+        timingHelper?.push("Destroy old area");
         adjArea.destroy();
+        timingHelper?.pop();
     }
 
     /**
@@ -952,12 +970,6 @@ export class NavArea {
 
         if (this.navMesh.initialized) {
             this.navMesh.removeNavArea(this);
-        }
-
-        for (const area of this.navMesh.navAreas) {
-            if (area !== this) {
-                area.onDestroyNotify(this);
-            }
         }
 
         // @ts-expect-error destructor

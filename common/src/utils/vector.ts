@@ -52,8 +52,8 @@ export const Vec = Object.freeze({
      * @returns `dst`
      */
     addInto(dst: Vector, a: Vector, b: Vector): Vector {
-        dst.x = a.x - b.x;
-        dst.y = a.y - b.y;
+        dst.x = a.x + b.x;
+        dst.y = a.y + b.y;
         return dst;
     },
     /**

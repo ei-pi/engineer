@@ -282,6 +282,8 @@ class MapManagerClass {
         }
     }
 
+    navPath: Vector[] = [];
+
     private _added = false;
     determineDebugVis(): void {
         this.debugGraphics.clear();
@@ -518,10 +520,30 @@ class MapManagerClass {
         const gphx = this.debugGraphics;
         const conWidth = 1.5;
 
+        const pathLength = this.navPath.length;
+        for (let i = 0; i < pathLength; ++i) {
+            const node = this.navPath[i];
+
+            if (i === 0) {
+                gphx.moveTo(node.x * PIXI_SCALE, node.y * PIXI_SCALE);
+            } else {
+                gphx.lineTo(node.x * PIXI_SCALE, node.y * PIXI_SCALE);
+            }
+        }
+        gphx.stroke({ color: 0x0000ff, width: 3 });
+        gphx.beginPath();
+        for (let i = 0; i < pathLength; ++i) {
+            const node = this.navPath[i];
+
+            gphx.circle(node.x * PIXI_SCALE, node.y * PIXI_SCALE, 30);
+        }
+        gphx.fill({ color: 0x0000ff, alpha: 0.6 });
+        gphx.beginPath();
+
         for (const navArea of this._navAreas) {
             const selfHitbox = navArea.hitbox;
-            drawHitbox(selfHitbox, HITBOX_COLORS.navArea, gphx);
-            gphx.fill({ color: (navArea.isWater ? 0x0000ff : 0x00ff00) + (navArea.isBlocked ? 0xff0000 : 0), alpha: 0.2 });
+            drawHitbox(selfHitbox, HITBOX_COLORS.navArea, gphx, 0.3);
+            gphx.fill({ color: (navArea.isWater ? 0x0000ff : 0x00ff00) + (navArea.isBlocked ? 0xff0000 : 0), alpha: 0.1 });
 
             const selfMinX = selfHitbox.min.x;
             const selfMaxX = selfHitbox.max.x;
@@ -537,7 +559,7 @@ class MapManagerClass {
                     .lineTo(selfMaxX * PIXI_SCALE, selfMaxY * PIXI_SCALE)
                     .moveTo(selfMaxX * PIXI_SCALE, selfMinY * PIXI_SCALE)
                     .lineTo(selfMinX * PIXI_SCALE, selfMaxY * PIXI_SCALE)
-                    .stroke({ color: 0xff0000, width: 3, alpha: 0.6 });
+                    .stroke({ color: 0xff0000, width: 3, alpha: 0.3 });
             }
 
             continue;
@@ -978,6 +1000,7 @@ class MapManagerClass {
         this._navAreaById.clear();
         // @ts-expect-error reset
         this._navAreas.length = 0;
+        this.navPath.length = 0;
     }
 }
 

@@ -515,7 +515,7 @@ export function traceRectOrtho<
  * @param min   Minimums of the rectangle
  * @param max   Maximums of the rectangle
  */
-function determineSweepArea(
+export function determineSweepArea(
     start: Vector,
     end: Vector,
     min: Vector,
@@ -531,12 +531,12 @@ function determineSweepArea(
             switch (sgnY) {
                 case 1: {
                     return new PolygonHitbox([
-                        Vec.create(min.x + start.x, max.y + start.y),
-                        Vec.add(min, start),
                         Vec.add(min, start),
                         Vec.create(max.x + start.x, min.y + start.y),
                         Vec.add(max, start),
-                        Vec.add(max, start)
+                        Vec.add(max, end),
+                        Vec.create(min.x + end.x, max.y + end.y),
+                        Vec.add(min, end)
                     ]);
                 }
                 case 0: {
@@ -643,7 +643,7 @@ export function traceRect<
             Vec.scale(int.dir, int.pen)
         );
 
-        if (res !== null && res.distance > int.pen) {
+        if (res === null || res.distance > int.pen) {
             res = {
                 position,
                 normal: int.dir,
