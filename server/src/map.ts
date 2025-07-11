@@ -1099,7 +1099,7 @@ export class GameMap {
 
     private isInRiver(hitbox: Hitbox): boolean {
         for (const river of this.terrain.getRiversInHitbox(hitbox)) {
-            if (river.waterHitbox?.isPointInside(hitbox.getCenter())) {
+            if (river.waterHitbox?.collidesWith(hitbox)) {
                 return true;
             }
         }
