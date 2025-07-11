@@ -10,7 +10,7 @@ import { NavArea } from "../navArea";
 import type { NavMesh } from "../navMesh";
 import { PathFollower } from "./pathFollow";
 
-const nbDebugPath = true;
+const nbDebugPath = false;
 
 /**
  * Extension of a {@link PathFollower} for moving away from a threat,
@@ -49,8 +49,6 @@ export class RetreatPath extends PathFollower {
         super.update(bot);
     }
 
-    getMaxPathLength(): number { return 91.8; }
-
     override invalidate(): void {
         this._throttleTimer.invalidate();
         this._threat = undefined;
@@ -66,18 +64,15 @@ export class RetreatPath extends PathFollower {
         }
 
         const to = Vec.sub(threat.position, bot.getPosition());
-        // TODO play around with these to see what gives best results
-        // combos to try: 2.25 & 0.09
-        //                2.25 & 0.01
-        const minTolerance = 0;
-        const toleranceRate = 0.03;
+        const minTolerance = 2.25;
+        const toleranceRate = 0.09;
 
         const tolerance = minTolerance + toleranceRate * Vec.length(to);
         if (
             !this.isValid()
             || Geometry.distanceSquared(threat.position, this.getEndPosition()) > tolerance ** 2
         ) {
-            if (!this._throttleTimer.isElapsed()) {
+            if (this._throttleTimer.hasStarted() && !this._throttleTimer.isElapsed()) {
                 if (nbDebugPath) {
                     Logger.log(`${this.navMesh.map.game.now} Bot #${bot.id}: Retreat::refreshPath failed: Rate limited.`);
                 }
@@ -88,7 +83,7 @@ export class RetreatPath extends PathFollower {
             Vec.copyInto(this._threatPos, threat.position);
 
             const goalArea = new RetreatPathBuilder(
-                bot, threat, this.getMaxPathLength()
+                bot, threat, Infinity
             ).computePath();
 
             if (goalArea !== undefined) {
@@ -219,7 +214,7 @@ class RetreatPathBuilder {
 
     cost(area: NavArea, fromArea?: NavArea): number {
         if (
-            this._mover.isAreaTraversable(area)
+            !this._mover.isAreaTraversable(area)
             || area.isBlocked
         ) {
             return -1;
@@ -232,7 +227,7 @@ class RetreatPathBuilder {
 
         if (fromArea === undefined) {
             if (area.contains(this._threat.position)) {
-                // threat is in the area with us—maximum danger!!
+                // threat is in that area, maximum danger!!
                 cost = 10 * dangerDensity;
             } else {
                 // danger proportional to range

@@ -11,7 +11,7 @@ import { ASSERT } from "../debug";
 import type { NavDirType } from "../direction";
 import type { NavArea } from "../navArea";
 
-const nbDebugPath = true;
+const nbDebugPath = false;
 
 /**
  * Extension of a {@link PathFollower} that periodically recomputes itself
@@ -111,11 +111,8 @@ export class ChasePath extends PathFollower {
         // the closer we get, the more accurate we should be
         const to = Vec.sub(subject.position, bot.getPosition());
 
-        // TODO play around with these to see what gives best results
-        // combos to try: 2.25 & 0.09
-        //                2.25 & 0.01
-        const minTolerance = 0;
-        const toleranceRate = 0.03;
+        const minTolerance = 2.25;
+        const toleranceRate = 0.09;
 
         const tolerance = minTolerance + toleranceRate * Vec.length(to);
         return Geometry.distanceSquared(subject.position, this.getEndPosition()) > tolerance ** 2;
@@ -152,7 +149,7 @@ export class ChasePath extends PathFollower {
             return;
         }
 
-        if (!this._failTimer.isElapsed()) {
+        if (this._failTimer.hasStarted() && !this._failTimer.isElapsed()) {
             if (nbDebugPath) {
                 Logger.log(`${this.navMesh.map.game.now} Bot #${bot.id}: ChasePath::refreshPath failed: Fail timer not elapsed.`);
             }

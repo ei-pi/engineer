@@ -98,8 +98,7 @@ export class Obstacle extends BaseGameObject.derive(ObjectCategory.Obstacle) {
         puzzlePiece?: string | boolean,
         locked?: boolean,
         activated?: boolean,
-        waterOverlay?: boolean,
-        updateNavBlockerOnDeath?: boolean
+        waterOverlay?: boolean
     ) {
         super(game, position);
 
@@ -235,6 +234,10 @@ export class Obstacle extends BaseGameObject.derive(ObjectCategory.Obstacle) {
                     params
                 }) !== undefined
             ) return;
+
+            for (const area of this.blockedAreas) {
+                area.removeBlocker(this);
+            }
 
             if (!this.definition.isWindow || this.definition.noCollisionAfterDestroyed) this.collidable = false;
 

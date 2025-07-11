@@ -1,18 +1,13 @@
 import { Layer, Layers } from "@common/constants";
-import { traceRect, type RaycastResponse, type TraceFilterFn } from "@common/utils/gameHelpers";
+import { traceRect } from "@common/utils/gameHelpers";
 import { Geometry, Numeric } from "@common/utils/math";
-import { randomFloat } from "@common/utils/random";
 import { Vec, type Vector } from "@common/utils/vector";
 import type { AbstractBot } from "../../bot/core/bot";
-import { QueryResult } from "../../bot/core/contextQuery";
-import type { GameplayEntity } from "../../bot/core/knownEntity";
 import { CountdownTimer } from "../../bot/core/util/countdownTimer";
-import type { ObjectMapping } from "../../objects/gameObject";
-import type { Obstacle } from "../../objects/obstacle";
-import type { Player } from "../../objects/player";
+import type { GameObject } from "../../objects/gameObject";
 import { ASSERT } from "../debug";
-import { traverseFilter } from "../misc";
 import type { NavMesh } from "../navMesh";
+import { tfBlockPlayers } from "../traceFilters";
 import { MoveToFailureReason, Path, PathResultType, type Segment } from "./path";
 
 /**
@@ -28,13 +23,14 @@ export class PathFollower extends Path {
      * Do avoidance check more often if we recently avoided smth
      */
     protected readonly _avoidTimer: CountdownTimer;
-    /**
-     * For waiting for a blocker to move off our path
-     */
-    protected readonly _waitTimer: CountdownTimer;
 
-    protected _hindrance: GameplayEntity | undefined;
-    getHindrance(): GameplayEntity | undefined { return this._hindrance; }
+    /**
+     * To prevent spam
+     */
+    protected readonly _doorInteractCooldown: CountdownTimer;
+
+    protected _hindrance: GameObject | undefined;
+    getHindrance(): GameObject | undefined { return this._hindrance; }
 
     protected _result: PathResultType;
     getResult(): PathResultType { return this._result; }
@@ -59,10 +55,10 @@ export class PathFollower extends Path {
         super(navMesh);
 
         this._avoidTimer = new CountdownTimer(navMesh.map.game);
-        this._waitTimer = new CountdownTimer(navMesh.map.game);
+        this._doorInteractCooldown = new CountdownTimer(navMesh.map.game);
 
+        this._doorInteractCooldown.invalidate();
         this._avoidTimer.invalidate();
-        this._waitTimer.invalidate();
         this._hindrance = undefined;
 
         this._goal = undefined;
@@ -96,10 +92,6 @@ export class PathFollower extends Path {
             return;
         }
 
-        if (!this._waitTimer.isElapsed()) {
-            return;
-        }
-
         if (!this.checkProgress(bot)) {
             // goal reached
             return;
@@ -123,15 +115,11 @@ export class PathFollower extends Path {
             return;
         }
 
-        // Vec.normalizeInPlace(forward);
-        // const left = Vec.create(-forward.y, forward.x);
-
-        // that entire system sucks and needs to be redone
-        // this.avoid(bot, goalPos, forward, left);
+        const actualGoal = this.handleObstructions(bot, goalPos) ?? goalPos;
 
         const mover = bot.getLocomotionInterface();
-        mover.faceTowards(goalPos);
-        mover.approach(goalPos);
+        mover.faceTowards(actualGoal);
+        mover.approach(actualGoal);
     }
 
     override invalidate(): void {
@@ -139,79 +127,151 @@ export class PathFollower extends Path {
 
         this._goal = undefined;
         this._avoidTimer.invalidate();
-        this._waitTimer.invalidate();
         this._hindrance = undefined;
     }
 
-    override onPathChanged(bot: AbstractBot, res: PathResultType): void {
-        // start from the beginning
-        this._goal = this._path[0];
-        this._result = res;
-    }
-
     /**
-     * Avoidance movements for very nearby obstacles.
-     * `goalPos` is modified (if needed) and returned
+     * @param goalPos Where is the bot currently trying to go (next segment, not overall path destination)
+     *                Not modified.
+     * @returns A temporary goal to use, if applicable. If `undefined`, just
+     *          keep going wherever you were going
      */
-    protected avoid(
-        bot: AbstractBot,
-        goalPos: Vector,
-        forward: Vector,
-        left: Vector
-    ): Vector {
-        // this sucks, rethink it
-        // why does it suck? the intention of this code was to avoid "very nearby obstacles"
-        // but our bots (for now) refuse to even pathfind through navareas with destructible obstacles,
-        // and indestructible things don't even make nav nodes
-        // the only exception is doors, since those don't mark areas as blocked
-        // bots' interactions with obstacles is an entire section of behavior that needs to be
-        // done (because they need to decide to break/go around them), but this code certainly
-        // won't be able to do that
-        if (!this._avoidTimer.isElapsed()) {
-            return goalPos;
+    protected handleObstructions(bot: AbstractBot, goalPos: Vector): Vector | undefined {
+        if (this._avoidTimer.hasStarted() && !this._avoidTimer.isElapsed()) {
+            return;
         }
-
-        // low-frequency check until we actually hit something
-        this._avoidTimer.start(500);
-
-        this._hindrance = this.findBlocker(bot);
-
-        if (this._hindrance !== undefined) {
-            // wait a bit
-            this._waitTimer.start(randomFloat(500, 1000));
-            return bot.getPosition();
-        }
-
-        this._didAvoidCheck = true;
 
         const botPos = bot.getPosition();
+        const selfEnt = bot.getEntity();
+
         const mover = bot.getLocomotionInterface();
         const body = bot.getBodyInterface();
 
         const size = body.getHullWidth() / 4;
-        const offset = size + 0.2;
-        const selfEnt = bot.getEntity();
         const range = (mover.isMoving() ? 4.5 : 2.75) * selfEnt.sizeMod;
 
         this._hullMin = Vec.create(-size, -size);
         this._hullMax = Vec.create(size, size);
 
-        let doorToAvoid: Obstacle | undefined;
+        const forward = mover.motionVector;
+        const left = Vec.create(-forward.y, forward.x);
 
-        // left side…
-        Vec.addInto(this._leftFrom, botPos, Vec.scale(left, offset));
-        Vec.addInto(this._leftTo, this._leftFrom, Vec.scale(forward, range));
+        const scanDir = Vec.scale(forward, range);
+
+        const res = traceRect(
+            selfEnt.game.grid,
+            botPos,
+            Vec.add(botPos, scanDir),
+            this._hullMin,
+            this._hullMax,
+            tfBlockPlayers(selfEnt, false),
+            Layer.Ground,
+            Layers.Equal
+        );
+
+        if (res === null) {
+            // no obstruction, scan again in a bit
+            this._avoidTimer.start(500);
+            return;
+        }
+
+        const obj = res.object;
+
+        // always open doors in our way
+        if (obj.isObstacle && obj.isDoor) {
+            const definition = obj.definition;
+            ASSERT(definition.isDoor === true);
+
+            const doorCenter = obj.hitbox.getCenter();
+            const toBlocker = Vec.sub(selfEnt.position, doorCenter);
+            const alongPath = Vec.sub(selfEnt.position, goalPos);
+
+            // verify that they're actually in our way (and not to the side/behind us)
+            if (Vec.dotProduct(toBlocker, alongPath) > 0) {
+                if (obj.canInteract(selfEnt)) {
+                    // don't spam-interact doors
+                    if (
+                        !this._doorInteractCooldown.hasStarted()
+                        || this._doorInteractCooldown.isElapsed()
+                    ) {
+                        // interact with doors
+                        obj.interact(selfEnt);
+                        this._avoidTimer.invalidate();
+                        this._doorInteractCooldown.start(200);
+
+                        /*
+                            aim for the middle of the door. this fixes an issue where a path
+                            sends the bot into the hinge of a door. when the bot goes to open
+                            said door, it will get stuck on it and close it next opportunity,
+                            and repeat. the fact that door interactions are rate-limited helps,
+                            but this is the extra safeguard
+                        */
+                    }
+                    return doorCenter;
+                } else {
+                    // we can't interact with this door, and we're stuck on it…
+                    // well go do something else then
+
+                    bot.onMoveToFailure(this, MoveToFailureReason.Stuck);
+
+                    // don't invalidate if the 'moveToFail' above
+                    // recomputed a new path
+                    if (this.getAge() > 0) {
+                        this.invalidate();
+                    }
+                    return;
+                }
+            }
+        }
+
+        // try moving around the obstruction
+        // trace a bit to our left, and a bit to our right
+        // this tells us which way is clear, and thus, which side we
+        // should move
+        const offset = size + 1;
 
         this._isLeftClear = true;
+        this._isRightClear = true;
+
+        // quantify by how much we're blocked on L/R
         let leftAvoid = 0;
+        let rightAvoid = 0;
+
+        Vec.addInto(this._leftFrom, botPos, Vec.scale(left, offset));
+        Vec.addInto(this._leftTo, this._leftFrom, Vec.scale(forward, range));
+        Vec.addInto(this._rightFrom, botPos, Vec.scale(left, -offset));
+        Vec.addInto(this._rightTo, this._rightFrom, Vec.scale(forward, range));
+
+        /*
+            (not to scale)
+
+            _leftFrom -> x   x <- _rightTo
+                         |   |
+              _leftTo -> x O x <- _rightFrom
+
+                           ^
+                         botPos
+
+        */
 
         const resLeft = traceRect(
-            this.navMesh.map.game.grid,
+            selfEnt.game.grid,
             this._leftFrom,
             this._leftTo,
             this._hullMin,
             this._hullMax,
-            traverseFilter(selfEnt, false),
+            tfBlockPlayers(selfEnt, false),
+            Layer.Ground,
+            Layers.Equal
+        );
+
+        const resRight = traceRect(
+            selfEnt.game.grid,
+            this._rightTo,
+            this._rightFrom,
+            this._hullMin,
+            this._hullMax,
+            tfBlockPlayers(selfEnt, false),
             Layer.Ground,
             Layers.Equal
         );
@@ -223,30 +283,7 @@ export class PathFollower extends Path {
             );
 
             this._isLeftClear = false;
-
-            const obj = resLeft.object;
-            if (obj.isObstacle && obj.isDoor) {
-                doorToAvoid = obj;
-            }
         }
-
-        // right side…
-        Vec.addInto(this._rightFrom, botPos, Vec.scale(left, -offset));
-        Vec.addInto(this._rightTo, this._rightFrom, Vec.scale(forward, range));
-
-        this._isRightClear = true;
-        let rightAvoid = 0;
-
-        const resRight = traceRect(
-            this.navMesh.map.game.grid,
-            this._rightFrom,
-            this._rightTo,
-            this._hullMin,
-            this._hullMax,
-            traverseFilter(selfEnt, false),
-            Layer.Ground,
-            Layers.Equal
-        );
 
         if (resRight !== null) {
             rightAvoid = 1 - Numeric.delerp(
@@ -255,35 +292,18 @@ export class PathFollower extends Path {
             );
 
             this._isRightClear = false;
-
-            const obj = resRight.object;
-            if (
-                doorToAvoid === undefined
-                && obj.isObstacle
-                && obj.isDoor
-            ) {
-                doorToAvoid = obj;
-            }
         }
 
         const leftClear = this._isLeftClear;
         const rightClear = this._isRightClear;
 
-        const leftBlocked = !leftClear;
-        const rightBlocked = !rightClear;
+        if (leftClear && rightClear) {
+            // nothing…? (we got scammed)
+            return;
+        }
 
-        if (leftClear && rightClear) return goalPos;
-        // there's a door in our way? interact with it to (hopefully)
-        // get it out of the way
-        if (
-            doorToAvoid !== undefined
-            && leftBlocked
-            && rightBlocked
-        ) {
-            doorToAvoid.interact(selfEnt);
-            // check again next update
-            this._avoidTimer.invalidate();
-        } else if (leftBlocked || rightBlocked) {
+        if (!leftClear || !rightClear) {
+            // which side is less blocked? move that way
             let avoidResult = 0;
             if (leftClear) {
                 avoidResult = -rightAvoid;
@@ -311,11 +331,18 @@ export class PathFollower extends Path {
                 )
             );
 
-            Vec.addInto(goalPos, botPos, Vec.scale(avoidDir, 9));
             this._avoidTimer.invalidate();
+            return Vec.addInPlace(Vec.scale(avoidDir, 9), botPos);
         }
 
-        return goalPos;
+        // obstruction, we scan continuously now
+        this._avoidTimer.invalidate();
+    }
+
+    override onPathChanged(bot: AbstractBot, res: PathResultType): void {
+        // start from the beginning
+        this._goal = this._path[0];
+        this._result = res;
     }
 
     /**
@@ -432,79 +459,11 @@ export class PathFollower extends Path {
         return false;
     }
 
-    protected getBlockerFilter(me: AbstractBot): TraceFilterFn<ObjectMapping> {
-        // do we really want players to block bots? it's not really needed…
-        // but might make large swarms of bots look better
-
-        return () => true;
-        return traverseFilter(me.getEntity(), false);
-        return e => (e.isPlayer || false) && !e.dead && !e.disconnected;
-        // return () => false;
-    }
-
-    protected findBlocker(bot: AbstractBot): GameplayEntity | undefined {
-        const think = bot.getIntentionInterface();
-
-        if (think.isHindrance(bot, undefined) !== QueryResult.Yes) {
-            // nothing is hindering us
-            return;
-        }
-
-        const body = bot.getBodyInterface();
-
-        const probeWidth = body.getHullWidth() / 4;
-        const probeMins = Vec.create(-probeWidth, -probeWidth);
-        const probeMaxs = Vec.create(probeWidth, probeWidth);
-
-        const from = Vec.clone(bot.getPosition());
-        let range = 0;
-
-        this.moveCursorToClosestPosition(from);
-
-        const minTraceRange = 2 * body.getHullWidth();
-        const maxHindranceRange = 70;
-
-        for (
-            let segment = this._cursorData.segmentPrior;
-            segment !== undefined && range < maxHindranceRange;
-            segment = segment?._next
-        ) {
-            const traceFwd = Vec.sub(segment.pos, from);
-            const traceRange = Numeric.max(minTraceRange, Vec.normalizeInPlace(traceFwd));
-
-            const res = traceRect(
-                this.navMesh.map.game.grid,
-                from,
-                Vec.addInPlace(Vec.scale(traceFwd, traceRange), from),
-                probeMins,
-                probeMaxs,
-                this.getBlockerFilter(bot),
-                Layer.Ground,
-                Layers.Equal
-            ) as RaycastResponse<Player> | null;
-
-            if (res === null) continue;
-
-            const ent = res.object;
-            const toBlocker = Vec.sub(ent.position, from);
-            const alongPath = Vec.sub(segment.pos, from);
-
-            if (Vec.dotProduct(toBlocker, alongPath) > 0) {
-                // blocker is ahead of us; confirm with the bot that this
-                // entity really is a hindrance
-                if (think.isHindrance(bot, ent) === QueryResult.Yes) {
-                    return ent;
-                }
-            }
-
-            Vec.copyInto(from, segment.pos);
-            range += segment.length;
-        }
-    }
-
     override destroy(): void {
         // @ts-expect-error destructor
         this._avoidTimer = undefined;
+        // @ts-expect-error destructor
+        this._doorInteractCooldown = undefined;
         // @ts-expect-error destructor
         this._waitTimer = undefined;
 

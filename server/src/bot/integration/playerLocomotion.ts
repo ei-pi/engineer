@@ -28,6 +28,7 @@ export class PlayerLocomotion extends BotLocomotion {
 
     override approach(goal: Vector, goalWeight?: number): void {
         super.approach(goal, goalWeight);
+        this.run();
 
         const buttons = dynamicCast(isSimplePlayerInput)<SimplePlayerInput>(this.bot);
         if (buttons === undefined) {

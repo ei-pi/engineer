@@ -1,8 +1,8 @@
 import { GameConstants, Layer, Layers } from "@common/constants";
 import { doesHitSweptRect, traceRect, type RaycastResponse } from "@common/utils/gameHelpers";
 import { Vec, type Vector } from "@common/utils/vector";
-import { traverseFilter } from "../../../navigation/misc";
 import type { NavArea } from "../../../navigation/navArea";
+import { tfBlockPlayers } from "../../../navigation/traceFilters";
 import type { GameObject } from "../../../objects/gameObject";
 import { type AbstractBot } from "../bot";
 import { BotComponent } from "../botInterface";
@@ -10,7 +10,7 @@ import { CountdownTimer } from "../util/countdownTimer";
 import { IntervalTimer } from "../util/intervalTimer";
 
 const debugLocomotion = false;
-const stuckRadius = 9;
+const stuckRadius = 1;
 
 /**
  * Class encapsulating how a bot moves through the world
@@ -157,7 +157,7 @@ export class BotLocomotion extends BotComponent {
             to,
             probeMins,
             probeMaxs,
-            traverseFilter(this.bot.getEntity(), canBreak),
+            tfBlockPlayers(this.bot.getEntity(), canBreak),
             Layer.Ground,
             Layers.Equal
         );
@@ -180,7 +180,7 @@ export class BotLocomotion extends BotComponent {
             to,
             probeMins,
             probeMaxs,
-            traverseFilter(this.bot.getEntity(), canBreak),
+            tfBlockPlayers(this.bot.getEntity(), canBreak),
             Layer.Ground,
             Layers.Equal
         );
@@ -278,7 +278,7 @@ export class BotLocomotion extends BotComponent {
                     this._isStuck = true;
 
                     if (debugLocomotion) {
-                        console.log(`${this.game.now}: ${this.bot.id} STUCK at position (${this._stuckPos.x.toFixed(2), this._stuckPos.y.toFixed(2)})`);
+                        console.log(`${this.game.now}: ${this.bot.id} STUCK at position (${this._stuckPos.x.toFixed(2)}, ${this._stuckPos.y.toFixed(2)})`);
                     }
 
                     this.bot.onStuck();

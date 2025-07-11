@@ -54,15 +54,24 @@ export function calculateDoorHitboxes<
         }
         case "swivel":
         default: {
+            const def = definition as Swivel;
             const openRectangle = Geometry.transformRectangle(
-                Vec.addAdjust(position, Vec.add((definition as Swivel).hingeOffset, Vec.create(-(definition as Swivel).hingeOffset.y, (definition as Swivel).hingeOffset.x)), rotation),
+                Vec.addAdjust(
+                    position,
+                    Vec.addInPlace(Vec.create(-def.hingeOffset.y, def.hingeOffset.x), def.hingeOffset),
+                    rotation
+                ),
                 definition.hitbox.min,
                 definition.hitbox.max,
                 1,
                 Numeric.absMod(rotation + 1, 4) as Orientation
             );
             const openAltRectangle = Geometry.transformRectangle(
-                Vec.addAdjust(position, Vec.add((definition as Swivel).hingeOffset, Vec.create((definition as Swivel).hingeOffset.y, -(definition as Swivel).hingeOffset.x)), rotation),
+                Vec.addAdjust(
+                    position,
+                    Vec.addInPlace(Vec.create(def.hingeOffset.y, -def.hingeOffset.x), def.hingeOffset),
+                    rotation
+                ),
                 definition.hitbox.min,
                 definition.hitbox.max,
                 1,
