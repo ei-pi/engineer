@@ -1,3 +1,4 @@
+import type { Vector } from "@common/utils/vector";
 import type { GameObject } from "../../objects/gameObject";
 import { BotVision } from "../core/interfaces/botVision";
 import { Difficulty, PlayerBot } from "./playerBot";
@@ -26,6 +27,25 @@ export class PlayerVision extends BotVision {
         }
 
         return true;
+    }
+
+    override isAbleToSee(target: GameObject | Vector): boolean {
+        if (this.bot instanceof PlayerBot && this.bot.difficulty === Difficulty.Cheating) return true;
+        return super.isAbleToSee(target);
+    }
+
+    protected override maxVisionRange(): number {
+        if (this.bot instanceof PlayerBot) {
+            switch (this.bot.difficulty) {
+                case Difficulty.Easy: { return 70; }
+                case Difficulty.Normal: { return 130; }
+                case Difficulty.Hard: { return 160; }
+                case Difficulty.Expert: { return 220; }
+                case Difficulty.Cheating: { return Infinity; }
+            }
+        }
+
+        return 100;
     }
 
     override getMinRecognizeTime(): number {

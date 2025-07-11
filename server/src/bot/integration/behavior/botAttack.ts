@@ -86,7 +86,7 @@ export class BotAttack extends Action<PlayerBot> {
 
                 this._path.update(me);
 
-                if (this._repathTimer.isElapsed()) {
+                if (this._repathTimer.hasStarted() && this._repathTimer.isElapsed()) {
                     this._repathTimer.start(random(3e3, 5e3));
 
                     if (isCloseRangeWeapon) {

@@ -2,7 +2,7 @@ import { InputActions, Layers } from "@common/constants";
 import { PerkIds } from "@common/definitions/items/perks";
 import { TFBuildingType } from "@common/definitions/tf/tfConstants";
 import { InputPacket, type InputData } from "@common/packets/inputPacket";
-import { traceLine, type RaycastResponse } from "@common/utils/gameHelpers";
+import { doesHitLine } from "@common/utils/gameHelpers";
 import { Logger } from "@common/utils/logging";
 import { Geometry, Numeric } from "@common/utils/math";
 import type { Mutable } from "@common/utils/misc";
@@ -22,6 +22,7 @@ import type { BotSquad } from "./botSquad";
 import type { PlayerBody } from "./playerBody";
 import type { PlayerLocomotion } from "./playerLocomotion";
 import type { PlayerVision } from "./playerVision";
+import { tfBlockBullets } from "../../navigation/traceFilters";
 
 export const isSimplePlayerInput: unique symbol = Symbol("SimplePlayerInput");
 const nbDebugVision = true;
@@ -727,28 +728,28 @@ export class PlayerBot<
             arg0 = this.getBodyInterface().getEyePosition();
         }
 
-        let traceResult: RaycastResponse<GameObject> | null;
+        let traceResult: boolean;
         if (arg0 instanceof BaseGameObject) {
-            traceResult = traceLine(
+            traceResult = doesHitLine(
                 this.game.grid,
                 arg0.position,
                 arg1 instanceof BaseGameObject ? arg1.position : arg1,
-                e => e !== arg0 && e !== arg1 && ((e.isBuilding || e.isObstacle || e.isTFBuilding) ?? false),
+                tfBlockBullets(arg0),
                 this.getEntity().layer,
                 Layers.Adjacent
             );
         } else {
-            traceResult = traceLine(
+            traceResult = doesHitLine(
                 this.game.grid,
                 arg0,
                 arg1 instanceof BaseGameObject ? arg1.position : arg1,
-                e => e !== arg1 && ((e.isBuilding || e.isObstacle || e.isTFBuilding) ?? false),
+                tfBlockBullets(),
                 this.getEntity().layer,
                 Layers.Adjacent
             );
         }
 
-        return traceResult === null;
+        return !traceResult;
     }
 
     override destroy(): void {

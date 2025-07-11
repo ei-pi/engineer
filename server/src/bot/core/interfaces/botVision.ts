@@ -1,44 +1,24 @@
 import { Layer, ObjectCategory } from "@common/constants";
-import { traceLine } from "@common/utils/gameHelpers";
-import { Angle, Geometry, Numeric } from "@common/utils/math";
+import { doesHitLine, traceLine } from "@common/utils/gameHelpers";
+import { Logger } from "@common/utils/logging";
+import { Geometry, Numeric } from "@common/utils/math";
 import { deleteAndDestroy } from "@common/utils/misc";
 import { TFTeam, type TFTeamObj, type TFTeams } from "@common/utils/tfTeam";
 import { Vec, type Vector } from "@common/utils/vector";
-import { BaseGameObject, type GameObject } from "../../../objects/gameObject";
+import { tfBlockBullets } from "../../../navigation/traceFilters";
+import { type GameObject } from "../../../objects/gameObject";
+import type { AbstractBot } from "../bot";
 import { BotComponent } from "../botInterface";
 import { KnownEntity, type GameplayEntity } from "../knownEntity";
 import { IntervalTimer } from "../util/intervalTimer";
-import type { AbstractBot } from "../bot";
-import { Logger } from "@common/utils/logging";
-import { NavDirType } from "../../../navigation/direction";
 
 interface DefiniteMap<K, V> extends Map<K, V> {
     get(key: K): V
 }
 
-const nbVisionDebug = false;
+const nbVisionDebug = true;
 
 export class BotVision extends BotComponent {
-    /**
-     * Degrees
-     */
-    private _fov: number;
-    getFov(): number { return this._fov; }
-    setFov(value: number): void {
-        this._fov = value;
-        this._cosHalfFov = Math.cos(Angle.degreesToRadians(this._fov) / 2);
-    }
-
-    /**
-     * `this._cosHalfFov === Math.cos(Angle.degreesToRadians(this._fov) / 2)`
-     */
-    private _cosHalfFov: number;
-
-    /**
-     * Degrees
-     */
-    getDefaultFieldOfView(): number { return 360; }
-
     private readonly _knownEntities: KnownEntity[];
 
     private _primaryThreat: GameObject | undefined;
@@ -61,8 +41,6 @@ export class BotVision extends BotComponent {
 
         this._lastVisionUpdate = 0;
 
-        this._fov = this.getDefaultFieldOfView();
-        this._cosHalfFov = Math.cos(Angle.degreesToRadians(this._fov) / 2);
         this._primaryThreat = undefined;
     }
 
@@ -75,7 +53,7 @@ export class BotVision extends BotComponent {
             if (
                 !this.isIgnored(pv)
                 && pv !== this.bot.getEntity()
-                && this.isAbleToSee(pv, false)
+                && this.isAbleToSee(pv)
             ) recognized.push(pv);
         }
 
@@ -143,6 +121,8 @@ export class BotVision extends BotComponent {
         }
     }
 
+    protected maxVisionRange(): number { return 0; }
+
     /**
      * Return true if our reaction time has passed for this entity
      */
@@ -156,9 +136,6 @@ export class BotVision extends BotComponent {
         this._knownEntities.length = 0;
         this._lastVisionUpdate = 0;
         this._primaryThreat = undefined;
-
-        this._fov = this.getDefaultFieldOfView();
-        this._cosHalfFov = Math.cos(Angle.degreesToRadians(this._fov) / 2);
 
         for (const [, timer] of this._notVisibleTimer) {
             timer.invalidate();
@@ -377,49 +354,12 @@ export class BotVision extends BotComponent {
     }
 
     /**
-     * Maximum distance vision can reach
-     */
-    getMaxVisionRange(): number { return 100; }
-
-    /**
      * Visual reaction reaction time (ms)
      */
     getMinRecognizeTime(): number { return 0; /* inhuman reactions! */ }
 
-    isAbleToSee(
-        target: GameObject | Vector,
-        disregardFov = false
-    ): boolean | Vector | undefined {
-        if (
-            this.bot.isRangeGreaterThan(target, this.getMaxVisionRange())
-        ) {
-            return false;
-        }
-
-        if (target instanceof BaseGameObject) {
-            if (target.isPlayer) {
-                const subjectArea = target.lastNavArea;
-                const myArea = this.bot.getEntity().lastNavArea;
-
-                if (subjectArea !== undefined && myArea !== undefined) {
-                    if (subjectArea === myArea || subjectArea.isConnected(myArea, NavDirType.NumDirections)) {
-                        return true;
-                    }
-                }
-            }
-
-            if (
-                (!disregardFov && !this.isInFieldOfView(target.position))
-                || !this.isLineOfSightClearToEntity(target)
-            ) {
-                return false;
-            }
-
-            return this.isVisibleEntityNoticed(target);
-        } else {
-            return (disregardFov || this.isInFieldOfView(target))
-                && this.isLineOfSightClear(target, this.bot.getEntity().layer);
-        }
+    isAbleToSee(target: GameObject | Vector): boolean {
+        return this.bot.isRangeLessThan(target, this.maxVisionRange());
     }
 
     /**
@@ -432,26 +372,17 @@ export class BotVision extends BotComponent {
      */
     isVisibleEntityNoticed(subject: GameObject): boolean { return false; }
 
-    isInFieldOfView(target: Vector): boolean {
-        return Geometry.pointWithinViewAngle(
-            this.bot.getBodyInterface().getEyePosition(),
-            target,
-            this.bot.getEntity().rotation,
-            this._cosHalfFov
-        );
-    }
-
     /**
      * Whether the ray between our position & target is unobstructed
      */
     isLineOfSightClear(target: Vector, layer?: number): boolean {
-        return traceLine(
+        return !doesHitLine(
             this.game.grid,
             this.bot.getBodyInterface().getEyePosition(),
             target,
-            ({ isBuilding, isObstacle, isTFBuilding }) => (isBuilding || isObstacle || isTFBuilding) ?? false,
+            tfBlockBullets(this.bot.getEntity(), false),
             layer
-        ) === null;
+        );
     }
 
     /**
@@ -467,12 +398,12 @@ export class BotVision extends BotComponent {
             return false;
         }
 
-        return traceLine(
+        return !traceLine(
             this.game.grid,
             this.bot.getBodyInterface().getEyePosition(),
             subject.position,
-            e => ((e.isBuilding || e.isObstacle || e.isTFBuilding) ?? false) && e !== subject && e !== self
-        ) === null;
+            tfBlockBullets(subject, false)
+        );
     }
 
     /**

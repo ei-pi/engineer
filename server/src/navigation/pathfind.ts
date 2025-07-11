@@ -142,7 +142,11 @@ export function navAreaBuildPath(
     while (list.tail !== undefined) {
         const area = NavArea.popHeadFromList(list);
 
-        if (area.isBlocked && !ignoreBlockers) {
+        // bots often get themselves into blocked areas; without this,
+        // they're unable to leave them. this is a temporary mesure until
+        // I make the real system for obstacle navigation
+        //  vvvvvvvvvvvvvvvvvv
+        if (area !== startArea && area.isBlocked && !ignoreBlockers) {
             continue;
         }
 
