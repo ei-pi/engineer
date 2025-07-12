@@ -1271,148 +1271,148 @@ const maps = {
             const targetBuildingIdString = "headquarters";
             map.generateBuilding(targetBuildingIdString, Vec.create(this.width / 2, this.height / 2), 0);
 
-            // const buildings = {
-            //     red_house: ~~Math.random(),
-            //     blue_house: ~~Math.random(),
-            //     green_house: ~~Math.random(),
-            //     red_house_v2: ~~Math.random(),
-            //     mobile_home: ~~(Math.random() * 5) + 3,
-            //     porta_potty: ~~(Math.random() * 5) + 3,
-            //     warehouse: 1,
-            //     container_3: 1,
-            //     container_4: 1,
-            //     container_5: 1,
-            //     container_6: 1,
-            //     container_7: 1,
-            //     container_8: 1,
-            //     container_9: 1,
-            //     container_10: 1,
-            //     small_bunker: 1
-            // };
+            const buildings = {
+                red_house: ~~Math.random(),
+                blue_house: ~~Math.random(),
+                green_house: ~~Math.random(),
+                red_house_v2: ~~Math.random(),
+                mobile_home: ~~(Math.random() * 5) + 3,
+                porta_potty: ~~(Math.random() * 5) + 3,
+                warehouse: 1,
+                container_3: 1,
+                container_4: 1,
+                container_5: 1,
+                container_6: 1,
+                container_7: 1,
+                container_8: 1,
+                container_9: 1,
+                container_10: 1,
+                small_bunker: 1
+            };
 
-            // const obstacles = {
-            //     oak_tree: 40,
-            //     oil_tank: 5,
-            //     birch_tree: 40,
-            //     box: 50,
-            //     pine_tree: 30,
-            //     regular_crate: 75,
-            //     fridge: 40,
-            //     flint_crate: 12,
-            //     aegis_crate: 12,
-            //     grenade_crate: 30,
-            //     rock: 45,
-            //     bush: 25,
-            //     blueberry_bush: 25,
-            //     barrel: 40,
-            //     gun_case: 15,
-            //     super_barrel: 15,
-            //     briefcase: 4,
-            //     melee_crate: 4,
-            //     gold_rock: 1,
-            //     loot_tree: 1,
-            //     loot_barrel: 1,
+            const obstacles = {
+                oak_tree: 40,
+                oil_tank: 5,
+                birch_tree: 40,
+                box: 50,
+                pine_tree: 30,
+                regular_crate: 75,
+                fridge: 40,
+                flint_crate: 12,
+                aegis_crate: 12,
+                grenade_crate: 30,
+                rock: 45,
+                bush: 25,
+                blueberry_bush: 25,
+                barrel: 40,
+                gun_case: 15,
+                super_barrel: 15,
+                briefcase: 4,
+                melee_crate: 4,
+                gold_rock: 1,
+                loot_tree: 1,
+                loot_barrel: 1,
 
-            //     viking_chest: Math.random() > 0.9 ? 1 : 0,
-            //     // river_chest: Math.random() > 0.9 ? 1 : 0,
-            //     tango_crate: Math.random() > 0.8 ? 1 : 0,
-            //     lux_crate: Math.random() > 0.8 ? 1 : 0
-            // };
+                viking_chest: Math.random() > 0.9 ? 1 : 0,
+                // river_chest: Math.random() > 0.9 ? 1 : 0,
+                tango_crate: Math.random() > 0.8 ? 1 : 0,
+                lux_crate: Math.random() > 0.8 ? 1 : 0
+            };
 
-            // const loots = {
-            //     ground_loot: 40,
-            //     regular_crate: 40
-            // };
+            const loots = {
+                ground_loot: 40,
+                regular_crate: 40
+            };
 
-            // Object.entries(buildings).forEach(([building, count]) => {
-            //     const definition = Buildings.reify(building);
+            Object.entries(buildings).forEach(([building, count]) => {
+                const definition = Buildings.reify(building);
 
-            //     const { rotationMode } = definition;
-            //     let attempts = 0;
+                const { rotationMode } = definition;
+                let attempts = 0;
 
-            //     for (let i = 0; i < count; i++) {
-            //         let validPositionFound = false;
+                for (let i = 0; i < count; i++) {
+                    let validPositionFound = false;
 
-            //         while (!validPositionFound && attempts < 100) {
-            //             let orientation = GameMap.getRandomBuildingOrientation(rotationMode);
+                    while (!validPositionFound && attempts < 100) {
+                        let orientation = GameMap.getRandomBuildingOrientation(rotationMode);
 
-            //             const position = map.getRandomPosition(definition.spawnHitbox, {
-            //                 orientation,
-            //                 spawnMode: definition.spawnMode ?? MapObjectSpawnMode.Grass,
-            //                 orientationConsumer: (newOrientation: Orientation) => {
-            //                     orientation = newOrientation;
-            //                 },
-            //                 maxAttempts: 400
-            //             });
+                        const position = map.getRandomPosition(definition.spawnHitbox, {
+                            orientation,
+                            spawnMode: definition.spawnMode ?? MapObjectSpawnMode.Grass,
+                            orientationConsumer: (newOrientation: Orientation) => {
+                                orientation = newOrientation;
+                            },
+                            maxAttempts: 400
+                        });
 
-            //             if (!position) {
-            //                 attempts++;
-            //                 continue;
-            //             }
+                        if (!position) {
+                            attempts++;
+                            continue;
+                        }
 
-            //             map.generateBuilding(definition, position, orientation);
-            //             validPositionFound = true;
-            //         }
+                        map.generateBuilding(definition, position, orientation);
+                        validPositionFound = true;
+                    }
 
-            //         attempts = 0; // Reset attempts counter for the next building
-            //     }
-            // });
+                    attempts = 0; // Reset attempts counter for the next building
+                }
+            });
 
-            // Object.entries(obstacles).forEach(([obstacle, count]) => {
-            //     const def = Obstacles.reify(obstacle);
+            Object.entries(obstacles).forEach(([obstacle, count]) => {
+                const def = Obstacles.reify(obstacle);
 
-            //     const { scale = { spawnMin: 1, spawnMax: 1 }, variations, rotationMode } = def;
-            //     const { spawnMin, spawnMax } = scale;
-            //     const effSpawnHitbox = def.spawnHitbox ?? def.hitbox;
+                const { scale = { spawnMin: 1, spawnMax: 1 }, variations, rotationMode } = def;
+                const { spawnMin, spawnMax } = scale;
+                const effSpawnHitbox = def.spawnHitbox ?? def.hitbox;
 
-            //     for (let i = 0; i < count; i++) {
-            //         const scale = randomFloat(spawnMin ?? 1, spawnMax ?? 1);
-            //         const variation = (variations !== undefined ? random(0, variations - 1) : 0) as Variation;
-            //         const rotation = GameMap.getRandomRotation(rotationMode);
+                for (let i = 0; i < count; i++) {
+                    const scale = randomFloat(spawnMin ?? 1, spawnMax ?? 1);
+                    const variation = (variations !== undefined ? random(0, variations - 1) : 0) as Variation;
+                    const rotation = GameMap.getRandomRotation(rotationMode);
 
-            //         let orientation: Orientation = 0;
+                    let orientation: Orientation = 0;
 
-            //         if (rotationMode === RotationMode.Limited) {
-            //             orientation = rotation as Orientation;
-            //         }
+                    if (rotationMode === RotationMode.Limited) {
+                        orientation = rotation as Orientation;
+                    }
 
-            //         const position = map.getRandomPosition(effSpawnHitbox, {
-            //             scale,
-            //             orientation,
-            //             spawnMode: def.spawnMode
-            //         });
+                    const position = map.getRandomPosition(effSpawnHitbox, {
+                        scale,
+                        orientation,
+                        spawnMode: def.spawnMode
+                    });
 
-            //         if (!position) {
-            //             continue;
-            //         }
+                    if (!position) {
+                        continue;
+                    }
 
-            //         map.generateObstacle(def, position, { layer: Layer.Ground, scale, variation });
-            //     }
-            // });
+                    map.generateObstacle(def, position, { layer: Layer.Ground, scale, variation });
+                }
+            });
 
-            // Object.entries(loots ?? {}).forEach(([lootTable, count]) => {
-            //     for (let i = 0; i < count; i++) {
-            //         const loot = getLootFromTable("normal", lootTable);
+            Object.entries(loots ?? {}).forEach(([lootTable, count]) => {
+                for (let i = 0; i < count; i++) {
+                    const loot = getLootFromTable("normal", lootTable);
 
-            //         const position = map.getRandomPosition(
-            //             new CircleHitbox(5),
-            //             { spawnMode: MapObjectSpawnMode.GrassAndSand }
-            //         );
+                    const position = map.getRandomPosition(
+                        new CircleHitbox(5),
+                        { spawnMode: MapObjectSpawnMode.GrassAndSand }
+                    );
 
-            //         if (!position) {
-            //             continue;
-            //         }
+                    if (!position) {
+                        continue;
+                    }
 
-            //         for (const item of loot) {
-            //             map.game.addLoot(
-            //                 item.idString,
-            //                 position,
-            //                 Layer.Ground,
-            //                 { count: item.count, jitterSpawn: false }
-            //             );
-            //         }
-            //     }
-            // });
+                    for (const item of loot) {
+                        map.game.addLoot(
+                            item.idString,
+                            position,
+                            Layer.Ground,
+                            { count: item.count, jitterSpawn: false }
+                        );
+                    }
+                }
+            });
         },
         places: [
             { name: "pap's lonely place", position: Vec.create(0.5, 0.5) }

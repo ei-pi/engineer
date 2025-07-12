@@ -9,6 +9,7 @@ import { ASSERT } from "../debug";
 import type { NavMesh } from "../navMesh";
 import { tfBlockPlayers } from "../traceFilters";
 import { MoveToFailureReason, Path, PathResultType, type Segment } from "./path";
+import { randomBoolean } from "@common/utils/random";
 
 /**
  * A path with extra mechanisms for following it
@@ -154,7 +155,7 @@ export class PathFollower extends Path {
         this._hullMax = Vec.create(size, size);
 
         const forward = mover.motionVector;
-        const left = Vec.create(-forward.y, forward.x);
+        const left = Vec.create(forward.y, -forward.x);
 
         const scanDir = Vec.scale(forward, range);
 
@@ -228,7 +229,7 @@ export class PathFollower extends Path {
         // trace a bit to our left, and a bit to our right
         // this tells us which way is clear, and thus, which side we
         // should move
-        const offset = size + 1;
+        const offset = size + 1.5;
 
         this._isLeftClear = true;
         this._isRightClear = true;
@@ -314,7 +315,8 @@ export class PathFollower extends Path {
                 const tolerance = 0.01;
 
                 if (Math.abs(rightAvoid - leftAvoid) < tolerance) {
-                    return goalPos;
+                    // pick one at random
+                    avoidResult = randomBoolean() ? leftAvoid : -rightAvoid;
                 }
 
                 if (rightAvoid > leftAvoid) {
