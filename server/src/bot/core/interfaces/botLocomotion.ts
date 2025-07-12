@@ -1,7 +1,6 @@
 import { GameConstants, Layer, Layers } from "@common/constants";
 import { doesHitSweptRect, traceRect, type RaycastResponse } from "@common/utils/gameHelpers";
 import { Vec, type Vector } from "@common/utils/vector";
-import type { NavArea } from "../../../navigation/navArea";
 import { tfBlockPlayers } from "../../../navigation/traceFilters";
 import type { GameObject } from "../../../objects/gameObject";
 import { type AbstractBot } from "../bot";
@@ -138,14 +137,9 @@ export class BotLocomotion extends BotComponent {
         this._moveRequestTimer.start();
     }
 
-    isAreaTraversable(area?: NavArea): boolean {
-        return area?.isBlocked === false;
-    }
-
     isPotentiallyTraversable(from: Vector, to: Vector, canBreak = false): boolean {
         // use a smaller hitbox to test here, since we dont't wanna simulate stuff like
         // collision… but not so small that gaps in world geometry become an issue
-        // FIXME debug this function
 
         const probeWidth = this.bot.getBodyInterface().getHullWidth() / 4;
         const probeMins = Vec.create(-probeWidth, -probeWidth);

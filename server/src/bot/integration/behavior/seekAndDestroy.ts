@@ -62,18 +62,21 @@ export class SeekAndDestroy extends Action<PlayerBot> {
             return this.Done("Behavior duration elapsed");
         }
 
-        const threat = me.getVisionInterface().getPrimaryKnownThreat();
-        if (threat !== undefined) {
-            const engageRange = 90;
+        // const threat = me.getVisionInterface().getPrimaryKnownThreat();
+        // if (threat !== undefined) {
+        //     const engageRange = 90;
 
-            if (me.isRangeLessThan(threat.lastKnownPosition, engageRange)) {
-                return this.SuspendFor(new BotAttack(), "Going after an enemy");
-            }
-        }
+        //     if (me.isRangeLessThan(threat.lastKnownPosition, engageRange)) {
+        //         return this.SuspendFor(new BotAttack(), "Going after an enemy");
+        //     }
+        // }
 
         this._path.update(me);
 
-        if (!this._path.isValid() && this._repathTimer.isElapsed()) {
+        if (
+            me.getLocomotionInterface().getStuckDuration() > 1e3
+            || (!this._path.isValid() && this._repathTimer.isElapsed())
+        ) {
             this._repathTimer.start(1e3);
             this.recomputeSeekPath(me);
         }

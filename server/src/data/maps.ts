@@ -1154,7 +1154,8 @@ const maps = {
                                     const gun = Guns.definitions[i];
 
                                     player.inventory.addOrReplaceWeapon(0, gun.idString);
-                                    (player.inventory.getWeapon(0) as GunItem).ammo = gun.capacity;
+                                    // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+                                    player.inventory.getWeapon(0)!.ammo = gun.capacity;
                                     player.inventory.items.setItem(gun.ammoType, Infinity);
                                     player.disableInvulnerability();
                                     // map.game.addLoot(gun.idString, Vec.create(16, 32 + 16 * i), 0);

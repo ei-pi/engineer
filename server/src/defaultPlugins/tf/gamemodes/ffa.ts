@@ -1,8 +1,8 @@
 import { GameConstants } from "@common/constants";
 import { Skins } from "@common/definitions/items/skins";
 import { PacketType } from "@common/packets/packet";
+import { randomPointInsideCircle } from "@common/utils/random";
 import { Vec } from "@common/utils/vector";
-import { styleText } from "util";
 import { BotIntention } from "../../../bot/core/interfaces/botIntention";
 import { PlayerBody } from "../../../bot/integration/playerBody";
 import { PlayerBot } from "../../../bot/integration/playerBot";
@@ -14,7 +14,6 @@ import { RouteType } from "../../../navigation/pathfind";
 import { Player } from "../../../objects/player";
 import type { TFDriver } from "../../tfDriver";
 import { disableLootDrop, giveGear } from "./util";
-import { randomPointInsideCircle } from "@common/utils/random";
 
 export function ffa(driver: TFDriver): void {
     const game = driver.game;
@@ -69,6 +68,10 @@ export function ffa(driver: TFDriver): void {
                 if (madePath) {
                     path.update(bot);
                 }
+                // const path = bot.getCurrentPath();
+                // if (path !== undefined) {
+                //     p.navPath = path.path.map(s => s.pos);
+                // }
             }, 25);
 
             game.activatePlayer(
@@ -100,6 +103,12 @@ export function ffa(driver: TFDriver): void {
                 bot.onMoveToSuccess(path);
                 path.invalidate();
                 player.teleportTo(target);
+                // const path = bot.getCurrentPath();
+                // if (path !== undefined) {
+                //     player.teleportTo(path.getEndPosition());
+                //     bot.onMoveToSuccess(path);
+                //     path.invalidate();
+                // }
             });
         }, 2e3);
     });

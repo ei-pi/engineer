@@ -1,4 +1,5 @@
 import { InputActions, Layers } from "@common/constants";
+import type { MeleeDefinition } from "@common/definitions/items/melees";
 import { PerkIds } from "@common/definitions/items/perks";
 import { TFBuildingType } from "@common/definitions/tf/tfConstants";
 import { InputPacket, type InputData } from "@common/packets/inputPacket";
@@ -11,6 +12,8 @@ import { Vec, type Vector } from "@common/utils/vector";
 import type { Game } from "../../game";
 import type { InventoryItem } from "../../inventory/inventory";
 import type { NavArea } from "../../navigation/navArea";
+import type { Path } from "../../navigation/path/path";
+import { tfBlockBullets } from "../../navigation/traceFilters";
 import { BaseGameObject, type GameObject } from "../../objects/gameObject";
 import type { Player } from "../../objects/player";
 import { AbstractBot, type BotInterfaceSpecifier } from "../core/bot";
@@ -22,9 +25,9 @@ import type { BotSquad } from "./botSquad";
 import type { PlayerBody } from "./playerBody";
 import type { PlayerLocomotion } from "./playerLocomotion";
 import type { PlayerVision } from "./playerVision";
-import { tfBlockBullets } from "../../navigation/traceFilters";
 
 export const isSimplePlayerInput: unique symbol = Symbol("SimplePlayerInput");
+export const isExtendedPlayerInput: unique symbol = Symbol("ExtendedPlayerInput");
 const nbDebugVision = true;
 
 /**
@@ -37,32 +40,228 @@ const nbDebugVision = true;
 export interface SimplePlayerInput {
     [isSimplePlayerInput]: unknown
 
+    /**
+     * Press the primary attack button for the given duration
+     * @param duration How long to hold the button for. Defaults
+     *                 to 0ms (released on next tick)
+     */
     pressFireButton(duration?: number): void
+    /**
+     * Release the primary attack button if it was being pressed
+     */
     releaseFireButton(): void
 
+    /**
+     * Press the secondary attack button for the given duration
+     * @param duration How long to hold the button for. Defaults
+     *                 to 0ms (released on next tick)
+     */
     pressAltFireButton(duration?: number): void
+    /**
+     * Release the secondary attack button if it was being pressed
+     */
     releaseAltFireButton(): void
 
+    /**
+     * Press the interact button for the given duration
+     * @param duration How long to hold the button for. Defaults
+     *                 to 0ms (released on next tick)
+     */
     pressInteractButton(duration?: number): void
+    /**
+     * Release the interact button if it was being pressed
+     */
     releaseInteractButton(): void
 
+    /**
+     * Press the c4 detonation button for the given duration
+     * @param duration How long to hold the button for. Defaults
+     *                 to 0ms (released on next tick)
+     */
     pressC4Button(duration?: number): void
+    /**
+     * Release the c4 detonation button if it was being pressed
+     */
     releaseC4Button(): void
 
+    /**
+     * Press the reload button for the given duration
+     * @param duration How long to hold the button for. Defaults
+     *                 to 0ms (released on next tick)
+     */
     pressReloadButton(duration?: number): void
+    /**
+     * Release the reload button if it was being pressed
+     */
     releaseReloadButton(): void
 
+    /**
+     * Press the upward movement button for the given duration
+     * @param duration How long to hold the button for. Defaults
+     *                 to 0ms (released on next tick)
+     */
     pressUpButton(duration?: number): void
+    /**
+     * Release the upward movement button if it was being pressed
+     */
     releaseUpButton(): void
 
+    /**
+     * Press the downward movement button for the given duration
+     * @param duration How long to hold the button for. Defaults
+     *                 to 0ms (released on next tick)
+     */
     pressDownButton(duration?: number): void
+    /**
+     * Release the downward movement button if it was being pressed
+     */
     releaseDownButton(): void
 
+    /**
+     * Press the leftward movement button for the given duration
+     * @param duration How long to hold the button for. Defaults
+     *                 to 0ms (released on next tick)
+     */
     pressLeftButton(duration?: number): void
+    /**
+     * Release the leftward movement button if it was being pressed
+     */
     releaseLeftButton(): void
 
+    /**
+     * Press the rightward button for the given duration
+     * @param duration How long to hold the button for. Defaults
+     *                 to 0ms (released on next tick)
+     */
     pressRightButton(duration?: number): void
+    /**
+     * Release the rightward button if it was being pressed
+     */
     releaseRightButton(): void
+}
+
+/**
+ * Provides additional conveniences for simulating player inputs
+ */
+export interface ExtendedPlayerInput extends SimplePlayerInput {
+    [isExtendedPlayerInput]: unknown
+
+    /**
+     * Start toggling the primary attack button every given interval.
+     * You need to stop the loop yourself using {@link releaseFireButton}.
+     * @param duration How long to wait between each state toggle
+     */
+    toggleFireButton(interval: number): void
+    /**
+     * Tap the the primary attack button every given interval for 1 tick
+     * You need to stop the loop yourself using {@link releaseFireButton}.
+     * @param duration How long to wait between each input
+     */
+    spamTapFireButton(interval: number): void
+
+    /**
+     * Start toggling the secondary attack button every given interval.
+     * You need to stop the loop yourself using {@link releaseAltFireButton}.
+     * @param duration How long to wait between each state toggle
+     */
+    toggleAltFireButton(interval: number): void
+    /**
+     * Tap the the secondary attack button every given interval for 1 tick
+     * You need to stop the loop yourself using {@link releaseAltFireButton}.
+     * @param duration How long to wait between each input
+     */
+    spamTapAltFireButton(interval: number): void
+
+    /**
+     * Start toggling the interact button every given interval.
+     * You need to stop the loop yourself using {@link releaseInteractButton}.
+     * @param duration How long to wait between each state toggle
+     */
+    toggleInteractButton(interval: number): void
+    /**
+     * Tap the the interact button every given interval for 1 tick
+     * You need to stop the loop yourself using {@link releaseInteractButton}.
+     * @param duration How long to wait between each input
+     */
+    spamTapInteractButton(interval: number): void
+
+    /**
+     * Start toggling the c4 detonation button every given interval.
+     * You need to stop the loop yourself using {@link releaseC4Button}.
+     * @param duration How long to wait between each state toggle
+     */
+    toggleC4Button(interval: number): void
+    /**
+     * Tap the the c4 detonation button every given interval for 1 tick
+     * You need to stop the loop yourself using {@link releaseC4Button}.
+     * @param duration How long to wait between each input
+     */
+    spamTapC4Button(interval: number): void
+
+    /**
+     * Start toggling the reload button every given interval.
+     * You need to stop the loop yourself using {@link releaseReloadButton}.
+     * @param duration How long to wait between each state toggle
+     */
+    toggleReloadButton(interval: number): void
+    /**
+     * Tap the the reload button every given interval for 1 tick
+     * You need to stop the loop yourself using {@link releaseReloadButton}.
+     * @param duration How long to wait between each inpute
+     */
+    spamTapReloadButton(interval: number): void
+
+    /**
+     * Start toggling the upward movement button every given interval.
+     * You need to stop the loop yourself using {@link releaseUpButton}.
+     * @param duration How long to wait between each state toggle
+     */
+    toggleUpButton(interval: number): void
+    /**
+     * Tap the the upward movement button every given interval for 1 tick
+     * You need to stop the loop yourself using {@link releaseUpButton}.
+     * @param duration How long to wait between each input
+     */
+    spamTapUpButton(interval: number): void
+
+    /**
+     * Start toggling the downward movement button every given interval.
+     * You need to stop the loop yourself using {@link releaseDownButton}.
+     * @param duration How long to wait between each state toggle
+     */
+    toggleDownButton(interval: number): void
+    /**
+     * Tap the the downward movement button every given interval for 1 tick
+     * You need to stop the loop yourself using {@link releaseDownButton}.
+     * @param duration How long to wait between each input
+     */
+    spamTapDownButton(interval: number): void
+
+    /**
+     * Start toggling the leftward movement button every given interval.
+     * You need to stop the loop yourself using {@link releaseLeftButton}.
+     * @param duration How long to wait between each state toggle
+     */
+    toggleLeftButton(interval: number): void
+    /**
+     * Tap the the leftward movement button every given interval for 1 tick
+     * You need to stop the loop yourself using {@link releaseLeftButton}.
+     * @param duration How long to wait between each input
+     */
+    spamTapLeftButton(interval: number): void
+
+    /**
+     * Start toggling the rightward movement button every given interval.
+     * You need to stop the loop yourself using {@link releaseRightButton}.
+     * @param duration How long to wait between each state toggle
+     */
+    toggleRightButton(interval: number): void
+    /**
+     * Tap the the rightward movement button every given interval for 1 tick
+     * You need to stop the loop yourself using {@link releaseRightButton}.
+     * @param duration How long to wait between each input
+     */
+    spamTapRightButton(interval: number): void
 }
 
 const enum InputButtons {
@@ -85,27 +284,94 @@ export const enum Difficulty {
     Cheating
 }
 
+class InputWrapper {
+    private _active = false;
+    isActive(): boolean {
+        const cur = this._active;
+
+        if (this._countdown.hasStarted()) {
+            if (this._countdown.isElapsed()) {
+                this._active = false;
+            }
+        } else if (this._repeater.hasStarted()) {
+            const doTick = this._repeater.isElapsed();
+
+            if (this.toggling) {
+                if (doTick) {
+                    this._active = !this._active;
+                }
+            } else {
+                this._active = doTick;
+            }
+
+            if (doTick) {
+                this._repeater.reset();
+            }
+        }
+
+        return cur;
+    }
+
+    private readonly _countdown: CountdownTimer;
+    private toggling = false;
+    private readonly _repeater: CountdownTimer;
+
+    constructor(game: Game) {
+        this._countdown = new CountdownTimer(game);
+        this._repeater = new CountdownTimer(game);
+        this._countdown.invalidate();
+        this._repeater.invalidate();
+    }
+
+    press(duration = -1): void {
+        this._active = true;
+        this._countdown.start(duration);
+        this._repeater.invalidate();
+    }
+
+    release(): void {
+        this._active = false;
+        this._countdown.invalidate();
+        this._repeater.invalidate();
+    }
+
+    toggle(interval: number): void {
+        this._active = !this._active;
+        this.toggling = true;
+        this._countdown.invalidate();
+        this._repeater.start(interval);
+    }
+
+    spamTap(interval: number): void {
+        this._active = true;
+        this.toggling = false;
+        this._countdown.invalidate();
+        this._repeater.start(interval);
+    }
+}
+
 // i love no multiple inheritance!!
 export class PlayerBot<
     Locomotion extends PlayerLocomotion = PlayerLocomotion,
     Body extends PlayerBody = PlayerBody,
     Intention extends BotIntention = BotIntention,
     Vision extends PlayerVision = PlayerVision
-> extends AbstractBot<Locomotion, Body, Intention, Vision> implements SimplePlayerInput {
+> extends AbstractBot<Locomotion, Body, Intention, Vision> implements ExtendedPlayerInput {
     readonly [isSimplePlayerInput] = true;
+    readonly [isExtendedPlayerInput] = true;
 
     private inputs = 0;
     private prevInputs = 0;
 
-    private readonly _fireButtonTimer: CountdownTimer;
-    private readonly _altFireButtonTimer: CountdownTimer;
-    private readonly _interactButtonTimer: CountdownTimer;
-    private readonly _c4ButtonTimer: CountdownTimer;
-    private readonly _reloadButtonTimer: CountdownTimer;
-    private readonly _upButtonTimer: CountdownTimer;
-    private readonly _downButtonTimer: CountdownTimer;
-    private readonly _leftButtonTimer: CountdownTimer;
-    private readonly _rightButtonTimer: CountdownTimer;
+    private readonly _fireButton: InputWrapper;
+    private readonly _altFireButton: InputWrapper;
+    private readonly _interactButton: InputWrapper;
+    private readonly _c4Button: InputWrapper;
+    private readonly _reloadButton: InputWrapper;
+    private readonly _upButton: InputWrapper;
+    private readonly _downButton: InputWrapper;
+    private readonly _leftButton: InputWrapper;
+    private readonly _rightButton: InputWrapper;
 
     readonly game: Game; // convenience proxy
 
@@ -172,15 +438,15 @@ export class PlayerBot<
         };
 
         this.game = player.game;
-        this._fireButtonTimer = new CountdownTimer(this.game);
-        this._altFireButtonTimer = new CountdownTimer(this.game);
-        this._interactButtonTimer = new CountdownTimer(this.game);
-        this._c4ButtonTimer = new CountdownTimer(this.game);
-        this._reloadButtonTimer = new CountdownTimer(this.game);
-        this._upButtonTimer = new CountdownTimer(this.game);
-        this._downButtonTimer = new CountdownTimer(this.game);
-        this._leftButtonTimer = new CountdownTimer(this.game);
-        this._rightButtonTimer = new CountdownTimer(this.game);
+        this._fireButton = new InputWrapper(this.game);
+        this._altFireButton = new InputWrapper(this.game);
+        this._interactButton = new InputWrapper(this.game);
+        this._c4Button = new InputWrapper(this.game);
+        this._reloadButton = new InputWrapper(this.game);
+        this._upButton = new InputWrapper(this.game);
+        this._downButton = new InputWrapper(this.game);
+        this._leftButton = new InputWrapper(this.game);
+        this._rightButton = new InputWrapper(this.game);
 
         this.difficulty = difficulty;
         this._squad = undefined;
@@ -191,6 +457,101 @@ export class PlayerBot<
         this._delayedNotices = [];
 
         this.getVisionInterface().forgetAllKnownEntities();
+    }
+
+    override onTouchedPotentialHindrance(hindrance: GameObject, path?: Path): void {
+        if (!hindrance.isObstacle) return;
+
+        if (hindrance.isDoor) {
+            if (path === undefined) {
+                // if we bump into a door while following a path, the path
+                // will handle opening the door
+                // otherwise, if we just bump into it "out-of-context", open it
+                hindrance.interact(this.getEntity());
+            }
+            return;
+        }
+
+        const selfEnt = this.getEntity();
+        const selfMelee = selfEnt.inventory.getWeapon(2);
+
+        const definition = hindrance.definition;
+        if (
+            definition.indestructible
+            || (definition.impenetrable && !selfMelee?.definition.stonePiercing)
+        ) {
+            // we can't break this…
+            return;
+        }
+
+        const meleeDamage = selfMelee?.definition.damage;
+
+        const isWindow = definition.isWindow && definition.noCollisionAfterDestroyed;
+        const isWall = definition.isWall;
+        const isMinorHindrance = meleeDamage !== undefined ? Math.ceil(hindrance.health / meleeDamage) : Infinity;
+
+        // windows, walls, and things we can break in ≤ 2 hits are all
+        // things we'll attack right now rather than later
+
+        if (isWindow || isWall || isMinorHindrance) {
+            // this window is probably in our way
+            // break it now
+            this.getBodyInterface().aimTowards(hindrance.position);
+
+            if (isWindow) {
+                this.pressFireButton();
+            } else if (isMinorHindrance) {
+                // if the path sent us into a wall, there's probably not much point trying to
+                // go around it—so start breaking it now
+                // if the path sent us through something easy-to-destroy (like a fence or box),
+                // then break it now
+
+                // in both cases, it might be the case that destruction isn't needed and the bot
+                // can slip through—but in such a case, onPassedHindrance will get called and
+                // we'll stop attacking whatever we're attacking
+
+                this._attackingHindrance = true;
+                const selfEnt = this.getEntity();
+                selfEnt.inventory.setActiveWeaponIndex(2);
+                this.spamTapFireButton(
+                    (selfEnt.activeItemDefinition as MeleeDefinition).cooldown
+                );
+            }
+        }
+    }
+
+    private _attackingHindrance = false;
+    override onHindered(hindrance: GameObject, path?: Path): void {
+        if (!hindrance.isObstacle) return;
+
+        this.getBodyInterface().aimTowards(hindrance.position);
+
+        const selfEnt = this.getEntity();
+        const selfMelee = selfEnt.inventory.getWeapon(2);
+
+        const definition = hindrance.definition;
+        if (
+            definition.indestructible
+            || (definition.impenetrable && !selfMelee?.definition.stonePiercing)
+        ) {
+            // we can't break this…
+            return;
+        }
+
+        if (!this._attackingHindrance) {
+            this._attackingHindrance = true;
+            selfEnt.inventory.setActiveWeaponIndex(2);
+            this.spamTapFireButton(
+                (selfEnt.activeItemDefinition as MeleeDefinition).cooldown
+            );
+        }
+    }
+
+    override onPassedHindrance(hindrance: GameObject, path?: Path): void {
+        if (this._attackingHindrance) {
+            this._attackingHindrance = false;
+            this.releaseFireButton();
+        }
     }
 
     override reset(): void {
@@ -537,97 +898,52 @@ export class PlayerBot<
         return false;
     }
 
-    // #region SimplePlayerInput
+    // #region ExtendedPlayerInput
 
-    pressFireButton(duration = -1): void {
-        this.inputs |= InputButtons.Fire;
-        this._fireButtonTimer.start(duration);
-    }
+    pressFireButton(duration = -1): void { this._fireButton.press(duration); }
+    releaseFireButton(): void { this._fireButton.release(); }
+    toggleFireButton(interval: number): void { this._fireButton.toggle(interval); }
+    spamTapFireButton(interval: number): void { this._fireButton.spamTap(interval); }
 
-    releaseFireButton(): void {
-        this.inputs &= ~InputButtons.Fire;
-        this._fireButtonTimer.invalidate();
-    }
+    pressAltFireButton(duration = -1): void { this._altFireButton.press(duration); }
+    releaseAltFireButton(): void { this._altFireButton.release(); }
+    toggleAltFireButton(interval: number): void { this._altFireButton.toggle(interval); }
+    spamTapAltFireButton(interval: number): void { this._altFireButton.spamTap(interval); }
 
-    pressAltFireButton(duration = -1): void {
-        this.inputs |= InputButtons.AltFire;
-        this._altFireButtonTimer.start(duration);
-    }
+    pressInteractButton(duration = -1): void { this._interactButton.press(duration); }
+    releaseInteractButton(): void { this._interactButton.release(); }
+    toggleInteractButton(interval: number): void { this._interactButton.toggle(interval); }
+    spamTapInteractButton(interval: number): void { this._interactButton.spamTap(interval); }
 
-    releaseAltFireButton(): void {
-        this.inputs &= ~InputButtons.AltFire;
-        this._altFireButtonTimer.invalidate();
-    }
+    pressC4Button(duration = -1): void { this._c4Button.press(duration); }
+    releaseC4Button(): void { this._c4Button.release(); }
+    toggleC4Button(interval: number): void { this._c4Button.toggle(interval); }
+    spamTapC4Button(interval: number): void { this._c4Button.spamTap(interval); }
 
-    pressInteractButton(duration = -1): void {
-        this.inputs |= InputButtons.Interact;
-        this._interactButtonTimer.start(duration);
-    }
+    pressReloadButton(duration = -1): void { this._reloadButton.press(duration); }
+    releaseReloadButton(): void { this._reloadButton.release(); }
+    toggleReloadButton(interval: number): void { this._reloadButton.toggle(interval); }
+    spamTapReloadButton(interval: number): void { this._reloadButton.spamTap(interval); }
 
-    releaseInteractButton(): void {
-        this.inputs &= ~InputButtons.Interact;
-        this._interactButtonTimer.invalidate();
-    }
+    pressUpButton(duration = -1): void { this._upButton.press(duration); }
+    releaseUpButton(): void { this._upButton.release(); }
+    toggleUpButton(interval: number): void { this._upButton.toggle(interval); }
+    spamTapUpButton(interval: number): void { this._upButton.spamTap(interval); }
 
-    pressC4Button(duration = -1): void {
-        this.inputs |= InputButtons.C4;
-        this._c4ButtonTimer.start(duration);
-    }
+    pressDownButton(duration = -1): void { this._downButton.press(duration); }
+    releaseDownButton(): void { this._downButton.release(); }
+    toggleDownButton(interval: number): void { this._downButton.toggle(interval); }
+    spamTapDownButton(interval: number): void { this._downButton.spamTap(interval); }
 
-    releaseC4Button(): void {
-        this.inputs &= ~InputButtons.C4;
-        this._c4ButtonTimer.invalidate();
-    }
+    pressLeftButton(duration = -1): void { this._leftButton.press(duration); }
+    releaseLeftButton(): void { this._leftButton.release(); }
+    toggleLeftButton(interval: number): void { this._leftButton.toggle(interval); }
+    spamTapLeftButton(interval: number): void { this._leftButton.spamTap(interval); }
 
-    pressReloadButton(duration = -1): void {
-        this.inputs |= InputButtons.Reload;
-        this._reloadButtonTimer.start(duration);
-    }
-
-    releaseReloadButton(): void {
-        this.inputs &= ~InputButtons.Reload;
-        this._reloadButtonTimer.invalidate();
-    }
-
-    pressUpButton(duration = -1): void {
-        this.inputs |= InputButtons.Up;
-        this._upButtonTimer.start(duration);
-    }
-
-    releaseUpButton(): void {
-        this.inputs &= ~InputButtons.Up;
-        this._upButtonTimer.invalidate();
-    }
-
-    pressDownButton(duration = -1): void {
-        this.inputs |= InputButtons.Down;
-        this._downButtonTimer.start(duration);
-    }
-
-    releaseDownButton(): void {
-        this.inputs &= ~InputButtons.Down;
-        this._downButtonTimer.invalidate();
-    }
-
-    pressLeftButton(duration = -1): void {
-        this.inputs |= InputButtons.Left;
-        this._leftButtonTimer.start(duration);
-    }
-
-    releaseLeftButton(): void {
-        this.inputs &= ~InputButtons.Left;
-        this._leftButtonTimer.invalidate();
-    }
-
-    pressRightButton(duration = -1): void {
-        this.inputs |= InputButtons.Right;
-        this._rightButtonTimer.start(duration);
-    }
-
-    releaseRightButton(): void {
-        this.inputs &= ~InputButtons.Right;
-        this._rightButtonTimer.invalidate();
-    }
+    pressRightButton(duration = -1): void { this._rightButton.press(duration); }
+    releaseRightButton(): void { this._rightButton.release(); }
+    toggleRightButton(interval: number): void { this._rightButton.toggle(interval); }
+    spamTapRightButton(interval: number): void { this._rightButton.spamTap(interval); }
 
     // #endregion
 
@@ -637,36 +953,52 @@ export class PlayerBot<
         if (this.beginUpdate()) {
             super.update();
 
-            if (!this._fireButtonTimer.isElapsed()) {
+            if (this._fireButton.isActive()) {
                 this.inputs |= InputButtons.Fire;
+            } else {
+                this.inputs &= ~InputButtons.Fire;
             }
 
-            if (!this._altFireButtonTimer.isElapsed()) {
+            if (this._altFireButton.isActive()) {
                 this.inputs |= InputButtons.AltFire;
+            } else {
+                this.inputs &= ~InputButtons.AltFire;
             }
 
-            if (!this._interactButtonTimer.isElapsed()) {
+            if (this._interactButton.isActive()) {
                 this.inputs |= InputButtons.Interact;
+            } else {
+                this.inputs &= ~InputButtons.Interact;
             }
 
-            if (!this._reloadButtonTimer.isElapsed()) {
+            if (this._reloadButton.isActive()) {
                 this.inputs |= InputButtons.Reload;
+            } else {
+                this.inputs &= ~InputButtons.Reload;
             }
 
-            if (!this._upButtonTimer.isElapsed()) {
+            if (this._upButton.isActive()) {
                 this.inputs |= InputButtons.Up;
+            } else {
+                this.inputs &= ~InputButtons.Up;
             }
 
-            if (!this._downButtonTimer.isElapsed()) {
+            if (this._downButton.isActive()) {
                 this.inputs |= InputButtons.Down;
+            } else {
+                this.inputs &= ~InputButtons.Down;
             }
 
-            if (!this._leftButtonTimer.isElapsed()) {
+            if (this._leftButton.isActive()) {
                 this.inputs |= InputButtons.Left;
+            } else {
+                this.inputs &= ~InputButtons.Left;
             }
 
-            if (!this._rightButtonTimer.isElapsed()) {
+            if (this._rightButton.isActive()) {
                 this.inputs |= InputButtons.Right;
+            } else {
+                this.inputs &= ~InputButtons.Right;
             }
 
             this.prevInputs = this.inputs;

@@ -1,28 +1,40 @@
-import { Geometry } from "@common/utils/math";
+import { Geometry, Numeric } from "@common/utils/math";
 import type { AbstractBot } from "../../bot/core/bot";
 import { RouteType } from "../pathfind";
 import type { PathCost } from "./path";
 
 export function makePathCost(me: AbstractBot, routeType: RouteType): PathCost {
-    const mover = me.getLocomotionInterface();
-
     return (cur, prev, len) => {
         if (prev === undefined) {
             return 0;
         }
         // first area, no cost
 
-        if (!mover.isAreaTraversable(cur)) {
-            return -1;
-        }
-
         let dist = len > 0 ? len : Geometry.distance(cur.center, prev.center);
+
+        if (cur.isBlocked) {
+            // scale the cost of a blocked area by how much stuff there is in it,
+            // and how hard that stuff is to break
+
+            // this is a heuristic!
+            let totalHp = 0;
+
+            // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+            for (const obs of cur.blockedBy!) {
+                totalHp += obs.health;
+            }
+
+            dist *= Numeric.max(2, totalHp / 50);
+            //                  ^ base cost of 100%, because we'd still rather not break stuff if we don't have to
+        }
 
         const isWater = cur.isWater;
         const wasWater = prev.isWater;
 
         const enteringWater = !wasWater && isWater;
         const leavingWater = wasWater && !isWater;
+        // discourage water
+        // this is a heuristic!
         switch (true) {
             case enteringWater: {
                 dist *= 1.5;

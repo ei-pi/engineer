@@ -2,6 +2,7 @@ import { Geometry } from "@common/utils/math";
 import { areFriendlyPlayers, areFriendlyTeams } from "@common/utils/tfTeam";
 import { type Vector, Vec } from "@common/utils/vector";
 import type { NavArea } from "../../navigation/navArea";
+import type { Path } from "../../navigation/path/path";
 import type { PathFollower } from "../../navigation/path/pathFollow";
 import { type GameObject, BaseGameObject } from "../../objects/gameObject";
 import type { Player } from "../../objects/player";
@@ -90,6 +91,9 @@ export abstract class AbstractBot<
 
     // #region More events
     onPursuedBy(chaser: AbstractBot): void { /* does nothing by default */ }
+    onTouchedPotentialHindrance(hindrance: GameObject, path?: Path): void { /* does nothing by default */ }
+    onHindered(hindrance: GameObject, path?: Path): void { /* does nothing by default */ }
+    onPassedHindrance(hindrance: GameObject, path?: Path): void { /* does nothing by default */ }
     // endregion
 
     protected constructor(
@@ -268,7 +272,6 @@ export abstract class AbstractBot<
 
     isAreaTraversable(area?: NavArea): boolean {
         if (area === undefined) return false;
-        if (!this.getLocomotionInterface().isAreaTraversable(area)) return false;
         return true;
     }
 

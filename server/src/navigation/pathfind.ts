@@ -52,10 +52,10 @@ export function getSurroundingAreas(
             for (const con of area.connect[dir]) {
                 const adjArea = con.area;
 
-                if (adjArea?.isBlocked) {
-                    // TODO review this, "blocked" doesn't mean the same thing for us as it did for valve
-                    continue;
-                }
+                // if (adjArea?.isBlocked) {
+                //     // TODO review this, "blocked" doesn't mean the same thing for us as it did for valve
+                //     continue;
+                // }
 
                 if (!adjArea.isMarked()) {
                     adjArea.totalCost = 0;
@@ -100,9 +100,9 @@ export function navAreaBuildPath(
     let closestArea = startArea;
 
     startArea.setParent(undefined);
-    if (goalArea !== undefined && goalArea.isBlocked && !ignoreBlockers) {
-        goalArea = undefined;
-    }
+    // if (goalArea !== undefined && goalArea.isBlocked && !ignoreBlockers) {
+    //     goalArea = undefined;
+    // }
 
     if (goalArea === undefined && goalPos === undefined) {
         return { success: false, closestArea };
@@ -146,9 +146,9 @@ export function navAreaBuildPath(
         // they're unable to leave them. this is a temporary mesure until
         // I make the real system for obstacle navigation
         //  vvvvvvvvvvvvvvvvvv
-        if (area !== startArea && area.isBlocked && !ignoreBlockers) {
-            continue;
-        }
+        // if (area !== startArea && area.isBlocked && !ignoreBlockers) {
+        //     continue;
+        // }
 
         if (
             area === goalArea
@@ -198,9 +198,9 @@ export function navAreaBuildPath(
                 // damn you messed up somewhere
                 continue;
             }
-            if (newArea.isBlocked && !ignoreBlockers) {
-                continue;
-            }
+            // if (newArea.isBlocked && !ignoreBlockers) {
+            //     continue;
+            // }
 
             let newCostSoFar = costFunc(newArea, area, length);
             if (Number.isNaN(newCostSoFar) || !Number.isFinite(newCostSoFar)) {

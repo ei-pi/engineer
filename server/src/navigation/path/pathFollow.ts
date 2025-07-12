@@ -33,6 +33,11 @@ export class PathFollower extends Path {
     protected _hindrance: GameObject | undefined;
     getHindrance(): GameObject | undefined { return this._hindrance; }
 
+    /**
+     * How long have we been hindered by `_hindrance`
+     */
+    protected readonly _hindranceTimer: CountdownTimer;
+
     protected _result: PathResultType;
     getResult(): PathResultType { return this._result; }
 
@@ -57,9 +62,11 @@ export class PathFollower extends Path {
 
         this._avoidTimer = new CountdownTimer(navMesh.map.game);
         this._doorInteractCooldown = new CountdownTimer(navMesh.map.game);
+        this._hindranceTimer = new CountdownTimer(navMesh.map.game);
 
-        this._doorInteractCooldown.invalidate();
         this._avoidTimer.invalidate();
+        this._doorInteractCooldown.invalidate();
+        this._hindranceTimer.invalidate();
         this._hindrance = undefined;
 
         this._goal = undefined;
@@ -148,7 +155,7 @@ export class PathFollower extends Path {
         const mover = bot.getLocomotionInterface();
         const body = bot.getBodyInterface();
 
-        const size = body.getHullWidth() / 4;
+        const size = body.getHullWidth() / 2;
         const range = (mover.isMoving() ? 4.5 : 2.75) * selfEnt.sizeMod;
 
         this._hullMin = Vec.create(-size, -size);
@@ -171,12 +178,40 @@ export class PathFollower extends Path {
         );
 
         if (res === null) {
+            if (this._hindrance !== undefined) {
+                // notify the bot that it's no longer hindered
+                bot.onPassedHindrance(this._hindrance, this);
+                this._hindrance = undefined;
+            }
             // no obstruction, scan again in a bit
             this._avoidTimer.start(500);
             return;
         }
 
         const obj = res.object;
+
+        if (this._hindrance === undefined) {
+            this._hindranceTimer.start(300);
+            this._hindrance = res.object;
+
+            // inform the bot that it's come into contact
+            // with a potential hindrance
+            bot.onTouchedPotentialHindrance(res.object, this);
+        } else if (this._hindrance === res.object) {
+            // if we've been stuck on this thing for too long,
+            // then clearly our logic isn't working
+            // ask the bot what to do
+            if (this._hindranceTimer.isElapsed()) {
+                bot.onHindered(res.object, this);
+                this._avoidTimer.invalidate();
+                return;
+            }
+        } else {
+            // new hindrance, reset timer
+            // FIXME what if we rapidly swap between two hindrances?
+            this._hindrance = res.object;
+            this._hindranceTimer.reset();
+        }
 
         // always open doors in our way
         if (obj.isObstacle && obj.isDoor) {
@@ -334,7 +369,7 @@ export class PathFollower extends Path {
             );
 
             this._avoidTimer.invalidate();
-            return Vec.addInPlace(Vec.scale(avoidDir, 9), botPos);
+            return Vec.addInPlace(Vec.scale(avoidDir, 12), botPos);
         }
 
         // obstruction, we scan continuously now
@@ -451,11 +486,11 @@ export class PathFollower extends Path {
             ) {
                 return true;
             }
+        }
 
-            if (Vec.squaredLength(toGoal) < this._goalTolerance ** 2) {
-                // close enough
-                return true;
-            }
+        if (Vec.squaredLength(toGoal) < this._goalTolerance ** 2) {
+            // close enough
+            return true;
         }
 
         return false;

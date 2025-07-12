@@ -213,10 +213,8 @@ class RetreatPathBuilder {
     }
 
     cost(area: NavArea, fromArea?: NavArea): number {
-        if (
-            !this._mover.isAreaTraversable(area)
-            || area.isBlocked
-        ) {
+        // TODO
+        if (area.isBlocked) {
             return -1;
         }
 
