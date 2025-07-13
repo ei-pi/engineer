@@ -6,6 +6,7 @@ import { Vec } from "@common/utils/vector";
 import { BotIntention } from "../../../bot/core/interfaces/botIntention";
 import { PlayerBody } from "../../../bot/integration/playerBody";
 import { PlayerBot } from "../../../bot/integration/playerBot";
+import { PlayerIntention } from "../../../bot/integration/playerIntention";
 import { PlayerLocomotion } from "../../../bot/integration/playerLocomotion";
 import { PlayerVision } from "../../../bot/integration/playerVision";
 import { makePathCost } from "../../../navigation/path/functors";
@@ -14,6 +15,8 @@ import { RouteType } from "../../../navigation/pathfind";
 import { Player } from "../../../objects/player";
 import type { TFDriver } from "../../tfDriver";
 import { disableLootDrop, giveGear } from "./util";
+
+const wanderMode = false;
 
 export function ffa(driver: TFDriver): void {
     const game = driver.game;
@@ -45,7 +48,7 @@ export function ffa(driver: TFDriver): void {
                 {
                     locomotion: PlayerLocomotion,
                     body: PlayerBody,
-                    intention: BotIntention,
+                    intention: wanderMode ? PlayerIntention : BotIntention,
                     vision: PlayerVision
                 }
             );
@@ -55,23 +58,26 @@ export function ffa(driver: TFDriver): void {
 
             giveGear(player, 3);
 
-            const intention = bot.getIntentionInterface();
-            const locomotion = bot.getLocomotionInterface();
-            const body = bot.getBodyInterface();
-            const vision = bot.getVisionInterface();
+            /* const intention =  */bot.getIntentionInterface();
+            /* const locomotion =  */bot.getLocomotionInterface();
+            /* const body =  */bot.getBodyInterface();
+            /* const vision =  */bot.getVisionInterface();
 
             const target = Vec.create(190, 282);
             let madePath = false;
 
             setInterval(() => {
                 // bot.update();
-                if (madePath) {
-                    path.update(bot);
+                if (wanderMode) {
+                    const path = bot.getCurrentPath();
+                    if (path !== undefined) {
+                        p.navPath = path.path.map(s => s.pos);
+                    }
+                } else {
+                    if (madePath) {
+                        path.update(bot);
+                    }
                 }
-                // const path = bot.getCurrentPath();
-                // if (path !== undefined) {
-                //     p.navPath = path.path.map(s => s.pos);
-                // }
             }, 25);
 
             game.activatePlayer(
@@ -100,15 +106,18 @@ export function ffa(driver: TFDriver): void {
             driver.on("inv_item_use_alt", i => {
                 if (i.owner !== p) return;
 
-                bot.onMoveToSuccess(path);
-                path.invalidate();
-                player.teleportTo(target);
-                // const path = bot.getCurrentPath();
-                // if (path !== undefined) {
-                //     player.teleportTo(path.getEndPosition());
-                //     bot.onMoveToSuccess(path);
-                //     path.invalidate();
-                // }
+                if (wanderMode) {
+                    const path = bot.getCurrentPath();
+                    if (path !== undefined) {
+                        player.teleportTo(path.getEndPosition());
+                        bot.onMoveToSuccess(path);
+                        path.invalidate();
+                    }
+                } else {
+                    bot.onMoveToSuccess(path);
+                    path.invalidate();
+                    player.teleportTo(target);
+                }
             });
         }, 2e3);
     });
