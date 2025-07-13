@@ -329,7 +329,8 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
         tfPlacing: true,
         tfPlacementValid: true,
         tfHudDirty: true,
-        teamID: true
+        teamID: true,
+        navPath: true
     };
 
     readonly inventory = new Inventory(this);
@@ -2152,7 +2153,7 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
             this.startedSpectating = false;
         }
 
-        if (this.navPath.length > 0) {
+        if (this.dirty.navPath && this.navPath.length > 0) {
             packet.navPath = this.navPath;
         }
 

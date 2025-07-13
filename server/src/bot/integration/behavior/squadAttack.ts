@@ -55,7 +55,7 @@ export class SquadAttack extends Action<PlayerBot> {
 
             if (
                 me.isRangeGreaterThan(this._victim.position, 46)
-                || !me.getVisionInterface().isAbleToSee(this._victim, true)
+                || !me.getVisionInterface().isAbleToSee(this._victim)
             ) {
                 if (
                     iAmLeader

@@ -72,6 +72,7 @@ export function ffa(driver: TFDriver): void {
                     const path = bot.getCurrentPath();
                     if (path !== undefined) {
                         p.navPath = path.path.map(s => s.pos);
+                        p.dirty.navPath = true;
                     }
                 } else {
                     if (madePath) {
@@ -101,6 +102,7 @@ export function ffa(driver: TFDriver): void {
                 madePath ||= path.isValid();
 
                 p.navPath = path.path.map(s => s.pos);
+                p.dirty.navPath = true;
             });
 
             driver.on("inv_item_use_alt", i => {
