@@ -45,6 +45,7 @@ export type CommonObjectMapping = {
         id: number
         hitbox?: Hitbox
         damageable?: boolean
+        _gridQueryId: number
     }
 } & {
     [ObjectCategory.Player]: {
@@ -97,7 +98,7 @@ export const makeGameObjectTemplate = () => {
 
     abstract class GameObjectBase<Cat extends ObjectCategory = ObjectCategory> {
         abstract readonly type: Cat;
-
+        _gridQueryId = -1;
         private static readonly _subclasses: { [K in ObjectCategory]?: Constructor<GameObjectBase<K> & PredicateForCat<K>> } = {};
 
         protected constructor() {

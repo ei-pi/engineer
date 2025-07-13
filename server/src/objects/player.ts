@@ -371,7 +371,7 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
     /**
      * Objects near the player hitbox
      */
-    nearObjects = new Set<GameObject>();
+    nearObjects: GameObject[] = [];
 
     /**
      * Ticks since last visible objects update
@@ -2076,7 +2076,7 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
             const dim = zoom * 2 + 8;
             this.screenHitbox = RectangleHitbox.fromRect(dim, dim, player.position);
 
-            const newVisibleObjects = game.grid.intersectsHitbox(this.screenHitbox);
+            const newVisibleObjects = game.grid.intersectsHitboxSet(this.screenHitbox);
 
             for (
                 const tfb of Array.from(game.grid.pool.getCategory(ObjectCategory.TFBuilding))
