@@ -658,7 +658,7 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
 
     forcedHitEffect?: 0 | 1 | 2;
 
-    tfNextMetalRegen = Infinity;
+    tfNextMetalRegen = -Infinity;
 
     constructor(game: Game, socket: WebSocket<PlayerSocketData> | undefined, position: Vector, layer?: Layer, team?: Team) {
         super(game, position);
