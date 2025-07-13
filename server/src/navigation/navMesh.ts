@@ -51,7 +51,7 @@ import { Profiler } from "./timingHelper";
         Each node keeps track—for all 4 cardinal directions—of all other nodes
         touching it in that direction.
 
-4: Merge generated areas
+    4: Merge generated areas
         Now that the areas have been created and connected, we can further reduce
         their amount by merging areas where possible. The reason that this is its
         own step (and not say, "just increase navAreaMaxSize") is that it's a lot
@@ -88,7 +88,7 @@ import { Profiler } from "./timingHelper";
  * If you want to verify that you understand the navmesh and its
  * generation, try to explain why the above is true :3
  */
-const navAreaMaxSize = 10;
+const navAreaMaxSize = 5;
 const printPreNavAreaStats = false;
 const printPostNavAreaStats = true;
 
@@ -232,7 +232,11 @@ export class NavMesh {
                 let blocked = false;
                 const blockedSet = new Set<Obstacle>();
 
-                for (const object of this.map.game.grid.intersectsHitbox(hitbox, Layer.Ground)) {
+                this._timingHelper.push("Grid query");
+                const objects = this.map.game.grid.intersectsHitbox(hitbox, Layer.Ground);
+                this._timingHelper.pop();
+
+                for (const object of objects) {
                     const { isObstacle, isBuilding } = object;
 
                     if (
@@ -281,26 +285,37 @@ export class NavMesh {
 
                 if (doAdd) {
                     this._timingHelper.push("Create node");
-                    // now we determine the floor type
+
+                    this._timingHelper.push("Get floor type");
+                    // now we determine if the node is in water
+                    const isWater = this.isFloorWater(
+                        Vec.create((x + 0.5) * cellSize, (y + 0.5) * cellSize),
+                        Layer.Ground
+                    );
+                    this._timingHelper.pop();
+
+                    this._timingHelper.push("Constructor");
                     const node = new NavNode(
                         this,
                         Vec.create(x, y),
-                        this.getNodeFloorAtPos(
-                            Vec.create((x + 0.5) * cellSize, (y + 0.5) * cellSize),
-                            Layer.Ground
-                        ) === FloorNames.Water,
+                        isWater,
                         blocked ? blockedSet : undefined
                     );
+                    this._timingHelper.pop();
 
                     // try to link to upper/left neighbors (lower/right neighbors don't exist yet, but they'll link to us
                     // if they get generated)
                     const left = x === 0 ? undefined : this._nodes[x - 1][y];
                     const up = y === 0 ? undefined : this._nodes[x][y - 1];
 
-                    node.connectTo(NavDirType.West, left);
-                    left?.connectTo(NavDirType.East, node);
-                    node.connectTo(NavDirType.North, up);
-                    up?.connectTo(NavDirType.South, node);
+                    node.to[NavDirType.West] = left;
+                    if (left !== undefined) {
+                        left.to[NavDirType.East] = node;
+                    }
+                    if (up !== undefined) {
+                        up.to[NavDirType.South] = node;
+                    }
+                    node.to[NavDirType.North] = up;
 
                     this._nodes[x][y] = node;
                     flat.push(node);
@@ -314,72 +329,48 @@ export class NavMesh {
         return flat;
     }
 
-    private getNodeFloorAtPos(position: Vector, layer: number): FloorNames {
+    private isFloorWater(position: Vector, layer: number): boolean {
         const terrain = this.map.terrain;
 
         const posX = (position.x / terrain.cellSize) | 0;
         const posY = (position.y / terrain.cellSize) | 0;
-        let floor: FloorNames = FloorNames.Water;
-
-        const isInsideMap = this.map.islandHitbox.isPointInside(position);
-        if (isInsideMap) {
-            if (layer) {
-                /*
-                    grass and sand only exist on layer 0; on other
-                    layers, it's the void
-                */
-                floor = FloorNames.Void;
-            } else {
-                if (terrain.grassHitbox.isPointInside(position)) {
-                    floor = FloorNames.Grass;
-                } else {
-                    floor = FloorNames.Sand;
-                }
-
-                const { width, height, oceanSize } = this.map;
-                const padding = Numeric.min(oceanSize, 4);
-                // using the normal beach hitbox leads to overfitting
-                // in other words, nav nodes are technically correct about whether they're on
-                // land or on water, but the amount of detail hurts our ability to group them
-                // into nav areas. by being slightly less accurate, we get a straight line
-                // of nodes, which will create larger nav areas, which is better for… everything, really
-                // beaches/oceans aren't exactly hotly-contested areas requiring precision anyways
-                if (
-                    position.x < oceanSize - padding
-                    || position.x > width - oceanSize + padding
-                    || position.y < oceanSize - padding
-                    || position.y > height - oceanSize + padding
-                ) floor = FloorNames.Water;
-            }
-        }
 
         const cell = terrain.grid[posX][posY];
 
-        // rivers need to be clipped inside the map polygon
-        if (isInsideMap) {
-            for (const river of cell.rivers) {
-                if (river.bankHitbox.isPointInside(position)) {
-                    floor = FloorNames.Sand;
-                }
-
-                if (river.waterHitbox?.isPointInside(position)) {
-                    floor = FloorNames.Water;
-                    break;
-                }
-            }
-        }
-
+        this._timingHelper.push("Looping floors");
         for (const floor of cell.floors) {
-            if (floor.hitbox.isPointInside(position) && floor.layer === layer) {
-                return floor.type;
+            if (floor.layer === layer && floor.hitbox.isPointInside(position)) {
+                this._timingHelper.pop();
+                return floor.type === FloorNames.Water;
             }
         }
+        this._timingHelper.pop();
 
+        this._timingHelper.push("Checking terrain");
+        const isInsideMap = this.map.islandHitbox.isPointInside(position);
+
+        // non-ground layers don't have rivers nor ocean, so if we get here, we're in the void
+        // eslint-disable-next-line @typescript-eslint/no-unsafe-enum-comparison
+        if (layer !== Layer.Ground) return false;
+
+        if (isInsideMap) {
+            // rivers need to be clipped inside the map polygon
+            this._timingHelper.push("Looping rivers");
+            for (const river of cell.rivers) {
+                if (river.waterHitbox?.isPointInside(position)) {
+                    this._timingHelper.pop();
+                    this._timingHelper.pop();
+                    return true;
+                }
+            }
+            this._timingHelper.pop();
+        }
+
+        this._timingHelper.pop();
         /*
-            if no floor was found at this position, then it's either the ocean (layer 0)
-            or the void (all other floors)
+            if no floor was found at this position, then it's the ocean
         */
-        return layer ? FloorNames.Void : floor;
+        return !isInsideMap;
     }
 
     private createNavAreasFromNodes(nodes: readonly NavNode[]): void {
@@ -786,8 +777,7 @@ export class NavMesh {
                 this._timingHelper.push("Scanning connections");
                 const adjArea = north.area;
                 if (
-                    adjArea === undefined
-                    || selfNw !== adjArea.nodes[NavCornerType.SouthWest].to[NavDirType.South]
+                    selfNw !== adjArea.nodes[NavCornerType.SouthWest].to[NavDirType.South]
                     || selfNe !== adjArea.nodes[NavCornerType.SouthEast].to[NavDirType.South]
                     || !this.canMergeAreas(area, adjArea)
                 ) {
@@ -800,8 +790,12 @@ export class NavMesh {
                 ++mergesDone;
 
                 this._timingHelper.pop();
+
                 this._timingHelper.push("Finish merge");
                 area.finishMerge(adjArea, this._timingHelper);
+                this._timingHelper.pop();
+
+                this._timingHelper.push("Updating merge list");
                 toPush.push(
                     ...area.connect[NavDirType.East].map(v => v.area),
                     ...area.connect[NavDirType.West].map(v => v.area)
@@ -813,8 +807,7 @@ export class NavMesh {
                 this._timingHelper.push("Scanning connections");
                 const adjArea = south.area;
                 if (
-                    adjArea === undefined
-                    || selfSw !== adjArea.nodes[NavCornerType.NorthWest].to[NavDirType.North]
+                    selfSw !== adjArea.nodes[NavCornerType.NorthWest].to[NavDirType.North]
                     || selfSe !== adjArea.nodes[NavCornerType.NorthEast].to[NavDirType.North]
                     || !this.canMergeAreas(area, adjArea)
                 ) {
@@ -827,8 +820,12 @@ export class NavMesh {
                 ++mergesDone;
 
                 this._timingHelper.pop();
+
                 this._timingHelper.push("Finish merge");
                 area.finishMerge(adjArea, this._timingHelper);
+                this._timingHelper.pop();
+
+                this._timingHelper.push("Updating merge list");
                 toPush.push(
                     ...area.connect[NavDirType.East].map(v => v.area),
                     ...area.connect[NavDirType.West].map(v => v.area)
@@ -840,8 +837,7 @@ export class NavMesh {
                 this._timingHelper.push("Scanning connections");
                 const adjArea = west.area;
                 if (
-                    adjArea === undefined
-                    || selfNw !== adjArea.nodes[NavCornerType.NorthEast].to[NavDirType.East]
+                    selfNw !== adjArea.nodes[NavCornerType.NorthEast].to[NavDirType.East]
                     || selfSw !== adjArea.nodes[NavCornerType.SouthEast].to[NavDirType.East]
                     || !this.canMergeAreas(area, adjArea)
                 ) {
@@ -854,8 +850,12 @@ export class NavMesh {
                 ++mergesDone;
 
                 this._timingHelper.pop();
+
                 this._timingHelper.push("Finish merge");
                 area.finishMerge(adjArea, this._timingHelper);
+                this._timingHelper.pop();
+
+                this._timingHelper.push("Updating merge list");
                 toPush.push(
                     ...area.connect[NavDirType.North].map(v => v.area),
                     ...area.connect[NavDirType.South].map(v => v.area)
@@ -867,8 +867,7 @@ export class NavMesh {
                 this._timingHelper.push("Scanning connections");
                 const adjArea = east.area;
                 if (
-                    adjArea === undefined
-                    || selfNe !== adjArea.nodes[NavCornerType.NorthWest].to[NavDirType.West]
+                    selfNe !== adjArea.nodes[NavCornerType.NorthWest].to[NavDirType.West]
                     || selfSe !== adjArea.nodes[NavCornerType.SouthWest].to[NavDirType.West]
                     || !this.canMergeAreas(area, adjArea)
                 ) {
@@ -881,8 +880,12 @@ export class NavMesh {
                 ++mergesDone;
 
                 this._timingHelper.pop();
+
                 this._timingHelper.push("Finish merge");
                 area.finishMerge(adjArea, this._timingHelper);
+                this._timingHelper.pop();
+
+                this._timingHelper.push("Updating merge list");
                 toPush.push(
                     ...area.connect[NavDirType.North].map(v => v.area),
                     ...area.connect[NavDirType.South].map(v => v.area)
@@ -890,8 +893,10 @@ export class NavMesh {
                 this._timingHelper.pop();
             }
 
+            this._timingHelper.push("Updating check list");
             const push = new Set(toPush.reverse());
             toCheck.push(...push);
+            this._timingHelper.pop();
         } while (toCheck.length > 0);
 
         this._timingHelper.push("Pruning destroyed areas from list");
@@ -983,8 +988,14 @@ export class NavMesh {
         if (swNode === undefined) { Logger.error("buildArea: swNode is undefined"); this._timingHelper.pop(); return -1; }
         if (seNode === undefined) { Logger.error("buildArea: seNode is undefined"); this._timingHelper.pop(); return -1; }
 
+        this._timingHelper.push("NavArea constructor");
         const area = new NavArea(this);
+        this._timingHelper.pop();
+
+        this._timingHelper.push("Setting up nav area");
         area.build(nwNode, neNode, seNode, swNode);
+        this._timingHelper.pop();
+
         area.isWater = node.isWater;
         area.isBlocked = node.isBlocked;
         if (area.isBlocked) {

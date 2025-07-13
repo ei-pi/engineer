@@ -1,7 +1,7 @@
 import { Vec, type Vector } from "@common/utils/vector";
 import type { Obstacle } from "../objects/obstacle";
 import { ASSERT } from "./debug";
-import { makeNavDirMap, NavDirType, oppositeDirection, type NavDirMap } from "./direction";
+import { NavDirType, oppositeDirection, type NavDirMap } from "./direction";
 import type { NavArea } from "./navArea";
 import type { NavMesh } from "./navMesh";
 
@@ -71,16 +71,17 @@ export class NavNode {
         this.gridPos = gridPos;
         this.position = Vec.scale(gridPos, this.parent.cellSize);
         this.isWater = isWater;
-        const isBlocked = blockedSet !== undefined;
-        this.isBlocked = isBlocked;
 
-        if (isBlocked) {
+        if (blockedSet !== undefined) {
+            this.isBlocked = true;
             this.blockedBy = blockedSet;
+        } else {
+            this.isBlocked = false;
         }
 
         this.area = undefined;
 
-        this.to = makeNavDirMap(() => undefined);
+        this.to = [undefined, undefined, undefined, undefined] as NavDirMap<NavNode | undefined>;
     }
 
     /**
@@ -96,52 +97,13 @@ export class NavNode {
         this.to[dir] = node;
     }
 
-    /**
-     * Whether there exists a bi-directional link in the given direction
-     * @param dir The direction to test
-     * @returns Whether there exists a node `n` such that `this.to[dir] === n` and
-     * `n.to[oppositeDir(dir)] === this`
-     */
-    isBiLinked(dir: NavDirType): boolean {
-        ASSERT(dir !== NavDirType.NumDirections);
-
-        return this.to[dir] !== undefined && this.to[dir].to[oppositeDirection(dir)] === this;
-    }
-
-    /**
-     * Gets the node connected to us in the given direction
-     * @param dir The direction
-     * @returns The node, if any
-     */
-    getConnectedNode(dir: NavDirType): NavNode | undefined {
-        ASSERT(dir !== NavDirType.NumDirections);
-
-        return this.to[dir];
-    }
-
-    /**
-     * Returns `true` if this is the north-west corner of a 2x2 square of bi-linked nodes
-     */
-    isClosedCell(): boolean {
-        const east = this.to[NavDirType.East];
-        const south = this.to[NavDirType.South];
-
-        /* eslint-disable @typescript-eslint/no-non-null-assertion */
-        return this.isBiLinked(NavDirType.South)
-            && this.isBiLinked(NavDirType.East)
-            && east!.isBiLinked(NavDirType.South)
-            && south!.isBiLinked(NavDirType.East)
-            && east!.to[NavDirType.South] === south!.to[NavDirType.East];
-        /* eslint-enable @typescript-eslint/no-non-null-assertion */
-    }
-
     destroy(): void {
         // @ts-expect-error destructor
         this.position = undefined;
         for (let dir: NavDirType = 0; dir < NavDirType.NumDirections; ++dir) {
-            if (this.isBiLinked(dir)) {
-                // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-                this.to[dir]!.to[oppositeDirection(dir)] = undefined;
+            const con = this.to[dir];
+            if (con?.to[oppositeDirection(dir)] === this) {
+                con.to[oppositeDirection(dir)] = undefined;
             }
             this.to[dir] = undefined;
         }
