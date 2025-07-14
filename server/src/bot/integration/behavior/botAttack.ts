@@ -57,7 +57,7 @@ export class BotAttack extends Action<PlayerBot> {
         if (
             !threat.isVisibleRecently()
             || me.isRangeGreaterThan(position, me.getDesiredAttackRange())
-            || !me.isLineOfFireClear(position)
+            || !me.isLosClearToTarget(position)
         ) {
             if (threat.isVisibleRecently()) {
                 this._chasePath.update(

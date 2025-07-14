@@ -6,7 +6,7 @@ import { RouteType } from "../../../navigation/pathfind";
 import { Action } from "../../core/action";
 import type { ActionResult, Behavior, EventDesiredResult } from "../../core/behavior";
 import { CountdownTimer } from "../../core/util/countdownTimer";
-import type { PlayerBot } from "../playerBot";
+import { Difficulty, type PlayerBot } from "../playerBot";
 import { BotAttack } from "./botAttack";
 
 export class SeekAndDestroy extends Action<PlayerBot> {
@@ -57,19 +57,29 @@ export class SeekAndDestroy extends Action<PlayerBot> {
         return this.Continue();
     }
 
+    getEngageRange(me: PlayerBot): number {
+        switch (me.difficulty) {
+            case Difficulty.Easy:
+            case Difficulty.Normal: return 90;
+            case Difficulty.Hard: return 150;
+            case Difficulty.Expert: return 180;
+            case Difficulty.Cheating: return Infinity;
+        }
+    }
+
     override update(me: PlayerBot, interval: number): ActionResult<PlayerBot> {
         if (this._giveUpTimer.hasStarted() && this._giveUpTimer.isElapsed()) {
             return this.Done("Behavior duration elapsed");
         }
 
-        // const threat = me.getVisionInterface().getPrimaryKnownThreat();
-        // if (threat !== undefined) {
-        //     const engageRange = 90;
+        const threat = me.getVisionInterface().getPrimaryKnownThreat();
+        if (threat !== undefined) {
+            const engageRange = this.getEngageRange(me);
 
-        //     if (me.isRangeLessThan(threat.lastKnownPosition, engageRange)) {
-        //         return this.SuspendFor(new BotAttack(), "Going after an enemy");
-        //     }
-        // }
+            if (me.isRangeLessThan(threat.lastKnownPosition, engageRange)) {
+                return this.SuspendFor(new BotAttack(), "Going after an enemy");
+            }
+        }
 
         this._path.update(me);
 

@@ -138,7 +138,7 @@ export class BotLocomotion extends BotComponent {
     }
 
     isPotentiallyTraversable(from: Vector, to: Vector, canBreak = false): boolean {
-        // use a smaller hitbox to test here, since we dont't wanna simulate stuff like
+        // use a smaller hitbox to test here, since we don't wanna simulate stuff like
         // collision… but not so small that gaps in world geometry become an issue
 
         const probeWidth = this.bot.getBodyInterface().getHullWidth() / 4;

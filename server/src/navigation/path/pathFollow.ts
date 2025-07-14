@@ -102,6 +102,10 @@ export class PathFollower extends Path {
 
         if (!this.checkProgress(bot)) {
             // goal reached
+            // notify the bot that its hindrance (if it had one) is no longer applicable
+            if (this._hindrance !== undefined) {
+                bot.onPassedHindrance(this._hindrance, this);
+            }
             return;
         }
 

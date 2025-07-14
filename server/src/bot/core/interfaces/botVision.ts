@@ -16,7 +16,7 @@ interface DefiniteMap<K, V> extends Map<K, V> {
     get(key: K): V
 }
 
-const nbVisionDebug = true;
+const nbVisionDebug = false;
 
 export class BotVision extends BotComponent {
     private readonly _knownEntities: KnownEntity[];
@@ -402,7 +402,7 @@ export class BotVision extends BotComponent {
             this.game.grid,
             this.bot.getBodyInterface().getEyePosition(),
             subject.position,
-            tfBlockBullets(subject, false)
+            tfBlockBullets([self, subject], false)
         );
     }
 

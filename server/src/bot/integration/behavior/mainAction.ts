@@ -249,7 +249,7 @@ export class MainAction extends Action<PlayerBot> {
             return;
         }
 
-        if (!me.isLineOfFireClear(threat.target.position)) {
+        if (!me.isLosClearToTarget(threat.target)) {
             return;
         }
 
@@ -262,7 +262,11 @@ export class MainAction extends Action<PlayerBot> {
                 getMeleeHitbox(selfEnt, myWeapon.definition)
                     .isPointInside(threat.target.position)
             ) {
-                me.pressFireButton();
+                if (me.isFireButtonPressed()) {
+                    me.releaseFireButton();
+                } else {
+                    me.pressFireButton();
+                }
             }
 
             return;
@@ -341,7 +345,7 @@ export class MainAction extends Action<PlayerBot> {
             || threatEnt.dead
             || (threatEnt.isPlayer && threatEnt.downed)
             || !threat.isVisibleRecently()
-            || !me.isLineOfFireClear(threatEnt)
+            || !me.isLosClearToTarget(threatEnt)
         ) return false;
 
         const to = Vec.sub(me.getPosition(), threat.lastKnownPosition);
@@ -481,7 +485,7 @@ export class MainAction extends Action<PlayerBot> {
         if (!threat?.isVisibleRecently()) return;
         // nothing to dodge
 
-        const isShotClear = me.isLineOfFireClear(threat.lastKnownPosition);
+        const isShotClear = me.isLosClearAlongSegment(threat.lastKnownPosition);
 
         if (!isShotClear) return;
         // can't hit me!

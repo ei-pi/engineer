@@ -153,11 +153,15 @@ export interface ExtendedPlayerInput extends SimplePlayerInput {
      */
     toggleFireButton(interval: number): void
     /**
-     * Tap the the primary attack button every given interval for 1 tick
+     * Tap the primary attack button every given interval for 1 tick
      * You need to stop the loop yourself using {@link releaseFireButton}.
      * @param duration How long to wait between each input
      */
     spamTapFireButton(interval: number): void
+    /**
+     * Whether the primary attack button is pressed
+     */
+    isFireButtonPressed(): boolean
 
     /**
      * Start toggling the secondary attack button every given interval.
@@ -166,11 +170,15 @@ export interface ExtendedPlayerInput extends SimplePlayerInput {
      */
     toggleAltFireButton(interval: number): void
     /**
-     * Tap the the secondary attack button every given interval for 1 tick
+     * Tap the secondary attack button every given interval for 1 tick
      * You need to stop the loop yourself using {@link releaseAltFireButton}.
      * @param duration How long to wait between each input
      */
     spamTapAltFireButton(interval: number): void
+    /**
+     * Whether the secondary attack button is pressed
+     */
+    isAltFireButtonPressed(): boolean
 
     /**
      * Start toggling the interact button every given interval.
@@ -179,11 +187,15 @@ export interface ExtendedPlayerInput extends SimplePlayerInput {
      */
     toggleInteractButton(interval: number): void
     /**
-     * Tap the the interact button every given interval for 1 tick
+     * Tap the interact button every given interval for 1 tick
      * You need to stop the loop yourself using {@link releaseInteractButton}.
      * @param duration How long to wait between each input
      */
     spamTapInteractButton(interval: number): void
+    /**
+     * Whether the interact button is pressed
+     */
+    isInteractButtonPressed(): boolean
 
     /**
      * Start toggling the c4 detonation button every given interval.
@@ -192,11 +204,15 @@ export interface ExtendedPlayerInput extends SimplePlayerInput {
      */
     toggleC4Button(interval: number): void
     /**
-     * Tap the the c4 detonation button every given interval for 1 tick
+     * Tap the c4 detonation button every given interval for 1 tick
      * You need to stop the loop yourself using {@link releaseC4Button}.
      * @param duration How long to wait between each input
      */
     spamTapC4Button(interval: number): void
+    /**
+     * Whether the c4 detonation button is pressed
+     */
+    isC4ButtonPressed(): boolean
 
     /**
      * Start toggling the reload button every given interval.
@@ -205,11 +221,15 @@ export interface ExtendedPlayerInput extends SimplePlayerInput {
      */
     toggleReloadButton(interval: number): void
     /**
-     * Tap the the reload button every given interval for 1 tick
+     * Tap the reload button every given interval for 1 tick
      * You need to stop the loop yourself using {@link releaseReloadButton}.
      * @param duration How long to wait between each inpute
      */
     spamTapReloadButton(interval: number): void
+    /**
+     * Whether the reload button is pressed
+     */
+    isReloadButtonPressed(): boolean
 
     /**
      * Start toggling the upward movement button every given interval.
@@ -218,11 +238,15 @@ export interface ExtendedPlayerInput extends SimplePlayerInput {
      */
     toggleUpButton(interval: number): void
     /**
-     * Tap the the upward movement button every given interval for 1 tick
+     * Tap the upward movement button every given interval for 1 tick
      * You need to stop the loop yourself using {@link releaseUpButton}.
      * @param duration How long to wait between each input
      */
     spamTapUpButton(interval: number): void
+    /**
+     * Whether the upward movement button is pressed
+     */
+    isUpButtonPressed(): boolean
 
     /**
      * Start toggling the downward movement button every given interval.
@@ -231,11 +255,15 @@ export interface ExtendedPlayerInput extends SimplePlayerInput {
      */
     toggleDownButton(interval: number): void
     /**
-     * Tap the the downward movement button every given interval for 1 tick
+     * Tap the downward movement button every given interval for 1 tick
      * You need to stop the loop yourself using {@link releaseDownButton}.
      * @param duration How long to wait between each input
      */
     spamTapDownButton(interval: number): void
+    /**
+     * Whether the downward movement button is pressed
+     */
+    isDownButtonPressed(): boolean
 
     /**
      * Start toggling the leftward movement button every given interval.
@@ -244,11 +272,15 @@ export interface ExtendedPlayerInput extends SimplePlayerInput {
      */
     toggleLeftButton(interval: number): void
     /**
-     * Tap the the leftward movement button every given interval for 1 tick
+     * Tap the leftward movement button every given interval for 1 tick
      * You need to stop the loop yourself using {@link releaseLeftButton}.
      * @param duration How long to wait between each input
      */
     spamTapLeftButton(interval: number): void
+    /**
+     * Whether the leftward movement button is pressed
+     */
+    isLeftButtonPressed(): boolean
 
     /**
      * Start toggling the rightward movement button every given interval.
@@ -257,11 +289,15 @@ export interface ExtendedPlayerInput extends SimplePlayerInput {
      */
     toggleRightButton(interval: number): void
     /**
-     * Tap the the rightward movement button every given interval for 1 tick
+     * Tap the rightward movement button every given interval for 1 tick
      * You need to stop the loop yourself using {@link releaseRightButton}.
      * @param duration How long to wait between each input
      */
     spamTapRightButton(interval: number): void
+    /**
+     * Whether the rightward movement button is pressed
+     */
+    isRightButtonPressed(): boolean
 }
 
 const enum InputButtons {
@@ -286,6 +322,7 @@ export const enum Difficulty {
 
 class InputWrapper {
     private _active = false;
+    isActiveRightNow(): boolean { return this._active; }
     isActive(): boolean {
         const cur = this._active;
 
@@ -524,7 +561,7 @@ export class PlayerBot<
     override onHindered(hindrance: GameObject, path?: Path): void {
         if (!hindrance.isObstacle) return;
 
-        this.getBodyInterface().aimTowards(hindrance.position);
+        this.getBodyInterface().aimTowards(hindrance.position, LookAtPriorityType.Important);
 
         const selfEnt = this.getEntity();
         const selfMelee = selfEnt.inventory.getWeapon(2);
@@ -809,7 +846,7 @@ export class PlayerBot<
             }
 
             // i know you're around here somewhere…
-            if (this.isLineOfFireClear(target)) {
+            if (this.isLosClearToTarget(target)) {
                 const toThreat = Vec.sub(target.position, this.player.position);
                 const threatRange = Vec.normalizeInPlace(toThreat);
 
@@ -904,46 +941,55 @@ export class PlayerBot<
     releaseFireButton(): void { this._fireButton.release(); }
     toggleFireButton(interval: number): void { this._fireButton.toggle(interval); }
     spamTapFireButton(interval: number): void { this._fireButton.spamTap(interval); }
+    isFireButtonPressed(): boolean { return this._fireButton.isActiveRightNow(); }
 
     pressAltFireButton(duration = -1): void { this._altFireButton.press(duration); }
     releaseAltFireButton(): void { this._altFireButton.release(); }
     toggleAltFireButton(interval: number): void { this._altFireButton.toggle(interval); }
     spamTapAltFireButton(interval: number): void { this._altFireButton.spamTap(interval); }
+    isAltFireButtonPressed(): boolean { return this._altFireButton.isActiveRightNow(); }
 
     pressInteractButton(duration = -1): void { this._interactButton.press(duration); }
     releaseInteractButton(): void { this._interactButton.release(); }
     toggleInteractButton(interval: number): void { this._interactButton.toggle(interval); }
     spamTapInteractButton(interval: number): void { this._interactButton.spamTap(interval); }
+    isInteractButtonPressed(): boolean { return this._interactButton.isActiveRightNow(); }
 
     pressC4Button(duration = -1): void { this._c4Button.press(duration); }
     releaseC4Button(): void { this._c4Button.release(); }
     toggleC4Button(interval: number): void { this._c4Button.toggle(interval); }
     spamTapC4Button(interval: number): void { this._c4Button.spamTap(interval); }
+    isC4ButtonPressed(): boolean { return this._c4Button.isActiveRightNow(); }
 
     pressReloadButton(duration = -1): void { this._reloadButton.press(duration); }
     releaseReloadButton(): void { this._reloadButton.release(); }
     toggleReloadButton(interval: number): void { this._reloadButton.toggle(interval); }
     spamTapReloadButton(interval: number): void { this._reloadButton.spamTap(interval); }
+    isReloadButtonPressed(): boolean { return this._reloadButton.isActiveRightNow(); }
 
     pressUpButton(duration = -1): void { this._upButton.press(duration); }
     releaseUpButton(): void { this._upButton.release(); }
     toggleUpButton(interval: number): void { this._upButton.toggle(interval); }
     spamTapUpButton(interval: number): void { this._upButton.spamTap(interval); }
+    isUpButtonPressed(): boolean { return this._upButton.isActiveRightNow(); }
 
     pressDownButton(duration = -1): void { this._downButton.press(duration); }
     releaseDownButton(): void { this._downButton.release(); }
     toggleDownButton(interval: number): void { this._downButton.toggle(interval); }
     spamTapDownButton(interval: number): void { this._downButton.spamTap(interval); }
+    isDownButtonPressed(): boolean { return this._downButton.isActiveRightNow(); }
 
     pressLeftButton(duration = -1): void { this._leftButton.press(duration); }
     releaseLeftButton(): void { this._leftButton.release(); }
     toggleLeftButton(interval: number): void { this._leftButton.toggle(interval); }
     spamTapLeftButton(interval: number): void { this._leftButton.spamTap(interval); }
+    isLeftButtonPressed(): boolean { return this._leftButton.isActiveRightNow(); }
 
     pressRightButton(duration = -1): void { this._rightButton.press(duration); }
     releaseRightButton(): void { this._rightButton.release(); }
     toggleRightButton(interval: number): void { this._rightButton.toggle(interval); }
     spamTapRightButton(interval: number): void { this._rightButton.spamTap(interval); }
+    isRightButtonPressed(): boolean { return this._rightButton.isActiveRightNow(); }
 
     // #endregion
 
@@ -1047,41 +1093,34 @@ export class PlayerBot<
         this.inputs = 0;
     }
 
-    isLineOfFireClear(from: Vector, target?: Vector | GameObject): boolean;
-    isLineOfFireClear(target?: Vector | GameObject): boolean;
-    isLineOfFireClear(
-        arg0?: Vector | GameObject,
-        arg1?: Vector | GameObject
-    ): boolean {
-        if (arg0 === undefined) return false;
+    isLosClearAlongSegment(from: Vector, target?: Vector | GameObject): boolean {
+        if (target === undefined) return false;
 
-        if (arg1 === undefined) {
-            arg1 = arg0;
-            arg0 = this.getBodyInterface().getEyePosition();
-        }
+        const targetIsObj = target instanceof BaseGameObject;
+        const self = this.player;
+        return !doesHitLine(
+            this.game.grid,
+            from,
+            targetIsObj ? target.position : target,
+            tfBlockBullets(targetIsObj ? [self, target] : [self]),
+            self.layer,
+            Layers.Adjacent
+        );
+    }
 
-        let traceResult: boolean;
-        if (arg0 instanceof BaseGameObject) {
-            traceResult = doesHitLine(
-                this.game.grid,
-                arg0.position,
-                arg1 instanceof BaseGameObject ? arg1.position : arg1,
-                tfBlockBullets(arg0),
-                this.getEntity().layer,
-                Layers.Adjacent
-            );
-        } else {
-            traceResult = doesHitLine(
-                this.game.grid,
-                arg0,
-                arg1 instanceof BaseGameObject ? arg1.position : arg1,
-                tfBlockBullets(),
-                this.getEntity().layer,
-                Layers.Adjacent
-            );
-        }
+    isLosClearToTarget(target?: Vector | GameObject): boolean {
+        if (target === undefined) return false;
 
-        return !traceResult;
+        const targetIsObj = target instanceof BaseGameObject;
+        const self = this.player;
+        return !doesHitLine(
+            this.game.grid,
+            this.getBodyInterface().getEyePosition(),
+            targetIsObj ? target.position : target,
+            tfBlockBullets(targetIsObj ? [self, target] : [self]),
+            self.layer,
+            Layers.Adjacent
+        );
     }
 
     override destroy(): void {

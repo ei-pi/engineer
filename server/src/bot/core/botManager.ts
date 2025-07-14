@@ -173,7 +173,7 @@ export class BotManager {
 
         if (bot.isFlaggedForUpdate()) {
             bot.flagForUpdate(false);
-            sumFrameTime = this._sumFrameTime * 1e3;
+            sumFrameTime = this._sumFrameTime;
 
             if (nbUpdateFrameLimit > 0) {
                 if (sumFrameTime < nbUpdateFrameLimit) {

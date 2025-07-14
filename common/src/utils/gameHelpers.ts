@@ -428,9 +428,7 @@ export function doesHitLine<
         if (!filter(object as unknown as WithHitbox<Mapping>)) continue;
 
         const rayRes = object.hitbox.intersectsLine(start, end);
-        if (!rayRes) continue;
-
-        return true;
+        if (rayRes !== null) return true;
     }
     return false;
 }

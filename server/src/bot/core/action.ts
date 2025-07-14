@@ -13,7 +13,7 @@ import { BotEventPropagator, type EventPropagator, type PlayerDamageEvent, type 
 import type { GameplayEntity, KnownEntity } from "./knownEntity";
 import { ASSERT } from "../../navigation/debug";
 
-const nbDebugBehavior = true;
+const nbDebugBehavior = false;
 
 /* eslint-disable @typescript-eslint/prefer-return-this-type */
 // why is eslint trigger-happy about this rule

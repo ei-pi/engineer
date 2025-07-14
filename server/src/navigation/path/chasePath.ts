@@ -194,9 +194,11 @@ export class ChasePath extends PathFollower {
             }
 
             if (isPath) {
-                Logger.log(
-                    `${this.navMesh.map.game.now} Bot #${bot.id}: REPATH`
-                );
+                if (nbDebugPath) {
+                    Logger.log(
+                        `${this.navMesh.map.game.now} Bot #${bot.id}: REPATH`
+                    );
+                }
 
                 this._lastPathSubject = subject;
 
@@ -215,9 +217,11 @@ export class ChasePath extends PathFollower {
                 this._failTimer.start(0.5 * bot.getRangeTo(subject));
                 bot.onMoveToFailure(this, MoveToFailureReason.NoPathExists);
 
-                Logger.log(
-                    `${this.navMesh.map.game.now} Bot #${bot.id}: REPATH FAILED`
-                );
+                if (nbDebugPath) {
+                    Logger.log(
+                        `${this.navMesh.map.game.now} Bot #${bot.id}: REPATH FAILED`
+                    );
+                }
 
                 // if the 'moveToFail' creates a new path, don't invalidate it
                 if (this.getAge() > 0) {
