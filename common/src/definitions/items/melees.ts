@@ -225,7 +225,7 @@ export const Melees = new InventoryItemDefinitions<MeleeDefinition>([
         piercingMultiplier: 1.5,
         radius: 2,
         swingSound: "heavy_swing",
-        offset: Vec.create(5.4, -0.5),
+        offset: Vec.create(5.2, -0.5),
         cooldown: 420,
         hitDelay: 180,
         fists: {
@@ -286,7 +286,7 @@ export const Melees = new InventoryItemDefinitions<MeleeDefinition>([
         iceMultiplier: 5,
         radius: 2.05,
         swingSound: "heavy_swing",
-        offset: Vec.create(5.4, -0.5),
+        offset: Vec.create(5.2, -0.5),
         cooldown: 420,
         hitDelay: 180,
         fists: {
@@ -1648,7 +1648,7 @@ export const Melees = new InventoryItemDefinitions<MeleeDefinition>([
         piercingMultiplier: 1,
         radius: 2.25,
         swingSound: "heavy_swing",
-        offset: Vec.create(5.4, -0.5),
+        offset: Vec.create(5.2, -0.5),
         fireMode: FireMode.Auto,
         cooldown: 800,
         hitDelay: 200,
