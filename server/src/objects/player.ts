@@ -56,6 +56,7 @@ import { ServerPerkManager } from "../inventory/perkManager";
 import { ServerStatusFxManager, type UpdatableStatusFXDefinition } from "../inventory/statusFxManager";
 import { ThrowableItem } from "../inventory/throwableItem";
 import type { Team } from "../team";
+import { serverWarn } from "../utils/serverHelpers";
 import { DeathMarker } from "./deathMarker";
 import { Emote } from "./emote";
 import { Explosion } from "./explosion";
@@ -888,11 +889,15 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
             ? this.activeItemIndex
             : this.inventory.weapons.findIndex(i => i === item);
 
+        // this happens if the item to be swapped isn't currently in the inventory
+        // in that case, we just take the first slot matching that item's type
         if (slot === -1) {
-            // this happens if the item to be swapped isn't currently in the inventory
-            // in that case, we just take the first slot matching that item's type
-            slot = GameConstants.player.inventorySlotTypings.filter(slot => slot === item.definition.defType)?.[0] ?? 0;
-            // and if we somehow don't have any matching slots, then someone's probably messing with us… fallback to slot 0 lol
+            slot = GameConstants.player.inventorySlotTypings.findIndex(slot => slot === item.definition.defType);
+        }
+
+        if (slot === -1) {
+            serverWarn(`Attempted to swap an item of invalid type ${DefinitionType[item.definition.defType]}`);
+            return;
         }
 
         const allWeapons = this.game.allLoots;
