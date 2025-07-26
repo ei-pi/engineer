@@ -28,7 +28,7 @@ import { pickRandomInArray, randomPointInsideCircle, randomRotation } from "@com
 import { SuroiByteStream } from "@common/utils/suroiByteStream";
 import { Vec, type Vector } from "@common/utils/vector";
 
-import type { TFTeamObj } from "@common/utils/tfTeam";
+import { type TFTeamObj } from "@common/utils/tfTeam";
 import type { WebSocket } from "uWebSockets.js";
 import type { MapWithParams } from "./config";
 import { Config } from "./config";
@@ -1064,9 +1064,27 @@ export class Game implements GameData {
             range = Numeric.clamp(options.rangeOverride, 0, range);
         }
 
+        if (range <= 0) {
+            const { onHitExplosion } = def;
+
+            if (onHitExplosion) {
+                this.addExplosion(
+                    onHitExplosion,
+                    options.position,
+                    shooter,
+                    options.layer,
+                    {
+                        weapon: source instanceof Explosion ? undefined : source,
+                        tfTeam: options.tfTeam,
+                        tfAttributes: options.tfAttributes
+                    }
+                );
+            }
+            return;
+        }
+
         if (
-            range <= 0
-            || this.pluginManager.emit("bullet_will_spawn", {
+            this.pluginManager.emit("bullet_will_spawn", {
                 source,
                 shooter,
                 options
