@@ -212,6 +212,8 @@ A wrench better suited at smacking others, so long as they don't have a Flare Gu
 
 ### Eureka Effect
 
+A teleporter-focused wrench that can be very flexible.
+
 ```diff
 + Press 'alt fire' to teleport to your Teleporter Exit (regardless of if it is active)
 + -50% construction & upgrade cost for teleporters (50 -> 25; 200 -> 100)
@@ -366,7 +368,7 @@ Damage modifiers only work against other players. This means that a Critical hit
 
 ### Critical hits (Crits)
 
-Deals triple damage. *Crit-boosted* players have special visual effects around them. Bullets, melee hits, and throwables can all be critical. Being "crit boosted" does not the damage from one's Sentry.
+Deals triple damage. *Crit-boosted* players have special visual effects around them. Bullets, melee hits, and throwables can all be critical. Being "crit boosted" does not increase the damage from one's Sentry.
 
 Note that Crits override minicrits.
 
@@ -380,13 +382,13 @@ Receive 35% more damage (Minicrit) from all sources (including things like bleed
 
 ### Bleeding
 
-Take 4 damage every 0.5 seconds. Upon hitting a bleeding target with the same weapon that caused the bleeding, the effect's duration is simply renewed. Thus, a single weapon cannot inflict more than one instance of bleed upon a single target. However, if a player is hit by two different bleed-inflicting weapons, both bleed effects will stack.
+Take 4 damage every 0.5 seconds (does not ignore armor). Upon hitting a bleeding target with the same weapon that caused the bleeding, the effect's duration is simply renewed. Thus, a single weapon cannot inflict more than one instance of bleed upon a single target. However, if a player is hit by two different bleed-inflicting weapons, both bleed effects will stack.
 
 Bleeding can be stopped either by waiting it out, or taking a bandage/medikit.
 
 ### Fire
 
-Similar to bleed, fire causes 4 damage every 0.5 seconds, and can be cured by using a bandage/medikit. It can also be cured by going into water for 1 second. Unlike bleed, fire cannot stack under any circumstance—being hit by multiple fire-inflicting weapons simply refreshes the duration of the fire.
+Similar to bleed, fire causes 4 damage every 0.5 seconds (does not ignore armor), and can be cured by using a bandage/medikit. It can also be cured by going into water for 1 second. Unlike bleed, fire cannot stack under any circumstance—being hit by multiple fire-inflicting weapons simply refreshes the duration of the fire.
 
 ### Speed boost
 
@@ -398,7 +400,7 @@ The Engineer's most defining trait: his buildings. Buildings do not take obstacl
 
 ### Teleporter
 
-Comprised of an entrance and exit, teleporters can instantly transport teammates across large distances. After using a teleporter, it needs to recharge for a short while. If an enemy player is standing on the teleporter exit and someone uses it, the enemy in question is killed. The teleporters are linked—you can repair one end by hitting the other, but if one teleporter is destroyed, the other end is downgraded back to level 1.
+Comprised of an entrance and exit, teleporters can instantly transport teammates across large distances. After using a teleporter, it needs to recharge for a short while. If an enemy player is standing on the teleporter exit and someone uses it, the enemy in question is killed. The teleporters are linked—you can repair/upgrade one end by hitting the other, but if one teleporter is destroyed, the other end is downgraded back to level 1.
 
 Each level of teleporter increases the teleporter's health and decreases the time needed to recharge (10s -> 5s -> 3s)
 
@@ -440,7 +442,7 @@ While constructing, buildings have their health scale from 1 to full health (exc
 
 ### Hauling & redeploying: moving that gear up
 
-If a building needs to be moved, it can be picked up by interacting with it. This will make you start *hauling* the building. While hauling, the only actions you are allowed to do are interacting with obstacles (doors, buttons, etc), switching scopes, and picking up/dropping loot (you cannot drop the Rescue Ranger while hauling though); it's therefore important to only haul buildings in the absence of threats. Hauling also slows one down by 10%;
+If a building needs to be moved, it can be picked up by interacting with it. This will make you start "*hauling*" the building. While hauling, the only actions you are allowed to do are interacting with obstacles (doors, buttons, etc), switching scopes, and picking up/dropping loot (you cannot drop the Rescue Ranger while hauling though); it's therefore important to only haul buildings in the absence of threats. Hauling also slows you down by 10%.
 
 Once a suitable new location is found, simply press the fire input (usually left-click) to place down the building, and it will start re-building itself up to the level it was at when picked up. The initial construction animation will be completed noticeably faster than when the building was first constructed, and can be sped up even further in the same way construction boosting works—however, the upgrade animations will play out normally, and cannot be sped up.
 
@@ -484,7 +486,7 @@ Here is a list of changes made to mechanics/items when porting them from TF2.
 - ### Metal generation
     Metal can be obtained from various sources in TF2. Apart from Dispensers (which take time to set up) and the Widowmaker (which is situational and risk/reward), there are also naturally spawning ammo packs and the ammo packs dropped by players on-death. The lack of these two things in suroi makes a metal economy very stringent—the Dispenser would automatically become the most important building, and being under 100 metal at any time would be dangerous, since you would not be able to replace a destroyed Dispenser and would thus have no way to regain metal, compromising the rest of your building-related operations.
 
-    Thus, to combat the greatly reduced general availability of metal, killing players instantly grants 100 metal to the killer. However, kills by non-wrangled Sentry Gun only award 50 metal. Downing a player (either yourself or with a Sentry) awards 25 metal. Destroying buildings awards no metal (may be subject to change).
+    Thus, to combat the greatly reduced general availability of metal, killing players instantly grants 100 metal to the killer. However, kills by non-wrangled Sentry Gun only award 50 metal. Downing a player (either yourself or with a Sentry) awards 25 metal. Destroying buildings grants metal based on the level of the building, and if you have no dispenser, you very slowly regenerate metal.
 
 - ### Other miscellaneous interactions with base game mechanics
     - Gas deals 3x damage to buildings, but only ramps up with respect to distance, not time (gas damage against players increases both with distance from safe zone & time spent in gas)
@@ -502,10 +504,10 @@ Here is a list of changes made to mechanics/items when porting them from TF2.
 
     However, in a top-down game, line-of-sight is a lot harder to gauge than in a first-person shooter. Not only that, the distance you can yoink a building in TF2 is theoretically infinite, whereas suroi is limited by whatever your scope happens to be.
 
-    To make the mechanic less annoying, this rule has been relaxed to only apply to trying to yoink buildings across non-adjacent layers. For example, standing in HQ's top floor, you will not be able to yoink a building outside on the ground. You will however be able to yoink a building in the staircase from anywhere on the second floor (provided you can see it in your 1x scope FoV).
+    To make the mechanic less annoying, this rule has been relaxed to only apply to trying to yoink buildings across non-adjacent layers. In other words, if you are on the same layer as your building, you may pick it up from anywhere (given, of course, that you have the required metal) For example, standing in HQ's top floor, you will not be able to yoink a building outside on the ground. You will however be able to yoink a building in the staircase from anywhere on the second floor (provided you can see it in your 1x scope FoV).
 
 - ### Projectile-firing weapons (Rescue Ranger, Pomson 6000, Flare Gun, Crusader's Crossbow)
-    These weapons fire projectiles in the original TF2, and we can translate their TF2 speed into suroi speed:
+    These weapons fire projectiles in TF2, and we can translate their TF2 speed into suroi speed:
 
     <table style="text-align: center">
         <thead>
@@ -718,7 +720,7 @@ Here is a list of changes made to mechanics/items when porting them from TF2.
         </tbody>
     </table>
 
-    Although it seems silly, it's also worth remembering that unlike players, buildings don't move at all, making them very easy to hit. Players can also heal way more efficiently than buildings, both with adrenaline and healing items—these methods aren't subject to reduction by the armor. Using a bandage while wearing full lvl 3 armor heals 57 eHP.
+    Although it seems silly, it's also worth remembering that unlike players, buildings don't move at all and have way larger hitboxes, making them very easy to hit. Players can also heal way more efficiently than buildings, both with adrenaline and healing items—these methods aren't subject to reduction by the armor. Using a bandage while wearing full lvl 3 armor heals 57 eHP.
 
     So for all those reasons, it was deemed unnecessary to make buildings take obstacle damage, since it would just make them too easy to destroy even when actively maintained (the stock wrench has a max healing rate of 127.5 HP/s).
 
@@ -788,7 +790,7 @@ Here is a list of changes made to mechanics/items when porting them from TF2.
 
     Looking at just the explosion damage alone (since shrapnel is not very reliable), most of these are already very high—two of them outright one-shot level 1 buildings. Then there's the fact that the two throwables are, compared to a Demoman's pills for example, longer-ranged (given a high scope), and much more spammable due to availability and carry capacity. For reference, the items made specifically for destroying buildings in TF2 deal around 110-120 damage, and the other explosives sit around 90-100. Looking at the weapons, the Firework Launcher stands out as being on-par with the aforementioned "anti-building" weapons: but as seen in the previous section, most weapons in this game are already really good at that. The opposite can be said of the USAS (and M590) which are probably among the worst weapons for dealing with buildings (and are properly "bad" at it) The last entry, the barrel, was really only included for additional reference: obviously, anyone who places a building close to a barrel is asking for trouble.
 
-    With all that in mind, grenades do reduced damage to buildings, whereas the USAS and M590M have damage bonuses against them. The Firework Launcher has a slight damage nerf, and all other explosions, being the result of naturally generated and unmoving phenomena, are unchanged.
+    With all that in mind, grenades do reduced damage to buildings, whereas the USAS and M590M have damage bonuses against them. The Firework Launcher has a slight damage nerf, and all other explosions—being the result of naturally generated and unmoving phenomena—are unchanged.
 
 - ### Building collisions
     In TF2, friendly buildings only have collisions if you are the one who built them—thus, it is possible to crouch inside of someone else's dispenser, thereby making enemy fire hit the dispenser instead of you. This is referred to as "dispenser armor". If translated to suroi as-is, a majority—if not all—of the character model would be hidden (especially with Dispensers).

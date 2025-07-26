@@ -760,15 +760,33 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
         this.images.tfPlacementHelper?.setVPos(
             Vec.scale(
                 Vec.add(
-                    this.position,
-                    Vec.fromPolar(this.rotation, TFConstants.placementOffset)
+                    Vec.scale(this.container.position, 1 / PIXI_SCALE),
+                    Vec.fromPolar(this.container.rotation, TFConstants.placementOffset)
                 ),
                 PIXI_SCALE
             )
         );
+
         if (this.teammateName) {
             this.teammateName.container.position = Vec.addComponent(this.container.position, 0, 95);
         }
+    }
+
+    override updateContainerRotation(): void {
+        super.updateContainerRotation();
+
+        if (this.destroyed) return;
+
+        this.images.tfPlacementHelper
+            ?.setVPos(
+                Vec.scale(
+                    Vec.add(
+                        Vec.scale(this.container.position, 1 / PIXI_SCALE),
+                        Vec.fromPolar(this.container.rotation, TFConstants.placementOffset)
+                    ),
+                    PIXI_SCALE
+                )
+            );
     }
 
     _lastUpdate = Date.now();
