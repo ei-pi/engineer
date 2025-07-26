@@ -1,17 +1,20 @@
 export const TFTeam = {
     RED: {
         imgSuffix: "red",
-        hue: 0
+        hue: 0,
+        secondaryHue: 30
     },
     BLU: {
         imgSuffix: "blu",
-        hue: 230
+        hue: 230,
+        secondaryHue: 210
     },
     FFA: {
         imgSuffix: "ffa",
-        hue: 60
+        hue: 60,
+        secondaryHue: 45
     }
-} as const satisfies Record<string, { readonly imgSuffix: string, readonly hue: number }>;
+} as const satisfies Record<string, { readonly imgSuffix: string, readonly hue: number, readonly secondaryHue: number }>;
 
 export type TFTeams = keyof typeof TFTeam;
 export type TFTeamObj = (typeof TFTeam)[TFTeams];

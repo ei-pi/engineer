@@ -10,7 +10,7 @@ import { pickRandomInArray, random, randomBoolean, randomFloat, randomPointInsid
 import { teamForIdx, TFTeam, withTeamName, type TFTeamObj } from "@common/utils/tfTeam";
 import { Vec, type Vector } from "@common/utils/vector";
 import { OutlineFilter } from "pixi-filters";
-import { Color, Graphics } from "pixi.js";
+import { Color, Graphics, type Filter } from "pixi.js";
 import { GameConsole } from "../console/gameConsole";
 import { Game } from "../game";
 import { ParticleManager, type ParticleOptions } from "../managers/particleManager";
@@ -1154,7 +1154,7 @@ export class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
             this.wranglerLaser.zIndex = bodyContainer.zIndex + 1;
             this.wranglerSpot.zIndex = bodyContainer.zIndex + 1;
 
-            bodyContainer.filters = this.container.filters;
+            bodyContainer.filters = this.container.filters as Filter[];
         }
 
         if (this.lastUpgradeUpdate !== undefined && this._adapter instanceof TFSentryUpgradeAnimator) {
@@ -1222,7 +1222,7 @@ export class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
         super.updateOutlineEffect();
 
         if (this._adapter !== undefined) {
-            this._adapter.bodyContainer.filters = this.container.filters;
+            this._adapter.bodyContainer.filters = this.container.filters as Filter[];
         }
     }
 

@@ -2734,7 +2734,7 @@ export const Guns = new InventoryItemDefinitions<GunDefinition>(([
             tracer: {
                 image: "firework_rocket_trail"
             },
-            trail: {
+            cgTrail: {
                 frame: "small_gas",
                 interval: 17,
                 amount: 5,
@@ -3160,17 +3160,18 @@ export const Guns = new InventoryItemDefinitions<GunDefinition>(([
                 color: 0xFFFFFF,
                 saturatedColor: 0xFFFFFF
             },
-            followTrail: {
-                offset: Vec.create(-3, 0),
-                jitter: 0.15,
-                lifetime: 400,
-                alpha: {
-                    start: 0.6,
-                    end: 0
+            rescueRangerTrail: {
+                pathJitter: {
+                    min: 0.1,
+                    max: 0.3
                 },
-                tint: {
-                    saturation: 65,
-                    lightness: 50
+                primary: {
+                    width: 1,
+                    saturation: 70,
+                    alpha: 0.6
+                },
+                secondary: {
+                    width: 0.3
                 }
             },
             noReflect: true

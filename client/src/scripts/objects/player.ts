@@ -483,6 +483,7 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
                                 layer: This.layer,
                                 onUpdate: (part, interp) => {
                                     if (interp < 0.5) {
+                                        // circular motion (orbit around player)
                                         interp *= 2;
 
                                         part.position = Vec.add(
@@ -495,6 +496,7 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
 
                                         part.alpha = interp * 0.8;
                                     } else {
+                                        // linear motion (follow tangent path)
                                         interp = 2 * (interp - 0.5);
                                         part.alpha = 0.8 * (1 - interp);
 
@@ -558,7 +560,6 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
                 active = false;
 
                 if (weaponImage !== undefined) {
-                    // @ts-expect-error pixi typings being wrong bruh (undefined & null are allowed as values)
                     weaponImage.filters = savedFilters;
 
                     if (savedFilters !== undefined) {

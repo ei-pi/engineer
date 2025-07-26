@@ -30,6 +30,10 @@ export type BaseBulletDefinition = {
      * No airblast & no Short Circuit
      */
     readonly noDeviate?: boolean
+    /**
+     * - `static`: search for files ending in `_red`, `_blu`, or `_ffa` for the corresponding team-colored versions
+     * - object: use these colors to tint the specified image according to the team
+     */
     readonly tfTeamSensitive?: "static" | {
         readonly color?: { readonly saturation: number, readonly lightness: number }
         readonly saturatedColor?: { readonly saturation: number, readonly lightness: number }
@@ -72,7 +76,13 @@ export type BaseBulletDefinition = {
         readonly saturatedColor?: number
     }
 
-    readonly trail?: {
+    /**
+     * Only appears with the "cooler graphics" setting enabled.
+     *
+     * This trail spawns particles at a fixed interval along a
+     * bullet's path, animating each particle
+     */
+    readonly cgTrail?: {
         readonly interval: number
         readonly amount?: number
         readonly frame: string
@@ -95,6 +105,12 @@ export type BaseBulletDefinition = {
         readonly tint: number
     }
 
+    /**
+     * Always appears (regardless of "cooler graphics"), similar in spirit
+     * to the cgTrail
+     *
+     * This trail spawns particles along the bullet's path and animates them
+     */
     readonly followTrail?: {
         readonly frame?: string | readonly string[]
         readonly offset?: Vector
@@ -119,6 +135,67 @@ export type BaseBulletDefinition = {
             readonly ease?: keyof typeof EaseFunctions
         }
         readonly tint: number | { readonly saturation: number, readonly lightness: number }
+    }
+
+    /**
+     * Rescue Ranger–like trail
+     *
+     * This trail echoes the bullet's path with a pair of colored lines
+     */
+    readonly rescueRangerTrail?: {
+        /**
+         * Expressed in absolute value (aka "1" means "±1")
+         *
+         * 0 makes the trail exactly follow the bullet's path
+         */
+        readonly pathJitter?: {
+            readonly min: number
+            readonly max: number
+        }
+        readonly primary: {
+            /**
+             * `undefined` -> "use tf team color"
+             */
+            readonly hue?: number
+            /**
+             * @default 100
+             */
+            readonly saturation?: number
+            /**
+             * @default 50
+             */
+            readonly lightness?: number
+            /**
+             * @default 1
+             */
+            readonly alpha?: number
+            /**
+             * Expressed in game units
+             */
+            readonly width: number
+        }
+        readonly secondary: {
+            /**
+             * `undefined` -> "use tf team secondary hue"
+             */
+            readonly hue?: number
+            /**
+             * @default 100
+             */
+            readonly saturation?: number
+            /**
+             * @default 50
+             */
+            readonly lightness?: number
+            /**
+             * @default 1
+             */
+            readonly alpha?: number
+            /**
+             * Expressed in game units
+             */
+            readonly width: number
+        }
     }
 } & ({
     readonly onHitExplosion?: never
