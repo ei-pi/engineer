@@ -1,7 +1,7 @@
 import type { Layer } from "@common/constants";
 import { AnimationType, GameConstants, InputActions, ObjectCategory, PlayerActions, SpectateActions } from "@common/constants";
 import type { BadgeDefinition } from "@common/definitions/badges";
-import { Emotes, type EmoteDefinition } from "@common/definitions/emotes";
+import { EmoteCategory, Emotes, type EmoteDefinition } from "@common/definitions/emotes";
 import { Ammos } from "@common/definitions/items/ammos";
 import { Armors, ArmorType } from "@common/definitions/items/armors";
 import { Backpacks } from "@common/definitions/items/backpacks";
@@ -35,7 +35,7 @@ import { CircleHitbox, RectangleHitbox, type Hitbox } from "@common/utils/hitbox
 import { adjacentOrEqualLayer } from "@common/utils/layer";
 import { Angle, Collision, Geometry, HALF_PI, Numeric } from "@common/utils/math";
 import { removeFrom, type Mutable, type SDeepMutable, type Timeout } from "@common/utils/misc";
-import { DefinitionType, ItemType, type EventModifiers, type ExtendedWearerAttributes, type ReferenceTo, type ReifiableDef, type WearerAttributes } from "@common/utils/objectDefinitions";
+import { DefinitionType, type EventModifiers, type ExtendedWearerAttributes, type ReferenceTo, type ReifiableDef, type WearerAttributes } from "@common/utils/objectDefinitions";
 import type { FullData } from "@common/utils/objectsSerializations";
 import { pickRandomInArray, randomPointInsideCircle, weightedRandom } from "@common/utils/random";
 import { SuroiByteStream } from "@common/utils/suroiByteStream";
@@ -736,12 +736,12 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
                 kills?: string
             ): void => {
                 const weaponDef = Loots.fromStringSafe<GunDefinition | MeleeDefinition>(weaponName);
-                let itemType: ItemType;
+                let defType: DefinitionType;
 
                 if (
                     weaponDef === undefined // no such item
-                    || ![ItemType.Gun, ItemType.Melee].includes(itemType = weaponDef.itemType) // neither gun nor melee
-                    || GameConstants.player.inventorySlotTypings[slot] !== itemType // invalid type
+                    || ![DefinitionType.Gun, DefinitionType.Melee].includes(defType = weaponDef.defType) // neither gun nor melee
+                    || GameConstants.player.inventorySlotTypings[slot] !== defType // invalid type
                 ) return;
 
                 this.inventory.addOrReplaceWeapon(slot, weaponDef);
@@ -825,33 +825,33 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
         inventory.throwableItemMap.get(idString)!.count = inventory.items.getItem(idString);
     }
 
-    private static readonly _weaponSwapWeights: Partial<Record<ItemType, Partial<Record<Tier, number>>>> = {
-        [ItemType.Gun]: {
+    private static readonly _weaponSwapWeights: Partial<Record<DefinitionType, Partial<Record<Tier, number>>>> = {
+        [DefinitionType.Gun]: {
             [Tier.S]: 0.15,
             [Tier.A]: 0.2,
             [Tier.B]: 0.5,
             [Tier.C]: 0.818,
             [Tier.D]: 0.182
         },
-        [ItemType.Melee]: {
+        [DefinitionType.Melee]: {
             [Tier.S]: 0.125,
             [Tier.A]: 0.5,
             [Tier.B]: 0.4,
             [Tier.C]: 0.4,
             [Tier.D]: 0.2
         },
-        [ItemType.Throwable]: {
+        [DefinitionType.Throwable]: {
             [Tier.S]: 0.4,
             [Tier.C]: 1,
             [Tier.D]: 0.5
         }
     };
 
-    private static readonly _weaponTiersCache: Partial<Record<ItemType, Partial<Record<Tier, WeaponDefinition[]>>>> = {};
+    private static readonly _weaponTiersCache: Partial<Record<DefinitionType, Partial<Record<Tier, WeaponDefinition[]>>>> = {};
 
     tryRefund(item: InventoryItem = this.activeItem): void {
         if (
-            item.category !== ItemType.Gun
+            item.category !== DefinitionType.Gun
             || item.owner !== this
             || item.definition.bulletCount !== 1
             || !this.inventory.weapons.includes(item)
@@ -891,7 +891,7 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
         if (slot === -1) {
             // this happens if the item to be swapped isn't currently in the inventory
             // in that case, we just take the first slot matching that item's type
-            slot = GameConstants.player.inventorySlotTypings.filter(slot => slot === item.definition.itemType)?.[0] ?? 0;
+            slot = GameConstants.player.inventorySlotTypings.filter(slot => slot === item.definition.defType)?.[0] ?? 0;
             // and if we somehow don't have any matching slots, then someone's probably messing with us… fallback to slot 0 lol
         }
 
@@ -915,7 +915,7 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
             : spawnable.forType(type).filter(item => !item.noSwap);
 
         const chosenItem = pickRandomInArray<WeaponDefinition>(
-            type === ItemType.Throwable
+            type === DefinitionType.Throwable
                 ? potentials.filter(
                     ({ idString: thr }) => (items.hasItem(thr) ? items.getItem(thr) : 0) < maxCapacity[thr]
                 )
@@ -923,8 +923,8 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
         );
         if (chosenItem === undefined) return;
 
-        switch (chosenItem.itemType) { // chosenItem.itemType === type, but the former helps ts narrow chosenItem's type
-            case ItemType.Gun: {
+        switch (chosenItem.defType) { // chosenItem.defType === type, but the former helps ts narrow chosenItem's type
+            case DefinitionType.Gun: {
                 this.action?.cancel();
 
                 const { capacity, ammoType, ammoSpawnAmount, summonAirdrop } = chosenItem;
@@ -943,12 +943,12 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
                 break;
             }
 
-            case ItemType.Melee: {
+            case DefinitionType.Melee: {
                 inventory.replaceWeapon(slot, chosenItem, force);
                 break;
             }
 
-            case ItemType.Throwable: {
+            case DefinitionType.Throwable: {
                 const { idString } = chosenItem;
 
                 const count = items.hasItem(idString) ? items.getItem(idString) : 0;
@@ -974,7 +974,7 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
 
                 item.count = newCount;
 
-                const slot = inventory.slotsByItemType[ItemType.Throwable]?.[0];
+                const slot = inventory.slotsByDefType[DefinitionType.Throwable]?.[0];
 
                 if (slot !== undefined && !inventory.hasWeapon(slot)) {
                     inventory.replaceWeapon(slot, item, force);
@@ -1082,9 +1082,10 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
 
         if (!isValid) return;
 
-        if (("itemType" in source)
-            && (source.itemType === ItemType.Ammo || source.itemType === ItemType.Healing)
-            && !this.game.teamMode) return;
+        if (
+            source.category === EmoteCategory.Team
+            && !this.game.teamMode
+        ) return;
 
         const indexOf = this.loadout.emotes.indexOf(source);
         if (!isFromServer && (indexOf < 0 || indexOf > 3)) return;
@@ -2990,7 +2991,7 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
         const old = this.backEquippedMelee?.idString;
         this.backEquippedMelee = this.inventory.weapons.find(w => {
             return w
-                && w.definition.itemType === ItemType.Melee
+                && w.definition.defType === DefinitionType.Melee
                 && w.definition.onBack
                 && w !== this.activeItem;
         })?.definition as MeleeDefinition | undefined;
@@ -3248,7 +3249,7 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
             if (count > 0) {
                 if (def.noDrop || ("ephemeral" in def && def.ephemeral)) continue;
 
-                if (def.itemType === ItemType.Ammo && count !== Infinity) {
+                if (def.defType === DefinitionType.Ammo && count !== Infinity) {
                     let left = count;
                     let subtractAmount = 0;
 
@@ -3266,8 +3267,8 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
         }
 
         // Drop equipment
-        for (const itemType of ["helmet", "vest", "backpack"] as const) {
-            const item = this.inventory[itemType];
+        for (const defType of ["helmet", "vest", "backpack"] as const) {
+            const item = this.inventory[defType];
             if (item && !item.noDrop) {
                 this.game.addLoot(item, position, layer);
             }
@@ -3567,7 +3568,7 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
                             || this.tfChargingShot
                             || pdaActive
                             || eeTeleporting
-                        ) && action.item.itemType !== ItemType.Scope
+                        ) && action.item.defType !== DefinitionType.Scope
                     ) break;
 
                     inventory.useItem(action.item);
@@ -3611,7 +3612,7 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
                 }
                 case InputActions.DropItem: {
                     if (eeTeleporting) break;
-                    if (!this.game.teamMode && action.item.itemType !== ItemType.Perk) break;
+                    if (!this.game.teamMode && action.item.defType !== DefinitionType.Perk) break;
                     this.action?.cancel();
                     inventory.dropItem(action.item);
                     break;
@@ -3675,7 +3676,7 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
                             && adjacentOrEqualLayer(this.layer, object.layer)
                             && !(
                                 isLoot
-                                && [ItemType.Throwable, ItemType.Gun].includes(object.definition.itemType)
+                                && [DefinitionType.Throwable, DefinitionType.Gun].includes(object.definition.defType)
                                 && this.perks.hasItem(PerkIds.Lycanthropy)
                             )
                         ) {
@@ -3828,13 +3829,13 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
         if (data.spawnLootType) {
             const def = data.spawnLootType;
             let count = 1;
-            switch (def.itemType) {
-                case ItemType.Healing:
-                case ItemType.Ammo:
-                case ItemType.Throwable:
+            switch (def.defType) {
+                case DefinitionType.HealingItem:
+                case DefinitionType.Ammo:
+                case DefinitionType.Throwable:
                     count = this.inventory.backpack.maxCapacity[def.idString] ?? 1;
                     break;
-                case ItemType.Gun: {
+                case DefinitionType.Gun: {
                     const { ammoType, ammoSpawnAmount } = def;
 
                     if (ammoSpawnAmount > 1) {

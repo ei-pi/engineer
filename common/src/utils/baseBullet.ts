@@ -9,7 +9,7 @@ import type { CommonGameObject } from "./gameObject";
 import type { Hitbox } from "./hitbox";
 import { adjacentOrEqualLayer, equivLayer } from "./layer";
 import { Collision, Geometry, Numeric, type EaseFunctions, type IntersectionResponse } from "./math";
-import { ItemType, type ReferenceTo, type ReifiableDef } from "./objectDefinitions";
+import { DefinitionType, type ReferenceTo, type ReifiableDef } from "./objectDefinitions";
 import type { SuroiByteStream } from "./suroiByteStream";
 import { idxOfTeam, teamForIdx, type TFTeamObj } from "./tfTeam";
 import { Vec, type Vector } from "./vector";
@@ -397,7 +397,7 @@ export class BaseBullet {
                 const activeDef = object.activeItemDefinition;
                 const backDef = object.backEquippedMelee;
 
-                if (activeDef.itemType === ItemType.Melee && activeDef.reflectiveSurface) {
+                if (activeDef.defType === DefinitionType.Melee && activeDef.reflectiveSurface) {
                     const intersection = getIntersection(activeDef.reflectiveSurface);
                     if (intersection) {
                         collisions.push({

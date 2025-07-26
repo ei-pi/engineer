@@ -23,7 +23,7 @@ import { equalLayer } from "@common/utils/layer";
 import { ColorStyles, Logger, styleText } from "@common/utils/logging";
 import { Angle, Collision, Geometry, Numeric, Statistics } from "@common/utils/math";
 import { removeFrom, Timeout } from "@common/utils/misc";
-import { ItemType, type ReferenceTo, type ReifiableDef } from "@common/utils/objectDefinitions";
+import { DefinitionType, type ReferenceTo, type ReifiableDef } from "@common/utils/objectDefinitions";
 import { pickRandomInArray, randomPointInsideCircle, randomRotation } from "@common/utils/random";
 import { SuroiByteStream } from "@common/utils/suroiByteStream";
 import { Vec, type Vector } from "@common/utils/vector";
@@ -122,7 +122,7 @@ export class Game implements GameData {
             this._valueCache = undefined;
         }
 
-        values(): IterableIterator<T> {
+        values(): SetIterator<T> {
             const iterator = this.values();
             this._valueCache ??= Array.from(iterator);
 
@@ -430,9 +430,9 @@ export class Game implements GameData {
 
             if (
                 onHitProjectile
-                && !(
-                    "definition" in object
-                    && (object.definition.noCollisions || object.definition.noBulletCollision)
+                && (
+                    object.isPlayer
+                    || (!object.isProjectile && !(object.definition.noCollisions || object.definition.noBulletCollision))
                 )
             ) {
                 const proj = this.addProjectile({
@@ -795,7 +795,7 @@ export class Game implements GameData {
         player.isMobile = packet.isMobile;
         const skin = packet.skin;
         if (
-            skin.itemType === ItemType.Skin
+            skin.defType === DefinitionType.Skin
             && !skin.hideFromLoadout
             && (
                 skin.rolesRequired === undefined

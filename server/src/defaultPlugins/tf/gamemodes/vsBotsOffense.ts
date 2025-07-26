@@ -1,6 +1,6 @@
 import { GasState } from "@common/constants";
 import { Logger } from "@common/utils/logging";
-import { ItemType } from "@common/utils/objectDefinitions";
+import { DefinitionType } from "@common/utils/objectDefinitions";
 import { TFTeam } from "@common/utils/tfTeam";
 import { Vec } from "@common/utils/vector";
 import { exec } from "node:child_process";
@@ -16,7 +16,7 @@ export function vsBotsOffense(driver: TFDriver): void {
     let playerCount = 0;
     let setupStarted = false;
 
-    disableLootDrop(driver, [ItemType.Gun, ItemType.Melee, ItemType.Throwable, ItemType.Healing]);
+    disableLootDrop(driver, [DefinitionType.Gun, DefinitionType.Melee, DefinitionType.Throwable, DefinitionType.HealingItem]);
 
     driver.on("player_did_connect", p => {
         const mapHalf = Vec.create(game.map.width / 2, game.map.height / 2);

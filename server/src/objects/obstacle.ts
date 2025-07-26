@@ -5,7 +5,7 @@ import type { Orientation, Variation } from "@common/typings";
 import { calculateDoorHitboxes, resolveStairInteraction } from "@common/utils/gameHelpers";
 import { CircleHitbox, RectangleHitbox, type Hitbox } from "@common/utils/hitbox";
 import { Angle } from "@common/utils/math";
-import { ItemType, NullString, type ReifiableDef } from "@common/utils/objectDefinitions";
+import { DefinitionType, NullString, type ReifiableDef } from "@common/utils/objectDefinitions";
 import type { FullData } from "@common/utils/objectsSerializations";
 import { Vec, type Vector } from "@common/utils/vector";
 import type { Game } from "../game";
@@ -172,12 +172,12 @@ export class Obstacle extends BaseGameObject.derive(ObjectCategory.Obstacle) {
                 definition.impenetrable
                 && (!(
                     (
-                        weaponDef?.itemType === ItemType.Melee
+                        weaponDef?.defType === DefinitionType.Melee
                         && weaponDef.piercingMultiplier !== undefined
                     )
                     || source instanceof Obstacle
                 )
-                || (weaponDef?.itemType === ItemType.Melee && definition.material === "stone" && !weaponDef?.stonePiercing))
+                || (weaponDef?.defType === DefinitionType.Melee && definition.material === "stone" && !weaponDef?.stonePiercing))
             )
             || this.game.pluginManager.emit("obstacle_will_damage", {
                 obstacle: this,

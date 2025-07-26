@@ -18,7 +18,7 @@ import type { ReportData } from "@common/packets/reportPacket";
 import type { PlayerData, UpdateDataCommon } from "@common/packets/updatePacket";
 import { Numeric } from "@common/utils/math";
 import { ExtendedMap, Queue } from "@common/utils/misc";
-import { DefinitionType, ItemType, ItemVisibility, type ReferenceTo } from "@common/utils/objectDefinitions";
+import { DefinitionType, ItemVisibility, type ReferenceTo } from "@common/utils/objectDefinitions";
 import { Vec, type Vector } from "@common/utils/vector";
 import $ from "jquery";
 import { Color } from "pixi.js";
@@ -954,7 +954,7 @@ class UIManagerClass {
                 .css("color", count > 0 ? "inherit" : "red");
 
             let showReserve = false;
-            if (activeWeapon.definition.itemType === ItemType.Gun) {
+            if (activeWeapon.definition.defType === DefinitionType.Gun) {
                 const ammoType = activeWeapon.definition.ammoType;
                 let totalAmmo: number | string = ClientPerkManager.hasItem(PerkIds.InfiniteAmmo)
                     ? "∞"
@@ -980,7 +980,7 @@ class UIManagerClass {
             }
 
             if (InputManager.isMobile) {
-                this.ui.reloadIcon.toggle(activeWeapon.definition.itemType !== ItemType.Throwable);
+                this.ui.reloadIcon.toggle(activeWeapon.definition.defType !== DefinitionType.Throwable);
             }
         }
 
@@ -1053,14 +1053,14 @@ class UIManagerClass {
             const idString = definition?.idString;
             tfMetalSensitive ||= (definition?.tfMetalSensitive ?? false);
             tfRevengeSensitive ||= (definition?.tfRevengeSensitive ?? false);
-            Game.activePlayerHasWrench ||= (definition?.itemType === ItemType.Melee && (definition.tfIsWrench ?? false));
+            Game.activePlayerHasWrench ||= (definition?.defType === DefinitionType.Melee && (definition.tfIsWrench ?? false));
 
             if (idString !== cache.idString || isNew) {
                 didIdCacheChange = true;
                 cache.idString = idString;
 
                 if (definition !== undefined) {
-                    const isGun = definition.itemType === ItemType.Gun;
+                    const isGun = definition.defType === DefinitionType.Gun;
                     const color = isGun
                         ? Ammos.fromString(definition.ammoType).characteristicColor
                         : { hue: 0, saturation: 0, lightness: 0 };
@@ -1078,7 +1078,7 @@ class UIManagerClass {
                         });
 
                     itemName.text(
-                        definition.itemType === ItemType.Gun && definition.isDual
+                        definition.defType === DefinitionType.Gun && definition.isDual
                             ? getTranslatedString(
                                 "dual_template",
                                 { gun: getTranslatedString(definition.singleVariant as TranslationKeys) }
@@ -1102,7 +1102,7 @@ class UIManagerClass {
                         let frame = definition.idString;
                         if (
                             ClientPerkManager.hasItem(PerkIds.PlumpkinBomb)
-                            && definition.itemType === ItemType.Throwable
+                            && definition.defType === DefinitionType.Throwable
                             && !definition.noSkin
                         ) {
                             frame += "_halloween";
@@ -1221,13 +1221,13 @@ class UIManagerClass {
             itemSlot.toggleClass("has-item", isPresent);
 
             if (
-                (itemDef.itemType === ItemType.Ammo || itemDef.itemType === ItemType.Healing)
+                (itemDef.defType === DefinitionType.Ammo || itemDef.defType === DefinitionType.HealingItem)
                 && itemDef.visibility === ItemVisibility.IfPresent
             ) {
                 itemSlot.css("visibility", isPresent ? "visible" : "hidden");
             }
 
-            if (itemDef.itemType === ItemType.Scope && !UI_DEBUG_MODE) {
+            if (itemDef.defType === DefinitionType.Scope && !UI_DEBUG_MODE) {
                 itemSlot.toggle(isPresent).removeClass("active");
             }
         }
@@ -1440,15 +1440,12 @@ class UIManagerClass {
         const gotKillCredit = activeId === (creditedId ?? attackerId);
         const grenadeImpactKill = (
             weaponPresent
-            && weaponUsed.defType !== DefinitionType.Explosion
-            && weaponUsed.defType !== DefinitionType.TFBuilding
-            && weaponUsed.itemType === ItemType.Throwable
+            && weaponUsed.defType === DefinitionType.Throwable
         )
             ? getTranslatedString("kf_impact_of")
             : "";
         const noisy = weaponPresent
-            && "itemType" in weaponUsed
-            && weaponUsed.itemType === ItemType.Melee
+            && weaponUsed.defType === DefinitionType.Melee
             && weaponUsed.noisy;
         let weaponName: string | undefined;
         const weapon = weaponPresent ? `${grenadeImpactKill}${(weaponName = getTranslatedString(weaponUsed.idString as TranslationKeys)) === weaponUsed.idString ? weaponUsed.name : weaponName}` : "";
