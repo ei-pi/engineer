@@ -118,11 +118,6 @@ type CommonObstacleDefinition = ObjectDefinition & {
         }
     }
 
-    readonly wall?: {
-        readonly color: number
-        readonly borderColor: number
-    }
-
     readonly spawnMode?: MapObjectSpawnMode
     readonly tint?: number
     readonly particlesOnDestroy?: ReferenceTo<SyncedParticleDefinition>
@@ -227,7 +222,6 @@ type WallGphxMixin = {
     readonly wall: {
         readonly color: number
         readonly borderColor: number
-        readonly rounded?: boolean
     }
     readonly hitbox: RectangleHitbox
 } | { readonly useWallGphx?: false };

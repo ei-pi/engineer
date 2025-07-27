@@ -109,7 +109,7 @@ export class Obstacle extends BaseGameObject.derive(ObjectCategory.Obstacle) {
 
             this.variation = full.variation;
 
-            if (definition.graphics?.length && !this.graphics) {
+            if (definition.graphics?.length && this.graphics === undefined) {
                 this.graphics = new Graphics();
                 this.graphics.zIndex = definition.graphicsZIndex ?? ZIndexes.ObstaclesLayer1;
                 for (const graphics of definition.graphics) {
@@ -119,15 +119,15 @@ export class Obstacle extends BaseGameObject.derive(ObjectCategory.Obstacle) {
                     this.graphics.fill(graphics.color);
                 }
                 this.container.addChild(this.graphics);
-            } else if (definition.wall) {
+            } else if (definition.useWallGphx) {
                 const { color, borderColor } = definition.wall;
-                const dimensions = (definition.hitbox as RectangleHitbox).clone();
-                dimensions.scale(PIXI_SCALE);
+                const dimensions = definition.hitbox.scale(PIXI_SCALE);
                 const { x, y } = dimensions.min;
                 const [w, h] = [dimensions.max.x - x, dimensions.max.y - y];
                 const s = WALL_STROKE_WIDTH;
-                this.graphics = new Graphics()
-                    .rect(x, y, w, h)
+                this.graphics ??= new Graphics();
+
+                this.graphics.rect(x, y, w, h)
                     .fill({ color: borderColor })
                     .roundRect(x + s, y + s, w - s * 2, h - s * 2, s)
                     .fill({ color });
@@ -448,7 +448,7 @@ export class Obstacle extends BaseGameObject.derive(ObjectCategory.Obstacle) {
         if (
             definition.invisible
             || (this.dead && definition.noResidue)
-            || (!this.dead && (definition.graphics || definition.wall))
+            || (!this.dead && (definition.graphics || definition.useWallGphx))
         ) {
             this.image.setVisible(false);
             return;
