@@ -247,15 +247,13 @@ type SimpleCVarMapping = {
             } & (
                 {
                     readonly changeListeners: CVarChangeListener<Val> | Array<CVarChangeListener<Val>>
-                } |
-                {
+                } | {
                     readonly changeListeners?: never
                 }
             ) & (
                 {
                     readonly flags: Partial<CVarFlags>
-                } |
-                {
+                } | {
                     readonly flags?: never
                 }
             )

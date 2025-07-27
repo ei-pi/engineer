@@ -1,4 +1,5 @@
-import { AnimationType, GameConstants, InputActions, Layer, ObjectCategory, PlayerActions, SpectateActions, ZIndexes } from "@common/constants";
+import type { Layer } from "@common/constants";
+import { AnimationType, GameConstants, InputActions, ObjectCategory, PlayerActions, SpectateActions, ZIndexes } from "@common/constants";
 import type { EmoteDefinition } from "@common/definitions/emotes";
 import { Ammos } from "@common/definitions/items/ammos";
 import type { ArmorDefinition } from "@common/definitions/items/armors";
@@ -88,8 +89,8 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
         vest?: ArmorDefinition
         backpack: BackpackDefinition
     } = {
-            backpack: Loots.fromString("bag")
-        };
+        backpack: Loots.fromString("bag")
+    };
 
     distTraveled = 0;
 

@@ -1,7 +1,8 @@
 import type { ModeName } from "@common/definitions/modes";
 import { HitboxType, type Hitbox } from "@common/utils/hitbox";
 import { Vec, type Vector } from "@common/utils/vector";
-import { Assets, Graphics, RendererType, Sprite, Spritesheet, Texture, type ColorSource, type Renderer, type WebGLRenderer } from "pixi.js";
+import type { ColorSource, Graphics, Renderer, WebGLRenderer } from "pixi.js";
+import { Assets, RendererType, Sprite, Spritesheet, Texture } from "pixi.js";
 import type { ImageSpritesheetImporter } from "../../../vite/plugins/image-spritesheet-plugin";
 import { UIManager } from "../managers/uiManager";
 import { PIXI_SCALE } from "./constants";

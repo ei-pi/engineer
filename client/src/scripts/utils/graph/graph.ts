@@ -207,6 +207,8 @@ export abstract class BaseGraph<DataType extends readonly any[], Stats extends o
         textOptions: DeepPartial<TextOptions> = {},
         { x: forceX, y: forceY }: Partial<Vector> = {}
     ): this {
+        // why is it even choosing this overload, wtf
+        // eslint-disable-next-line @typescript-eslint/no-deprecated
         const text = new Text(mergeDeep({}, defaultLabelTextOptions, textOptions));
         this.container.addChild(text);
         this._labels.push({ text, updateText, forceX, forceY });
@@ -444,6 +446,8 @@ export class SegmentedBarGraph extends SVSGraph<readonly [number, readonly numbe
 
         this.legend = new Container({
             children: [...this._segmentSpec, { name: "total", color: this.fill.color, alpha: this.fill.alpha }].map(
+                // why is it even choosing this overload, wtf
+                // eslint-disable-next-line @typescript-eslint/no-deprecated
                 (spec, i) => new Text(
                     mergeDeep(
                         {},
