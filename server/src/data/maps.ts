@@ -1295,6 +1295,8 @@ const maps = {
                 box: 50,
                 pine_tree: 30,
                 regular_crate: 75,
+                tf_engineer_crate: 5,
+                tf_weapon_crate: 10,
                 fridge: 40,
                 flint_crate: 12,
                 aegis_crate: 12,
