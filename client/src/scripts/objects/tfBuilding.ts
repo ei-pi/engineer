@@ -10,7 +10,7 @@ import { pickRandomInArray, random, randomBoolean, randomFloat, randomPointInsid
 import { teamForIdx, TFTeam, withTeamName, type TFTeamObj } from "@common/utils/tfTeam";
 import { Vec, type Vector } from "@common/utils/vector";
 import { OutlineFilter } from "pixi-filters";
-import { Color, Graphics, type Filter } from "pixi.js";
+import { Color, Graphics, GraphicsPath, type Filter } from "pixi.js";
 import { GameConsole } from "../console/gameConsole";
 import { Game } from "../game";
 import { ParticleManager, type ParticleOptions } from "../managers/particleManager";
@@ -1751,20 +1751,17 @@ export class TFDispenser extends TFBuilding<TFBuildingType.Dispenser> {
                 trailPoints.push(Vec.rotate(Vec.create(particleX, particleY), this.rotation));
             }
 
-            gpxo.moveTo(eiii_03x, eiii_03y)
+            const beam = new GraphicsPath()
+                .moveTo(eiii_03x, eiii_03y)
                 .bezierCurveTo(
                     eii_13x, eii_13y,
                     ei_23x, ei_23y,
                     siii_03x, siii_03y,
                     10
                 );
-            gpxi.moveTo(eiii_03x, eiii_03y)
-                .bezierCurveTo(
-                    eii_13x, eii_13y,
-                    ei_23x, ei_23y,
-                    siii_03x, siii_03y,
-                    10
-                );
+
+            gpxo.path(beam);
+            gpxi.path(beam);
         }
 
         if (
