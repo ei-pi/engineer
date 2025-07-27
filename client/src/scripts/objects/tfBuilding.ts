@@ -2,7 +2,9 @@ import { ObjectCategory, PlayerActions, ZIndexes } from "@common/constants";
 import { MaterialSounds } from "@common/definitions/obstacles";
 import { TFBuildings, tfSentryBulletWrangled, type TFBuildingDataMap, type TFBuildingDefinitionSpecific, type TFBuildingLevelData, type TFBuildingNetData } from "@common/definitions/tf/tfBuildings";
 import { TFBuildingType, TFConstants, TFDispenserConstants, TFSentryConstants, TFSentryState, TFTeleporterConstants, TFTeleporterState } from "@common/definitions/tf/tfConstants";
+import { raycastSolids } from "@common/utils/gameHelpers";
 import { RectangleHitbox, type Hitbox } from "@common/utils/hitbox";
+import { adjacentOrEquivLayer } from "@common/utils/layer";
 import { Angle, EaseFunctions, Geometry, Numeric, PI, π } from "@common/utils/math";
 import type { Mutable, Timeout } from "@common/utils/misc";
 import { DefinitionType } from "@common/utils/objectDefinitions";
@@ -1263,25 +1265,48 @@ export class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
     protected _aimLaser(): void {
         if (this.specificData.aimPoint === undefined) return;
 
-        const laserOrigin = Vec.scale(Vec.add(
+        const laserOrigin = Vec.add(
             this.position,
             Vec.rotate(this.levelData.laserSpot, this.specificData.angle + this.rotation)
-        ), PIXI_SCALE);
-        const aimPoint = Vec.scale(this.specificData.aimPoint, PIXI_SCALE);
+        );
+        const aimPoint = this.specificData.aimPoint;
+
+        const laserPoint = raycastSolids(
+            Game.grid.pool,
+            laserOrigin,
+            aimPoint,
+            object => {
+                if (!adjacentOrEquivLayer(object, this.layer)) return false;
+
+                if (
+                    object.isObstacle && (
+                        object.definition.noCollisions
+                        || object.definition.isStair
+                    )
+                ) return false;
+
+                return true;
+            }
+        )?.position ?? aimPoint;
+
+        laserOrigin.x *= PIXI_SCALE;
+        laserOrigin.y *= PIXI_SCALE;
+        laserPoint.x *= PIXI_SCALE;
+        laserPoint.y *= PIXI_SCALE;
 
         this.wranglerLaser.position = laserOrigin;
 
         this.wranglerLaser.scale.x = Geometry.distance(
             laserOrigin,
-            aimPoint
+            laserPoint
         ) / 100;
 
         this.wranglerLaser.rotation = Math.atan2(
-            aimPoint.y - laserOrigin.y,
-            aimPoint.x - laserOrigin.x
+            laserPoint.y - laserOrigin.y,
+            laserPoint.x - laserOrigin.x
         );
 
-        this.wranglerSpot.position = aimPoint;
+        this.wranglerSpot.position = laserPoint;
     }
 
     startWrangle(): void {
