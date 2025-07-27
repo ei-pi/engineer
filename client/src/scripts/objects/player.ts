@@ -1360,10 +1360,10 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
             this.activeItem = activeItem;
 
             const skinID = skin.idString;
-            if (this.isActivePlayer) {
+            if (this.isActivePlayer && UIManager.skinID !== skinID) {
                 UIManager.skinID = skinID;
                 UIManager.weaponCache[2] = undefined; // invalidate melee cache so fists in inventory update
-                UIManager.updateWeapons();
+                UIManager.updateSlot(2);
             }
             this._skin = skinID;
             const skinDef = Loots.fromString<SkinDefinition>(skinID);
