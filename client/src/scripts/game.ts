@@ -874,19 +874,20 @@ export const Game = new (class Game {
             );
         }
 
+        const hideEmotes = GameConsole.getBuiltInCVar("cv_hide_emotes");
         for (const emote of updateData.emotes ?? []) {
             if (
-                GameConsole.getBuiltInCVar("cv_hide_emotes")
+                hideEmotes
                 && emote.definition.category !== EmoteCategory.Team // Never hide team emotes (ammo & healing items)
-            ) break;
+            ) continue;
 
             const player = grid.pool.get(emote.playerID);
-            if (player?.isPlayer) {
-                player.showEmote(emote.definition);
-            } else {
+            if (!player?.isPlayer) {
                 console.warn(`Tried to emote on behalf of ${player === undefined ? "a non-existant player" : `a/an ${ObjectCategory[player.type]}`}`);
                 continue;
             }
+
+            player.showEmote(emote.definition);
         }
 
         GasManager.updateFrom(updateData);
