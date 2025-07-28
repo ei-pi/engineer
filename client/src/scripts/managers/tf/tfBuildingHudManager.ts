@@ -126,7 +126,7 @@ class TFBuildingHUD {
 
     getIconSrc(): string {
         const teamSuffix = this.dead ? "" : `_${(Game.activePlayer?.tfTeam ?? TFTeam.FFA).imgSuffix}`;
-        return `./img/misc/tf/buildings/${this.iconPathBase}${teamSuffix}.svg`;
+        return `./img/misc/tf/buildings/${this.iconPathBase}_hud${teamSuffix}.svg`;
     }
 
     updateBuildingIcon(): void {
@@ -466,7 +466,7 @@ class TFSentryHUD extends TFBuildingHUD {
                 upgradeProgress: opts.upgradeProgress,
                 buildingIcon: opts.buildingIcon ?? $<HTMLImageElement>('<img class="tf-hud-image" />'),
                 notBuiltMessage: opts.notBuiltMessage,
-                iconPathBase: "tf_sentry_hud"
+                iconPathBase: "tf_sentry"
             }
         );
 
@@ -507,11 +507,11 @@ class TFSentryHUD extends TFBuildingHUD {
         if (isMini) {
             this.upgradeProgress.container.hide();
             this.levelIcon.container.hide();
-            this.iconPathBase = "tf_sentry_mini_hud";
+            this.iconPathBase = "tf_sentry_mini";
         } else {
             this.upgradeProgress.container.show();
             this.levelIcon.container.show();
-            this.iconPathBase = "tf_sentry_hud";
+            this.iconPathBase = "tf_sentry";
         }
 
         this.updateBuildingIcon();
@@ -519,7 +519,7 @@ class TFSentryHUD extends TFBuildingHUD {
 
     override getIconSrc(): string {
         const teamSuffix = this.dead ? "" : `_${(Game.activePlayer?.tfTeam ?? TFTeam.FFA).imgSuffix}`;
-        return `./img/misc/tf/buildings/${this.dead && !this.mini ? "tf_sentry_hud" : `tf_sentry_${this.level}_hud`}${teamSuffix}.svg`;
+        return `./img/misc/tf/buildings/${this.dead || this.mini ? this.iconPathBase : `tf_sentry_${this.level}`}_hud${teamSuffix}.svg`;
     }
 
     override reset(): void {
@@ -552,7 +552,7 @@ class TFDispenserHUD extends TFBuildingHUD {
                     "tf_dispenser"
                 ),
                 buildingIcon: opts.buildingIcon ?? $<HTMLImageElement>('<img class="tf-hud-image" />'),
-                iconPathBase: "tf_dispenser_hud",
+                iconPathBase: "tf_dispenser",
                 ...opts
             }
         );
@@ -570,7 +570,7 @@ class TFDispenserHUD extends TFBuildingHUD {
 
     override getIconSrc(): string {
         const teamSuffix = this.dead ? "" : `_${(Game.activePlayer?.tfTeam ?? TFTeam.FFA).imgSuffix}`;
-        return `./img/misc/tf/buildings/${this.dead ? "tf_dispenser_hud" : `tf_dispenser_${this.level}_hud`}${teamSuffix}.svg`;
+        return `./img/misc/tf/buildings/${this.dead ? "tf_dispenser" : `tf_dispenser_${this.level}`}_hud${teamSuffix}.svg`;
     }
 
     override reset(): void {
@@ -597,7 +597,7 @@ class TFTeleEntranceHUD extends TFBuildingHUD {
         super(
             container,
             {
-                iconPathBase: "tf_tele_entrance_hud",
+                iconPathBase: "tf_tele_entrance",
                 ...opts
             }
         );
@@ -634,7 +634,7 @@ class TFBuildingHUDManagerClass {
     readonly teleExitHud = new TFBuildingHUD(
         this.ui.tfTeleExitContainer,
         {
-            iconPathBase: "tf_tele_exit_hud"
+            iconPathBase: "tf_tele_exit"
         }
     );
 
