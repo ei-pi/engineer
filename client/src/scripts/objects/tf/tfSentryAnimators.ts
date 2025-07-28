@@ -153,30 +153,30 @@ export class TFSentryConstructor extends TFSentryUpgradeAnimator {
         this.baseContainer.visible = false;
 
         this.base
-            .setFrame(this.withMiniTeam("tf_sentry_ua_0_base_0"))
+            .setFrame(this.mini("tf_sentry_ua_0_base_0"))
             .setZIndex(1);
 
         this.legLhs
-            .setFrame(this.withMiniTeam("tf_sentry_ua_0_leg"))
+            .setFrame(this.mini("tf_sentry_ua_0_leg"))
             .setZIndex(1)
             .setScale(1, 0)
             .setAnchor(Vec.create(0.5, 1))
             .setPos(this.miniScale * -31.65, this.miniScale * -30.74);
 
         this.legRhs
-            .setFrame(this.withMiniTeam("tf_sentry_ua_0_leg"))
+            .setFrame(this.mini("tf_sentry_ua_0_leg"))
             .setZIndex(1)
             .setScale(1, 0)
             .setAnchor(Vec.create(0.5, 1))
             .setPos(this.miniScale * -31.65, this.miniScale * 30.74);
 
         this.footLhs
-            .setFrame(this.withMiniTeam("tf_sentry_ua_0_foot"))
+            .setFrame(this.mini("tf_sentry_ua_0_foot"))
             .setZIndex(2)
             .setPos(this.miniScale * -16.93, this.miniScale * -39.34);
 
         this.footRhs
-            .setFrame(this.withMiniTeam("tf_sentry_ua_0_foot"))
+            .setFrame(this.mini("tf_sentry_ua_0_foot"))
             .setZIndex(2)
             .setScale(1, -1)
             .setPos(this.miniScale * -16.93, this.miniScale * 39.34);
@@ -189,18 +189,18 @@ export class TFSentryConstructor extends TFSentryUpgradeAnimator {
             .setZIndex(5);
 
         this.holder
-            .setFrame(this.withMiniTeam("tf_sentry_ua_0_holder_0"))
+            .setFrame(this.mini("tf_sentry_ua_0_holder_0"))
             .setZIndex(2)
             .setVisible(false);
 
         this.chassis
-            .setFrame(this.withMiniTeam("tf_sentry_ua_0_chassis"))
+            .setFrame(this.mini("tf_sentry_ua_0_chassis"))
             .setZIndex(4)
             .setPivot(Vec.create(0.42 * this.miniScale, 0))
             .setVisible(false);
 
         this.barrel
-            .setFrame(this.withMiniTeam("tf_sentry_ua_0_barrel"))
+            .setFrame(this.mini("tf_sentry_ua_0_barrel"))
             .setZIndex(3)
             .setPivot(Vec.create(-33.36 * this.miniScale, 12.32))
             .setVisible(false);
@@ -362,7 +362,7 @@ export class TFSentryConstructor extends TFSentryUpgradeAnimator {
             this.baseContainer.position.x = 0;
 
             this.base
-                .setFrame(this.withMiniTeam("tf_sentry_ua_0_base_1"))
+                .setFrame(this.mini("tf_sentry_ua_0_base_1"))
                 .pivot.x = -14.27;
 
             this.body
@@ -380,7 +380,7 @@ export class TFSentryConstructor extends TFSentryUpgradeAnimator {
             this._fullyGround = false;
 
             this.base
-                .setFrame(this.withMiniTeam("tf_sentry_ua_0_base_2"))
+                .setFrame(this.mini("tf_sentry_ua_0_base_2"))
                 .pivot.x = this.miniScale * -13.51;
 
             this.body
@@ -397,7 +397,7 @@ export class TFSentryConstructor extends TFSentryUpgradeAnimator {
             this._extendRear0 = false;
 
             this.base
-                .setFrame(this.withMiniTeam("tf_sentry_ua_0_base_3"))
+                .setFrame(this.mini("tf_sentry_ua_0_base_3"))
                 .pivot.x = -13.51;
 
             this.body
@@ -414,7 +414,7 @@ export class TFSentryConstructor extends TFSentryUpgradeAnimator {
             this._extendRear1 = false;
 
             this.base
-                .setFrame(this.withMiniTeam("tf_sentry_ua_0_base_4"))
+                .setFrame(this.mini("tf_sentry_ua_0_base_4"))
                 .pivot.x = -13.51;
 
             this.body
@@ -431,7 +431,7 @@ export class TFSentryConstructor extends TFSentryUpgradeAnimator {
             this._extendRear2 = false;
 
             this.base
-                .setFrame(this.withMiniTeam("tf_sentry_ua_0_base_5"))
+                .setFrame(this.mini("tf_sentry_ua_0_base_5"))
                 .pivot.x = 3.98;
 
             this.body
@@ -454,7 +454,7 @@ export class TFSentryConstructor extends TFSentryUpgradeAnimator {
         if (this._finishExtendRear) {
             this._finishExtendRear = false;
             this.base
-                .setFrame(this.withTeamName(this.isMini ? "tf_mini_sentry_base" : "tf_sentry_0_base"))
+                .setFrame(this.isMini ? "tf_mini_sentry_base" : "tf_sentry_0_base")
                 .setScale(1)
                 .pivot.x = 13.98;
 
@@ -471,7 +471,7 @@ export class TFSentryConstructor extends TFSentryUpgradeAnimator {
         }
 
         if (this._finishBodyRotation) {
-            this.holder.setFrame(this.withMiniTeam("tf_sentry_ua_0_holder_1"));
+            this.holder.setFrame(this.mini("tf_sentry_ua_0_holder_1"));
             this._finishBodyRotation = false;
             this.body.rotation = this.holder.rotation = 0;
         }
@@ -593,7 +593,7 @@ export class TFSentryConstructor extends TFSentryUpgradeAnimator {
         if (this._startCloseHolder) {
             this._startCloseHolder = false;
 
-            this.holder.setFrame(this.withMiniTeam("tf_sentry_ua_0_holder_2"));
+            this.holder.setFrame(this.mini("tf_sentry_ua_0_holder_2"));
         }
 
         if (interp < 0.95) return;
@@ -688,11 +688,11 @@ export class TFSentrySingleToGatlingAdapter extends TFSentryUpgradeAnimator {
         super(owner, ancestor, takeOwnership);
 
         this.owner.image
-            .setFrame(this.withTeamName("tf_sentry_0_base"))
+            .setFrame("tf_sentry_0_base")
             .setPos(-13.98, 0)
             .visible = true;
         this.body
-            .setFrame(this.withTeamName("tf_sentry_ua_support_1_0"))
+            .setFrame("tf_sentry_ua_support_1_0")
             .setPivot(this.bodyRestPosition)
             .setZIndex(-2);
 
@@ -736,18 +736,18 @@ export class TFSentrySingleToGatlingAdapter extends TFSentryUpgradeAnimator {
             .setZIndex(3)
             .setVisible(false);
         this.barrel
-            .setFrame(this.withTeamName("tf_sentry_0_barrel"))
+            .setFrame("tf_sentry_0_barrel")
             .setPivot(Vec.create(-78.01, 12.32))
             .setZIndex(1);
 
         // used as the initial unified housing, then swapped to become the top half of the split
         this.housingLhs
-            .setFrame(this.withTeamName("tf_sentry_ua_housing_1"))
+            .setFrame("tf_sentry_ua_housing_1")
             .setPivot(Vec.create(-17.89, 0))
             .setZIndex(2);
 
         this.housingRhs
-            .setFrame(this.withTeamName("tf_sentry_ua_housing_half_1_0"))
+            .setFrame("tf_sentry_ua_housing_half_1_0")
             .setScale(1, -1)
             .setPivot(Vec.create(-17.89, 32.48))
             .setVisible(false)
@@ -760,13 +760,13 @@ export class TFSentrySingleToGatlingAdapter extends TFSentryUpgradeAnimator {
             .setVisible(false);
 
         this.bottomBelt
-            .setFrame(this.withTeamName("tf_sentry_ua_belt_1_0"))
+            .setFrame("tf_sentry_ua_belt_1_0")
             .setPivot(Vec.create(20.81, 0))
             .setZIndex(-2)
             .setVisible(false);
 
         const barrel = (sprt: SuroiSprite, sign: 1 | -1): void => {
-            sprt.setFrame(this.withTeamName("tf_sentry_gatling_0"))
+            sprt.setFrame("tf_sentry_gatling_0")
                 .setAnchor(Vec.create(0, 0.5))
                 .setPivot(Vec.create(52.575, sign * 70.76))
                 .setZIndex(-1)
@@ -774,7 +774,7 @@ export class TFSentrySingleToGatlingAdapter extends TFSentryUpgradeAnimator {
         };
 
         const belt = (sprt: SuroiSprite, sign: 1 | -1): void => {
-            sprt.setFrame(this.withTeamName("tf_sentry_belt_0"))
+            sprt.setFrame("tf_sentry_belt_0")
                 .setScale(1, sign)
                 .setAnchor(Vec.create(24.19 / 40.99, 1))
                 .setVPos(Vec.create(-1.27, -sign * 79.08))
@@ -850,13 +850,13 @@ export class TFSentrySingleToGatlingAdapter extends TFSentryUpgradeAnimator {
                 if (this._changeBase) {
                     this._changeBase = false;
                     this.owner.image
-                        .setFrame(this.withTeamName("tf_sentry_ua_base_1"));
+                        .setFrame("tf_sentry_ua_base_1");
                 }
             } else if (interp >= 0.3) {
                 if (this._changeBaseFinal) {
                     this._changeBaseFinal = false;
                     this.owner.image
-                        .setFrame(this.withTeamName("tf_sentry_1_base"));
+                        .setFrame("tf_sentry_1_base");
                 }
             }
 
@@ -904,7 +904,7 @@ export class TFSentrySingleToGatlingAdapter extends TFSentryUpgradeAnimator {
                 this._splitHousing = false;
 
                 this.housingLhs
-                    .setFrame(this.withTeamName("tf_sentry_ua_housing_half_1_0"))
+                    .setFrame("tf_sentry_ua_housing_half_1_0")
                     .setPivot(Vec.create(-17.89, 32.48));
                 this.housingRhs.setVisible(true);
             }
@@ -917,16 +917,16 @@ export class TFSentrySingleToGatlingAdapter extends TFSentryUpgradeAnimator {
                 this.housingLhs.pivot.x = this.housingRhs.pivot.x = targetX;
                 this.housingLhs.pivot.y = this.housingRhs.pivot.y = targetY;
 
-                const frame = this.withTeamName(`tf_sentry_ua_housing_half_1_${~~(splitInterp * sgHousingFrames)}`);
+                const frame = `tf_sentry_ua_housing_half_1_${~~(splitInterp * sgHousingFrames)}`;
                 this.housingLhs.setFrame(frame);
                 this.housingRhs.setFrame(frame);
             } else if (this._finishSplit) {
                 this._finishSplit = false;
 
-                this.body.setFrame(this.withTeamName("tf_sentry_ua_support_1_1"));
+                this.body.setFrame("tf_sentry_ua_support_1_1");
                 this.housingLhs.pivot.x = this.housingRhs.pivot.x = 19;
                 this.housingLhs.pivot.y = this.housingRhs.pivot.y = 70.76;
-                const frame = this.withTeamName(`tf_sentry_ua_housing_half_1_${sgHousingFrames - 1}`);
+                const frame = `tf_sentry_ua_housing_half_1_${sgHousingFrames - 1}`;
                 this.housingLhs.setFrame(frame);
                 this.housingRhs.setFrame(frame);
             }
@@ -1000,15 +1000,15 @@ export class TFSentrySingleToGatlingAdapter extends TFSentryUpgradeAnimator {
                 }
 
                 const frameIndex = ~~Numeric.remap(interp, 0.8, 0.95, 0, sgBottomBeltXPivots.length);
-                this.bottomBelt.setFrame(this.withTeamName(`tf_sentry_ua_belt_1_${frameIndex}`));
+                this.bottomBelt.setFrame(`tf_sentry_ua_belt_1_${frameIndex}`);
                 this.bottomBelt.pivot.x = sgBottomBeltXPivots[frameIndex];
             } else {
                 if (this._finishBottomBelt) {
                     this._finishBottomBelt = true;
                     const last = sgBottomBeltXPivots.length - 1;
-                    this.bottomBelt.setFrame(this.withTeamName(
+                    this.bottomBelt.setFrame(
                         `tf_sentry_ua_belt_1_${last}`
-                    ));
+                    );
                     this.bottomBelt.pivot.x = sgBottomBeltXPivots[last];
                 }
             }
@@ -1059,7 +1059,7 @@ export class TFSentryGatlingToRocketAdapter extends TFSentryUpgradeAnimator {
         super(owner, ancestor, takeOwnership);
 
         this.owner.image
-            .setFrame(this.withTeamName("tf_sentry_1_base"))
+            .setFrame("tf_sentry_1_base")
             .setPos(-13.85, 0)
             .visible = true;
         this.body
@@ -1087,7 +1087,7 @@ export class TFSentryGatlingToRocketAdapter extends TFSentryUpgradeAnimator {
             .setZIndex(0);
 
         this.lowerBody
-            .setFrame(this.withTeamName("tf_sentry_ua_body_lower_2"))
+            .setFrame("tf_sentry_ua_body_lower_2")
             .setVisible(false)
             .setPivot(Vec.create(31.32, 0))
             .setZIndex(-2);
@@ -1140,13 +1140,13 @@ export class TFSentryGatlingToRocketAdapter extends TFSentryUpgradeAnimator {
                 }
 
                 this.owner.image
-                    .setFrame(this.withTeamName(frame))
+                    .setFrame(frame)
                     .position.x = grBasePos[frameIdx];
             }
         } else if (this._changeBaseFinal) {
             this._changeBaseFinal = false;
             this.owner.image
-                .setFrame(this.withTeamName("tf_sentry_2_base"))
+                .setFrame("tf_sentry_2_base")
                 .position.x = -29.51;
         }
 
@@ -1155,7 +1155,7 @@ export class TFSentryGatlingToRocketAdapter extends TFSentryUpgradeAnimator {
                 this._resetBody = false;
 
                 this.body
-                    .setFrame(this.withTeamName("tf_sentry_ua_body_2_1"))
+                    .setFrame("tf_sentry_ua_body_2_1")
                     .pivot.x = -44.02;
 
                 this.chassis.visible = true;

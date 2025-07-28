@@ -10,7 +10,7 @@ import { PacketType } from "@common/packets/packet";
 import type { Orientation, Variation } from "@common/typings";
 import { CircleHitbox } from "@common/utils/hitbox";
 import { Collision } from "@common/utils/math";
-import { ItemType, type ReferenceTo } from "@common/utils/objectDefinitions";
+import { DefinitionType, type ReferenceTo } from "@common/utils/objectDefinitions";
 import { random, randomFloat } from "@common/utils/random";
 import { Vec, type Vector } from "@common/utils/vector";
 import type { GunItem } from "../inventory/gunItem";
@@ -203,9 +203,9 @@ const maps = {
             birch_tree: 20,
             pine_tree: 10,
             loot_tree: 1,
-            regular_crate: 160,
-            tf_engineer_crate: 30,
-            tf_weapon_crate: 20,
+            regular_crate: 140,
+            tf_engineer_crate: 20,
+            tf_weapon_crate: 30,
             flint_crate: 5,
             aegis_crate: 5,
             grenade_crate: 35,
@@ -321,14 +321,14 @@ const maps = {
             small_bridge: Infinity,
             plumpkin_bunker: 1,
             campsite: 1,
+            bombed_armory: 1,
+            lodge: 1,
+            barn: 3,
             lighthouse: 1,
             tugboat_red: 1,
             tugboat_white: 7,
-            lodge: 1,
-            bombed_armory: 1,
-            barn: 3,
-            green_house: 2,
             warehouse: 4,
+            green_house: 2,
             red_house: 2,
             red_house_v2: 2,
             tent_big_1: 2,
@@ -357,7 +357,6 @@ const maps = {
             green_house: 1,
             red_house_v2: 1,
             warehouse: 2,
-            bombed_armory: 1,
             lodge: 1,
             tent_1: 1,
             tent_2: 1,
@@ -373,9 +372,9 @@ const maps = {
             dormant_oak_tree: 25,
             stump: 40,
             hatchet_stump: 3,
-            regular_crate: 200,
-            tf_engineer_crate: 40,
-            tf_weapon_crate: 30,
+            regular_crate: 170,
+            tf_engineer_crate: 30,
+            tf_weapon_crate: 40,
             flint_crate: 10,
             grenade_crate: 50,
             rock: 220,
@@ -548,9 +547,9 @@ const maps = {
             hay_bale: 40,
             diseased_plumpkin: 120,
             hatchet_stump: 3,
-            regular_crate: 200,
-            tf_engineer_crate: 40,
-            tf_weapon_crate: 30,
+            regular_crate: 170,
+            tf_engineer_crate: 30,
+            tf_weapon_crate: 40,
             flint_crate: 10,
             grenade_crate: 50,
             rock: 220,
@@ -691,9 +690,9 @@ const maps = {
             pine_tree: 10,
             loot_tree: 1,
             baby_plumpkin_infection: 200,
-            regular_crate: 160,
-            tf_engineer_crate: 30,
-            tf_weapon_crate: 20,
+            regular_crate: 140,
+            tf_engineer_crate: 20,
+            tf_weapon_crate: 30,
             flint_crate: 5,
             aegis_crate: 5,
             grenade_crate: 35,
@@ -820,9 +819,9 @@ const maps = {
             birch_tree: 20,
             pine_tree: 90,
             loot_tree: 1,
-            regular_crate_winter: 160,
-            tf_engineer_crate: 30,
-            tf_weapon_crate: 20,
+            regular_crate_winter: 140,
+            tf_engineer_crate: 20,
+            tf_weapon_crate: 30,
             frozen_crate: 10,
             flint_crate_winter: 5,
             aegis_crate_winter: 5,
@@ -973,30 +972,30 @@ const maps = {
                 const itemPos = Vec.clone(startPos);
 
                 const countMap = {
-                    [ItemType.Gun]: 1,
-                    [ItemType.Ammo]: Infinity,
-                    [ItemType.Melee]: 1,
-                    [ItemType.Throwable]: Infinity,
-                    [ItemType.Healing]: Infinity,
-                    [ItemType.Armor]: 1,
-                    [ItemType.Backpack]: 1,
-                    [ItemType.Scope]: 1,
-                    [ItemType.Skin]: 1,
-                    [ItemType.Perk]: Infinity
+                    [DefinitionType.Gun]: 1,
+                    [DefinitionType.Ammo]: Infinity,
+                    [DefinitionType.Melee]: 1,
+                    [DefinitionType.Throwable]: Infinity,
+                    [DefinitionType.HealingItem]: Infinity,
+                    [DefinitionType.Armor]: 1,
+                    [DefinitionType.Backpack]: 1,
+                    [DefinitionType.Scope]: 1,
+                    [DefinitionType.Skin]: 1,
+                    [DefinitionType.Perk]: Infinity
                 };
 
                 const game = map.game;
                 for (const item of Loots.definitions) {
                     if (
-                        ((item.itemType === ItemType.Melee || item.itemType === ItemType.Scope) && item.noDrop)
-                        || (item.itemType === ItemType.Ammo && item.ephemeral)
-                        || (item.itemType === ItemType.Backpack && item.level === 0)
-                        || (item.itemType === ItemType.Perk/*  && item.category === PerkCategories.Halloween */)
-                        || item.itemType === ItemType.Skin
+                        ((item.defType === DefinitionType.Melee || item.defType === DefinitionType.Scope) && item.noDrop)
+                        || (item.defType === DefinitionType.Ammo && item.ephemeral)
+                        || (item.defType === DefinitionType.Backpack && item.level === 0)
+                        || (item.defType === DefinitionType.Perk/*  && item.category === PerkCategories.Halloween */)
+                        || item.defType === DefinitionType.Skin
                         || item.devItem
                     ) continue;
 
-                    game.addLoot(item, itemPos, 0, { count: countMap[item.itemType] ?? 1, pushVel: 0, jitterSpawn: false });
+                    game.addLoot(item, itemPos, 0, { count: countMap[item.defType] ?? 1, pushVel: 0, jitterSpawn: false });
 
                     itemPos.x += xSpacing;
                     if (
@@ -1089,17 +1088,21 @@ const maps = {
     singleObstacle: {
         width: 256,
         height: 256,
-        // spawn: { mode: SpawnMode.Center },
+        spawn: { mode: SpawnMode.Center },
         beachSize: 8,
         oceanSize: 8,
         onGenerate(map, [obstacle]) {
             map.generateObstacle(obstacle, Vec.create(this.width / 2, this.height / 2), { layer: 0, rotation: 0 });
+            // const def = Obstacles.fromString(obstacle);
+            // for (let i = 0; i < (def.variations ?? 1); i++) {
+            //     map.generateObstacle(obstacle, Vec.create(i * 32 + 48, this.height / 2), { layer: 0, rotation: 0, variation: i as Variation });
+            // }
         }
     },
     singleGun: {
         width: 256,
         height: 256,
-        //  spawn: { mode: SpawnMode.Center },
+        spawn: { mode: SpawnMode.Center },
         beachSize: 8,
         oceanSize: 8,
         onGenerate(map, [gun]) {
@@ -1298,6 +1301,8 @@ const maps = {
                 box: 50,
                 pine_tree: 30,
                 regular_crate: 75,
+                tf_engineer_crate: 5,
+                tf_weapon_crate: 10,
                 fridge: 40,
                 flint_crate: 12,
                 aegis_crate: 12,

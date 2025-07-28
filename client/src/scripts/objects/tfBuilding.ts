@@ -2,7 +2,9 @@ import { ObjectCategory, PlayerActions, ZIndexes } from "@common/constants";
 import { MaterialSounds } from "@common/definitions/obstacles";
 import { TFBuildings, tfSentryBulletWrangled, type TFBuildingDataMap, type TFBuildingDefinitionSpecific, type TFBuildingLevelData, type TFBuildingNetData } from "@common/definitions/tf/tfBuildings";
 import { TFBuildingType, TFConstants, TFDispenserConstants, TFSentryConstants, TFSentryState, TFTeleporterConstants, TFTeleporterState } from "@common/definitions/tf/tfConstants";
+import { raycastSolids } from "@common/utils/gameHelpers";
 import { RectangleHitbox, type Hitbox } from "@common/utils/hitbox";
+import { adjacentOrEquivLayer } from "@common/utils/layer";
 import { Angle, EaseFunctions, Geometry, Numeric, PI, π } from "@common/utils/math";
 import type { Mutable, Timeout } from "@common/utils/misc";
 import { DefinitionType } from "@common/utils/objectDefinitions";
@@ -10,7 +12,7 @@ import { pickRandomInArray, random, randomBoolean, randomFloat, randomPointInsid
 import { teamForIdx, TFTeam, withTeamName, type TFTeamObj } from "@common/utils/tfTeam";
 import { Vec, type Vector } from "@common/utils/vector";
 import { OutlineFilter } from "pixi-filters";
-import { Color, Graphics } from "pixi.js";
+import { Color, Graphics, GraphicsPath, type Filter } from "pixi.js";
 import { GameConsole } from "../console/gameConsole";
 import { Game } from "../game";
 import { ParticleManager, type ParticleOptions } from "../managers/particleManager";
@@ -1069,11 +1071,11 @@ export class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
             this.killWranglerFX();
         } else if (!this.upgrading) {
             this.image
-                .setFrame(this.withTeamName(
+                .setFrame(
                     isMini
                         ? "tf_mini_sentry_base"
                         : `tf_sentry_${this.level}_base`
-                ));
+                );
         }
 
         if (isNew) {
@@ -1154,7 +1156,7 @@ export class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
             this.wranglerLaser.zIndex = bodyContainer.zIndex + 1;
             this.wranglerSpot.zIndex = bodyContainer.zIndex + 1;
 
-            bodyContainer.filters = this.container.filters;
+            bodyContainer.filters = this.container.filters as Filter[];
         }
 
         if (this.lastUpgradeUpdate !== undefined && this._adapter instanceof TFSentryUpgradeAnimator) {
@@ -1222,7 +1224,7 @@ export class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
         super.updateOutlineEffect();
 
         if (this._adapter !== undefined) {
-            this._adapter.bodyContainer.filters = this.container.filters;
+            this._adapter.bodyContainer.filters = this.container.filters as Filter[];
         }
     }
 
@@ -1263,25 +1265,48 @@ export class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
     protected _aimLaser(): void {
         if (this.specificData.aimPoint === undefined) return;
 
-        const laserOrigin = Vec.scale(Vec.add(
+        const laserOrigin = Vec.add(
             this.position,
             Vec.rotate(this.levelData.laserSpot, this.specificData.angle + this.rotation)
-        ), PIXI_SCALE);
-        const aimPoint = Vec.scale(this.specificData.aimPoint, PIXI_SCALE);
+        );
+        const aimPoint = this.specificData.aimPoint;
+
+        const laserPoint = raycastSolids(
+            Game.grid.pool,
+            laserOrigin,
+            aimPoint,
+            object => {
+                if (!adjacentOrEquivLayer(object, this.layer)) return false;
+
+                if (
+                    object.isObstacle && (
+                        object.definition.noCollisions
+                        || object.definition.isStair
+                    )
+                ) return false;
+
+                return true;
+            }
+        )?.position ?? aimPoint;
+
+        laserOrigin.x *= PIXI_SCALE;
+        laserOrigin.y *= PIXI_SCALE;
+        laserPoint.x *= PIXI_SCALE;
+        laserPoint.y *= PIXI_SCALE;
 
         this.wranglerLaser.position = laserOrigin;
 
         this.wranglerLaser.scale.x = Geometry.distance(
             laserOrigin,
-            aimPoint
+            laserPoint
         ) / 100;
 
         this.wranglerLaser.rotation = Math.atan2(
-            aimPoint.y - laserOrigin.y,
-            aimPoint.x - laserOrigin.x
+            laserPoint.y - laserOrigin.y,
+            laserPoint.x - laserOrigin.x
         );
 
-        this.wranglerSpot.position = aimPoint;
+        this.wranglerSpot.position = laserPoint;
     }
 
     startWrangle(): void {
@@ -1751,20 +1776,17 @@ export class TFDispenser extends TFBuilding<TFBuildingType.Dispenser> {
                 trailPoints.push(Vec.rotate(Vec.create(particleX, particleY), this.rotation));
             }
 
-            gpxo.moveTo(eiii_03x, eiii_03y)
+            const beam = new GraphicsPath()
+                .moveTo(eiii_03x, eiii_03y)
                 .bezierCurveTo(
                     eii_13x, eii_13y,
                     ei_23x, ei_23y,
                     siii_03x, siii_03y,
                     10
                 );
-            gpxi.moveTo(eiii_03x, eiii_03y)
-                .bezierCurveTo(
-                    eii_13x, eii_13y,
-                    ei_23x, ei_23y,
-                    siii_03x, siii_03y,
-                    10
-                );
+
+            gpxo.path(beam);
+            gpxi.path(beam);
         }
 
         if (

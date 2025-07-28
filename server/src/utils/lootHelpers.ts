@@ -10,14 +10,14 @@ import { Perks } from "@common/definitions/items/perks";
 import { Scopes } from "@common/definitions/items/scopes";
 import { Skins } from "@common/definitions/items/skins";
 import { Throwables } from "@common/definitions/items/throwables";
-import type { LootDefForType, LootDefinition } from "@common/definitions/loots";
+import type { ItemType, LootDefForType, LootDefinition } from "@common/definitions/loots";
 import { Loots } from "@common/definitions/loots";
 import type { ModeName } from "@common/definitions/modes";
 import type { ObstacleDefinition } from "@common/definitions/obstacles";
 import { Obstacles } from "@common/definitions/obstacles";
 import { isArray } from "@common/utils/misc";
 import type { ObjectDefinition, ObjectDefinitions, ReferenceOrRandom, ReferenceTo } from "@common/utils/objectDefinitions";
-import { ItemType, NullString } from "@common/utils/objectDefinitions";
+import { DefinitionType, NullString } from "@common/utils/objectDefinitions";
 import { random, weightedRandom } from "@common/utils/random";
 import { LootTables } from "../data/lootTables";
 import type { MapDefinition } from "../data/maps";
@@ -127,7 +127,7 @@ function getLoot(modeName: ModeName, items: WeightedItem[], noDuplicates?: boole
             loot.push(new LootItem(ammoType, ammoSpawnAmount));
         }
     }
-    if (definition.itemType === ItemType.Gun && definition.spawnScope) {
+    if (definition.defType === DefinitionType.Gun && definition.spawnScope) {
         loot.push(new LootItem(definition.spawnScope, 1));
     }
 
@@ -151,19 +151,19 @@ export type ItemRegistry = ReadonlySet<ReferenceTo<LootDefinition>> & {
     forType<K extends ItemType>(type: K): ReadonlyArray<LootDefForType<K>>
 };
 
-const itemTypeToCollection: {
+const defTypeToCollection: {
     [K in ItemType]: ObjectDefinitions<LootDefForType<K>>
 } = {
-    [ItemType.Gun]: Guns,
-    [ItemType.Ammo]: Ammos,
-    [ItemType.Melee]: Melees,
-    [ItemType.Throwable]: Throwables,
-    [ItemType.Healing]: HealingItems,
-    [ItemType.Armor]: Armors,
-    [ItemType.Backpack]: Backpacks,
-    [ItemType.Scope]: Scopes,
-    [ItemType.Skin]: Skins,
-    [ItemType.Perk]: Perks
+    [DefinitionType.Gun]: Guns,
+    [DefinitionType.Ammo]: Ammos,
+    [DefinitionType.Melee]: Melees,
+    [DefinitionType.Throwable]: Throwables,
+    [DefinitionType.HealingItem]: HealingItems,
+    [DefinitionType.Armor]: Armors,
+    [DefinitionType.Backpack]: Backpacks,
+    [DefinitionType.Scope]: Scopes,
+    [DefinitionType.Skin]: Skins,
+    [DefinitionType.Perk]: Perks
 };
 
 export type Cache = {
@@ -247,7 +247,7 @@ export function getSpawnableLoots(modeName: ModeName, mapDef: MapDefinition, cac
                 // without this seemingly useless assertion, assignability errors occur
                 // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion
                 cache[type] as Array<LootDefForType<K>> | undefined
-            ) ??= itemTypeToCollection[type].definitions.filter(({ idString }) => spawnableLoots.has(idString))
+            ) ??= defTypeToCollection[type].definitions.filter(({ idString }) => spawnableLoots.has(idString))
         );
     };
 
@@ -268,7 +268,7 @@ export function getAllLoots(cache: Cache, dev?: boolean): ItemRegistry {
             (
                 // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion
                 cache[type] as Array<LootDefForType<K>> | undefined
-            ) ??= itemTypeToCollection[type].definitions.filter(({ idString }) => allLoots.has(idString))
+            ) ??= defTypeToCollection[type].definitions.filter(({ idString }) => allLoots.has(idString))
         );
     };
 

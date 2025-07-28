@@ -1,12 +1,12 @@
 <svg width="43" height="164" viewBox="0 0 43 164" fill="none" xmlns="http://www.w3.org/2000/svg">
-<path d="M14.8128 57.4648L13.377 62.8077H29.9266L28.4906 57.4648H14.8128Z" fill="#A0741C" stroke="#271C07" stroke-width="5.6"/>
-<path d="M29.9252 62.8047H13.3755L5.88992 67.3532C4.4751 68.2129 3.61133 69.7485 3.61133 71.404L3.61133 119.81H39.6895V71.404C39.6895 69.7485 38.8257 68.2129 37.4109 67.3532L29.9252 62.8047Z" fill="#AD7E1F" stroke="#271C07" stroke-width="5.6"/>
-<rect x="13.8223" y="49.418" width="15.6554" height="8.04683" fill="#70695C" stroke="#191815" stroke-width="5.6"/>
-<rect width="8.26818" height="11.3108" transform="matrix(1 0 0 -1 17.5176 49.418)" fill="#5A5449" stroke="#191815" stroke-width="5.6"/>
-<rect x="27.2949" y="3.26562" width="36.0771" height="11.2891" rx="2" transform="rotate(90 27.2949 3.26562)" fill="#46423A" stroke="#191815" stroke-width="5.6"/>
-<rect x="11.5527" y="119.812" width="20.1957" height="13.963" fill="#504949" stroke="#181616" stroke-width="5.6"/>
-<rect x="15.3594" y="133.773" width="12.5822" height="13.963" fill="#433D3D" stroke="#181616" stroke-width="5.6"/>
-<rect x="3.61133" y="88.7891" width="36.0781" height="31.0227" fill="#70695C" stroke="#191815" stroke-width="5.6"/>
-<path d="M27.9416 160.256L15.3594 160.256L15.3594 153.473L27.9416 153.473L27.9416 160.256Z" fill="#433D3D" stroke="#181616" stroke-width="5.6"/>
-<rect x="14.4629" y="133.762" width="14.3733" height="24.1286" rx="1" fill="#504949" stroke="#181616" stroke-width="5.6"/>
+<path d="M14.3402 57.8516L12.9043 63.1944H29.454L28.0179 57.8516H14.3402Z" fill="#A0741C" stroke="#271C07" stroke-width="5.6"/>
+<path d="M29.4526 63.1914H12.9029L5.41727 67.7399C4.00244 68.5996 3.13867 70.1352 3.13867 71.7907L3.13867 120.197H39.2168V71.7907C39.2168 70.1352 38.353 68.5996 36.9382 67.7399L29.4526 63.1914Z" fill="#AD7E1F" stroke="#271C07" stroke-width="5.6"/>
+<rect x="13.3496" y="49.8047" width="15.6554" height="8.04683" fill="#70695C" stroke="#191815" stroke-width="5.6"/>
+<rect width="8.26818" height="11.3108" transform="matrix(1 0 0 -1 17.0449 49.8047)" fill="#5A5449" stroke="#191815" stroke-width="5.6"/>
+<rect x="26.8223" y="3.65234" width="36.0771" height="11.2891" rx="2" transform="rotate(90 26.8223 3.65234)" fill="#46423A" stroke="#191815" stroke-width="5.6"/>
+<rect x="11.0801" y="120.199" width="20.1957" height="13.963" fill="#4D4D4D" stroke="#171717" stroke-width="5.6"/>
+<rect x="14.8867" y="134.16" width="12.5822" height="13.963" fill="#404040" stroke="#171717" stroke-width="5.6"/>
+<rect x="3.13867" y="89.1758" width="36.0781" height="31.0227" fill="#70695C" stroke="#191815" stroke-width="5.6"/>
+<path d="M27.469 160.643L14.8867 160.643L14.8867 153.859L27.469 153.859V160.643Z" fill="#404040" stroke="#171717" stroke-width="5.6"/>
+<rect x="13.9902" y="134.148" width="14.3733" height="24.1286" rx="1" fill="#4D4D4D" stroke="#171717" stroke-width="5.6"/>
 </svg>

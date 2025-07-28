@@ -7,11 +7,10 @@ import { EaseFunctions, Geometry, Numeric } from "@common/utils/math";
 import { isArray, type Timeout } from "@common/utils/misc";
 import { pickRandomInArray, random, randomFloat, randomPointInsideCircle, randomRotation, randomSign } from "@common/utils/random";
 import { areFriendlyTeams } from "@common/utils/tfTeam";
-import { Vec } from "@common/utils/vector";
+import { Vec, type Vector } from "@common/utils/vector";
 import { colord } from "colord";
 import { BloomFilter } from "pixi-filters";
-import type { Container } from "pixi.js";
-import { Color } from "pixi.js";
+import { Color, FillGradient, Graphics, GraphicsPath, type Container } from "pixi.js";
 import { GameConsole } from "../console/gameConsole";
 import { Game } from "../game";
 import { CameraManager } from "../managers/cameraManager";
@@ -25,11 +24,49 @@ import type { Obstacle } from "./obstacle";
 import type { Player } from "./player";
 import { TFSentry, type TFBuilding } from "./tfBuilding";
 
-const white = 0xFFFFFF;
-
 export class Bullet extends BaseBullet {
     private readonly _image: SuroiSprite;
     private _ownsImage = true;
+
+    private _trailGphx?: Graphics;
+    private get trailGphx(): Graphics {
+        if (this._trailGphx === undefined) {
+            this._trailGphx = new Graphics({ scale: PIXI_SCALE });
+            this._trailGphx.zIndex = this._image.zIndex - 1;
+            this._trailGphx.alpha = this._image.alpha;
+            this.layerContainer?.addChild(this._trailGphx);
+        }
+
+        return this._trailGphx;
+    }
+
+    private static readonly trailGradientPool = {
+        _freeList: Array.from({ length: 10 }, () => new FillGradient({})),
+        _takenList: [] as FillGradient[],
+        take(): FillGradient {
+            let fgrd = this._freeList.pop();
+            if (fgrd === undefined) {
+                fgrd = new FillGradient({});
+            } else {
+                fgrd.colorStops.length = 0;
+                fgrd.start.x = 0;
+                fgrd.start.y = 0;
+                fgrd.end.x = 0;
+                fgrd.end.y = 1;
+                fgrd.scale = 1;
+                fgrd.rotation = 0;
+                fgrd.transform?.identity();
+            }
+
+            return fgrd;
+        },
+        return(obj: FillGradient) {
+            this._freeList.push(obj);
+            obj.texture.destroy(false);
+            // @ts-expect-error forcefully erase the texture so that the gradient regenerates it
+            obj.texture = undefined;
+        }
+    };
 
     readonly maxLength: number;
     readonly tracerLength: number;
@@ -93,6 +130,8 @@ export class Bullet extends BaseBullet {
     }
 
     private _frameAnim?: Timeout;
+
+    private readonly _trailPoints: Vector[] = [];
 
     constructor(options: BulletOptions & { readonly id: number }) {
         super(options);
@@ -165,11 +204,11 @@ export class Bullet extends BaseBullet {
                     l: tfTeamSensitive?.color?.lightness ?? 50
                 }
                 : this.definition.tracer?.color === -1
-                    ? random(0, white)
-                    : this.definition.tracer?.color ?? white
+                    ? random(0, 16777215)
+                    : this.definition.tracer?.color ?? 16777215
         );
 
-        if (Game.mode.bulletTrailAdjust) color.multiply(Game.mode.bulletTrailAdjust);
+        if (Game.mode.bulletTrailAdjust !== undefined) color.multiply(Game.mode.bulletTrailAdjust);
         if (this.saturate) {
             const hsl = colord(color.toRgbaString()).saturate(50);
             color.value = (hsl.brightness() < 0.6 ? hsl.lighten(0.1) : hsl.darken(0.2)).rgba;
@@ -254,6 +293,7 @@ export class Bullet extends BaseBullet {
                         )
                     ) {
                         this._ownsImage = false;
+                        this.destroyRRTrail();
                         object.addRescueRangerBolt(point, this._image);
                         Game.bullets.delete(this);
                         this.dead = true;
@@ -265,6 +305,8 @@ export class Bullet extends BaseBullet {
                 break;
             }
         }
+
+        this.updateRRTrail();
 
         if (this._playBulletWhiz) {
             const intersection = Game.activePlayer?.bulletWhizHitbox.intersectsLine(this.initialPosition, this.position);
@@ -335,11 +377,11 @@ export class Bullet extends BaseBullet {
         }
 
         if (
-            this.definition.trail
+            this.definition.cgTrail !== undefined
             && GameConsole.getBuiltInCVar("cv_cooler_graphics")
-            && Date.now() - this._lastParticleTrail >= this.definition.trail.interval
+            && Date.now() - this._lastParticleTrail >= this.definition.cgTrail.interval
         ) {
-            const trail = this.definition.trail;
+            const trail = this.definition.cgTrail;
             ParticleManager.spawnParticles(
                 trail.amount ?? 1,
                 () => ({
@@ -440,19 +482,150 @@ export class Bullet extends BaseBullet {
 
     layerContainer?: Container;
 
+    private updateRRTrail(): void {
+        const data = this.definition.rescueRangerTrail;
+
+        if (data === undefined) return;
+
+        const len = this._trailPoints.length;
+        if (len > 0) {
+            const last = this._trailPoints[len - 1];
+            const deviation = Vec.fromPolar(
+                this.rotation,
+                randomFloat(
+                    data.pathJitter?.min ?? 0.1,
+                    data.pathJitter?.min ?? 0.3
+                ) * randomSign()
+            );
+
+            last.x += deviation.x;
+            last.y += deviation.y;
+        }
+        this._trailPoints.push(this.position);
+
+        const gphx = this.trailGphx;
+
+        gphx.clear()
+            .beginPath();
+
+        const path = new GraphicsPath();
+
+        const fst = this._trailPoints[0];
+        path.moveTo(fst.x, fst.y);
+        for (let i = 1; i < len; ++i) {
+            const pt = this._trailPoints[i];
+            path.lineTo(pt.x, pt.y);
+        }
+
+        const { primary, secondary } = data;
+
+        const inner = this.makeLinearRRGradient({
+            h: primary.hue ?? this.tfTeam.hue,
+            s: primary.saturation ?? 100,
+            l: primary.lightness ?? 50,
+            a: primary.alpha ?? 1
+        });
+        const outer = this.makeLinearRRGradient({
+            h: secondary.hue ?? this.tfTeam.secondaryHue,
+            s: secondary.saturation ?? 100,
+            l: secondary.lightness ?? 50,
+            a: secondary.alpha ?? 1
+        });
+
+        gphx.path(path)
+            .stroke({ fill: inner, width: primary.width })
+            .beginPath()
+            .path(path)
+            .stroke({ fill: outer, width: secondary.width });
+
+        Bullet.trailGradientPool.return(inner);
+        Bullet.trailGradientPool.return(outer);
+    }
+
+    private makeLinearRRGradient(color: {
+        readonly h: number
+        readonly s: number
+        readonly l: number
+        readonly a?: number
+    }): FillGradient {
+        // i think i might be bad at the video game or smth because this
+        // gradient api is being very annoying and this feels hacky
+
+        // orient the gradient in the direction of greatest variation
+        // mostly to deal with shooting in the 4 cardinal directions
+        // (aka a gradient in y looks sketchy if you shoot horizontally)
+
+        const start = { x: 0, y: 0 };
+        const end = { x: 0, y: 1 };
+        const useX = Math.abs(this.direction.x) > Math.abs(this.direction.y);
+        if (useX) {
+            end.x = 1;
+            end.y = 0;
+        }
+
+        const gradient = Bullet.trailGradientPool.take();
+        gradient.start.x = start.x;
+        gradient.start.y = start.y;
+        gradient.end.x = end.x;
+        gradient.end.y = end.y;
+        gradient.addColorStop(0, { ...color, a: 0.5 * (color.a ?? 1) });
+        gradient.addColorStop(1, { ...color, a: 0 });
+
+        const fst = this._trailPoints[0];
+        // gradients re-orient themselves to always be facing "up"/"right"
+        // …why? anyways, combat this by flipping the stops
+        if (
+            useX
+                ? this.position.x > fst.x
+                : this.position.y > fst.y
+        ) {
+            for (const s of gradient.colorStops) {
+                s.offset = 1 - s.offset;
+            }
+        }
+
+        gradient.buildLinearGradient();
+        return gradient;
+    }
+
+    private destroyRRTrail(): void {
+        this._trailPoints.length = 0;
+
+        const trailGphx = this._trailGphx;
+        if (trailGphx === undefined) return;
+        Game.addTween({
+            target: trailGphx,
+            duration: 500,
+            to: { alpha: 0 },
+            onComplete: () => {
+                trailGphx.destroy();
+            }
+        });
+    }
+
     updateLayer(): void {
-        this.layerContainer?.removeChild(this._image);
-        (this.layerContainer = CameraManager.getContainer(this.layer)).addChild(this._image);
+        const old = this.layerContainer;
+        old?.removeChild(this._image);
+
+        this.layerContainer = CameraManager.getContainer(this.layer);
+        this.layerContainer.addChild(this._image);
+
+        if (this._trailGphx !== undefined) {
+            old?.removeChild(this._trailGphx);
+            this.layerContainer.addChild(this._trailGphx);
+        }
     }
 
     destroy(): void {
         if (this._ownsImage) {
             this._image.destroy();
         }
+
         this._tfCritEmitter?.destroy();
         this._tfCritEmitter = undefined;
         this._frameAnim?.kill();
         this._frameAnim = undefined;
+        this.destroyRRTrail();
         Game.bullets.delete(this);
     }
 }

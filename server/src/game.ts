@@ -23,13 +23,14 @@ import { equalLayer } from "@common/utils/layer";
 import { ColorStyles, Logger, styleText } from "@common/utils/logging";
 import { Angle, Collision, Geometry, Numeric, Statistics } from "@common/utils/math";
 import { removeFrom, Timeout } from "@common/utils/misc";
-import { DefinitionType, ItemType, type ReferenceTo, type ReifiableDef } from "@common/utils/objectDefinitions";
+import { DefinitionType, type ReferenceTo, type ReifiableDef } from "@common/utils/objectDefinitions";
 import { pickRandomInArray, randomPointInsideCircle, randomRotation } from "@common/utils/random";
 import { SuroiByteStream } from "@common/utils/suroiByteStream";
 import { Vec, type Vector } from "@common/utils/vector";
 
-import type { TFTeamObj } from "@common/utils/tfTeam";
+import { type TFTeamObj } from "@common/utils/tfTeam";
 import type { WebSocket } from "uWebSockets.js";
+import { BotManager } from "./bot/core/botManager";
 import type { MapWithParams } from "./config";
 import { Config } from "./config";
 import { GAME_SPAWN_WINDOW } from "./data/gasStages";
@@ -60,7 +61,6 @@ import { IDAllocator } from "./utils/idAllocator";
 import type { Cache, ItemRegistry } from "./utils/lootHelpers";
 import { getAllLoots, getSpawnableLoots } from "./utils/lootHelpers";
 import { cleanUsername, modeFromMap } from "./utils/misc";
-import { BotManager } from "./bot/core/botManager";
 
 export class Game implements GameData {
     public readonly id: number;
@@ -125,7 +125,7 @@ export class Game implements GameData {
             this._valueCache = undefined;
         }
 
-        values(): IterableIterator<T> {
+        values(): SetIterator<T> {
             const iterator = this.values();
             this._valueCache ??= Array.from(iterator);
 
@@ -435,10 +435,9 @@ export class Game implements GameData {
 
             if (
                 onHitProjectile
-                && !(
-                    "definition" in object
-                    && object.definition.defType !== DefinitionType.Throwable
-                    && (object.definition.noCollisions || object.definition.noBulletCollision)
+                && (
+                    object.isPlayer
+                    || (!object.isProjectile && !(object.definition.noCollisions || object.definition.noBulletCollision))
                 )
             ) {
                 const proj = this.addProjectile({
@@ -808,7 +807,7 @@ export class Game implements GameData {
         player.isMobile = packet.isMobile;
         const skin = packet.skin;
         if (
-            skin.itemType === ItemType.Skin
+            skin.defType === DefinitionType.Skin
             && !skin.hideFromLoadout
             && (
                 skin.rolesRequired === undefined
@@ -1077,9 +1076,27 @@ export class Game implements GameData {
             range = Numeric.clamp(options.rangeOverride, 0, range);
         }
 
+        if (range <= 0) {
+            const { onHitExplosion } = def;
+
+            if (onHitExplosion) {
+                this.addExplosion(
+                    onHitExplosion,
+                    options.position,
+                    shooter,
+                    options.layer,
+                    {
+                        weapon: source instanceof Explosion ? undefined : source,
+                        tfTeam: options.tfTeam,
+                        tfAttributes: options.tfAttributes
+                    }
+                );
+            }
+            return;
+        }
+
         if (
-            range <= 0
-            || this.pluginManager.emit("bullet_will_spawn", {
+            this.pluginManager.emit("bullet_will_spawn", {
                 source,
                 shooter,
                 options

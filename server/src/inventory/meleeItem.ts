@@ -2,7 +2,7 @@ import { AnimationType, FireMode, GameConstants } from "@common/constants";
 import type { MeleeDefinition } from "@common/definitions/items/melees";
 import { PerkIds } from "@common/definitions/items/perks";
 import { getMeleeHitbox, getMeleeTargets } from "@common/utils/gameHelpers";
-import { ItemType, type ReifiableDef } from "@common/utils/objectDefinitions";
+import { DefinitionType, type ReifiableDef } from "@common/utils/objectDefinitions";
 import type { ObjectMapping } from "../objects/gameObject";
 import type { ItemData } from "../objects/loot";
 import type { Player } from "../objects/player";
@@ -11,7 +11,7 @@ import { InventoryItemBase } from "./inventoryItem";
 /**
  * A class representing a melee weapon
  */
-export class MeleeItem extends InventoryItemBase.derive(ItemType.Melee) {
+export class MeleeItem extends InventoryItemBase.derive(DefinitionType.Melee) {
     private _autoUseTimeoutID?: NodeJS.Timeout;
 
     readonly hitRecords = new Map<Player, [number, number]>();
@@ -27,7 +27,7 @@ export class MeleeItem extends InventoryItemBase.derive(ItemType.Melee) {
     constructor(idString: ReifiableDef<MeleeDefinition>, owner: Player, data?: ItemData<MeleeDefinition>) {
         super(idString, owner);
 
-        if (this.category !== ItemType.Melee) {
+        if (this.category !== DefinitionType.Melee) {
             throw new TypeError(`Attempted to create a Melee object based on a definition for a non-melee object (Received a ${this.category as unknown as string} definition)`);
         }
 

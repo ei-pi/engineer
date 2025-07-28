@@ -18,7 +18,7 @@ import type { ReportData } from "@common/packets/reportPacket";
 import type { PlayerData, UpdateDataCommon } from "@common/packets/updatePacket";
 import { Numeric } from "@common/utils/math";
 import { ExtendedMap, Queue } from "@common/utils/misc";
-import { DefinitionType, ItemType, ItemVisibility, type ReferenceTo } from "@common/utils/objectDefinitions";
+import { DefinitionType, ItemVisibility, type ReferenceTo } from "@common/utils/objectDefinitions";
 import { Vec, type Vector } from "@common/utils/vector";
 import $ from "jquery";
 import { Color } from "pixi.js";
@@ -64,12 +64,12 @@ class UIManagerClass {
         items: typeof DEFAULT_INVENTORY
         scope: ScopeDefinition
     } = {
-            activeWeaponIndex: 0,
-            weapons: new Array(GameConstants.player.maxWeapons).fill(undefined),
-            lockedSlots: 0,
-            items: JSON.parse(JSON.stringify(DEFAULT_INVENTORY)) as typeof DEFAULT_INVENTORY,
-            scope: DEFAULT_SCOPE
-        };
+        activeWeaponIndex: 0,
+        weapons: new Array(GameConstants.player.maxWeapons).fill(undefined),
+        lockedSlots: 0,
+        items: JSON.parse(JSON.stringify(DEFAULT_INVENTORY)) as typeof DEFAULT_INVENTORY,
+        scope: DEFAULT_SCOPE
+    };
 
     emotes: ReadonlyArray<EmoteDefinition | undefined> = [];
 
@@ -954,7 +954,7 @@ class UIManagerClass {
                 .css("color", count > 0 ? "inherit" : "red");
 
             let showReserve = false;
-            if (activeWeapon.definition.itemType === ItemType.Gun) {
+            if (activeWeapon.definition.defType === DefinitionType.Gun) {
                 const ammoType = activeWeapon.definition.ammoType;
                 let totalAmmo: number | string = ClientPerkManager.hasItem(PerkIds.InfiniteAmmo)
                     ? "∞"
@@ -980,7 +980,7 @@ class UIManagerClass {
             }
 
             if (InputManager.isMobile) {
-                this.ui.reloadIcon.toggle(activeWeapon.definition.itemType !== ItemType.Throwable);
+                this.ui.reloadIcon.toggle(activeWeapon.definition.defType !== DefinitionType.Throwable);
             }
         }
 
@@ -1006,144 +1006,180 @@ class UIManagerClass {
         );
     }
 
-    private readonly _weaponCache: Array<{
+    readonly weaponCache: Array<{
         hasItem?: boolean
         isActive?: boolean
         idString?: string
         ammo?: number
         hasAmmo?: boolean
-    }> = new Array<typeof this._weaponCache[number]>(GameConstants.player.maxWeapons);
+    } | undefined> = new Array<typeof this.weaponCache[number]>(GameConstants.player.maxWeapons);
 
     clearWeaponCache(): void {
-        this._weaponCache.length = 0;
+        this.weaponCache.length = 0;
     }
 
     updateWeaponSlots(): void {
-        const inventory = this.inventory;
+        const slotAttributes = {
+            tfMetalSensitive: false,
+            tfRevengeSensitive: false,
+            didIdCacheChange: false
+        };
 
-        let tfMetalSensitive = false;
-        let tfRevengeSensitive = false;
-        let didIdCacheChange = false;
         Game.activePlayerHasWrench = false;
+
         for (let i = 0, max = GameConstants.player.maxWeapons; i < max; i++) {
-            const weapon = inventory.weapons[i];
-            const isNew = this._weaponCache[i] === undefined;
-            const cache = this._weaponCache[i] ??= {};
+            this.updateSlot(i, slotAttributes);
+        }
 
-            const {
-                container,
-                image: itemImage,
-                ammo: ammoCounter,
-                name: itemName
-            } = this._getSlotUI(i + 1);
+        if (slotAttributes.didIdCacheChange) {
+            this.ui.tfMetalContainer.toggle(slotAttributes.tfMetalSensitive || UI_DEBUG_MODE);
+            this.ui.tfRevengeContainer.toggle(slotAttributes.tfRevengeSensitive || UI_DEBUG_MODE);
+        }
+    }
 
-            const hasItem = weapon !== undefined;
-            if (hasItem !== cache.hasItem || isNew) {
-                cache.hasItem = hasItem;
-                container.toggleClass("has-item", hasItem);
+    updateSlot(
+        slot: number,
+        out?: {
+            tfMetalSensitive: boolean
+            tfRevengeSensitive: boolean
+            didIdCacheChange: boolean
+        }
+    ): void {
+        const inventory = this.inventory;
+        const coloredSlots = GameConsole.getBuiltInCVar("cv_weapon_slot_style") === "colored";
+
+        const weapon = inventory.weapons[slot];
+        const isNew = this.weaponCache[slot] === undefined;
+        const cache = this.weaponCache[slot] ??= {};
+
+        const {
+            container,
+            image: itemImage,
+            ammo: ammoCounter,
+            name: itemName
+        } = this._getSlotUI(slot + 1);
+
+        const hasItem = weapon !== undefined;
+        if (hasItem !== cache.hasItem || isNew) {
+            cache.hasItem = hasItem;
+            container.toggleClass("has-item", hasItem);
+        }
+
+        const isActive = this.inventory.activeWeaponIndex === slot;
+        if (isActive !== cache.isActive || isNew) {
+            cache.isActive = isActive;
+            container.toggleClass("active", isActive);
+        }
+
+        const definition = weapon?.definition;
+        const idString = definition?.idString;
+
+        if (out !== undefined) {
+            out.tfMetalSensitive ||= (definition?.tfMetalSensitive ?? false);
+            out.tfRevengeSensitive ||= (definition?.tfRevengeSensitive ?? false);
+        }
+
+        Game.activePlayerHasWrench ||= (definition?.defType === DefinitionType.Melee && (definition.tfIsWrench ?? false));
+
+        if (idString !== cache.idString || isNew) {
+            if (out !== undefined) {
+                out.didIdCacheChange = true;
             }
+            cache.idString = idString;
 
-            const isActive = this.inventory.activeWeaponIndex === i;
-            if (isActive !== cache.isActive || isNew) {
-                cache.isActive = isActive;
-                container.toggleClass("active", isActive);
-            }
+            if (definition !== undefined) {
+                if (definition.defType === DefinitionType.Gun) {
+                    const color = Ammos.fromString(definition.ammoType).characteristicColor;
 
-            const definition = weapon?.definition;
-            const idString = definition?.idString;
-            tfMetalSensitive ||= (definition?.tfMetalSensitive ?? false);
-            tfRevengeSensitive ||= (definition?.tfRevengeSensitive ?? false);
-            Game.activePlayerHasWrench ||= (definition?.itemType === ItemType.Melee && (definition.tfIsWrench ?? false));
-
-            if (idString !== cache.idString || isNew) {
-                didIdCacheChange = true;
-                cache.idString = idString;
-
-                if (definition !== undefined) {
-                    const isGun = definition.itemType === ItemType.Gun;
-                    const color = isGun
-                        ? Ammos.fromString(definition.ammoType).characteristicColor
-                        : { hue: 0, saturation: 0, lightness: 0 };
-
-                    container.css(isGun && GameConsole.getBuiltInCVar("cv_weapon_slot_style") === "colored"
-                        ? {
-                            "outline-color": `hsl(${color.hue}, ${color.saturation}%, ${(color.lightness + 50) / 3}%)`,
-                            "background-color": `hsla(${color.hue}, ${color.saturation}%, ${color.lightness / 2}%, 50%)`,
-                            "color": `hsla(${color.hue}, ${color.saturation}%, 90%)`
-                        }
-                        : {
-                            "outline-color": "",
-                            "background-color": "",
-                            "color": ""
-                        });
+                    container.css(
+                        coloredSlots
+                            ? {
+                                "outline-color": `hsl(${color.hue}, ${color.saturation}%, ${(color.lightness + 50) / 3}%)`,
+                                "background-color": `hsla(${color.hue}, ${color.saturation}%, ${color.lightness / 2}%, 50%)`,
+                                "color": `hsla(${color.hue}, ${color.saturation}%, 90%)`
+                            }
+                            : {
+                                "outline-color": "",
+                                "background-color": "",
+                                "color": ""
+                            }
+                    );
 
                     itemName.text(
-                        definition.itemType === ItemType.Gun && definition.isDual
+                        definition.defType === DefinitionType.Gun && definition.isDual
                             ? getTranslatedString(
                                 "dual_template",
                                 { gun: getTranslatedString(definition.singleVariant as TranslationKeys) }
                             )
                             : getTranslatedString(definition.idString as TranslationKeys)
                     );
-
-                    const isFists = definition.idString === "fists";
-
-                    let weaponImage: string;
-                    if (isFists) {
-                        if (this.skinID !== undefined && Skins.fromStringSafe(this.skinID)?.grassTint) { // ghillie suit
-                            weaponImage = `url("data:image/svg+xml,${encodeURIComponent(`<svg width="34" height="34" viewBox="0 0 8.996 8.996" xmlns="http://www.w3.org/2000/svg"><circle fill="${Game.colors.ghillie.toHex()}" stroke="${new Color(Game.colors.ghillie).multiply("#111").toHex()}" stroke-width="1.05833" cx="4.498" cy="4.498" r="3.969"/></svg>`)}")`;
-                        } else {
-                            weaponImage = `url(./img/game/shared/skins/${this.skinID ?? GameConsole.getBuiltInCVar("cv_loadout_skin")}_fist.svg)`;
-                        }
-                    } else {
-                        let frame = definition.idString;
-                        if (
-                            ClientPerkManager.hasItem(PerkIds.PlumpkinBomb)
-                            && definition.itemType === ItemType.Throwable
-                            && !definition.noSkin
-                        ) {
-                            frame += "_halloween";
-                        }
-
-                        if (definition.tfTeamSensitive && Game.activePlayer !== undefined) {
-                            frame += `_${Game.activePlayer.tfTeam.imgSuffix}`;
-                        }
-
-                        weaponImage = `url(./img/game/${definition.reskins?.includes(Game.modeName) ? Game.modeName : "shared"}/weapons/${frame}.svg)`;
-                    }
-
-                    this._playSlotAnimation(container);
-                    itemImage
-                        .css("background-image", weaponImage)
-                        .toggleClass("is-fists", isFists)
-                        .show();
                 } else {
                     container.css({
                         "outline-color": "",
                         "background-color": "",
                         "color": ""
                     });
-                    itemName.css("color", "").text("");
-                    itemImage.hide();
+
+                    itemName.text(getTranslatedString(definition.idString as TranslationKeys));
                 }
-            }
 
-            const ammo = weapon?.count;
-            if (ammo !== cache.ammo || isNew) {
-                cache.ammo = ammo;
-                ammoCounter.text(ammo ?? "");
-            }
+                const isFists = definition.idString === "fists";
 
-            const hasAmmo = ammo !== undefined && ammo > 0;
-            if (hasAmmo !== cache.hasAmmo || isNew) {
-                cache.hasAmmo = hasAmmo;
-                ammoCounter.css("color", hasAmmo ? "unset" : "red");
+                let weaponImage: string;
+                let fistTint: Color | undefined;
+                if (isFists) {
+                    const skinDef = Skins.fromString(this.skinID ?? GameConsole.getBuiltInCVar("cv_loadout_skin"));
+                    weaponImage = `url(./img/game/shared/skins/${skinDef.fistImage ?? `${skinDef.idString}_fist`}.svg)`;
+                    if (skinDef.grassTint) {
+                        fistTint = Game.colors.ghillie;
+                    } else if (skinDef.fistTint !== undefined) {
+                        fistTint = new Color(skinDef.fistTint);
+                    }
+                } else {
+                    let frame = definition.idString;
+                    if (ClientPerkManager.hasItem(PerkIds.PlumpkinBomb)
+                        && definition.defType === DefinitionType.Throwable
+                        && !definition.noSkin) {
+                        frame += "_halloween";
+                    }
+
+                    if (definition.tfTeamSensitive && Game.activePlayer !== undefined) {
+                        frame += `_${Game.activePlayer.tfTeam.imgSuffix}`;
+                    }
+
+                    weaponImage = `url(./img/game/${definition.reskins?.includes(Game.modeName) ? Game.modeName : "shared"}/weapons/${frame}.svg)`;
+                }
+
+                this._playSlotAnimation(container);
+                itemImage
+                    .css({
+                        "background-image": weaponImage,
+                        "background-color": fistTint?.toHex() ?? "unset",
+                        "mask-image": fistTint ? weaponImage : "unset"
+                    })
+                    .toggleClass("is-fists", isFists)
+                    .show();
+            } else {
+                container.css({
+                    "outline-color": "",
+                    "background-color": "",
+                    "color": ""
+                });
+                itemName.css("color", "").text("");
+                itemImage.hide();
             }
         }
 
-        if (didIdCacheChange) {
-            this.ui.tfMetalContainer.toggle(tfMetalSensitive || UI_DEBUG_MODE);
-            this.ui.tfRevengeContainer.toggle(tfRevengeSensitive || UI_DEBUG_MODE);
+        const ammo = weapon?.count;
+        if (ammo !== cache.ammo || isNew) {
+            cache.ammo = ammo;
+            ammoCounter.text(ammo ?? "");
+        }
+
+        const hasAmmo = ammo !== undefined && ammo > 0;
+        if (hasAmmo !== cache.hasAmmo || isNew) {
+            cache.hasAmmo = hasAmmo;
+            ammoCounter.css("color", hasAmmo ? "unset" : "red");
         }
     }
 
@@ -1214,13 +1250,13 @@ class UIManagerClass {
             itemSlot.toggleClass("has-item", isPresent);
 
             if (
-                (itemDef.itemType === ItemType.Ammo || itemDef.itemType === ItemType.Healing)
+                (itemDef.defType === DefinitionType.Ammo || itemDef.defType === DefinitionType.HealingItem)
                 && itemDef.visibility === ItemVisibility.IfPresent
             ) {
                 itemSlot.css("visibility", isPresent ? "visible" : "hidden");
             }
 
-            if (itemDef.itemType === ItemType.Scope && !UI_DEBUG_MODE) {
+            if (itemDef.defType === DefinitionType.Scope && !UI_DEBUG_MODE) {
                 itemSlot.toggle(isPresent).removeClass("active");
             }
         }
@@ -1433,15 +1469,12 @@ class UIManagerClass {
         const gotKillCredit = activeId === (creditedId ?? attackerId);
         const grenadeImpactKill = (
             weaponPresent
-            && weaponUsed.defType !== DefinitionType.Explosion
-            && weaponUsed.defType !== DefinitionType.TFBuilding
-            && weaponUsed.itemType === ItemType.Throwable
+            && weaponUsed.defType === DefinitionType.Throwable
         )
             ? getTranslatedString("kf_impact_of")
             : "";
         const noisy = weaponPresent
-            && "itemType" in weaponUsed
-            && weaponUsed.itemType === ItemType.Melee
+            && weaponUsed.defType === DefinitionType.Melee
             && weaponUsed.noisy;
         let weaponName: string | undefined;
         const weapon = weaponPresent ? `${grenadeImpactKill}${(weaponName = getTranslatedString(weaponUsed.idString as TranslationKeys)) === weaponUsed.idString ? weaponUsed.name : weaponName}` : "";
@@ -1546,7 +1579,7 @@ class UIManagerClass {
                             if (creditedId === victimId) {
                                 event = "kf_finally_ended_themselves";
                             } else if (creditedId !== undefined) {
-                                event = "kf_finally_killed";
+                                event = activeId === victimId ? "kf_were_finally_killed" : "kf_finally_killed";
                             } else {
                                 event = "kf_finally_died";
                             }
@@ -1938,7 +1971,7 @@ class UIManagerClass {
                         if (creditedId === victimId) {
                             event = "kf_finally_ended_themselves";
                         } else if (creditedId !== undefined) {
-                            event = "kf_finally_killed";
+                            event = activeId === victimId ? "kf_were_finally_killed" : "kf_finally_killed";
                         } else {
                             event = "kf_finally_died";
                         }

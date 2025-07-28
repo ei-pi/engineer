@@ -28,21 +28,21 @@ export class TFToolbox {
             .setZIndex(-1);
 
         this.tbFrontFlap
-            .setFrame(this.withTeamName("tf_toolbox_front_flap"))
+            .setFrame("tf_toolbox_front_flap")
             .setZIndex(-2)
             .setVisible(false)
             .setAnchor(Vec.create(0, 0.5))
             .setPos(4.67, 0);
 
         this.tbTopFlap
-            .setFrame(this.withTeamName("tf_toolbox_side_flap"))
+            .setFrame("tf_toolbox_side_flap")
             .setZIndex(-2)
             .setAnchor(Vec.create(0.5, 1))
             .setVisible(false)
             .setPos(-22.17, -52.2);
 
         this.tbBottomFlap
-            .setFrame(this.withTeamName("tf_toolbox_side_flap"))
+            .setFrame("tf_toolbox_side_flap")
             .setScale(1, -1)
             .setAnchor(Vec.create(0.5, 1))
             .setZIndex(-2)
@@ -74,7 +74,7 @@ export class TFToolbox {
             this._partiallyOpenToolbox = false;
 
             this.tbBase
-                .setFrame(this.withTeamName("tf_toolbox_base_0"))
+                .setFrame("tf_toolbox_base_0")
                 .setPivot(Vec.create(35.91, 0));
 
             this.tbFrontFlap
@@ -108,7 +108,7 @@ export class TFToolbox {
             this._fullyOpenToolbox = false;
 
             this.tbBase
-                .setFrame(this.withTeamName("tf_toolbox_base_1"))
+                .setFrame("tf_toolbox_base_1")
                 .setPivot(Vec.create(22.69, 0));
 
             this.tbFrontFlap.visible = false;
@@ -116,7 +116,7 @@ export class TFToolbox {
             this.tbBottomFlap.visible = false;
 
             this.tbCover
-                .setFrame(this.withTeamName("tf_toolbox_cover_1"))
+                .setFrame("tf_toolbox_cover_1")
                 .pivot.x = 161.11;
         }
     }

@@ -114,6 +114,7 @@ export class Building extends BaseGameObject.derive(ObjectCategory.Building) {
                             || ("isWindow" in definition && definition.isWindow)
                             || !equivLayer({ layer, definition }, player)
                             || !hitbox?.intersectsLine(rayStart, rayCeilingIntersection)
+                            || (object.isObstacle && definition.noCollisions)
                         ) continue;
 
                         collided = true;

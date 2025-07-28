@@ -298,7 +298,7 @@ export class TFSentrySingleAdapter extends TFSentryCommonAdapter {
         }
 
         this.barrel
-            .setFrame(this.withTeamName(`tf_sentry_${this.owner.level}_barrel`))
+            .setFrame(`tf_sentry_${this.owner.level}_barrel`)
             .setPivot(Vec.create(-78.01, 12.32))
             .setZIndex(1);
 
@@ -463,7 +463,7 @@ export class TFSentryMiniAdapter extends TFSentrySingleAdapter {
         this.owner.wranglerShield.scale = 2.25;
 
         this.barrel
-            .setFrame(this.withTeamName("tf_mini_sentry_barrel"))
+            .setFrame("tf_mini_sentry_barrel")
             .setPivot(Vec.create(-78.01 * 0.75, 12.32 * 0.75));
 
         this.muzzleFlash
@@ -566,13 +566,13 @@ export class TFSentryGatlingAdapter extends TFSentryCommonAdapter {
         }
 
         const barrel = (sprt: SuroiSprite, sign: 1 | -1): void => {
-            sprt.setFrame(this.withTeamName("tf_sentry_gatling_0"))
+            sprt.setFrame("tf_sentry_gatling_0")
                 .setPivot(Vec.create(-98.99, sign * 70.76))
                 .setZIndex(1);
         };
 
         const belt = (sprt: SuroiSprite, sign: 1 | -1): void => {
-            sprt.setFrame(this.withTeamName("tf_sentry_belt_0"))
+            sprt.setFrame("tf_sentry_belt_0")
                 .setScale(1, sign)
                 .setPivot(Vec.create(5.96, 110.4))
                 .setZIndex(3);
@@ -651,13 +651,13 @@ export class TFSentryGatlingAdapter extends TFSentryCommonAdapter {
 
         const barrel = isAlt ? this.barrelRhs : this.barrelLhs;
         const belt = isAlt ? this.beltRhs : this.beltLhs;
-        barrel.setFrame(this.withTeamName("tf_sentry_gatling_0"));
-        belt.setFrame(this.withTeamName("tf_sentry_belt_0"));
+        barrel.setFrame("tf_sentry_gatling_0");
+        belt.setFrame("tf_sentry_belt_0");
 
         (isAlt ? this.anims.cycleRhs : this.anims.cycleLhs)?.kill();
         this.anims[isAlt ? "cycleRhs" : "cycleLhs"] = Game.addTimeout(() => {
-            barrel.setFrame(this.withTeamName("tf_sentry_gatling_1"));
-            belt.setFrame(this.withTeamName("tf_sentry_belt_1"));
+            barrel.setFrame("tf_sentry_gatling_1");
+            belt.setFrame("tf_sentry_belt_1");
         }, duration);
     }
 

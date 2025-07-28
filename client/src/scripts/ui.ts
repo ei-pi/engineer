@@ -12,12 +12,12 @@ import { Modes, type ModeName } from "@common/definitions/modes";
 import { SpectatePacket } from "@common/packets/spectatePacket";
 import { CustomTeamMessages, type CustomTeamMessage, type CustomTeamPlayerInfo, type PunishmentMessage } from "@common/typings";
 import { ExtendedMap } from "@common/utils/misc";
-import { ItemType, ItemVisibility, type ReferenceTo } from "@common/utils/objectDefinitions";
+import { DefinitionType, ItemVisibility, type ReferenceTo, type ReifiableDef } from "@common/utils/objectDefinitions";
 import { pickRandomInArray } from "@common/utils/random";
 import { Vec, type Vector } from "@common/utils/vector";
 import { sound } from "@pixi/sound";
 import $ from "jquery";
-import { Color, isWebGPUSupported } from "pixi.js";
+import { Color, isWebGLSupported, isWebGPUSupported } from "pixi.js";
 import { posts } from "virtual:news-posts";
 import type { NewsPost } from "../../vite/plugins/news-posts-plugin";
 import { Config, type ServerInfo } from "./config";
@@ -33,7 +33,7 @@ import { body, createDropdown } from "./uiHelpers";
 import { EMOTE_SLOTS, PIXI_SCALE, UI_DEBUG_MODE } from "./utils/constants";
 import { Crosshairs, getCrosshair } from "./utils/crosshairs";
 import { html, humanDate, requestFullscreen } from "./utils/misc";
-import { spritesheetLoad } from "./utils/pixi";
+import { spritesheetLoadPromise } from "./utils/pixi";
 import { TRANSLATIONS, getTranslatedString } from "./utils/translations/translations";
 import type { TranslationKeys } from "./utils/translations/typings";
 
@@ -431,12 +431,13 @@ export async function setUpUI(): Promise<void> {
         ui.loaderText.text(getTranslatedString("loading_finding_game"));
         // ui.cancelFindingGame.css("display", "");
 
-        await spritesheetLoad();
-
-        type GetGameResponse = { success: true, gameID: number } | { success: false };
+        type GetGameResponse = { success: true, gameID: number, mode: ModeName } | { success: false };
         let response: GetGameResponse | undefined;
         try {
-            const res = await fetch(`${selectedRegion.mainAddress}/api/getGame${teamID ? `?teamID=${teamID}` : ""}`);
+            const [res] = await Promise.all([
+                fetch(`${selectedRegion.mainAddress}/api/getGame${teamID ? `?teamID=${teamID}` : ""}`),
+                spritesheetLoadPromise()
+            ]);
             if (res.ok) response = await res.json() as GetGameResponse;
         } catch (e) {
             console.error("Error finding game. Details:", e);
@@ -447,6 +448,12 @@ export async function setUpUI(): Promise<void> {
             ui.splashMsgText.html(getTranslatedString("msg_err_finding"));
             ui.splashMsg.show();
             resetPlayButtons();
+            return;
+        }
+
+        if (response?.mode !== Game.modeName) {
+            alert(`Mode mismatch: expected ${Game.modeName}, but server is on ${response.mode}`);
+            location.reload();
             return;
         }
 
@@ -600,11 +607,7 @@ export async function setUpUI(): Promise<void> {
                                 <div class="create-team-player-container" data-id="${id}">
                                     ${ready ? '<i class="fa-regular fa-circle-check"></i>' : ""}
                                     ${playerIsLeader || isLeader ? `<i class="fa-solid ${isLeader ? "fa-crown" : "fa-xmark"}"></i>` : ""}
-                                    <div class="skin">
-                                        <div class="skin-base" style="background-image: url('./img/game/shared/skins/${skin}_base.svg')"></div>
-                                        <div class="skin-left-fist" style="background-image: url('./img/game/shared/skins/${skin}_fist.svg')"></div>
-                                        <div class="skin-right-fist" style="background-image: url('./img/game/shared/skins/${skin}_fist.svg')"></div>
-                                    </div>
+                                    ${renderSkin(skin)}
                                     <div class="create-team-player-name-container">
                                         <span class="create-team-player-name"${nameColor ? ` style="color: ${new Color(nameColor).toHex()}"` : ""}>${name}</span>
                                         ${badge ? `<img class="create-team-player-badge" draggable="false" src="./img/game/shared/badges/${badge}.svg" />` : ""}
@@ -1044,15 +1047,23 @@ export async function setUpUI(): Promise<void> {
     const fists = $<HTMLDivElement>("#skin-left-fist, #skin-right-fist");
 
     const updateSplashCustomize = (skinID: string): void => {
-        base.css(
-            "background-image",
-            `url("./img/game/shared/skins/${skinID}_base.svg")`
-        );
+        const skinDef = Skins.fromString(skinID);
+        const baseImage = `url('./img/game/shared/skins/${skinDef.baseImage ?? `${skinDef.idString}_base`}.svg')`;
+        const fistImage = `url('./img/game/shared/skins/${skinDef.fistImage ?? `${skinDef.idString}_fist`}.svg')`;
 
-        fists.css(
-            "background-image",
-            `url("./img/game/shared/skins/${skinID}_fist.svg")`
-        );
+        const hasBaseTint = skinDef.baseTint !== undefined;
+        base.css({
+            "background-image": baseImage,
+            "mask-image": hasBaseTint ? baseImage : "unset",
+            "background-color": hasBaseTint ? new Color(skinDef.baseTint).toHex() : "unset"
+        });
+
+        const hasFistTint = skinDef.fistTint !== undefined;
+        fists.css({
+            "background-image": fistImage,
+            "background-color": hasFistTint ? new Color(skinDef.fistTint).toHex() : "unset",
+            "mask-image": hasFistTint ? fistImage : "unset"
+        });
     };
 
     const currentSkin = GameConsole.getBuiltInCVar("cv_loadout_skin");
@@ -1069,17 +1080,36 @@ export async function setUpUI(): Promise<void> {
         updateSplashCustomize(idString);
     }
 
-    for (const { idString, hideFromLoadout, rolesRequired } of Skins) {
+    function renderSkin(skin: ReifiableDef<SkinDefinition>): string {
+        const skinDef = Skins.reify(skin);
+        const baseImage = `url('./img/game/shared/skins/${skinDef.baseImage ?? `${skinDef.idString}_base`}.svg')`;
+        const fistImage = `url('./img/game/shared/skins/${skinDef.fistImage ?? `${skinDef.idString}_fist`}.svg')`;
+
+        const getTint = (mask: string, tint?: number): string =>
+            tint !== undefined
+                ? `;mask-image:${mask};background-color:${new Color(tint).toHex()};background-blend-mode:multiply`
+                : "";
+
+        const baseColor = getTint(baseImage, skinDef.baseTint);
+        const fistColor = getTint(fistImage, skinDef.fistTint);
+
+        return `
+        <div class="skin">
+            <div class="skin-base" style="background-image:${baseImage};${baseColor}"></div>
+            <div class="skin-left-fist" style="background-image:${fistImage};${fistColor}"></div>
+            <div class="skin-right-fist" style="background-image:${fistImage};${fistColor}"></div>
+        </div>
+        `;
+    }
+
+    for (const skin of Skins) {
+        const { idString, hideFromLoadout, rolesRequired } = skin;
         if (hideFromLoadout || !(rolesRequired ?? [role]).includes(role)) continue;
 
         // noinspection CssUnknownTarget
         const skinItem = skinUiCache[idString] = $<HTMLDivElement>(
             `<div id="skin-${idString}" class="skins-list-item-container${idString === currentSkin ? " selected" : ""}">
-                <div class="skin">
-                    <div class="skin-base" style="background-image: url('./img/game/shared/skins/${idString}_base.svg')"></div>
-                    <div class="skin-left-fist" style="background-image: url('./img/game/shared/skins/${idString}_fist.svg')"></div>
-                    <div class="skin-right-fist" style="background-image: url('./img/game/shared/skins/${idString}_fist.svg')"></div>
-                </div>
+                ${renderSkin(skin)}
                 <span class="skin-name">${getTranslatedString(idString as TranslationKeys)}</span>
             </div>`
         );
@@ -1657,16 +1687,8 @@ export async function setUpUI(): Promise<void> {
     }
 
     // Show a warning if hardware acceleration is not available/supported
-    const tmpCanvas = document.createElement("canvas");
-    let glContext = tmpCanvas.getContext("webgl2", { failIfMajorPerformanceCaveat: true });
-    if (!glContext) {
+    if (!isWebGLSupported(true)) {
         $("#splash-hw-acceleration-warning").show();
-    } else {
-        const loseContext = glContext.getExtension("WEBGL_lose_context");
-        if (loseContext) {
-            loseContext.loseContext();
-        }
-        glContext = null;
     }
 
     // render mode select menu
@@ -1696,7 +1718,6 @@ export async function setUpUI(): Promise<void> {
     // High resolution toggle
     $("#toggle-high-res").parent().parent().toggle(!InputManager.isMobile);
     addCheckboxListener("#toggle-high-res", "cv_high_res_textures");
-    $("#alt-texture-loading-item").toggle("chrome" in window); // this workaround only helps in chromium based browsers
     addCheckboxListener("#toggle-alt-texture-loading", "cv_alt_texture_loading");
     addCheckboxListener("#toggle-cooler-graphics", "cv_cooler_graphics");
 
@@ -1957,7 +1978,7 @@ export async function setUpUI(): Promise<void> {
                     </div>`
                 );
 
-                const isGrenadeSlot = inventorySlotTypings[slot] === ItemType.Throwable;
+                const isGrenadeSlot = inventorySlotTypings[slot] === DefinitionType.Throwable;
 
                 const element = ele[0];
 
@@ -1976,7 +1997,7 @@ export async function setUpUI(): Promise<void> {
                     // We cycle the throwables after the drop item call, otherwise the wrong grenade will be dropped.
                     if (
                         isGrenadeSlot
-                        && Game.activePlayer?.activeItem.itemType === ItemType.Throwable
+                        && Game.activePlayer?.activeItem.defType === DefinitionType.Throwable
                         && e.button !== 2 // it can be anything but the right click, because right click drops stuff
                     ) {
                         InputManager.cycleThrowable(step);

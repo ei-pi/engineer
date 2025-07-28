@@ -1,6 +1,6 @@
 import { GameConstants, InputActions, InventoryMessages, Layer, ObjectCategory, TeamSize, ZIndexes } from "@common/constants";
 import { Badges, type BadgeDefinition } from "@common/definitions/badges";
-import { Emotes } from "@common/definitions/emotes";
+import { EmoteCategory, Emotes } from "@common/definitions/emotes";
 import { ArmorType } from "@common/definitions/items/armors";
 import type { DualGunNarrowing } from "@common/definitions/items/guns";
 import { Skins } from "@common/definitions/items/skins";
@@ -16,15 +16,15 @@ import { CircleHitbox } from "@common/utils/hitbox";
 import { adjacentOrEqualLayer, equalLayer } from "@common/utils/layer";
 import { EaseFunctions, Geometry, Numeric } from "@common/utils/math";
 import { Timeout } from "@common/utils/misc";
-import { ItemType } from "@common/utils/objectDefinitions";
+import { DefinitionType } from "@common/utils/objectDefinitions";
+import { ObjectPool } from "@common/utils/objectPool";
 import type { ObjectsNetData } from "@common/utils/objectsSerializations";
 import { random, randomFloat, randomRotation, randomVector } from "@common/utils/random";
 import { Vec, type Vector } from "@common/utils/vector";
 import { sound, type Sound } from "@pixi/sound";
 import FontFaceObserver from "fontfaceobserver";
 import $ from "jquery";
-import type { Container } from "pixi.js";
-import { Application, Color } from "pixi.js";
+import { Application, Color, Container, loadTextures } from "pixi.js";
 import "pixi.js/prepare";
 import { setUpCommands } from "./console/commands";
 import { GameConsole } from "./console/gameConsole";
@@ -45,7 +45,7 @@ import { Bullet } from "./objects/bullet";
 import { DeathMarker } from "./objects/deathMarker";
 import { Decal } from "./objects/decal";
 import { explosion } from "./objects/explosion";
-import type { BaseGameObject, ObjectClassMapping } from "./objects/gameObject";
+import type { BaseGameObject, ObjectClassMapping, ObjectMapping } from "./objects/gameObject";
 import { Loot } from "./objects/loot";
 import { Obstacle } from "./objects/obstacle";
 import { Parachute } from "./objects/parachute";
@@ -60,7 +60,7 @@ import type { DebugMenu } from "./utils/debugMenu";
 import { DebugRenderer } from "./utils/debugRenderer";
 import { setUpNetGraph } from "./utils/graph/netGraph";
 import type { SuroiSprite } from "./utils/pixi";
-import { loadTextures } from "./utils/pixi";
+import { loadSpritesheets } from "./utils/pixi";
 import { getTranslatedString, initTranslation } from "./utils/translations/translations";
 import type { TranslationKeys } from "./utils/translations/typings";
 import { Tween, type TweenOptions } from "./utils/tween";
@@ -87,6 +87,9 @@ export const Game = new (class Game {
 
     grid!: ClientGrid;
 
+    socketCloseCallback?: (value: unknown) => void;
+
+    readonly objects = new ObjectPool<ObjectMapping>();
     readonly bullets = new Set<Bullet>();
     bulletsMarkedForDeletion: number[] = [];
     readonly planes = new Set<Plane>();
@@ -220,7 +223,8 @@ export const Game = new (class Game {
             const renderMode = GameConsole.getBuiltInCVar("cv_renderer");
             const renderRes = GameConsole.getBuiltInCVar("cv_renderer_res");
 
-            await this.pixi.init({
+            const pixi = this.pixi;
+            await pixi.init({
                 resizeTo: window,
                 background: this.colors.grass,
                 antialias: InputManager.isMobile
@@ -231,6 +235,7 @@ export const Game = new (class Game {
                 preference: renderMode === "webgpu" ? "webgpu" : "webgl",
                 resolution: renderRes === "auto" ? (window.devicePixelRatio || 1) : parseFloat(renderRes),
                 hello: true,
+                autoStart: false,
                 canvas: document.getElementById("game-canvas") as HTMLCanvasElement,
                 // we only use pixi click events (to spectate players on click)
                 // so other events can be disabled for performance
@@ -242,9 +247,12 @@ export const Game = new (class Game {
                 }
             });
 
-            const pixi = this.pixi;
-            pixi.stop();
-            void loadTextures(
+            // Setting preferCreateImageBitmap to false reduces RAM usage in most browsers
+            if (!GameConsole.getBuiltInCVar("cv_alt_texture_loading") && loadTextures.config) {
+                loadTextures.config.preferCreateImageBitmap = false;
+            }
+
+            void loadSpritesheets(
                 this.modeName,
                 pixi.renderer,
                 InputManager.isMobile
@@ -265,22 +273,20 @@ export const Game = new (class Game {
                 }));
             });
 
-            pixi.ticker.add(() => {
-                this.render();
+            pixi.ticker.add(this.render.bind(this));
 
-                if (GameConsole.getBuiltInCVar("pf_show_fps")) {
-                    const fps = Math.round(this.pixi.ticker.FPS);
-                    this.netGraph.fps.addEntry(fps);
-                }
-            });
+            const gameContainer = new Container({ isRenderGroup: true });
+            gameContainer.addChild(CameraManager.container);
+            if (DEBUG_CLIENT) gameContainer.addChild(DebugRenderer.graphics);
 
-            pixi.stage.addChild(
-                CameraManager.container,
-                DebugRenderer.graphics,
+            const uiContainer = new Container({ isRenderGroup: true });
+            uiContainer.addChild(
                 MapManager.container,
                 MapManager.mask,
                 ...Object.values(this.netGraph).map(g => g.container)
             );
+
+            pixi.stage.addChild(gameContainer, uiContainer);
 
             MapManager.visible = !GameConsole.getBuiltInCVar("cv_minimap_minimized");
             MapManager.expanded = GameConsole.getBuiltInCVar("cv_map_expanded");
@@ -475,6 +481,7 @@ export const Game = new (class Game {
         this._socket.onclose = (e: CloseEvent): void => {
             this.pixi.stop();
             this.connecting = false;
+            this.socketCloseCallback?.(undefined);
             resetPlayButtons();
 
             const reason = e.reason || "Connection lost";
@@ -493,6 +500,10 @@ export const Game = new (class Game {
                 }
                 ui.btnSpectate.addClass("btn-disabled");
                 if (!this.error) void this.endGame();
+            } else {
+                for (const sound of SoundManager.updatableSounds) {
+                    sound.stop();
+                }
             }
         };
     }
@@ -535,27 +546,27 @@ export const Game = new (class Game {
                     this.inventoryMsgTimeout = window.setTimeout(() => inventoryMsg.fadeOut(250), 2500);
                 } else if (item !== undefined) {
                     let soundID: string;
-                    switch (item.itemType) {
-                        case ItemType.Ammo:
+                    switch (item.defType) {
+                        case DefinitionType.Ammo:
                             soundID = "ammo_pickup";
                             break;
-                        case ItemType.Healing:
+                        case DefinitionType.HealingItem:
                             soundID = `${item.idString}_pickup`;
                             break;
-                        case ItemType.Scope:
+                        case DefinitionType.Scope:
                             soundID = "scope_pickup";
                             break;
-                        case ItemType.Armor:
+                        case DefinitionType.Armor:
                             if (item.armorType === ArmorType.Helmet) soundID = "helmet_pickup";
                             else soundID = "vest_pickup";
                             break;
-                        case ItemType.Backpack:
+                        case DefinitionType.Backpack:
                             soundID = "backpack_pickup";
                             break;
-                        case ItemType.Throwable:
+                        case DefinitionType.Throwable:
                             soundID = "throwable_switch";
                             break;
-                        case ItemType.Perk:
+                        case DefinitionType.Perk:
                             soundID = "pickup";
                             break;
                         default:
@@ -627,10 +638,11 @@ export const Game = new (class Game {
             ui.loaderText.text("");
 
             SoundManager.stopAll();
+            this.gameOver = true;
+            this._socket?.close();
 
-            ui.splashUi.fadeIn(400, () => {
-                this.gameStarted = false;
-                this._socket?.close();
+            // eslint-disable-next-line @typescript-eslint/no-misused-promises
+            ui.splashUi.fadeIn(400, async() => {
                 this.pixi.stop();
                 void this.music?.play();
 
@@ -655,8 +667,15 @@ export const Game = new (class Game {
                 }
                 this.activePlayerHasWrench = false;
 
+                // Wait for the socket to close if it hasn't already
+                if (this._socket?.readyState !== WebSocket.CLOSED) {
+                    await new Promise(resolve => this.socketCloseCallback = resolve);
+                }
+
                 updateDisconnectTime();
                 resetPlayButtons();
+
+                this.gameStarted = false;
 
                 if (teamSocket) ui.createTeamMenu.fadeIn(250, resolve);
                 else resolve();
@@ -742,6 +761,11 @@ export const Game = new (class Game {
         DebugRenderer.graphics.position = CameraManager.container.position;
         DebugRenderer.graphics.scale = CameraManager.container.scale;
         DebugRenderer.render();
+
+        if (GameConsole.getBuiltInCVar("pf_show_fps")) {
+            const fps = Math.round(this.pixi.ticker.FPS);
+            this.netGraph.fps.addEntry(fps);
+        }
     }
 
     private _lastUpdateTime = 0;
@@ -859,19 +883,20 @@ export const Game = new (class Game {
             );
         }
 
+        const hideEmotes = GameConsole.getBuiltInCVar("cv_hide_emotes");
         for (const emote of updateData.emotes ?? []) {
             if (
-                GameConsole.getBuiltInCVar("cv_hide_emotes")
-                && !("itemType" in emote.definition) // Never hide team emotes (ammo & healing items)
-            ) break;
+                hideEmotes
+                && emote.definition.category !== EmoteCategory.Team // Never hide team emotes (ammo & healing items)
+            ) continue;
 
             const player = grid.pool.get(emote.playerID);
-            if (player?.isPlayer) {
-                player.showEmote(emote.definition);
-            } else {
+            if (!player?.isPlayer) {
                 console.warn(`Tried to emote on behalf of ${player === undefined ? "a non-existant player" : `a/an ${ObjectCategory[player.type]}`}`);
                 continue;
             }
+
+            player.showEmote(emote.definition);
         }
 
         GasManager.updateFrom(updateData);
@@ -987,13 +1012,11 @@ export const Game = new (class Game {
         let detonateBindIcon: JQuery<HTMLImageElement> | undefined;
 
         return () => {
-            if (!this.gameStarted || (this.gameOver && !this.spectating)) {
-                SoundManager.update();
-                return;
-            }
+            if (!this.gameStarted || (this.gameOver && !this.spectating)) return;
+
             InputManager.update();
             SoundManager.update();
-            ScreenRecordManager?.update();
+            ScreenRecordManager.update();
 
             const player = this.activePlayer;
             if (player === undefined) return;
@@ -1054,6 +1077,18 @@ export const Game = new (class Game {
                     ) {
                         hideSecondFloor = true;
                     }
+
+                // tree leaves
+                } else if (isObstacle && object.definition.isTree && object.leavesSprite && !object.dead) {
+                    const {
+                        minDist = 32,
+                        maxDist = 729,
+                        trunkMinAlpha = 0.8,
+                        leavesMinAlpha = 0.35
+                    } = object.definition.tree ?? {};
+                    const dist = Geometry.distanceSquared(object.position, player.position);
+                    object.image.alpha = Numeric.remap(dist, minDist, maxDist, trunkMinAlpha, 1);
+                    object.leavesSprite.alpha = Numeric.remap(dist, minDist, maxDist, leavesMinAlpha, 1);
 
                 // metal detectors
                 } else if (isObstacle && object.definition.detector && object.notOnCoolDown) {
@@ -1182,7 +1217,7 @@ export const Game = new (class Game {
                     interactMsg,
                     interactText
                 } = UIManager.ui;
-                const type = object?.isLoot ? object.definition.itemType : undefined;
+                const type = object?.isLoot ? object.definition.defType : undefined;
 
                 // Update interact message
                 if (object !== undefined || (isAction && showCancel)) {
@@ -1202,7 +1237,7 @@ export const Game = new (class Game {
                             }
                             case object?.isLoot: {
                                 const definition = object.definition;
-                                const itemName = definition.itemType === ItemType.Gun && definition.isDual
+                                const itemName = definition.defType === DefinitionType.Gun && definition.isDual
                                     ? getTranslatedString(
                                         "dual_template",
                                         { gun: getTranslatedString(definition.singleVariant as TranslationKeys) }
@@ -1286,27 +1321,27 @@ export const Game = new (class Game {
                                     // Auto-pickup dual gun
                                     // Only pick up melees if no melee is equipped
                                     (
-                                        type !== ItemType.Melee || weapons?.[2]?.definition.idString === "fists" // FIXME are y'all fr
+                                        type !== DefinitionType.Melee || weapons?.[2]?.definition.idString === "fists" // FIXME are y'all fr
                                     )
 
                                     // Only pick up guns if there's a free slot
                                     && (
-                                        type !== ItemType.Gun || (!weapons?.[0] || !weapons?.[1])
+                                        type !== DefinitionType.Gun || (!weapons?.[0] || !weapons?.[1])
                                     )
 
                                     // Don't pick up skins
-                                    && type !== ItemType.Skin
+                                    && type !== DefinitionType.Skin
 
                                     // Don't pick up perks
-                                    && type !== ItemType.Perk
+                                    && type !== DefinitionType.Perk
                                 )
                             ) || (
-                                type === ItemType.Gun
+                                type === DefinitionType.Gun
                                 && weapons?.some(
                                     weapon => {
                                         const definition = weapon?.definition;
 
-                                        return definition?.itemType === ItemType.Gun
+                                        return definition?.defType === DefinitionType.Gun
                                             && (
                                                 (
                                                     object?.definition === definition

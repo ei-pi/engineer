@@ -2,7 +2,7 @@
 
 This file is a report of all errors and missing keys in the translation files of this game.
 
-## 🇦🇱 Shqip (62% Complete) - ab.hjson
+## 🇦🇱 Shqip (61% Complete) - ab.hjson
 
 ### Invalid Keys
 
@@ -55,6 +55,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `bindings_screen_record` is not defined
 - Key `bindings_toggle pf_net_graph 0 1 2` is not defined
 - Key `kf_suicide_finished_off` is not defined
+- Key `kf_were_finally_killed` is not defined
 - Key `kf_tf_telefrag_kill` is not defined
 - Key `kf_tf_telefrag_down` is not defined
 - Key `kf_impact_of` is not defined
@@ -152,7 +153,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `partners` is not defined
 - Key `username_placeholder` is not defined
 
-## 🇧🇷 Português (Brasil) (93% Complete) - br.hjson
+## 🇧🇷 Português (Brasil) (92% Complete) - br.hjson
 
 ### Invalid Keys
 
@@ -177,6 +178,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `bindings_tf_construction_pda` is not defined
 - Key `bindings_tf_destruction_pda` is not defined
 - Key `bindings_screen_record` is not defined
+- Key `kf_were_finally_killed` is not defined
 - Key `kf_tf_telefrag_kill` is not defined
 - Key `kf_tf_telefrag_down` is not defined
 - Key `kf_struck` is not defined
@@ -189,7 +191,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `partners` is not defined
 - Key `username_placeholder` is not defined
 
-## 🇨🇿 Čeština (65% Complete) - cz.hjson
+## 🇨🇿 Čeština (64% Complete) - cz.hjson
 
 ### Invalid Keys
 
@@ -244,6 +246,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `bindings_screen_record` is not defined
 - Key `bindings_toggle pf_net_graph 0 1 2` is not defined
 - Key `kf_suicide_finished_off` is not defined
+- Key `kf_were_finally_killed` is not defined
 - Key `kf_tf_telefrag_kill` is not defined
 - Key `kf_tf_telefrag_down` is not defined
 - Key `kf_impact_of` is not defined
@@ -328,7 +331,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `partners` is not defined
 - Key `username_placeholder` is not defined
 
-## 🇩🇪 Deutsch (74% Complete) - de.hjson
+## 🇩🇪 Deutsch (73% Complete) - de.hjson
 
 ### Invalid Keys
 
@@ -365,6 +368,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `bindings_tf_destruction_pda` is not defined
 - Key `bindings_screen_record` is not defined
 - Key `bindings_toggle pf_net_graph 0 1 2` is not defined
+- Key `kf_were_finally_killed` is not defined
 - Key `kf_tf_telefrag_kill` is not defined
 - Key `kf_tf_telefrag_down` is not defined
 - Key `kf_struck` is not defined
@@ -478,6 +482,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `bindings_screen_record` is not defined
 - Key `bindings_toggle pf_net_graph 0 1 2` is not defined
 - Key `kf_suicide_finished_off` is not defined
+- Key `kf_were_finally_killed` is not defined
 - Key `kf_tf_telefrag_kill` is not defined
 - Key `kf_tf_telefrag_down` is not defined
 - Key `kf_impact_of` is not defined
@@ -600,6 +605,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `bindings_screen_record` is not defined
 - Key `bindings_toggle pf_net_graph 0 1 2` is not defined
 - Key `kf_suicide_finished_off` is not defined
+- Key `kf_were_finally_killed` is not defined
 - Key `kf_tf_telefrag_kill` is not defined
 - Key `kf_tf_telefrag_down` is not defined
 - Key `kf_impact_of` is not defined
@@ -726,6 +732,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `bindings_screen_record` is not defined
 - Key `bindings_toggle pf_net_graph 0 1 2` is not defined
 - Key `kf_suicide_finished_off` is not defined
+- Key `kf_were_finally_killed` is not defined
 - Key `kf_tf_telefrag_kill` is not defined
 - Key `kf_tf_telefrag_down` is not defined
 - Key `kf_impact_of` is not defined
@@ -845,6 +852,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `bindings_tf_destruction_pda` is not defined
 - Key `bindings_screen_record` is not defined
 - Key `kf_suicide_finished_off` is not defined
+- Key `kf_were_finally_killed` is not defined
 - Key `kf_tf_telefrag_kill` is not defined
 - Key `kf_tf_telefrag_down` is not defined
 - Key `kf_impact_of` is not defined
@@ -871,7 +879,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `partners` is not defined
 - Key `username_placeholder` is not defined
 
-## 🇬🇷 Ελληνικά (75% Complete) - gr.hjson
+## 🇬🇷 Ελληνικά (74% Complete) - gr.hjson
 
 ### Invalid Keys
 
@@ -902,6 +910,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `bindings_tf_construction_pda` is not defined
 - Key `bindings_tf_destruction_pda` is not defined
 - Key `bindings_screen_record` is not defined
+- Key `kf_were_finally_killed` is not defined
 - Key `kf_tf_telefrag_kill` is not defined
 - Key `kf_tf_telefrag_down` is not defined
 - Key `kf_struck` is not defined
@@ -1032,6 +1041,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `kf_suicide_finished_off` is not defined
 - Key `kf_finished_off_kill` is not defined
 - Key `kf_finished_off_down` is not defined
+- Key `kf_were_finally_killed` is not defined
 - Key `kf_tf_telefrag_kill` is not defined
 - Key `kf_tf_telefrag_down` is not defined
 - Key `kf_impact_of` is not defined
@@ -1134,6 +1144,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `bindings_tf_construction_pda` is not defined
 - Key `bindings_tf_destruction_pda` is not defined
 - Key `kf_suicide_finished_off` is not defined
+- Key `kf_were_finally_killed` is not defined
 - Key `kf_tf_telefrag_kill` is not defined
 - Key `kf_tf_telefrag_down` is not defined
 - Key `kf_impact_of` is not defined
@@ -1289,6 +1300,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `kf_suicide_finished_off` is not defined
 - Key `kf_finished_off_kill` is not defined
 - Key `kf_finished_off_down` is not defined
+- Key `kf_were_finally_killed` is not defined
 - Key `kf_tf_telefrag_kill` is not defined
 - Key `kf_tf_telefrag_down` is not defined
 - Key `kf_impact_of` is not defined
@@ -1374,7 +1386,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `partners` is not defined
 - Key `username_placeholder` is not defined
 
-## 🇯🇵 日本語 (65% Complete) - jp.hjson
+## 🇯🇵 日本語 (64% Complete) - jp.hjson
 
 ### Invalid Keys
 
@@ -1429,6 +1441,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `bindings_screen_record` is not defined
 - Key `bindings_toggle pf_net_graph 0 1 2` is not defined
 - Key `kf_suicide_finished_off` is not defined
+- Key `kf_were_finally_killed` is not defined
 - Key `kf_tf_telefrag_kill` is not defined
 - Key `kf_tf_telefrag_down` is not defined
 - Key `kf_impact_of` is not defined
@@ -1513,7 +1526,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `partners` is not defined
 - Key `username_placeholder` is not defined
 
-## 🇱🇹 Lietuvių (65% Complete) - lt.hjson
+## 🇱🇹 Lietuvių (64% Complete) - lt.hjson
 
 ### Invalid Keys
 
@@ -1568,6 +1581,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `bindings_screen_record` is not defined
 - Key `bindings_toggle pf_net_graph 0 1 2` is not defined
 - Key `kf_suicide_finished_off` is not defined
+- Key `kf_were_finally_killed` is not defined
 - Key `kf_tf_telefrag_kill` is not defined
 - Key `kf_tf_telefrag_down` is not defined
 - Key `kf_impact_of` is not defined
@@ -1652,7 +1666,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `partners` is not defined
 - Key `username_placeholder` is not defined
 
-## 🇱🇻 Latviešu (65% Complete) - lv.hjson
+## 🇱🇻 Latviešu (64% Complete) - lv.hjson
 
 ### Invalid Keys
 
@@ -1707,6 +1721,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `bindings_screen_record` is not defined
 - Key `bindings_toggle pf_net_graph 0 1 2` is not defined
 - Key `kf_suicide_finished_off` is not defined
+- Key `kf_were_finally_killed` is not defined
 - Key `kf_tf_telefrag_kill` is not defined
 - Key `kf_tf_telefrag_down` is not defined
 - Key `kf_impact_of` is not defined
@@ -1802,6 +1817,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `bindings_+attack2` is not defined
 - Key `bindings_tf_construction_pda` is not defined
 - Key `bindings_tf_destruction_pda` is not defined
+- Key `kf_were_finally_killed` is not defined
 - Key `kf_tf_telefrag_kill` is not defined
 - Key `kf_tf_telefrag_down` is not defined
 - Key `kf_struck` is not defined
@@ -1856,6 +1872,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `bindings_screen_record` is not defined
 - Key `bindings_toggle pf_net_graph 0 1 2` is not defined
 - Key `kf_suicide_finished_off` is not defined
+- Key `kf_were_finally_killed` is not defined
 - Key `kf_tf_telefrag_kill` is not defined
 - Key `kf_tf_telefrag_down` is not defined
 - Key `kf_impact_of` is not defined
@@ -1967,6 +1984,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `bindings_explode_c4` is not defined
 - Key `bindings_screen_record` is not defined
 - Key `kf_suicide_finished_off` is not defined
+- Key `kf_were_finally_killed` is not defined
 - Key `kf_tf_telefrag_kill` is not defined
 - Key `kf_tf_telefrag_down` is not defined
 - Key `kf_impact_of` is not defined
@@ -2063,6 +2081,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `bindings_+attack2` is not defined
 - Key `bindings_tf_construction_pda` is not defined
 - Key `bindings_tf_destruction_pda` is not defined
+- Key `kf_were_finally_killed` is not defined
 - Key `kf_tf_telefrag_kill` is not defined
 - Key `kf_tf_telefrag_down` is not defined
 - Key `kf_struck` is not defined
@@ -2145,6 +2164,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `bindings_+attack2` is not defined
 - Key `bindings_tf_construction_pda` is not defined
 - Key `bindings_tf_destruction_pda` is not defined
+- Key `kf_were_finally_killed` is not defined
 - Key `kf_tf_telefrag_kill` is not defined
 - Key `kf_tf_telefrag_down` is not defined
 - Key `kf_struck` is not defined
@@ -2173,6 +2193,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `bindings_tf_construction_pda` is not defined
 - Key `bindings_tf_destruction_pda` is not defined
 - Key `kf_suicide_finished_off` is not defined
+- Key `kf_were_finally_killed` is not defined
 - Key `kf_tf_telefrag_kill` is not defined
 - Key `kf_tf_telefrag_down` is not defined
 - Key `kf_impact_of` is not defined
@@ -2255,7 +2276,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `partners` is not defined
 - Key `username_placeholder` is not defined
 
-## 🇹🇷 Turkısh (80% Complete) - tr.hjson
+## 🇹🇷 Turkısh (79% Complete) - tr.hjson
 
 ### Invalid Keys
 
@@ -2270,6 +2291,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `bindings_+attack2` is not defined
 - Key `bindings_tf_construction_pda` is not defined
 - Key `bindings_tf_destruction_pda` is not defined
+- Key `kf_were_finally_killed` is not defined
 - Key `kf_tf_telefrag_kill` is not defined
 - Key `kf_tf_telefrag_down` is not defined
 - Key `kf_struck` is not defined
@@ -2356,6 +2378,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `bindings_tf_construction_pda` is not defined
 - Key `bindings_tf_destruction_pda` is not defined
 - Key `kf_suicide_finished_off` is not defined
+- Key `kf_were_finally_killed` is not defined
 - Key `kf_tf_telefrag_kill` is not defined
 - Key `kf_tf_telefrag_down` is not defined
 - Key `kf_impact_of` is not defined
@@ -2471,6 +2494,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `bindings_tf_destruction_pda` is not defined
 - Key `bindings_screen_record` is not defined
 - Key `kf_suicide_finished_off` is not defined
+- Key `kf_were_finally_killed` is not defined
 - Key `kf_tf_telefrag_kill` is not defined
 - Key `kf_tf_telefrag_down` is not defined
 - Key `kf_impact_of` is not defined
@@ -2811,6 +2835,7 @@ This file is a report of all errors and missing keys in the translation files of
 - Key `bindings_+attack2` is not defined
 - Key `bindings_tf_construction_pda` is not defined
 - Key `bindings_tf_destruction_pda` is not defined
+- Key `kf_were_finally_killed` is not defined
 - Key `kf_tf_telefrag_kill` is not defined
 - Key `kf_tf_telefrag_down` is not defined
 - Key `kf_struck` is not defined

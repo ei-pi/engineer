@@ -8,10 +8,10 @@ import type { PacketDataIn, PacketDataOut } from "@common/packets/packet";
 import { PacketType } from "@common/packets/packet";
 import { PacketStream } from "@common/packets/packetStream";
 import { Geometry, π, τ } from "@common/utils/math";
-import { ItemType, type ReferenceTo } from "@common/utils/objectDefinitions";
+import { DefinitionType, type ReferenceTo } from "@common/utils/objectDefinitions";
 import { type FullData } from "@common/utils/objectsSerializations";
 import { pickRandomInArray, random, randomBoolean, randomFloat, randomSign } from "@common/utils/random";
-import { TFTeam, teamForIdx } from "@common/utils/tfTeam";
+import { teamForIdx, TFTeam } from "@common/utils/tfTeam";
 import { Vec, type Vector } from "@common/utils/vector";
 import { WebSocket, type MessageEvent } from "ws";
 
@@ -263,7 +263,10 @@ class Bot {
             const slot = aimhax ? random(0, 1) : random(0, GameConstants.player.maxWeapons - 1);
             actions.push({ type: InputActions.EquipItem, slot });
 
-            if (GameConstants.player.inventorySlotTypings[slot] === ItemType.Throwable && this._shootStart) {
+            if (
+                GameConstants.player.inventorySlotTypings[slot] === DefinitionType.Throwable
+                && this._shootStart
+            ) {
                 this._dontCommitGrenadeSuicideTimer ??= setTimeout(() => {
                     this._grenadeSuicidePrevention = true;
                     this._dontCommitGrenadeSuicideTimer = undefined;

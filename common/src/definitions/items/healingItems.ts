@@ -1,9 +1,8 @@
-import { DefinitionType, ItemType, ItemVisibility, ObjectDefinitions, type ItemDefinition } from "../../utils/objectDefinitions";
+import { DefinitionType, ItemVisibility, ObjectDefinitions, type ItemDefinition } from "../../utils/objectDefinitions";
 import { PerkIds } from "./perks";
 
 export interface HealingItemDefinition extends ItemDefinition {
     readonly defType: DefinitionType.HealingItem
-    readonly itemType: ItemType.Healing
     readonly healType: HealType
     readonly restoreAmount: number
     readonly useTime: number
@@ -31,7 +30,6 @@ export const HealingItems = new ObjectDefinitions<HealingItemDefinition>([
         idString: "gauze",
         name: "Gauze",
         defType: DefinitionType.HealingItem,
-        itemType: ItemType.Healing,
         healType: HealType.Health,
         restoreAmount: 20,
         useTime: 3
@@ -40,7 +38,6 @@ export const HealingItems = new ObjectDefinitions<HealingItemDefinition>([
         idString: "medikit",
         name: "Medikit",
         defType: DefinitionType.HealingItem,
-        itemType: ItemType.Healing,
         healType: HealType.Health,
         restoreAmount: 100,
         useTime: 6
@@ -50,7 +47,6 @@ export const HealingItems = new ObjectDefinitions<HealingItemDefinition>([
         idString: "cola",
         name: "Cola",
         defType: DefinitionType.HealingItem,
-        itemType: ItemType.Healing,
         healType: HealType.Adrenaline,
         restoreAmount: 25,
         useTime: 3
@@ -59,7 +55,6 @@ export const HealingItems = new ObjectDefinitions<HealingItemDefinition>([
         idString: "tablets",
         name: "Tablets",
         defType: DefinitionType.HealingItem,
-        itemType: ItemType.Healing,
         healType: HealType.Adrenaline,
         restoreAmount: 50,
         useTime: 4
@@ -68,7 +63,6 @@ export const HealingItems = new ObjectDefinitions<HealingItemDefinition>([
         idString: "vaccine_syringe",
         name: "Vaccine Syringe",
         defType: DefinitionType.HealingItem,
-        itemType: ItemType.Healing,
         healType: HealType.Special,
         restoreAmount: 0,
         useTime: 2,

@@ -2170,6 +2170,7 @@ class TFDispenser extends TFBuilding<TFBuildingType.Dispenser> {
                     this.specificData.metal -= diff;
                     if (diff !== 0) {
                         this.setPartialDirty();
+                        this.owner.dirty.tfHudDirty = true;
                     }
                 }
 

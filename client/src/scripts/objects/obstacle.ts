@@ -14,7 +14,7 @@ import { GameConsole } from "../console/gameConsole";
 import { Game } from "../game";
 import { ParticleManager, type Particle, type ParticleEmitter, type ParticleOptions } from "../managers/particleManager";
 import { SoundManager, type GameSound } from "../managers/soundManager";
-import { DIFF_LAYER_HITBOX_OPACITY, HITBOX_COLORS, PIXI_SCALE } from "../utils/constants";
+import { DIFF_LAYER_HITBOX_OPACITY, HITBOX_COLORS, PIXI_SCALE, WALL_STROKE_WIDTH } from "../utils/constants";
 import { DebugRenderer } from "../utils/debugRenderer";
 import { drawGroundGraphics, SuroiSprite, toPixiCoords } from "../utils/pixi";
 import type { Tween } from "../utils/tween";
@@ -59,12 +59,13 @@ export class Obstacle extends BaseGameObject.derive(ObjectCategory.Obstacle) {
     declare hitbox: Hitbox;
     orientation: Orientation = 0;
 
-    mountSpriteInitialized = false;
-    mountSprite: SuroiSprite | undefined;
+    leavesSprite?: SuroiSprite;
 
-    waterOverlaySpriteInitialized = false;
-    waterOverlaySprite: SuroiSprite | undefined;
+    mountSprite?: SuroiSprite;
+
+    waterOverlaySprite?: SuroiSprite;
     waterOverlay = false;
+
     powered = false;
 
     hitSound?: GameSound;
@@ -91,18 +92,23 @@ export class Obstacle extends BaseGameObject.derive(ObjectCategory.Obstacle) {
     override updateFromData(data: ObjectsNetData[ObjectCategory.Obstacle], isNew = false): void {
         let texture: string | undefined;
 
-        if (data.full) {
-            const full = data.full;
-
+        const full = data.full;
+        if (full) {
             const definition = this.definition = full.definition;
+
             this.position = full.position;
-            this.rotation = full.rotation.rotation;
-            this.orientation = full.rotation.orientation;
+            this.container.position = toPixiCoords(this.position);
+
+            const { rotation, orientation } = full.rotation;
+            this.container.rotation = this.rotation = rotation;
+            this.orientation = orientation;
+
             this.layer = full.layer;
             this.updateLayer();
+
             this.variation = full.variation;
 
-            if (definition.graphics?.length && !this.graphics) {
+            if (definition.graphics?.length && this.graphics === undefined) {
                 this.graphics = new Graphics();
                 this.graphics.zIndex = definition.graphicsZIndex ?? ZIndexes.ObstaclesLayer1;
                 for (const graphics of definition.graphics) {
@@ -112,9 +118,29 @@ export class Obstacle extends BaseGameObject.derive(ObjectCategory.Obstacle) {
                     this.graphics.fill(graphics.color);
                 }
                 this.container.addChild(this.graphics);
+            } else if (definition.useWallGphx) {
+                const { color, borderColor } = definition.wall;
+                const dimensions = definition.hitbox.scale(PIXI_SCALE);
+                const { x, y } = dimensions.min;
+                const [w, h] = [dimensions.max.x - x, dimensions.max.y - y];
+                const s = WALL_STROKE_WIDTH;
+                this.graphics ??= new Graphics();
+
+                this.graphics.rect(x, y, w, h)
+                    .fill({ color: borderColor })
+                    .roundRect(x + s, y + s, w - s * 2, h - s * 2, s)
+                    .fill({ color });
+                this.container.addChild(this.graphics);
             }
 
-            if (definition.gunMount && !this.mountSpriteInitialized) {
+            if (definition.isTree && definition.frames?.leaves && !this.leavesSprite) {
+                this.leavesSprite = new SuroiSprite()
+                    .setFrame(`${definition.frames.leaves}${this.variation !== undefined ? `_${(definition.leavesVariations ? this.variation % definition.leavesVariations : this.variation) + 1}` : ""}`);
+
+                this.container.addChild(this.leavesSprite);
+            }
+
+            if (definition.gunMount && !this.mountSprite) {
                 this.mountSprite = new SuroiSprite()
                     .setFrame(definition.gunMount.weapon)
                     .setScale(1.15)
@@ -128,7 +154,6 @@ export class Obstacle extends BaseGameObject.derive(ObjectCategory.Obstacle) {
                 }
 
                 this.container.addChild(this.mountSprite);
-                this.mountSpriteInitialized = true;
             }
 
             if (definition.invisible) this.container.visible = false;
@@ -257,7 +282,7 @@ export class Obstacle extends BaseGameObject.derive(ObjectCategory.Obstacle) {
         this.powered = data.powered;
 
         this.waterOverlay = data.waterOverlay;
-        if (this.waterOverlay && !this.waterOverlaySpriteInitialized) {
+        if (this.waterOverlay && !this.waterOverlaySprite) {
             const waterOverlaySpriteType: "circle" | "rect" = definition.hitbox.type === HitboxType.Circle ? "circle" : "rect";
 
             this.waterOverlaySprite = new SuroiSprite(`water_overlay_${waterOverlaySpriteType}`)
@@ -270,8 +295,6 @@ export class Obstacle extends BaseGameObject.derive(ObjectCategory.Obstacle) {
             }
 
             this.container.addChild(this.waterOverlaySprite);
-
-            this.waterOverlaySpriteInitialized = true;
         }
 
         if (isNew) {
@@ -339,17 +362,15 @@ export class Obstacle extends BaseGameObject.derive(ObjectCategory.Obstacle) {
         if (this.dead !== data.dead) {
             this.dead = data.dead;
 
-            if (this.mountSprite !== undefined) {
-                this.mountSprite.setVisible(!this.dead);
-            }
+            const showSprites = !this.dead;
+            this.leavesSprite?.setVisible(showSprites);
+            this.mountSprite?.setVisible(showSprites);
+            this.waterOverlaySprite?.setVisible(showSprites);
+            if (this.graphics) this.graphics.visible = showSprites;
 
-            if (this.waterOverlaySprite !== undefined) {
-                this.waterOverlaySprite.setVisible(false);
-            }
-
-            if ((definition.graphics?.length && this.graphics) || this.graphics) {
-                this.graphics.visible = false;
-            }
+            // image alpha for trees is changed based on distance to the player
+            // this resets it
+            if (this.dead) this.image.alpha = 1;
 
             if (!isNew && !("replaceWith" in definition && definition.replaceWith) && !definition.noDestroyEffect) {
                 const playSound = (name: string): void => {
@@ -427,29 +448,36 @@ export class Obstacle extends BaseGameObject.derive(ObjectCategory.Obstacle) {
             );
         }
 
-        const pos = toPixiCoords(this.position);
-        this.container.position.copyFrom(pos);
-
-        this.image.setVisible(!(this.dead && definition.noResidue));
-
-        texture ??= !this.dead
-            ? ((!this.door?.locked && !this.powered) && this.door?.offset !== 0) && definition.frames?.opened
-                ? definition.frames.opened
-                : (!this.door?.locked && !this.powered) && (definition.requiresPower && definition.frames?.powered)
-                    ? definition.frames?.powered
-                    : this.activated && definition.frames?.activated
-                        ? definition.frames?.activated
-                        : definition.frames?.base ?? definition.idString
-            : definition.frames?.residue ?? `${definition.idString}_residue`;
-
-        if (this.variation !== undefined && !this.dead) {
-            texture += `_${this.variation + 1}`;
+        if (
+            definition.invisible
+            || (this.dead && definition.noResidue)
+            || (!this.dead && (definition.graphics || definition.useWallGphx))
+        ) {
+            this.image.setVisible(false);
+            return;
         }
 
-        if (!definition.invisible && !(this.dead && definition.noResidue)) {
-            this.image.setFrame(texture);
-            if (definition.graphics && !this.dead) this.image.setVisible(false);
+        if (!texture) {
+            // TODO opened, powered, and activated states can probably be combined in some way
+            if (this.dead) {
+                texture = definition.frames?.residue ?? `${definition.idString}_residue`;
+            } else if (!this.door?.locked && !this.powered && this.door?.offset !== 0 && definition.frames?.opened) {
+                texture = definition.frames.opened;
+            } else if (!this.door?.locked && !this.powered && definition.requiresPower && definition.frames?.powered) {
+                texture = definition.frames.powered;
+            } else if (this.activated && definition.frames?.activated) {
+                texture = definition.frames?.activated;
+            } else {
+                texture = definition.frames?.base ?? definition.idString;
+            }
         }
+
+        if (this.variation !== undefined && !this.dead && !(definition.isTree && !definition.trunkVariations)) {
+            // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+            texture += `_${definition.isTree && definition.leavesVariations ? Math.ceil((this.variation + 1) / definition.trunkVariations!) : this.variation + 1}`;
+        }
+
+        this.image.setVisible(true).setFrame(texture);
 
         if (this.waterOverlay && this.dead) {
             this.image.setZIndex(ZIndexes.DeadObstacles);
@@ -458,9 +486,8 @@ export class Obstacle extends BaseGameObject.derive(ObjectCategory.Obstacle) {
 
         if (definition.tint !== undefined) {
             this.image.setTint(definition.tint);
+            this.leavesSprite?.setTint(definition.tint);
         }
-
-        this.container.rotation = this.rotation;
     }
 
     override updateDebugGraphics(): void {

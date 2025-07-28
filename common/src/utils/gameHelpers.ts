@@ -19,8 +19,8 @@ export function calculateDoorHitboxes<
     position: Vector,
     rotation: Orientation
 ): U extends "slide"
-        ? { readonly openHitbox: RectangleHitbox }
-        : { readonly openHitbox: RectangleHitbox, readonly openAltHitbox: RectangleHitbox } {
+    ? { readonly openHitbox: RectangleHitbox }
+    : { readonly openHitbox: RectangleHitbox, readonly openAltHitbox: RectangleHitbox } {
     if (!(definition.hitbox instanceof RectangleHitbox) || !definition.isDoor) {
         throw new Error("Unable to calculate hitboxes for door: Not a door or hitbox is non-rectangular");
     }

@@ -1420,7 +1420,7 @@ const blueHouse = (idString: string, subBuildings: BuildingDefinition["subBuildi
         // top left
         { idString: "house_wall_16", position: Vec.create(-10, -13.65), rotation: 1 },
         { idString: "door", position: Vec.create(-10, -23.5), rotation: 3 },
-        { idString: "house_wall_17", position: Vec.create(-22.3, -9.4), rotation: 0 },
+        { idString: "house_wall_17", position: Vec.create(-22.26, -9.4), rotation: 0 },
         { idString: "small_drawer", position: Vec.create(-14.7, -14.5), rotation: 2 },
         { idString: "small_bed", position: Vec.create(-29.25, -19.9), rotation: 2 },
         { idString: "bookshelf", position: Vec.create(-15.25, -6), rotation: 0 },
@@ -3169,7 +3169,7 @@ export const Buildings = new ObjectDefinitions<BuildingDefinition>([
         ],
         obstacles: [
             { idString: "window2", position: Vec.create(23.65, -7.59), rotation: 0 },
-            { idString: "hq_desk_right", position: Vec.create(16.37, -2.1), rotation: 3 },
+            { idString: "desk_right", position: Vec.create(16.37, -2.1), rotation: 3 },
             { idString: "grey_office_chair", position: Vec.create(11.72, -5.76), rotation: 1 },
             { idString: "small_table", position: Vec.create(-11.84, 3.57), rotation: 1 },
             { idString: "chair", position: Vec.create(-6.21, 3.57), rotation: 1 },
@@ -3343,7 +3343,7 @@ export const Buildings = new ObjectDefinitions<BuildingDefinition>([
             { idString: "cabinet", position: Vec.create(-22.41, -22.2), rotation: 2 },
             { idString: "cabinet", position: Vec.create(-37.34, 25), rotation: 1 },
             { idString: "grey_office_chair", position: Vec.create(-5.01, 22.7), rotation: 1 },
-            { idString: "hq_desk_right", position: Vec.create(-0.16, 23.17), rotation: 3 },
+            { idString: "desk_right", position: Vec.create(-0.16, 23.17), rotation: 3 },
             { idString: "large_drawer", position: Vec.create(-12.96, 29.43), rotation: 2 },
             { idString: "trash_can", position: Vec.create(-22.58, 30.31) },
             { idString: "water_cooler", position: Vec.create(24.94, 7.72), rotation: 2 },
@@ -3362,7 +3362,7 @@ export const Buildings = new ObjectDefinitions<BuildingDefinition>([
             { idString: "sink2", position: Vec.create(10.57, -34.87), rotation: 1 },
             { idString: "trash_can", position: Vec.create(25.32, -42.87) },
             { idString: "door", position: Vec.create(22.82, -30.31), rotation: 2 },
-            { idString: "hq_desk_right", position: Vec.create(-4.99, -39.43), rotation: 0 },
+            { idString: "desk_right", position: Vec.create(-4.99, -39.43), rotation: 0 },
             { idString: "grey_office_chair", position: Vec.create(-5.52, -34.12), rotation: 2 },
             { idString: "control_panel_small", position: Vec.create(-36, -41.72), rotation: 1 },
             { idString: "filing_cabinet", position: Vec.create(-36.27, -33.43), rotation: 1 },
@@ -6056,17 +6056,17 @@ export const Buildings = new ObjectDefinitions<BuildingDefinition>([
             { idString: "trash_bag", position: Vec.create(-69.5, -57.3), outdoors: true },
 
             // office room
-            { idString: "hq_desk_left", position: Vec.create(-8, -17.3), rotation: 0 },
+            { idString: "desk_left", position: Vec.create(-8, -17.3), rotation: 0 },
             { idString: "trash_can", position: Vec.create(-15, -8.25) },
             { idString: "grey_office_chair", position: Vec.create(-6.5, -13), rotation: 2 },
-            { idString: "hq_desk_right", position: Vec.create(36.6, -17.3), rotation: 0 },
+            { idString: "desk_right", position: Vec.create(36.6, -17.3), rotation: 0 },
             { idString: "grey_office_chair", position: Vec.create(31.5, -11.5), rotation: 2 },
-            { idString: "hq_desk_left", position: Vec.create(59.6, -17.3), rotation: 0 },
+            { idString: "desk_left", position: Vec.create(59.6, -17.3), rotation: 0 },
             { idString: "grey_office_chair", position: Vec.create(60, -13), rotation: 2 },
             { idString: "headquarters_wall_4", position: Vec.create(3.1, -15.57), rotation: 1 },
             { idString: "headquarters_wall_4", position: Vec.create(25.5, -15.57), rotation: 1 },
             { idString: "headquarters_wall_4", position: Vec.create(48, -15.57), rotation: 1 },
-            { idString: "hq_desk_left", position: Vec.create(-8, 29.6), rotation: 2 },
+            { idString: "desk_left", position: Vec.create(-8, 29.6), rotation: 2 },
             { idString: "box", position: Vec.create(-1.6, 21) },
             { idString: "grey_office_chair", position: Vec.create(-10, 24), rotation: 0 },
             { idString: "headquarters_wall_9", position: Vec.create(3, 25.25), rotation: 1 },
@@ -6082,7 +6082,7 @@ export const Buildings = new ObjectDefinitions<BuildingDefinition>([
             { idString: "gun_case", position: Vec.create(36, 14.5), rotation: 0 },
             { idString: "trash_can", position: Vec.create(66.5, 14.5) },
             { idString: "grey_office_chair", position: Vec.create(56, 16), rotation: 0 },
-            { idString: "hq_desk_left", position: Vec.create(59.6, 23.25), rotation: 2 },
+            { idString: "desk_left", position: Vec.create(59.6, 23.25), rotation: 2 },
             { idString: "office_chair", position: Vec.create(58, 32.25), rotation: 2 },
 
             // cafeteria (top right)
@@ -6221,7 +6221,7 @@ export const Buildings = new ObjectDefinitions<BuildingDefinition>([
         floorImages: [
             {
                 key: "headquarters_second_floor_top",
-                position: Vec.create(-5.57, -68.35)
+                position: Vec.create(-5.57, -68.31)
             },
             {
                 key: "headquarters_second_floor_bottom",
@@ -6520,10 +6520,7 @@ export const Buildings = new ObjectDefinitions<BuildingDefinition>([
             RectangleHitbox.fromRect(1, 3, Vec.create(28.25, -17)),
             RectangleHitbox.fromRect(2, 1, Vec.create(29, -18))
         ),
-        spawnHitbox: new GroupHitbox(
-            RectangleHitbox.fromRect(20.5, 55.5, Vec.create(-19.5, 0)),
-            RectangleHitbox.fromRect(60, 14, Vec.create(0, -21))
-        ),
+        spawnHitbox: RectangleHitbox.fromRect(120, 92, Vec.create(-23.9, -11.85)),
         ceilingHitbox: new GroupHitbox(
             RectangleHitbox.fromRect(30.5, 55.5, Vec.create(-19.5, 0)),
             RectangleHitbox.fromRect(61, 14, Vec.create(7, -21))
@@ -7429,7 +7426,6 @@ export const Buildings = new ObjectDefinitions<BuildingDefinition>([
             // laundry room
             { idString: "lodge_wall_5", position: Vec.create(-37.33, -9.94), rotation: 0 },
             { idString: "lodge_wall_7", position: Vec.create(-26.45, -16), rotation: 1 },
-            { idString: "lodge_wall_7", position: Vec.create(-26.45, -16), rotation: 1 },
             { idString: "lodge_wall_2", position: Vec.create(-42.47, -27.75), rotation: 0 },
 
             // between dining table and couch
@@ -8003,7 +7999,7 @@ export const Buildings = new ObjectDefinitions<BuildingDefinition>([
             { idString: "grey_office_chair", position: Vec.create(-46.79, 104.25), rotation: 1 },
             { idString: "potted_plant", position: Vec.create(-38.35, 90.99), rotation: 0 },
             { idString: "control_panel_small", position: Vec.create(-46.14, 91.33), rotation: 0 },
-            { idString: "hq_desk_right", position: Vec.create(-40.79, 104.56), rotation: 3 },
+            { idString: "desk_right", position: Vec.create(-40.79, 104.56), rotation: 3 },
             { idString: "pipe", position: Vec.create(-136.1, 95.9), rotation: 0, variation: 3 },
 
             // vault
@@ -8132,10 +8128,10 @@ export const Buildings = new ObjectDefinitions<BuildingDefinition>([
             { idString: "window2", position: Vec.create(-12.81, -57.7), rotation: 1 },
             { idString: "window2", position: Vec.create(-3.19, -57.7), rotation: 1 },
             { idString: "window2", position: Vec.create(6.39, -57.7), rotation: 1 },
-            { idString: "hq_desk_right", position: Vec.create(1.15, -49.64), rotation: 0 },
-            { idString: "hq_desk_right", position: Vec.create(-43.83, -15.7), rotation: 1 },
-            { idString: "hq_desk_left", position: Vec.create(-43.86, 14.69), rotation: 1 },
-            { idString: "hq_desk_left", position: Vec.create(4.98, -7.99), rotation: 3 },
+            { idString: "desk_right", position: Vec.create(1.15, -49.64), rotation: 0 },
+            { idString: "desk_right", position: Vec.create(-43.83, -15.7), rotation: 1 },
+            { idString: "desk_left", position: Vec.create(-43.86, 14.69), rotation: 1 },
+            { idString: "desk_left", position: Vec.create(4.98, -7.99), rotation: 3 },
             { idString: "potted_plant", position: Vec.create(7.24, -24.14) },
             { idString: "potted_plant", position: Vec.create(-46.06, 0.73) },
             { idString: "bookshelf", position: Vec.create(8.73, 11.05), rotation: 1 },
@@ -9880,7 +9876,6 @@ export const Buildings = new ObjectDefinitions<BuildingDefinition>([
             { idString: "stump", position: Vec.create(-76.23, -7.7) },
             { idString: "hatchet_stump", position: Vec.create(-56.26, -19.3) },
             { idString: "stump", position: Vec.create(-75.79, -31.48) },
-            { idString: "stump", position: Vec.create(-112.42, 33.21) },
             { idString: "stump", position: Vec.create(-112.42, 33.21) },
             { idString: "stump", position: Vec.create(-74.33, -86.97) },
             { idString: randomStump, position: Vec.create(-130.31, -29.57) },

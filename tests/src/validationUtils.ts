@@ -86,20 +86,20 @@ export const tester = (() => {
             baseErrorPath: string
         ) => ValidationResult
     ): {
-            <Target extends object>(
-                params: {
-                    readonly obj: Target
-                    readonly field: keyof Target
-                    readonly baseErrorPath: string
-                } & OtherParams
-            ): void
-            (
-                params: {
-                    readonly value: PlainValue
-                    readonly errorPath: string
-                } & OtherParams
-            ): void
-        } {
+        <Target extends object>(
+            params: {
+                readonly obj: Target
+                readonly field: keyof Target
+                readonly baseErrorPath: string
+            } & OtherParams
+        ): void
+        (
+            params: {
+                readonly value: PlainValue
+                readonly errorPath: string
+            } & OtherParams
+        ): void
+    } {
         return <Target extends object>(
             params: (
                 {
@@ -649,7 +649,7 @@ export const validators = Object.freeze({
             });
         }
 
-        const trail = ballistics.trail;
+        const trail = ballistics.cgTrail;
         if (trail) {
             logger.indent("Validating trail", () => {
                 const errorPath = tester.createPath(baseErrorPath, "trail");

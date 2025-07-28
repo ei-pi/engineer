@@ -41,8 +41,13 @@ export default tseslint.config(
             ["@stylistic/linebreak-style"]: platform() === "win32" ? ["off"] : ["warn", "unix"],
             ["@stylistic/member-delimiter-style"]: ["warn", { singleline: { delimiter: "comma" }, multiline: { delimiter: "none" } }],
             ["@stylistic/quotes"]: ["warn", "double", { avoidEscape: true }],
-            ["@stylistic/space-before-function-paren"]: ["warn", "never"],
             ["@stylistic/no-multi-spaces"]: ["error", { ignoreEOLComments: true }],
+            ["@stylistic/space-before-function-paren"]: ["warn", {
+                anonymous: "never",
+                named: "never",
+                asyncArrow: "never",
+                catch: "always"
+            }],
 
             // @typescript-eslint
             ["@typescript-eslint/array-type"]: ["warn", { default: "array-simple" }],
@@ -152,7 +157,9 @@ export default tseslint.config(
              */
             ["@typescript-eslint/prefer-for-of"]: "off",
 
-            ["@typescript-eslint/consistent-type-imports"]: "error"
+            ["@typescript-eslint/consistent-type-imports"]: "error",
+
+            ["@stylistic/operator-linebreak"]: "off"
             // #endregion
         }
     },

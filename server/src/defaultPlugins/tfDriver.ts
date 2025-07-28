@@ -11,7 +11,7 @@ import { adjacentOrEqualLayer } from "@common/utils/layer";
 import { ColorStyles, Logger, styleText } from "@common/utils/logging";
 import { Angle, Geometry, HALF_PI, Numeric } from "@common/utils/math";
 import type { Mutable, Timeout } from "@common/utils/misc";
-import { ItemType } from "@common/utils/objectDefinitions";
+import { DefinitionType } from "@common/utils/objectDefinitions";
 import { randomFloat } from "@common/utils/random";
 import { FloorNames } from "@common/utils/terrain";
 import { areFriendlyPlayers } from "@common/utils/tfTeam";
@@ -113,7 +113,7 @@ export class TFDriver extends GamePlugin {
                     break;
                 }
                 default: {
-                    if (loot.definition.itemType !== ItemType.Melee || !loot.definition.tfIsWrench) {
+                    if (loot.definition.defType !== DefinitionType.Melee || !loot.definition.tfIsWrench) {
                         player.tfIncomingMetalPenalty = 1;
                         return;
                     }
@@ -196,7 +196,7 @@ export class TFDriver extends GamePlugin {
                         timeouts.delete(timeout);
                         if (shooter.dead || (shooter.isPlayer && shooter.activeItemDefinition.idString !== pomsonId)) return;
 
-                        const reference = "itemType" in source.definition && source.definition.isDual
+                        const reference = source.definition.defType === DefinitionType.Gun && source.definition.isDual
                             ? Loots.fromString<SingleGunNarrowing>(source.definition.singleVariant)
                             : source.definition;
                         const idString = options.idString ?? `${reference.idString}_bullet`;
@@ -760,7 +760,10 @@ export class TFDriver extends GamePlugin {
             } else if (weaponUsed !== undefined) {
                 if (weaponUsed instanceof TFBuilding) {
                     ++weaponUsed.kills;
-                } else if (!("itemType" in weaponUsed.definition) && (weaponUsed as Explosion).source.isTFBuilding) {
+                } else if (
+                    weaponUsed.definition.defType === DefinitionType.Explosion
+                    && (weaponUsed as Explosion).source.isTFBuilding
+                ) {
                     ++((weaponUsed as Explosion).source as TFBuilding).kills;
                 }
             }

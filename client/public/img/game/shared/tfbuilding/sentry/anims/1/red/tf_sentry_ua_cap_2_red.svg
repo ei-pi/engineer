@@ -1,6 +1,6 @@
 <svg width="52" height="102" viewBox="0 0 52 102" fill="none" xmlns="http://www.w3.org/2000/svg">
-<path d="M48.9121 50.8125C48.9121 77.1875 39.6895 98.5703 28.3125 98.5703H24.3125V3.05859H28.3125C39.6895 3.05859 48.9121 24.4375 48.9121 50.8125Z" fill="#962C2C" stroke="#240A0A" stroke-width="5.6"/>
-<ellipse cx="24.3125" cy="50.8139" rx="20.5996" ry="47.7553" fill="#A63030" stroke="#240A0A" stroke-width="5.6"/>
-<ellipse cx="22.1389" cy="50.8167" rx="16.176" ry="37.5003" fill="#504848" stroke="#181616" stroke-width="5.6"/>
-<ellipse cx="18.9667" cy="50.8166" rx="4.07609" ry="9.44945" fill="#363030" stroke="#181616" stroke-width="5.6"/>
+<path d="M48.5215 50.8125C48.5215 77.1875 39.2988 98.5703 27.9219 98.5703H23.9219V3.05859H27.9219C39.2988 3.05859 48.5215 24.4375 48.5215 50.8125Z" fill="#962C2C" stroke="#240A0A" stroke-width="5.6"/>
+<ellipse cx="23.9219" cy="50.8139" rx="20.5996" ry="47.7553" fill="#A63030" stroke="#240A0A" stroke-width="5.6"/>
+<ellipse cx="21.7483" cy="50.8167" rx="16.176" ry="37.5003" fill="#4C4C4C" stroke="#171717" stroke-width="5.6"/>
+<ellipse cx="18.5761" cy="50.8166" rx="4.07609" ry="9.44945" fill="#333333" stroke="#171717" stroke-width="5.6"/>
 </svg>

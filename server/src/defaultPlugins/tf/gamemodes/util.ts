@@ -8,7 +8,7 @@ import { TFBuildings } from "@common/definitions/tf/tfBuildings";
 import { TFBuildingType, TFTeleporterState } from "@common/definitions/tf/tfConstants";
 import { Logger } from "@common/utils/logging";
 import { Numeric } from "@common/utils/math";
-import { ItemType, type ReferenceTo } from "@common/utils/objectDefinitions";
+import { DefinitionType, type ReferenceTo } from "@common/utils/objectDefinitions";
 import { pickRandomInArray, randomFloat, randomRotation } from "@common/utils/random";
 import type { TFTeamObj } from "@common/utils/tfTeam";
 import type { Vector } from "@common/utils/vector";
@@ -186,7 +186,7 @@ export function giveGear(player: Player, level: 1 | 2 | 3, maxBackpack = true): 
     player.inventory.helmet = Armors.fromString(`${prefix}_helmet`);
 }
 
-export function disableLootDrop(plugin: GamePlugin, allowedTypes = [ItemType.Gun, ItemType.Melee, ItemType.Throwable]): void {
+export function disableLootDrop(plugin: GamePlugin, allowedTypes = [DefinitionType.Gun, DefinitionType.Melee, DefinitionType.Throwable]): void {
     const playerDeathSpots: Array<[Vector, number]> = [];
 
     plugin.on("player_will_die", ({ player }) => {
@@ -194,7 +194,7 @@ export function disableLootDrop(plugin: GamePlugin, allowedTypes = [ItemType.Gun
     });
 
     plugin.on("loot_will_generate", ({ definition, position }, ev) => {
-        if (allowedTypes.includes(definition.itemType)) return;
+        if (allowedTypes.includes(definition.defType)) return;
 
         let spot: (typeof playerDeathSpots[number]) | undefined;
         if (spot = playerDeathSpots.find(s => Vec.equals(s[0], position))) {

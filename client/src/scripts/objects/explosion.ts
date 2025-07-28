@@ -114,6 +114,7 @@ export function explosion(
             definition.sound,
             {
                 position,
+                layer,
                 falloff: 0.4
             }
         );

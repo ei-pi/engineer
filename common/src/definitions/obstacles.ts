@@ -97,6 +97,7 @@ type CommonObstacleDefinition = ObjectDefinition & {
         readonly base?: string
         readonly particle?: string
         readonly residue?: string
+        readonly leaves?: string
         readonly opened?: string
         readonly activated?: string
         readonly powered?: string
@@ -131,6 +132,7 @@ type CommonObstacleDefinition = ObjectDefinition & {
         readonly falloff?: number
     }
 } & (
+    & TreeMixin
     & DoorMixin
     & StairMixin
     & ActivatableMixin
@@ -138,6 +140,21 @@ type CommonObstacleDefinition = ObjectDefinition & {
     & { readonly isWindow?: boolean }
     & { readonly isWall?: boolean }
 );
+
+type TreeMixin = {
+    readonly isTree: true
+    // trunkVariations * leavesVariations should = total variations
+    readonly trunkVariations?: number
+    readonly leavesVariations?: number
+    readonly tree?: {
+        readonly minDist?: number
+        readonly maxDist?: number
+        readonly trunkMinAlpha?: number
+        readonly leavesMinAlpha?: number
+    }
+} | {
+    readonly isTree?: false
+};
 
 type VariationMixin = {
     readonly variations: Exclude<Variation, 0>
@@ -210,7 +227,6 @@ type WallGphxMixin = {
     readonly wall: {
         readonly color: number
         readonly borderColor: number
-        readonly rounded?: boolean
     }
     readonly hitbox: RectangleHitbox
 } | { readonly useWallGphx?: false };
@@ -315,7 +331,7 @@ export const TintedParticles: Record<string, { readonly base: string, readonly t
     office_chair_particle: { base: "wood_particle", tint: 0x7d2b2b },
     hq_stone_wall_particle_1: { base: "stone_particle_1", tint: 0x591919 },
     hq_stone_wall_particle_2: { base: "stone_particle_2", tint: 0x591919 },
-    headquarters_desk_particle: { base: "wood_particle", tint: 0x61341a },
+    desk_particle: { base: "wood_particle", tint: 0x61341a },
     headquarters_c_desk_particle: { base: "wood_particle", tint: 0x6e5838 },
     gold_aegis_case_particle: { base: "wood_particle", tint: 0x1a1a1a },
     hq_tp_wall_particle: { base: "wood_particle", tint: 0x74858b },
@@ -423,8 +439,7 @@ const houseWall = (
     useWallGphx: true,
     wall: {
         borderColor: tintProperties?.border ?? 0x4a4134,
-        color: tintProperties?.color ?? 0xafa08c,
-        rounded: true
+        color: tintProperties?.color ?? 0xafa08c
     }
 });
 
@@ -479,8 +494,7 @@ const lodgeWall = (id: string, length: number): RawObstacleDefinition => ({
     useWallGphx: true,
     wall: {
         borderColor: 0x291e0f,
-        color: 0x5a4320,
-        rounded: true
+        color: 0x5a4320
     }
 });
 
@@ -568,8 +582,7 @@ const innerConcreteWall = (id: number, hitbox: RectangleHitbox): RawObstacleDefi
     useWallGphx: true,
     wall: {
         color: 0x808080,
-        borderColor: 0x484848,
-        rounded: true
+        borderColor: 0x484848
     }
 });
 
@@ -728,6 +741,7 @@ const gunMount = (
     ),
     rotationMode: RotationMode.Limited,
     frames: frames ?? {
+        base: "gun_mount",
         particle: "furniture_particle",
         residue: "gun_mount_residue"
     },
@@ -852,7 +866,14 @@ export const Obstacles = new ObjectDefinitions<ObstacleDefinition>(([
         hitbox: new CircleHitbox(3.5),
         spawnHitbox: new CircleHitbox(8.5),
         rotationMode: RotationMode.Full,
-        variations: 3,
+        isTree: true,
+        variations: 4,
+        trunkVariations: 2,
+        leavesVariations: 2,
+        frames: {
+            base: "oak_tree_trunk",
+            leaves: "oak_tree_leaves"
+        },
         allowFlyover: FlyoverPref.Never,
         zIndex: ZIndexes.ObstaclesLayer4
     },
@@ -861,6 +882,7 @@ export const Obstacles = new ObjectDefinitions<ObstacleDefinition>(([
         name: "Birch Tree",
         defType: DefinitionType.Obstacle,
         material: "tree",
+        isTree: true,
         health: 180,
         scale: {
             spawnMin: 0.9,
@@ -871,6 +893,11 @@ export const Obstacles = new ObjectDefinitions<ObstacleDefinition>(([
         spawnHitbox: new CircleHitbox(8.5),
         rotationMode: RotationMode.Full,
         variations: 2,
+        leavesVariations: 2,
+        frames: {
+            base: "birch_tree_trunk",
+            leaves: "birch_tree_leaves"
+        },
         allowFlyover: FlyoverPref.Never,
         zIndex: ZIndexes.ObstaclesLayer4
     },
@@ -879,6 +906,12 @@ export const Obstacles = new ObjectDefinitions<ObstacleDefinition>(([
         name: "Pine Tree",
         defType: DefinitionType.Obstacle,
         material: "tree",
+        isTree: true,
+        tree: {
+            leavesMinAlpha: 0.45
+        },
+        trunkVariations: 1,
+        leavesVariations: 1,
         health: 180,
         scale: {
             spawnMin: 0.9,
@@ -889,7 +922,11 @@ export const Obstacles = new ObjectDefinitions<ObstacleDefinition>(([
         spawnHitbox: new CircleHitbox(8.5),
         rotationMode: RotationMode.Full,
         allowFlyover: FlyoverPref.Never,
-        zIndex: ZIndexes.ObstaclesLayer4
+        zIndex: ZIndexes.ObstaclesLayer4,
+        frames: {
+            base: "pine_tree_trunk",
+            leaves: "pine_tree"
+        }
     },
     {
         idString: "big_oak_tree",
@@ -902,12 +939,22 @@ export const Obstacles = new ObjectDefinitions<ObstacleDefinition>(([
             spawnMax: 1.2,
             destroy: 0.75
         },
-        hitbox: new CircleHitbox(3.5),
         spawnHitbox: new CircleHitbox(8.5),
         rotationMode: RotationMode.Full,
+        hitbox: new CircleHitbox(3.5),
+        isTree: true,
+        tree: {
+            minDist: 64,
+            maxDist: 1764,
+            trunkMinAlpha: 0.75,
+            leavesMinAlpha: 0.3
+        },
         variations: 6,
+        trunkVariations: 6,
         zIndex: ZIndexes.ObstaclesLayer4,
         frames: {
+            base: "big_oak_tree_trunk",
+            leaves: "big_oak_tree_leaves",
             particle: "oak_tree_particle",
             residue: "oak_tree_residue"
         }
@@ -923,12 +970,24 @@ export const Obstacles = new ObjectDefinitions<ObstacleDefinition>(([
             spawnMax: 1.2,
             destroy: 0.75
         },
-        hitbox: new CircleHitbox(5.5),
         spawnHitbox: new CircleHitbox(20),
         rotationMode: RotationMode.Full,
+        hitbox: new CircleHitbox(5.5),
+        isTree: true,
+        tree: {
+            minDist: 64,
+            maxDist: 1764,
+            trunkMinAlpha: 0.75,
+            leavesMinAlpha: 0.3
+        },
         variations: 3,
+        leavesVariations: 3,
         allowFlyover: FlyoverPref.Never,
-        zIndex: ZIndexes.ObstaclesLayer4
+        zIndex: ZIndexes.ObstaclesLayer4,
+        frames: {
+            base: "maple_tree_trunk",
+            leaves: "maple_tree_leaves"
+        }
     },
     {
         idString: "dormant_oak_tree",
@@ -1228,6 +1287,7 @@ export const Obstacles = new ObjectDefinitions<ObstacleDefinition>(([
         rotationMode: RotationMode.Full,
         allowFlyover: FlyoverPref.Always,
         frames: {
+            base: "plumpkin_base",
             particle: "plumpkin_particle"
         },
         hasLoot: true
@@ -1682,8 +1742,8 @@ export const Obstacles = new ObjectDefinitions<ObstacleDefinition>(([
         winterVariations: 2
     },
     {
-        idString: "hq_desk_left",
-        name: "Headquarters Desk",
+        idString: "desk_left",
+        name: "Desk",
         defType: DefinitionType.Obstacle,
         material: "wood",
         health: 100,
@@ -1698,14 +1758,14 @@ export const Obstacles = new ObjectDefinitions<ObstacleDefinition>(([
         ),
         rotationMode: RotationMode.Limited,
         hasLoot: true,
-        lootTable: "hq_desk",
+        lootTable: "desk",
         frames: {
-            particle: "headquarters_desk_particle"
+            particle: "desk_particle"
         }
     },
     {
-        idString: "hq_desk_right",
-        name: "Headquarters Desk",
+        idString: "desk_right",
+        name: "Desk",
         defType: DefinitionType.Obstacle,
         material: "wood",
         health: 100,
@@ -1720,9 +1780,9 @@ export const Obstacles = new ObjectDefinitions<ObstacleDefinition>(([
         ),
         rotationMode: RotationMode.Limited,
         hasLoot: true,
-        lootTable: "hq_desk",
+        lootTable: "desk",
         frames: {
-            particle: "headquarters_desk_particle"
+            particle: "desk_particle"
         }
     },
     {
@@ -2034,7 +2094,16 @@ export const Obstacles = new ObjectDefinitions<ObstacleDefinition>(([
         rotationMode: RotationMode.Full,
         zIndex: ZIndexes.ObstaclesLayer4,
         allowFlyover: FlyoverPref.Never,
-        hasLoot: true
+        hasLoot: true,
+        isTree: true,
+        variations: 4,
+        trunkVariations: 2,
+        leavesVariations: 2,
+        frames: {
+            base: "oak_tree_trunk",
+            leaves: "oak_tree_leaves"
+        },
+        tint: 0x999999
     },
     {
         idString: "box",
@@ -2125,7 +2194,7 @@ export const Obstacles = new ObjectDefinitions<ObstacleDefinition>(([
     houseWall(14, RectangleHitbox.fromRect(17, 2)),
     houseWall(15, RectangleHitbox.fromRect(12.1, 2)),
     houseWall(16, RectangleHitbox.fromRect(10.5, 2)),
-    houseWall(17, RectangleHitbox.fromRect(22.5, 2)),
+    houseWall(17, RectangleHitbox.fromRect(22.56, 2)),
 
     // small bunker special wall
     houseWall(
@@ -3109,7 +3178,7 @@ export const Obstacles = new ObjectDefinitions<ObstacleDefinition>(([
             new CircleHitbox(0.8, Vec.create(-2.4, -2.4))
         ),
         rotationMode: RotationMode.Limited,
-        zIndex: ZIndexes.ObstaclesLayer4,
+        zIndex: ZIndexes.ObstaclesLayer2,
         frames: {
             particle: "couch_part_particle",
             residue: "brown_couch_part_residue"
@@ -3787,7 +3856,12 @@ export const Obstacles = new ObjectDefinitions<ObstacleDefinition>(([
             RectangleHitbox.fromRect(5.05, 1, Vec.create(0, -1.3)),
             RectangleHitbox.fromRect(0.8, 3, Vec.create(-1.55, 0.35)),
             RectangleHitbox.fromRect(0.8, 3, Vec.create(1.55, 0.35))
-        )
+        ),
+        {
+            base: "gun_mount_melee",
+            particle: "furniture_particle",
+            residue: "gun_mount_residue"
+        }
     ),
     gunMount(
         "dual_rsh12",
@@ -3945,7 +4019,7 @@ export const Obstacles = new ObjectDefinitions<ObstacleDefinition>(([
         rotationMode: RotationMode.Limited,
         allowFlyover: FlyoverPref.Never,
         frames: {
-            particle: "headquarters_desk_particle"
+            particle: "desk_particle"
         },
         hitbox: RectangleHitbox.fromRect(12.5, 5)
     },
@@ -5348,7 +5422,7 @@ export const Obstacles = new ObjectDefinitions<ObstacleDefinition>(([
             names: ["button_press", "puzzle_solved"]
         },
         frames: {
-            particle: "headquarters_desk_particle"
+            particle: "desk_particle"
         }
     },
     {
@@ -5366,7 +5440,7 @@ export const Obstacles = new ObjectDefinitions<ObstacleDefinition>(([
         hitbox: RectangleHitbox.fromRect(27.5, 5.2),
         rotationMode: RotationMode.Limited,
         frames: {
-            particle: "headquarters_desk_particle"
+            particle: "desk_particle"
         }
     },
     {
@@ -5382,7 +5456,7 @@ export const Obstacles = new ObjectDefinitions<ObstacleDefinition>(([
         allowFlyover: FlyoverPref.Always,
         invisible: true,
         frames: {
-            particle: "headquarters_desk_particle"
+            particle: "desk_particle"
         }
     },
     {
@@ -5401,7 +5475,7 @@ export const Obstacles = new ObjectDefinitions<ObstacleDefinition>(([
         allowFlyover: FlyoverPref.Always,
         invisible: true,
         frames: {
-            particle: "headquarters_desk_particle"
+            particle: "desk_particle"
         }
     },
     {
@@ -5425,7 +5499,7 @@ export const Obstacles = new ObjectDefinitions<ObstacleDefinition>(([
         name: "Pole",
         defType: DefinitionType.Obstacle,
         material: "fence",
-        health: 150,
+        health: 50,
         scale: {
             spawnMin: 0.9,
             spawnMax: 1.1,
@@ -5467,7 +5541,14 @@ export const Obstacles = new ObjectDefinitions<ObstacleDefinition>(([
         defType: DefinitionType.Obstacle,
         material: "metal_heavy",
         health: 1000,
-        hitbox: new CircleHitbox(17, Vec.create(-2, 0)),
+        hitbox: new GroupHitbox(
+            new CircleHitbox(17.07, Vec.create(-2.03, 0)),
+            new CircleHitbox(3.26, Vec.create(-13.43, -11.4)),
+            new CircleHitbox(3.26, Vec.create(-13.43, 11.4)),
+            new CircleHitbox(3.26, Vec.create(9.36, -11.4)),
+            new CircleHitbox(3.26, Vec.create(9.36, 11.4)),
+            RectangleHitbox.fromRect(5.48, 11.65, Vec.create(16.35, 0))
+        ),
         rotationMode: RotationMode.Limited,
         allowFlyover: FlyoverPref.Never,
         explosion: "silo_explosion",
