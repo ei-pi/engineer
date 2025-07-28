@@ -88,7 +88,7 @@ export class TFDispenserConstructor extends TFBuildingAnimator<TFBuildingType.Di
         owner.updateLayer(true);
 
         this.owner.image
-            .setFrame(this.withTeamName("tf_dispenser_ua_0_top"))
+            .setFrame("tf_dispenser_ua_0_top")
             .visible = false;
 
         const pair = (cb: (sprt: SuroiSprite) => void, lhs: SuroiSprite, rhs: SuroiSprite): void => {
@@ -124,7 +124,7 @@ export class TFDispenserConstructor extends TFBuildingAnimator<TFBuildingType.Di
         this.topsideLhs, this.topsideRhs);
 
         this.ammoHolder
-            .setFrame(this.withTeamName("tf_dispenser_ua_0_ammoholder"))
+            .setFrame("tf_dispenser_ua_0_ammoholder")
             .setVisible(false)
             .setZIndex(-5)
             .setPos(0, 55.29);
@@ -146,7 +146,7 @@ export class TFDispenserConstructor extends TFBuildingAnimator<TFBuildingType.Di
             .setPos(0, 66.85);
 
         this.ammoBelt0
-            .setFrame(this.withTeamName("tf_dispenser_ua_0_ammo_0"))
+            .setFrame("tf_dispenser_ua_0_ammo_0")
             .setVisible(false)
             .setZIndex(-6)
             .setAnchor(Vec.create(0.5, 0))
@@ -154,7 +154,7 @@ export class TFDispenserConstructor extends TFBuildingAnimator<TFBuildingType.Di
             .setPos(0, 69.24);
 
         this.ammoBelt1
-            .setFrame(this.withTeamName("tf_dispenser_ua_0_ammo_1"))
+            .setFrame("tf_dispenser_ua_0_ammo_1")
             .setVisible(false)
             .setZIndex(-4)
             .setAnchor(Vec.create(0.5, 0))
@@ -617,7 +617,7 @@ export class TFDispenserUpgrader_12 extends TFBuildingAnimator<TFBuildingType.Di
             .setFrame(this.withTeamName("tf_dispenser_1"));
 
         this.mysteryRect
-            .setFrame(this.withTeamName("tf_dispenser_ua_2_mysteryrect"))
+            .setFrame("tf_dispenser_ua_2_mysteryrect")
             .setZIndex(2)
             .setScale(1, 0)
             .position.x = ({

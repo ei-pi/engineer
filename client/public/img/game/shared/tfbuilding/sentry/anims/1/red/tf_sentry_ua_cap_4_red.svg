@@ -1,5 +1,5 @@
-<svg width="52" height="102" viewBox="0 0 52 102" fill="none" xmlns="http://www.w3.org/2000/svg">
-<path d="M3.26562 51.3242C3.26562 77.6992 12.4883 99.082 23.8652 99.082H27.8652V3.57031H23.8652C12.4883 3.57031 3.26562 24.9492 3.26562 51.3242Z" fill="#962C2C" stroke="#240A0A" stroke-width="5.6"/>
-<ellipse cx="27.8652" cy="51.3256" rx="20.5996" ry="47.7553" fill="#A63030" stroke="#240A0A" stroke-width="5.6"/>
-<ellipse cx="28.8227" cy="51.3298" rx="19.2231" ry="44.5641" fill="#433D3D" stroke="#181616" stroke-width="5.6"/>
+<svg width="51" height="102" viewBox="0 0 51 102" fill="none" xmlns="http://www.w3.org/2000/svg">
+<path d="M2.875 51.3242C2.875 77.6992 12.0977 99.082 23.4746 99.082H27.4746V3.57031H23.4746C12.0977 3.57031 2.875 24.9492 2.875 51.3242Z" fill="#962C2C" stroke="#240A0A" stroke-width="5.6"/>
+<ellipse cx="27.4746" cy="51.3256" rx="20.5996" ry="47.7553" fill="#A63030" stroke="#240A0A" stroke-width="5.6"/>
+<ellipse cx="28.4321" cy="51.3298" rx="19.2231" ry="44.5641" fill="#404040" stroke="#171717" stroke-width="5.6"/>
 </svg>

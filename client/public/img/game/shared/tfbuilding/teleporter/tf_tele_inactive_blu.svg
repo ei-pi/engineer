@@ -1,10 +1,10 @@
 <svg width="162" height="161" viewBox="0 0 162 161" fill="none" xmlns="http://www.w3.org/2000/svg">
-<circle cx="139.166" cy="138.445" r="12.7694" transform="rotate(45 139.166 138.445)" fill="#161718" stroke="#161718" stroke-width="8"/>
-<circle cx="23.0352" cy="22.3126" r="12.7694" transform="rotate(45 23.0352 22.3126)" fill="#161718" stroke="#161718" stroke-width="8"/>
-<circle cx="23.0351" cy="138.445" r="12.7694" transform="rotate(135 23.0351 138.445)" fill="#161718" stroke="#161718" stroke-width="8"/>
-<circle cx="139.164" cy="22.3125" r="12.7694" transform="rotate(135 139.164 22.3125)" fill="#161718" stroke="#161718" stroke-width="8"/>
-<rect x="23.0352" y="10.2734" width="181.261" height="17.0259" rx="8.51294" transform="rotate(45 23.0352 10.2734)" fill="#35383B" stroke="#161718" stroke-width="8"/>
-<rect x="151.203" y="22.3125" width="181.261" height="17.0259" rx="8.51294" transform="rotate(135 151.203 22.3125)" fill="#35383B" stroke="#161718" stroke-width="8"/>
+<circle cx="139.166" cy="138.445" r="12.7694" transform="rotate(45 139.166 138.445)" fill="#171717" stroke="#171717" stroke-width="8"/>
+<circle cx="23.0352" cy="22.3126" r="12.7694" transform="rotate(45 23.0352 22.3126)" fill="#171717" stroke="#171717" stroke-width="8"/>
+<circle cx="23.0351" cy="138.445" r="12.7694" transform="rotate(135 23.0351 138.445)" fill="#171717" stroke="#171717" stroke-width="8"/>
+<circle cx="139.164" cy="22.3125" r="12.7694" transform="rotate(135 139.164 22.3125)" fill="#171717" stroke="#171717" stroke-width="8"/>
+<rect x="23.0352" y="10.2734" width="181.261" height="17.0259" rx="8.51294" transform="rotate(45 23.0352 10.2734)" fill="#383838" stroke="#171717" stroke-width="8"/>
+<rect x="151.203" y="22.3125" width="181.261" height="17.0259" rx="8.51294" transform="rotate(135 151.203 22.3125)" fill="#383838" stroke="#171717" stroke-width="8"/>
 <path fill-rule="evenodd" clip-rule="evenodd" d="M97.2754 72.0781L89.4004 64.2031V72.0781H97.2754ZM91.5004 71.0281C92.0802 71.0281 92.5504 70.558 92.5504 69.9781C92.5504 69.3982 92.0802 68.9281 91.5004 68.9281C90.9205 68.9281 90.4504 69.3982 90.4504 69.9781C90.4504 70.558 90.9205 71.0281 91.5004 71.0281Z" fill="#3E454C"/>
 <path fill-rule="evenodd" clip-rule="evenodd" d="M64.9258 72.0781L72.8008 64.2031V72.0781H64.9258ZM70.7008 71.0281C70.1209 71.0281 69.6508 70.558 69.6508 69.9781C69.6508 69.3982 70.1209 68.9281 70.7008 68.9281C71.2806 68.9281 71.7508 69.3982 71.7508 69.9781C71.7508 70.558 71.2806 71.0281 70.7008 71.0281Z" fill="#3E454C"/>
 <path fill-rule="evenodd" clip-rule="evenodd" d="M64.9258 88.6797L72.8008 96.5547V88.6797H64.9258ZM70.7008 89.7297C70.1209 89.7297 69.6508 90.1998 69.6508 90.7797C69.6508 91.3596 70.1209 91.8297 70.7008 91.8297C71.2806 91.8297 71.7508 91.3596 71.7508 90.7797C71.7508 90.1998 71.2806 89.7297 70.7008 89.7297Z" fill="#3E454C"/>

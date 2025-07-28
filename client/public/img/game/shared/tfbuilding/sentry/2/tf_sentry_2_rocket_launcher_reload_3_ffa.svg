@@ -1,7 +1,7 @@
 <svg width="60" height="74" viewBox="0 0 60 74" fill="none" xmlns="http://www.w3.org/2000/svg">
 <rect x="3.02539" y="2.95312" width="53.6665" height="67.4853" rx="5.8942" fill="#A4A437" stroke="#24240A" stroke-width="5.6"/>
-<circle cx="16.5511" cy="21.2425" r="9.12531" fill="#3E3E38" stroke="#181816" stroke-width="2.8"/>
-<circle cx="43.1663" cy="21.2425" r="9.12531" fill="#3E3E38" stroke="#181816" stroke-width="2.8"/>
-<circle cx="16.5511" cy="52.1487" r="9.12531" fill="#3E3E38" stroke="#181816" stroke-width="2.8"/>
-<circle cx="43.1663" cy="52.1487" r="9.12531" fill="#3E3E38" stroke="#181816" stroke-width="2.8"/>
+<circle cx="16.5511" cy="21.2425" r="9.12531" fill="#3B3B3B" stroke="#171717" stroke-width="2.8"/>
+<circle cx="43.1663" cy="21.2425" r="9.12531" fill="#3B3B3B" stroke="#171717" stroke-width="2.8"/>
+<circle cx="16.5511" cy="52.1487" r="9.12531" fill="#3B3B3B" stroke="#171717" stroke-width="2.8"/>
+<circle cx="43.1663" cy="52.1487" r="9.12531" fill="#3B3B3B" stroke="#171717" stroke-width="2.8"/>
 </svg>

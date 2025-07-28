@@ -70,28 +70,28 @@ export class TFTeleporterConstructor<Type extends TFBuildingType.TeleEntrance | 
         }
 
         this.legTL
-            .setFrame(this.withTeamName("tf_teleporter_ua_0_leg_base"))
+            .setFrame("tf_teleporter_ua_0_leg_base")
             .setAngle(-45)
             .setPos(-14.38, -14.38)
             .setZIndex(-1)
             .setVisible(false);
 
         this.legTR
-            .setFrame(this.withTeamName("tf_teleporter_ua_0_leg_base"))
+            .setFrame("tf_teleporter_ua_0_leg_base")
             .setAngle(45)
             .setPos(14.38, -14.38)
             .setZIndex(-1)
             .setVisible(false);
 
         this.legBL
-            .setFrame(this.withTeamName("tf_teleporter_ua_0_leg_base"))
+            .setFrame("tf_teleporter_ua_0_leg_base")
             .setAngle(-135)
             .setPos(-14.38, 14.38)
             .setZIndex(-1)
             .setVisible(false);
 
         this.legBR
-            .setFrame(this.withTeamName("tf_teleporter_ua_0_leg_base"))
+            .setFrame("tf_teleporter_ua_0_leg_base")
             .setAngle(135)
             .setPos(14.38, 14.38)
             .setZIndex(-1)
@@ -103,7 +103,7 @@ export class TFTeleporterConstructor<Type extends TFBuildingType.TeleEntrance | 
 
         this.owner.image
             .setVisible(false)
-            .setFrame(this.withTeamName("tf_teleporter_ua_0_base"));
+            .setFrame("tf_teleporter_ua_0_base");
 
         this.center
             .setFrame(this.withTeamName("tf_teleporter_ua_0_center"))

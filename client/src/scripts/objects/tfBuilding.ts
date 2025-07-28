@@ -1071,11 +1071,11 @@ export class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
             this.killWranglerFX();
         } else if (!this.upgrading) {
             this.image
-                .setFrame(this.withTeamName(
+                .setFrame(
                     isMini
                         ? "tf_mini_sentry_base"
                         : `tf_sentry_${this.level}_base`
-                ));
+                );
         }
 
         if (isNew) {
