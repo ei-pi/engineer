@@ -1,11 +1,11 @@
 import { Layer, ObjectCategory } from "@common/constants";
-import { doesHitLine, traceLine } from "@common/utils/gameHelpers";
+import { doesHitLine } from "@common/utils/gameHelpers";
 import { Logger } from "@common/utils/logging";
 import { Geometry, Numeric } from "@common/utils/math";
 import { deleteAndDestroy } from "@common/utils/misc";
 import { TFTeam, type TFTeamObj, type TFTeams } from "@common/utils/tfTeam";
+import { tfBlockBullets } from "@common/utils/traceFilters";
 import { Vec, type Vector } from "@common/utils/vector";
-import { tfBlockBullets } from "../../../navigation/traceFilters";
 import { type GameObject } from "../../../objects/gameObject";
 import type { AbstractBot } from "../bot";
 import { BotComponent } from "../botInterface";

@@ -1,6 +1,7 @@
-import type { TraceFilterFn } from "@common/utils/gameHelpers";
-import type { GameObject, ObjectMapping } from "../objects/gameObject";
-import { isArray } from "@common/utils/misc";
+import type { TraceFilterFn } from "./gameHelpers";
+import type { CommonObjectMapping } from "./gameObject";
+import { isArray } from "./misc";
+import type { GameObject } from "./objectPool";
 
 /*
     Higher-order functions for creating trace filters
@@ -13,10 +14,10 @@ import { isArray } from "@common/utils/misc";
  *                        Defaults to false.
  * @returns Trace filter
  */
-export const tfBlockPlayers = (
+export const tfBlockPlayers = <Mapping extends CommonObjectMapping>(
     ignore?: GameObject | readonly GameObject[],
     allowBreakables = false
-): TraceFilterFn<ObjectMapping> => {
+): TraceFilterFn<Mapping> => {
     let isNot: (e: GameObject) => boolean;
     switch (true) {
         case ignore === undefined: isNot = () => true; break;
@@ -28,7 +29,7 @@ export const tfBlockPlayers = (
         isNot(e)
         && (e.isObstacle || e.isBuilding || false)
         && e.hitbox !== undefined
-        && e.collidable
+        && !e.definition.noCollisions
         && (
             !e.isObstacle || (
                 !e.definition.isStair
@@ -37,6 +38,12 @@ export const tfBlockPlayers = (
                         !e.definition.indestructible
                         && !e.definition.impenetrable
                     )
+                )
+                && (
+                    !e.dead
+                    || !e.definition.isWindow
+                    || e.definition.noCollisionAfterDestroyed
+                    || false
                 )
             )
         );
@@ -49,10 +56,11 @@ export const tfBlockPlayers = (
  *                        Defaults to false.
  * @returns Trace filter
  */
-export const tfBlockBullets = (
+export const tfBlockBullets = <Mapping extends CommonObjectMapping>(
     ignore?: GameObject | readonly GameObject[],
-    allowBreakables = false
-): TraceFilterFn<ObjectMapping> => {
+    allowBreakables = false,
+    ignorePlayers = false
+): TraceFilterFn<Mapping> => {
     let isNot: (e: GameObject) => boolean;
     switch (true) {
         case ignore === undefined: isNot = () => true; break;
@@ -61,9 +69,9 @@ export const tfBlockBullets = (
     }
     return e =>
         isNot(e)
-        && (e.isObstacle || e.isBuilding || e.isPlayer || e.isProjectile || false)
-        && (!(e.isObstacle || e.isBuilding) || !e.definition.noBulletCollision)
-        && (!allowBreakables || !e.isObstacle || !e.definition.indestructible)
-        && e.damageable
+        && (e.isObstacle || e.isBuilding || (!ignorePlayers && e.isPlayer) || e.isProjectile || false)
+        && (!(e.isObstacle || e.isBuilding) || !e.definition.noCollisions || !e.definition.noBulletCollision || false)
+        && (!allowBreakables || !e.isObstacle || !e.definition.indestructible || false)
+        && (e.damageable || false)
         && !e.dead;
 };

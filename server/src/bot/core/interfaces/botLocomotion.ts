@@ -1,7 +1,7 @@
 import { GameConstants, Layer, Layers } from "@common/constants";
 import { doesHitSweptRect, traceRect, type RaycastResponse } from "@common/utils/gameHelpers";
+import { tfBlockPlayers } from "@common/utils/traceFilters";
 import { Vec, type Vector } from "@common/utils/vector";
-import { tfBlockPlayers } from "../../../navigation/traceFilters";
 import type { GameObject } from "../../../objects/gameObject";
 import { type AbstractBot } from "../bot";
 import { BotComponent } from "../botInterface";
