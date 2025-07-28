@@ -227,7 +227,7 @@ export class TFPill extends Projectile {
         let sittingOnObstacle = false;
         // find obstacle with highest height
         for (const obstacle of this._obstaclesBelow) {
-            if (!obstacle.hitbox.collidesWith(this.hitbox) || obstacle.dead) {
+            if (!obstacle.hitbox?.collidesWith(this.hitbox) || obstacle.dead) {
                 this._obstaclesBelow.delete(obstacle);
                 continue;
             }
