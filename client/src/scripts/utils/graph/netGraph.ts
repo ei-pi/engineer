@@ -16,7 +16,7 @@ export function setUpNetGraph() {
     const bytes = makeFormatter(["kB", "B"], 100);
     const time = makeFormatter(["s", "ms"]);
 
-    const anchor = Vec.create(5, 300);
+    const anchor = Vec.create(5, 370);
 
     const receiving = new SegmentedBarGraph({
         ...anchor,
@@ -45,7 +45,7 @@ export function setUpNetGraph() {
         background: { stroke: { color: "transparent" } }
     });
 
-    const pingGraphOffset = Vec.create(0, 205);
+    const pingGraphOffset = Vec.create(0, 200);
     const ping = new SingleGraph({
         ...Vec.add(anchor, pingGraphOffset),
         height: 15,
@@ -54,7 +54,7 @@ export function setUpNetGraph() {
         background: { stroke: { color: "transparent" } }
     });
 
-    const fpsGraphOffset = Vec.create(0, 225);
+    const fpsGraphOffset = Vec.create(0, 240);
     const fps = new SingleGraph({
         ...Vec.add(anchor, fpsGraphOffset),
         height: 15,
@@ -82,12 +82,15 @@ export function setUpNetGraph() {
         ping: ping
             .addLabel(({ last }) => `ping:${time(last).padStart(9)}`, { style: { fill: "lightgreen" } }, { y: -34 })
             .addLabel(({ mean }) => `avg:${time(mean).padStart(9)}`, { style: { fill: "lightgreen" } }, { y: -34 })
-            .addLabel(() => `lerp: ${time(Game.serverDt).padStart(5)}`, { style: { fill: "lightgreen" } }, { y: -34 }),
+            .addLabel(() => `lerp: ${time(Game.serverDt).padStart(5)}`, { style: { fill: "lightgreen" } }, { y: -34 })
+            // .addLabel(({ min }) => `min:${time(min).padStart(9)}`, { style: { fill: "lightgreen" } }, { x: 0, y: -17 })
+            .addLabel(({ max }) => `max:${time(max).padStart(9)}`, { style: { fill: "lightgreen" } }, { x: 245, y: -17 })
+            .addLabel(({ jitter }) => `jit :${time(jitter).padStart(9)}`, { style: { fill: "lightgreen" } }, { x: 0, y: -17 }),
 
         fps: fps
-            .addLabel(({ mean }) => `fps : ${mean.toFixed(2).padStart(5)}`, { style: { fill: "pink" } }, { y: -38 })
-            .addLabel(({ min }) => `min: ${min.toFixed(2).padStart(5)}`, { style: { fill: "pink" } }, { y: -38 })
-            .addLabel(({ max }) => `max: ${max.toFixed(2).padStart(5)}`, { style: { fill: "pink" } }, { y: -38 })
+            .addLabel(({ mean }) => `fps : ${mean.toFixed(2).padStart(5)}`, { style: { fill: "pink" } }, { y: -17 })
+            .addLabel(({ min }) => `min: ${min.toFixed(2).padStart(5)}`, { style: { fill: "pink" } }, { y: -17 })
+            .addLabel(({ max }) => `max: ${max.toFixed(2).padStart(5)}`, { style: { fill: "pink" } }, { y: -17 })
     });
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -125,7 +128,6 @@ export function setUpNetGraph() {
     function updatePositionsForGraphs(val: 0 | 1 | 2): void {
         const showIO = getBuiltInCVar("pf_show_inout");
         const showPing = getBuiltInCVar("pf_show_ping");
-        const showFps = getBuiltInCVar("pf_show_fps");
 
         // spaghetti
         // my spaghetti :3
@@ -134,38 +136,29 @@ export function setUpNetGraph() {
             case 1: {
                 receiving.y = anchor.y - receiving.height;
                 sending.y = anchor.y + sendGraphOffset.y - receiving.height;
-                ping.y = (
-                    showIO
-                        ? anchor.y + pingGraphOffset.y - receiving.height - sending.height
-                        : anchor.y + sendGraphOffset.y - receiving.height
-                ) - (showFps ? 0 : 17);
-                fps.y = (
-                    showIO
-                        ? anchor.y + fpsGraphOffset.y - receiving.height - sending.height
-                        : anchor.y + sendGraphOffset.y + fpsGraphOffset.y - pingGraphOffset.y - receiving.height
-                ) - (showPing ? 0 : 35);
+                ping.y = showIO
+                    ? anchor.y + 68
+                    : anchor.y;
+                fps.y = showPing
+                    ? ping.y + 17
+                    : ping.y;
                 break;
             }
             case 2: {
                 receiving.y = anchor.y;
                 sending.y = anchor.y + sendGraphOffset.y;
-                ping.y = (
-                    showIO
-                        ? anchor.y + pingGraphOffset.y
-                        : anchor.y + sendGraphOffset.y - receiving.height
-                ) - (showFps ? 0 : 17);
-                fps.y = (
-                    showIO
-                        ? anchor.y + fpsGraphOffset.y
-                        : anchor.y + sendGraphOffset.y - receiving.height + fpsGraphOffset.y - pingGraphOffset.y
-                ) - (showPing ? 0 : 35);
+                ping.y = showIO
+                    ? anchor.y + pingGraphOffset.y
+                    : receiving.y;
+                fps.y = showPing
+                    ? ping.y + ping.height + 17
+                    : ping.y - 17;
                 break;
             }
         }
     }
 
     const generateListener = (
-        targetForceY: number,
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         self: BaseGraph<any[], any>,
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -174,23 +167,15 @@ export function setUpNetGraph() {
         if (val) {
             updateGraphVis(self, getBuiltInCVar("pf_net_graph"), false);
             updatePositionsForGraphs(getBuiltInCVar("pf_net_graph"));
-            for (const label of other.labels) {
-                if (label.forceY === undefined) continue;
-                label.forceY = targetForceY;
-            }
         } else {
             self.showGraph = self.showLabels = false;
             updatePositionsForGraphs(getBuiltInCVar("pf_net_graph"));
-            for (const label of other.labels) {
-                if (label.forceY === undefined) continue;
-                label.forceY = -17;
-            }
         }
         other.update();
     };
 
-    addChangeListener("pf_show_ping", generateListener(-38, ping, fps));
-    addChangeListener("pf_show_fps", generateListener(-34, fps, ping));
+    addChangeListener("pf_show_ping", generateListener(ping, fps));
+    addChangeListener("pf_show_fps", generateListener(fps, ping));
     addChangeListener("pf_show_inout", val => {
         const ng = getBuiltInCVar("pf_net_graph");
         if (val) {
