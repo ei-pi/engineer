@@ -29,7 +29,7 @@ export type BotInterfaceSpecifier<
     vision: new (bot: AbstractBot<Locomotion, Body, BotIntention, Vision>) => Vision
 };
 
-export abstract class AbstractBot<
+export class AbstractBot<
     Locomotion extends BotLocomotion = BotLocomotion,
     Body extends BotBody = BotBody,
     Intention extends BotIntention = BotIntention,
@@ -42,6 +42,9 @@ export abstract class AbstractBot<
 
     private readonly _id: number;
     get id(): number { return this._id; }
+
+    protected readonly player: Player;
+    readonly manager: BotManager;
 
     private _flaggedForUpdate: boolean;
     isFlaggedForUpdate(): boolean { return this._flaggedForUpdate; }
@@ -97,21 +100,23 @@ export abstract class AbstractBot<
     // endregion
 
     protected constructor(
-        readonly manager: BotManager,
+        player: Player,
         interfaces: BotInterfaceSpecifier<Locomotion, Body, Intention, Vision>
     ) {
         super();
 
+        this.player = player;
         this._tickLastUpdate = -999;
         this._id = -1;
         this._componentList = undefined;
         this._flaggedForUpdate = false;
-        this._immobileTimer = new IntervalTimer(manager.game);
-        this._immobileCheckTimer = new CountdownTimer(manager.game);
+        this.manager = player.game.botManager;
+        this._immobileTimer = new IntervalTimer(this.manager.game);
+        this._immobileCheckTimer = new CountdownTimer(this.manager.game);
         this._immobileAnchor = Vec.create(0, 0);
         this._currentPath = undefined;
 
-        this._id = manager.register(this);
+        this._id = this.manager.register(this);
 
         this._locomotion = undefined;
         this._body = undefined;
@@ -197,7 +202,7 @@ export abstract class AbstractBot<
      */
     isRemovedOnReset(): boolean { return true; }
 
-    abstract getEntity(): Player;
+    getEntity(): Player { return this.player; }
 
     /**
      * Returns reference (and not a clone) to internal player position

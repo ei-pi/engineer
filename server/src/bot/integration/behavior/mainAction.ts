@@ -4,7 +4,7 @@ import { getMeleeHitbox, traceLine } from "@common/utils/gameHelpers";
 import { adjacentOrEqualLayer, equivLayer } from "@common/utils/layer";
 import { Logger } from "@common/utils/logging";
 import { Geometry } from "@common/utils/math";
-import { random, randomFloat } from "@common/utils/random";
+import { randomFloat } from "@common/utils/random";
 import { Vec, type Vector } from "@common/utils/vector";
 import { ASSERT } from "../../../navigation/debug";
 import type { Player } from "../../../objects/player";
@@ -95,44 +95,7 @@ export class MainAction extends Action<PlayerBot> {
         }
 
         // press a random combo of buttons to try and get unstuck
-        switch (random(0, 7)) {
-            case 0: {
-                me.pressUpButton();
-                break;
-            }
-            case 1: {
-                me.pressUpButton();
-                me.pressLeftButton();
-                break;
-            }
-            case 2: {
-                me.pressLeftButton();
-                break;
-            }
-            case 3: {
-                me.pressLeftButton();
-                me.pressDownButton();
-                break;
-            }
-            case 4: {
-                me.pressDownButton();
-                break;
-            }
-            case 5: {
-                me.pressRightButton();
-                me.pressDownButton();
-                break;
-            }
-            case 6: {
-                me.pressRightButton();
-                break;
-            }
-            case 7: {
-                me.pressRightButton();
-                me.pressUpButton();
-                break;
-            }
-        }
+        me.pressRandomMovementKey();
 
         return this.tryContinue();
     }
@@ -235,7 +198,7 @@ export class MainAction extends Action<PlayerBot> {
             }
 
             if (this._isWaitingForFullReload) {
-                if (myWeapon.ammo < myWeapon.definition.capacity) {
+                if (myWeapon.ammoNotFull()) {
                     return;
                 }
 
@@ -245,15 +208,11 @@ export class MainAction extends Action<PlayerBot> {
 
         const threat = me.getVisionInterface().getPrimaryKnownThreat();
 
-        if (threat?.target === undefined || !threat.isVisibleRecently()) {
-            return;
-        }
-
-        if (!me.isLosClearToTarget(threat.target)) {
-            return;
-        }
-
-        if (me.getIntentionInterface().shouldAttack(me, threat) === QueryResult.No) {
+        if (
+            threat?.target === undefined || !threat.isVisibleRecently()
+            || !me.isLosClearToTarget(threat.target)
+            || me.getIntentionInterface().shouldAttack(me, threat) === QueryResult.No
+        ) {
             return;
         }
 
@@ -275,7 +234,12 @@ export class MainAction extends Action<PlayerBot> {
         const threatRange = Geometry.distance(threat.target.position, selfEnt.position);
 
         // actual head aiming is handled elsewhere, our job is to see if we're on-target
-        if (me.getBodyInterface().isAimingOnTarget() && threatRange < me.getMaxAttackRange()) {
+        const body = me.getBodyInterface();
+
+        if (
+            body.isAimingOnTarget()
+            && threatRange < me.getMaxAttackRange()
+        ) {
             if (myWeapon.definition.fireMode !== FireMode.Single) {
                 // spray for a bit
                 me.pressFireButton(randomFloat(100, 600));
@@ -351,12 +315,12 @@ export class MainAction extends Action<PlayerBot> {
         const to = Vec.sub(me.getPosition(), threat.lastKnownPosition);
         const threatRange = Vec.normalizeInPlace(to);
 
-        if (threatRange <= 46) {
+        if (
             // very close—always dangerous
-            return true;
-        }
-
-        if (me.isThreatFiringAtMe(threatEnt)) {
+            threatRange <= 46
+            // they're shooting at me!!!
+            || me.isThreatFiringAtMe(threatEnt)
+        ) {
             return true;
         }
 

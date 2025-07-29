@@ -99,6 +99,12 @@ export class TacticalMonitor extends Action<PlayerBot> {
             }
         }
 
+        // reload stuff
+        me.equipBestWeaponForThreat();
+        if (ent.activeItem.isGun && ent.activeItem.ammoNotFull()) {
+            me.pressReloadButton();
+        }
+
         const isAvailable = me.getIntentionInterface().shouldHurry(me) !== QueryResult.Yes;
 
         // use adrenaline items unless we're in a hurry

@@ -9,6 +9,7 @@ import { CountdownTimer } from "../../bot/core/util/countdownTimer";
 import { NavArea } from "../navArea";
 import type { NavMesh } from "../navMesh";
 import { PathFollower } from "./pathFollow";
+import { randomFloat } from "@common/utils/random";
 
 const nbDebugPath = false;
 
@@ -93,7 +94,7 @@ export class RetreatPath extends PathFollower {
                 this.buildTrivialPath(bot, Vec.sub(bot.getPosition(), to));
             }
 
-            this._throttleTimer.start(500);
+            this._throttleTimer.start(randomFloat(300, 700));
         }
     }
 

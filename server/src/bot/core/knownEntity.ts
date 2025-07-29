@@ -63,7 +63,7 @@ export class KnownEntity {
     updatePosition(): void {
         if (this._target === undefined) return;
 
-        this._lastKnownPosition = Vec.clone(this._target.position);
+        Vec.copyInto(this._lastKnownPosition, this._target.position);
         this._lastKnownArea = this._target.lastNavArea;
         this._lastKnown = this.now();
     }

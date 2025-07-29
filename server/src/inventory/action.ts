@@ -86,10 +86,7 @@ export class ReloadAction extends Action {
         const items = this.player.inventory.items;
         const definition = this.item.definition;
 
-        const capacity = this.player.hasPerk(PerkIds.ExtendedMags)
-            ? definition.extendedCapacity ?? definition.capacity
-            : definition.capacity;
-
+        const capacity = this.item.currentMaxCapacity();
         const hasInfiniteAmmo = this.player.hasPerk(PerkIds.InfiniteAmmo);
 
         const desiredLoad = Numeric.min(

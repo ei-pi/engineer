@@ -1,7 +1,9 @@
-import { random, randomFloat } from "@common/utils/random";
+import { Numeric } from "@common/utils/math";
+import { random, randomBoolean, randomFloat } from "@common/utils/random";
 import { ChasePath } from "../../../navigation/path/chasePath";
 import { makePathCost } from "../../../navigation/path/functors";
 import { PathFollower } from "../../../navigation/path/pathFollow";
+import { RetreatPath } from "../../../navigation/path/retreatPath";
 import { RouteType } from "../../../navigation/pathfind";
 import { Action } from "../../core/action";
 import type { ActionResult, Behavior } from "../../core/behavior";
@@ -13,11 +15,18 @@ import type { PlayerBot } from "../playerBot";
 export class BotAttack extends Action<PlayerBot> {
     _path!: PathFollower;
     _chasePath!: ChasePath;
+    _retreatPath!: RetreatPath;
     _repathTimer!: CountdownTimer;
 
-    override invokeOnStart(me: PlayerBot, behavior: Behavior<PlayerBot>, priorAction?: Action<PlayerBot>, buriedUnderMeAction?: Action<PlayerBot>): ActionResult<PlayerBot> {
+    override invokeOnStart(
+        me: PlayerBot,
+        behavior: Behavior<PlayerBot>,
+        priorAction?: Action<PlayerBot>,
+        buriedUnderMeAction?: Action<PlayerBot>
+    ): ActionResult<PlayerBot> {
         this._path = new PathFollower(me.game.map.navMesh);
         this._chasePath = new ChasePath(me.game.map.navMesh);
+        this._retreatPath = new RetreatPath(me.game.map.navMesh);
         this._repathTimer = new CountdownTimer(me.game);
 
         return super.invokeOnStart(me, behavior, priorAction, buriedUnderMeAction);
@@ -38,7 +47,7 @@ export class BotAttack extends Action<PlayerBot> {
             return this.Done("No threat");
         }
 
-        me.equipBestWeaponForThreat(threat);
+        const activeItem = me.equipBestWeaponForThreat(threat);
 
         if (
             isCloseRangeWeapon
@@ -54,15 +63,28 @@ export class BotAttack extends Action<PlayerBot> {
 
         const threatEnt = threat.target;
         const position = threatEnt?.position;
+
+        // conditions to repath
         if (
-            !threat.isVisibleRecently()
-            || me.isRangeGreaterThan(position, me.getDesiredAttackRange())
-            || !me.isLosClearToTarget(position)
+            !threat.isVisibleRecently() // not recently visible
+            || me.isRangeGreaterThan(
+                position,
+                Numeric.min(me.getVisionInterface().getMaxVisionRange(), me.getDesiredAttackRange())
+            ) // too far away
+            || !me.isLosClearToTarget(threatEnt) // no line of sight
         ) {
+            this._retreatPath.invalidate();
+
+            // downtime (we are repathing/have lost the target)
+            // take the downtime to reload (we can cancel anyways)
+            if (activeItem.isGun && activeItem.ammoNotFull()) {
+                me.pressReloadButton();
+            }
+
             if (threat.isVisibleRecently()) {
                 this._chasePath.update(
                     me,
-                    threat.target,
+                    threatEnt,
                     makePathCost(me, isCloseRangeWeapon ? RouteType.Safest : RouteType.Default)
                 );
             } else {
@@ -104,6 +126,22 @@ export class BotAttack extends Action<PlayerBot> {
                     }
                 }
             }
+        } else {
+            if (me.isRangeLessThan(threat.target?.position, me.getMinAttackRange())) {
+                // too close, get away from me!
+                this._retreatPath.update(me, threat.target);
+            } else if (randomBoolean()) { // prevent bots from standing totally still while shooting
+                // either move towards the target or in a random direction
+                if (Math.random() > 0.3) {
+                    me.pressRandomMovementKey(false, random(1e30, 2.5e3));
+                } else {
+                    this._chasePath.update(
+                        me,
+                        threatEnt,
+                        makePathCost(me, isCloseRangeWeapon ? RouteType.Safest : RouteType.Default)
+                    );
+                }
+            }
         }
 
         return this.Continue();
@@ -121,5 +159,9 @@ export class BotAttack extends Action<PlayerBot> {
         this._chasePath?.destroy();
         // @ts-expect-error destructor
         this._chasePath = undefined;
+
+        this._retreatPath?.destroy();
+        // @ts-expect-error destructor
+        this._retreatPath = undefined;
     }
 }

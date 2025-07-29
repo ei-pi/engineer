@@ -283,7 +283,7 @@ export abstract class Action<Actor> extends BotEventPropagator implements Contex
     }
 
     selectMoreDangerousThreat(me: AbstractBot, subject: Player, threat1: KnownEntity, threat2: KnownEntity): KnownEntity | undefined {
-        return threat1;
+        return undefined;
     }
     // #endregion
 

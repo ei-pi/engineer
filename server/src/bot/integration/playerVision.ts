@@ -34,7 +34,7 @@ export class PlayerVision extends BotVision {
         return super.isAbleToSee(target);
     }
 
-    protected override maxVisionRange(): number {
+    override getMaxVisionRange(): number {
         if (this.bot instanceof PlayerBot) {
             switch (this.bot.difficulty) {
                 case Difficulty.Easy: { return 70; }

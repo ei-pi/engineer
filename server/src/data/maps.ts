@@ -13,7 +13,6 @@ import { Collision } from "@common/utils/math";
 import { DefinitionType, type ReferenceTo } from "@common/utils/objectDefinitions";
 import { random, randomFloat } from "@common/utils/random";
 import { Vec, type Vector } from "@common/utils/vector";
-import type { GunItem } from "../inventory/gunItem";
 import { GameMap } from "../map";
 import type { Player } from "../objects/player";
 import { GamePlugin } from "../pluginManager";

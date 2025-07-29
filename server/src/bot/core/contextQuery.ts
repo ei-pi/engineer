@@ -15,7 +15,7 @@ export const isContextQuery: unique symbol = Symbol("ContextualQuery");
 
 export interface ContextualQuery {
     // tag
-    [isContextQuery]?: unknown
+    [isContextQuery]: unknown
 
     /**
      * If the desired item was available right now, should we pick it up?

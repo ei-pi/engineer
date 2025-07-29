@@ -16,13 +16,14 @@ interface DefiniteMap<K, V> extends Map<K, V> {
     get(key: K): V
 }
 
+const nbIgnoreNonBots = false;
 const nbVisionDebug = false;
 
 export class BotVision extends BotComponent {
     private readonly _knownEntities: KnownEntity[];
 
-    private _primaryThreat: GameObject | undefined;
-    getPrimaryThreat(): GameObject | undefined { return this._primaryThreat; }
+    private _primaryThreat: GameplayEntity | undefined;
+    getPrimaryThreat(): GameplayEntity | undefined { return this._primaryThreat; }
 
     private _lastVisionUpdate: number;
 
@@ -49,10 +50,11 @@ export class BotVision extends BotComponent {
 
         const recognized: GameplayEntity[] = [];
 
+        const selfEnt = this.bot.getEntity();
         for (const pv of potentiallyVisible) {
             if (
                 !this.isIgnored(pv)
-                && pv !== this.bot.getEntity()
+                && pv !== selfEnt
                 && this.isAbleToSee(pv)
             ) recognized.push(pv);
         }
@@ -121,7 +123,7 @@ export class BotVision extends BotComponent {
         }
     }
 
-    protected maxVisionRange(): number { return 0; }
+    getMaxVisionRange(): number { return 0; }
 
     /**
      * Return true if our reaction time has passed for this entity
@@ -197,6 +199,8 @@ export class BotVision extends BotComponent {
 
         // ok, we found a threat; now can we find a larger one?
         const player = this.bot.getEntity();
+        const intent = this.bot.getIntentionInterface();
+
         for (++i; i < length; ++i) {
             const ent = this._knownEntities[i];
             if (
@@ -206,20 +210,17 @@ export class BotVision extends BotComponent {
                 && this.bot.isEnemy(ent.target)
             ) {
                 if (!onlyVisibleThreats || ent.isVisibleRecently()) {
-                    threat = this.bot.getIntentionInterface()
-                        .selectMoreDangerousThreat(
-                            this.bot,
-                            player,
-                            threat,
-                            ent
-                        );
-                    break;
+                    threat = intent.selectMoreDangerousThreat(
+                        this.bot,
+                        player,
+                        threat,
+                        ent
+                    );
                 }
             }
         }
 
         this._primaryThreat = threat?.target;
-
         return threat;
     }
 
@@ -350,7 +351,15 @@ export class BotVision extends BotComponent {
         return [
             ...this.game.grid.pool.getCategory(ObjectCategory.Player),
             ...this.game.grid.pool.getCategory(ObjectCategory.TFBuilding)
-        ].filter(e => !e.dead && (!e.isPlayer || !e.disconnected));
+        ].filter(e => {
+            if (e.dead) return false;
+            if (!e.isPlayer) return true;
+            if (e.disconnected) return false;
+            if (nbIgnoreNonBots) {
+                return this.bot.manager.hasAssociatedBot(e);
+            }
+            return true;
+        });
     }
 
     /**
@@ -359,7 +368,7 @@ export class BotVision extends BotComponent {
     getMinRecognizeTime(): number { return 0; /* inhuman reactions! */ }
 
     isAbleToSee(target: GameObject | Vector): boolean {
-        return this.bot.isRangeLessThan(target, this.maxVisionRange());
+        return this.bot.isRangeLessThan(target, this.getMaxVisionRange());
     }
 
     /**
@@ -375,12 +384,12 @@ export class BotVision extends BotComponent {
     /**
      * Whether the ray between our position & target is unobstructed
      */
-    isLineOfSightClear(target: Vector, layer?: number): boolean {
+    isLineOfSightClear(target: Vector, layer?: number, ignorePlayers = false): boolean {
         return !doesHitLine(
             this.game.grid,
             this.bot.getBodyInterface().getEyePosition(),
             target,
-            tfBlockBullets(this.bot.getEntity(), false),
+            tfBlockBullets(this.bot.getEntity(), false, ignorePlayers),
             layer
         );
     }
@@ -388,7 +397,7 @@ export class BotVision extends BotComponent {
     /**
      * Whether the ray between our position & subject is unobstructed
      */
-    isLineOfSightClearToEntity(subject: GameObject): boolean {
+    isLineOfSightClearToEntity(subject: GameObject, ignorePlayers = false): boolean {
         const self = this.bot.getEntity();
         if (
             (self.layer < Layer.Ground)
@@ -398,11 +407,11 @@ export class BotVision extends BotComponent {
             return false;
         }
 
-        return !traceLine(
+        return !doesHitLine(
             this.game.grid,
             this.bot.getBodyInterface().getEyePosition(),
             subject.position,
-            tfBlockBullets([self, subject], false)
+            tfBlockBullets([self, subject], false, ignorePlayers)
         );
     }
 

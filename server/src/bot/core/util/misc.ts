@@ -63,11 +63,12 @@ import type { GameplayEntity } from "../knownEntity";
  * }
  * ```
  */
-export const dynamicCast = <const Sym extends symbol>(symbol: Sym) => <T extends symbol extends Sym ? object : Record<Sym, unknown>>(value: object): T | undefined => {
-    if (symbol in value) {
-        return value as T;
-    }
-};
+export const dynamicCast = <const Sym extends symbol>(symbol: Sym) =>
+    <T extends (symbol extends Sym ? object : Record<Sym, unknown>)>(value: object): T | undefined => {
+        if (symbol in value) {
+            return value as T;
+        }
+    };
 
 export function selectClosestEntityByTravelDistance(
     me: AbstractBot,

@@ -32,6 +32,13 @@ export class BotManager {
         return this._playerToBot.get(player);
     }
 
+    /**
+     * Whether the given player has a bot associated to it
+     */
+    hasAssociatedBot(player: Player): boolean {
+        return this._playerToBot.has(player);
+    }
+
     constructor(
         public readonly game: Game
     ) {

@@ -167,7 +167,7 @@ export function giveGunFromPool(
         fillReserve?: number
     }
 ): void {
-    giveGun(player, pickRandomInArray(pool));
+    giveGun(player, pickRandomInArray(pool), options);
 }
 
 export function giveMelee(player: Player, idString: ReferenceTo<MeleeDefinition>): void {

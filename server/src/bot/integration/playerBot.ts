@@ -1,13 +1,12 @@
 import { InputActions, Layers } from "@common/constants";
 import type { MeleeDefinition } from "@common/definitions/items/melees";
-import { PerkIds } from "@common/definitions/items/perks";
-import { TFBuildingType } from "@common/definitions/tf/tfConstants";
+import { TFBuildingType, TFSentryState } from "@common/definitions/tf/tfConstants";
 import { InputPacket, type InputData } from "@common/packets/inputPacket";
 import { doesHitLine } from "@common/utils/gameHelpers";
 import { Logger } from "@common/utils/logging";
 import { Geometry, Numeric } from "@common/utils/math";
 import type { Mutable } from "@common/utils/misc";
-import { randomFloat } from "@common/utils/random";
+import { random, randomFloat } from "@common/utils/random";
 import { Vec, type Vector } from "@common/utils/vector";
 import { tfBlockBullets } from "@common/utils/traceFilters";
 import type { Game } from "../../game";
@@ -25,10 +24,11 @@ import type { BotSquad } from "./botSquad";
 import type { PlayerBody } from "./playerBody";
 import type { PlayerLocomotion } from "./playerLocomotion";
 import type { PlayerVision } from "./playerVision";
+import type { TFBuildingForType } from "../../objects/tfBuilding";
 
 export const isSimplePlayerInput: unique symbol = Symbol("SimplePlayerInput");
 export const isExtendedPlayerInput: unique symbol = Symbol("ExtendedPlayerInput");
-const nbDebugVision = true;
+const nbDebugVision = false;
 
 /**
  * Simplified interface for performing player inputs
@@ -459,11 +459,11 @@ export class PlayerBot<
     stopLookingForEnemies(): void { this._lookingAroundForEnemies = false; }
 
     constructor(
-        protected readonly player: Player,
+        player: Player,
         interfaces: BotInterfaceSpecifier<Locomotion, Body, Intention, Vision>,
         difficulty: Difficulty = Difficulty.Normal
     ) {
-        super(player.game.botManager, interfaces);
+        super(player, interfaces);
 
         // holy fuck i love no multiple inheritance!!!
         // but making PlayerBot inheriting from Player has its own, worse problems
@@ -490,7 +490,7 @@ export class PlayerBot<
         this._squadFormationError = -1;
         this._hasBrokenFormation = false;
         this._attentionFocusEntity = undefined;
-        this._lookingAroundForEnemies = false;
+        this._lookingAroundForEnemies = true;
         this._delayedNotices = [];
 
         this.getVisionInterface().forgetAllKnownEntities();
@@ -621,7 +621,7 @@ export class PlayerBot<
         }
     }
 
-    equipBestWeaponForThreat(who?: KnownEntity): void {
+    equipBestWeaponForThreat(who?: KnownEntity): InventoryItem {
         const ent = this.getEntity();
         let primary = ent.inventory.getWeapon(0);
         let secondary = ent.inventory.getWeapon(1);
@@ -636,33 +636,21 @@ export class PlayerBot<
             // no threat, try to reload something
 
             if (primary !== undefined) {
-                const capacity = (
-                    ent.hasPerk(PerkIds.ExtendedMags)
-                        ? primary.definition.extendedCapacity
-                        : undefined
-                ) ?? primary.definition.capacity;
-
-                if (primary.ammo < capacity) {
+                if (primary.ammoNotFull()) {
                     ent.inventory.setActiveWeaponIndex(0);
-                    return;
+                    return primary;
                 }
             }
 
             if (secondary !== undefined) {
-                const capacity = (
-                    ent.hasPerk(PerkIds.ExtendedMags)
-                        ? secondary.definition.extendedCapacity
-                        : undefined
-                ) ?? secondary.definition.capacity;
-
-                if (secondary.ammo < capacity) {
+                if (secondary.ammoNotFull()) {
                     ent.inventory.setActiveWeaponIndex(1);
-                    return;
+                    return secondary;
                 }
             }
 
             // nothing to reload, and nothing to do
-            return;
+            return ent.activeItem;
         }
 
         if (primary !== undefined && primary.ammo <= 0) {
@@ -673,7 +661,29 @@ export class PlayerBot<
             secondary = undefined;
         }
 
-        this.weaponSwitch(primary ?? secondary ?? melee);
+        const target = primary ?? secondary ?? melee;
+        this.weaponSwitch(target);
+        return target;
+    }
+
+    getMinAttackRange(): number {
+        const myWeapon = this.player.activeItem;
+
+        // TODO grenades
+
+        if (myWeapon.isMelee) {
+            return 0;
+        }
+
+        let min = 10;
+        if (myWeapon.isGun) {
+            min = Numeric.max(
+                myWeapon.definition.ballistics.range * 0.05,
+                min
+            );
+        }
+
+        return min;
     }
 
     getDesiredAttackRange(): number {
@@ -851,7 +861,10 @@ export class PlayerBot<
                 const threatRange = Vec.normalizeInPlace(toThreat);
 
                 const error = threatRange * 0.5; // === sin(π / 6);
-                const aimSpot = Vec.addInPlace(Vec.create(randomFloat(-error, error), randomFloat(-error, error)), target.position);
+                const aimSpot = Vec.addInPlace(
+                    Vec.create(randomFloat(-error, error), randomFloat(-error, error)),
+                    target.position
+                );
                 this.getBodyInterface().aimTowards(
                     aimSpot,
                     LookAtPriorityType.Important,
@@ -882,10 +895,12 @@ export class PlayerBot<
                 if (closeArea !== undefined) {
                     const gazeSpot = Vec.create(0, 0);
                     // try not to look into walls lol
+                    const vision = this.getVisionInterface();
+
                     for (let i = 0; i < 10; ++i) {
                         closeArea.getRandomPoint(gazeSpot);
 
-                        if (this.getVisionInterface().isLineOfSightClear(gazeSpot)) {
+                        if (vision.isLineOfSightClear(gazeSpot)) {
                             this.getBodyInterface().aimTowards(
                                 gazeSpot,
                                 LookAtPriorityType.Important,
@@ -918,7 +933,8 @@ export class PlayerBot<
             return who.attacking;
         }
 
-        return false;
+        return who.tag === TFBuildingType.Sentry
+            && (who as TFBuildingForType<TFBuildingType.Sentry>).specificData.state === TFSentryState.Attacking;
     }
 
     /**
@@ -928,11 +944,14 @@ export class PlayerBot<
         // const to = Vec.sub(this.player.position, who.position);
         // const threatRange = Vec.normalizeInPlace(to);
 
-        if (who.isPlayer) {
-            return Math.abs(who.rotation - this.player.rotation) < tolerance;
+        let rotation = who.rotation;
+        if (who.isTFBuilding) {
+            if (who.tag !== TFBuildingType.Sentry) return false;
+
+            rotation += (who as TFBuildingForType<TFBuildingType.Sentry>).specificData.angle;
         }
 
-        return false;
+        return Math.abs(rotation - this.player.rotation) < tolerance;
     }
 
     // #region ExtendedPlayerInput
@@ -992,6 +1011,51 @@ export class PlayerBot<
     isRightButtonPressed(): boolean { return this._rightButton.isActiveRightNow(); }
 
     // #endregion
+
+    pressRandomMovementKey(allowNoMovement = false, duration = -1): void {
+        switch (random(0, allowNoMovement ? 8 : 7)) {
+            case 0: {
+                this.pressUpButton(duration);
+                break;
+            }
+            case 1: {
+                this.pressUpButton(duration);
+                this.pressLeftButton(duration);
+                break;
+            }
+            case 2: {
+                this.pressLeftButton(duration);
+                break;
+            }
+            case 3: {
+                this.pressLeftButton(duration);
+                this.pressDownButton(duration);
+                break;
+            }
+            case 4: {
+                this.pressDownButton(duration);
+                break;
+            }
+            case 5: {
+                this.pressRightButton(duration);
+                this.pressDownButton(duration);
+                break;
+            }
+            case 6: {
+                this.pressRightButton(duration);
+                break;
+            }
+            case 7: {
+                this.pressRightButton(duration);
+                this.pressUpButton(duration);
+                break;
+            }
+            case 8:
+            default: {
+                break;
+            }
+        }
+    }
 
     override update(): void {
         let inputs = 0;
@@ -1102,7 +1166,7 @@ export class PlayerBot<
             this.game.grid,
             from,
             targetIsObj ? target.position : target,
-            tfBlockBullets(targetIsObj ? [self, target] : [self]),
+            tfBlockBullets(undefined, false, true),
             self.layer,
             Layers.Adjacent
         );
@@ -1117,7 +1181,7 @@ export class PlayerBot<
             this.game.grid,
             this.getBodyInterface().getEyePosition(),
             targetIsObj ? target.position : target,
-            tfBlockBullets(targetIsObj ? [self, target] : [self]),
+            tfBlockBullets(undefined, false, true),
             self.layer,
             Layers.Adjacent
         );

@@ -10,6 +10,7 @@ import { BotComponent } from "../botInterface";
 import { isContextQuery, QueryResult, type ContextualQuery } from "../contextQuery";
 import type { GameplayEntity, KnownEntity } from "../knownEntity";
 import type { EventPropagator } from "./botEventPropagator";
+import { dynamicCast } from "../util/misc";
 
 /**
  * The interface for intentional thinking
@@ -23,6 +24,8 @@ import type { EventPropagator } from "./botEventPropagator";
  * general ones above them.
  */
 export class BotIntention extends BotComponent implements ContextualQuery {
+    [isContextQuery] = true;
+
     override reset(): void { super.reset(); }
 
     override update(): void { /* does nothing */ }
@@ -31,11 +34,9 @@ export class BotIntention extends BotComponent implements ContextualQuery {
         let sub = this.firstContainedResponder();
 
         for (; sub !== undefined; sub = this.nextContainedResponder(sub)) {
-            if (isContextQuery in sub) {
-                const res = (sub as unknown as ContextualQuery).shouldPickUp(me, item);
-                if (res !== QueryResult.Undefined) {
-                    return res;
-                }
+            const res = dynamicCast(isContextQuery)<ContextualQuery>(sub)?.shouldPickUp(me, item);
+            if (res !== undefined && res !== QueryResult.Undefined) {
+                return res;
             }
         }
 
@@ -46,11 +47,9 @@ export class BotIntention extends BotComponent implements ContextualQuery {
         let sub = this.firstContainedResponder();
 
         for (; sub !== undefined; sub = this.nextContainedResponder(sub)) {
-            if (isContextQuery in sub) {
-                const res = (sub as unknown as ContextualQuery).shouldHurry(me);
-                if (res !== QueryResult.Undefined) {
-                    return res;
-                }
+            const res = dynamicCast(isContextQuery)<ContextualQuery>(sub)?.shouldHurry(me);
+            if (res !== undefined && res !== QueryResult.Undefined) {
+                return res;
             }
         }
 
@@ -61,11 +60,9 @@ export class BotIntention extends BotComponent implements ContextualQuery {
         let sub = this.firstContainedResponder();
 
         for (; sub !== undefined; sub = this.nextContainedResponder(sub)) {
-            if (isContextQuery in sub) {
-                const res = (sub as unknown as ContextualQuery).shouldRetreat(me);
-                if (res !== QueryResult.Undefined) {
-                    return res;
-                }
+            const res = dynamicCast(isContextQuery)<ContextualQuery>(sub)?.shouldRetreat(me);
+            if (res !== undefined && res !== QueryResult.Undefined) {
+                return res;
             }
         }
 
@@ -76,11 +73,9 @@ export class BotIntention extends BotComponent implements ContextualQuery {
         let sub = this.firstContainedResponder();
 
         for (; sub !== undefined; sub = this.nextContainedResponder(sub)) {
-            if (isContextQuery in sub) {
-                const res = (sub as unknown as ContextualQuery).shouldAttack(me, them);
-                if (res !== QueryResult.Undefined) {
-                    return res;
-                }
+            const res = dynamicCast(isContextQuery)<ContextualQuery>(sub)?.shouldAttack(me, them);
+            if (res !== undefined && res !== QueryResult.Undefined) {
+                return res;
             }
         }
 
@@ -91,11 +86,9 @@ export class BotIntention extends BotComponent implements ContextualQuery {
         let sub = this.firstContainedResponder();
 
         for (; sub !== undefined; sub = this.nextContainedResponder(sub)) {
-            if (isContextQuery in sub) {
-                const res = (sub as unknown as ContextualQuery).isHindrance(me, blocker);
-                if (res !== QueryResult.Undefined) {
-                    return res;
-                }
+            const res = dynamicCast(isContextQuery)<ContextualQuery>(sub)?.isHindrance(me, blocker);
+            if (res !== undefined && res !== QueryResult.Undefined) {
+                return res;
             }
         }
 
@@ -107,11 +100,9 @@ export class BotIntention extends BotComponent implements ContextualQuery {
         const origin = Vec.create(0, 0);
 
         for (; sub !== undefined; sub = this.nextContainedResponder(sub)) {
-            if (isContextQuery in sub) {
-                const res = (sub as unknown as ContextualQuery).selectTargetPoint(me, target);
-                if (!Vec.equals(res, origin)) {
-                    return res;
-                }
+            const res = dynamicCast(isContextQuery)<ContextualQuery>(sub)?.selectTargetPoint(me, target);
+            if (res !== undefined && !Vec.equals(res, origin)) {
+                return res;
             }
         }
 
@@ -123,11 +114,9 @@ export class BotIntention extends BotComponent implements ContextualQuery {
         let sub = this.firstContainedResponder();
 
         for (; sub !== undefined; sub = this.nextContainedResponder(sub)) {
-            if (isContextQuery in sub) {
-                const res = (sub as unknown as ContextualQuery).isPositionAllowed(me, pos);
-                if (res !== QueryResult.Undefined) {
-                    return res;
-                }
+            const res = dynamicCast(isContextQuery)<ContextualQuery>(sub)?.isPositionAllowed(me, pos);
+            if (res !== undefined && res !== QueryResult.Undefined) {
+                return res;
             }
         }
 
@@ -159,11 +148,9 @@ export class BotIntention extends BotComponent implements ContextualQuery {
         let sub = this.firstContainedResponder();
 
         for (; sub !== undefined; sub = this.nextContainedResponder(sub)) {
-            if (isContextQuery in sub) {
-                const res = (sub as unknown as ContextualQuery).selectMoreDangerousThreat(me, subject, threat1, threat2);
-                if (res !== undefined) {
-                    return res;
-                }
+            const res = dynamicCast(isContextQuery)<ContextualQuery>(sub)?.selectMoreDangerousThreat(me, subject, threat1, threat2);
+            if (res !== undefined) {
+                return res;
             }
         }
 
