@@ -2072,7 +2072,7 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
         const fullObjects = new Set<BaseGameObject>();
 
         // Calculate visible objects
-        this.ticksSinceLastUpdate++;
+        ++this.ticksSinceLastUpdate;
         if (this.ticksSinceLastUpdate > 8 || game.updateObjects || this.updateObjects) {
             this.ticksSinceLastUpdate = 0;
             this.updateObjects = false;
@@ -2084,9 +2084,7 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
 
             const newVisibleObjects = game.grid.intersectsHitboxSet(this.screenHitbox);
 
-            for (
-                const tfb of Array.from(game.grid.pool.getCategory(ObjectCategory.TFBuilding))
-            ) {
+            for (const tfb of game.grid.pool.getCategory(ObjectCategory.TFBuilding)) {
                 switch (tfb.tag) {
                     case TFBuildingType.Sentry: {
                         // always send wrangled sentry guns to everyone because we need the laser
@@ -2112,9 +2110,7 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
                 }
             }
 
-            for (
-                const player of Array.from(game.grid.pool.getCategory(ObjectCategory.Player))
-            ) {
+            for (const player of game.grid.pool.getCategory(ObjectCategory.Player)) {
                 if (player !== this && player.tfYoinkTarget !== undefined) {
                     // to show the trail
                     newVisibleObjects.add(player);
@@ -3556,6 +3552,12 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
     }
 
     processInputs(packet: InputData): void {
+        // for dead players, update the ping sequence and nothing else
+        // that way, the ping counter still works when spectating
+        this._pingSeq = packet.pingSeq;
+
+        if (this.dead) return;
+
         const pdaActive = this.tfPdaActive;
         const eeTeleporting = this.tfEurekaEffectTeleporting;
 
@@ -3572,8 +3574,6 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
                 ...packet.movement,
                 ...(packet.isMobile ? packet.mobile : { moving: false, angle: 0 })
             };
-
-        this._pingSeq = packet.pingSeq;
 
         const wasAttacking = this.attacking;
         const isAttacking = !pdaActive && !eeTeleporting && packet.attacking;
