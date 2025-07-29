@@ -250,7 +250,9 @@ export interface SingleValueStats {
     sum: number
     last: number
 
+    jitter: number
     mean: number
+
     // unit/sec
     valueThroughput: number
 
@@ -272,6 +274,7 @@ export abstract class SVSGraph<
         sum: 0,
         last: 0,
         mean: 0,
+        jitter: 0,
         valueThroughput: 0,
         countThroughput: 0
     };
@@ -310,9 +313,25 @@ export abstract class SVSGraph<
             } else {
                 stats.max = Numeric.max(stats.max, val);
                 stats.min = Numeric.min(stats.min, val);
+
+                if (histLength > 1) {
+                    // history has at least two entries
+                    // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+                    const last = this._history.at(-2)![1];
+                    stats.jitter += (Math.abs(val - last) - Math.abs(rm - this._history[0][1])) / (histLength - 1);
+                }
             }
         } else {
-            if (this._start === -1) this._start = now;
+            if (this._start === -1) {
+                this._start = now;
+            }
+
+            if (histLength > 1) {
+                // history has at least two entries
+                // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+                const last = this._history.at(-2)![1];
+                stats.jitter += (Math.abs(val - last) - stats.jitter) / (histLength - 1);
+            }
 
             stats.max = Numeric.max(stats.max, val);
             stats.min = Numeric.min(stats.min, val);
@@ -336,6 +355,7 @@ export abstract class SVSGraph<
             sum: 0,
             last: 0,
             mean: 0,
+            jitter: 0,
             valueThroughput: 0,
             countThroughput: 0
         };
