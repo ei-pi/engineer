@@ -175,8 +175,8 @@ export const InputPacket = new Packet<InputData>(PacketType.Input, {
 
     deserialize(stream, data) {
         const pingSeq = stream.readUint8();
-        if ((pingSeq & 128) !== 0) return;
         data.pingSeq = pingSeq & 127;
+        if ((pingSeq & 128) !== 0) return;
 
         const [
             up,

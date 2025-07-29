@@ -287,10 +287,14 @@ export class Game implements GameData {
     }
 
     onMessage(player: Player | undefined, message: ArrayBuffer): void {
-        if (!player) return;
+        if (player === undefined) return;
 
         const packetStream = new PacketStream(new SuroiByteStream(message));
+        let iterationCount = 0;
         while (true) {
+            if (++iterationCount === 1e3) {
+                this.warn("1000 input packets in 1 message; possible infinite loop or malicious client");
+            }
             const packet = packetStream.deserialize();
             if (packet === undefined) break;
 
@@ -299,9 +303,10 @@ export class Game implements GameData {
                     this.activatePlayer(player, packet);
                     break;
                 case PacketType.Input:
-                    // Ignore input packets from players that haven't finished joining, dead players, or if the game is over
-                    if (!player.joined || player.dead || this.over) break;
-                    player.processInputs(packet);
+                    // Ignore input packets from players that haven't finished joining, or if the game is over
+                    if (player.joined && !this.over) {
+                        player.processInputs(packet);
+                    }
                     break;
                 case PacketType.Spectate:
                     player.spectate(packet);
