@@ -111,11 +111,8 @@ export class PathFollower extends Path {
 
         const botPos = bot.getPosition();
         const goalPos = this._goal.pos;
-        const forward = Vec.sub(goalPos, botPos);
 
-        if (forward.x === 0 && forward.y === 0) {
-            // huh? how'd you do that?
-
+        if (Vec.equals(goalPos, botPos)) {
             bot.onMoveToFailure(this, MoveToFailureReason.Stuck);
 
             // don't invalidate if the 'moveToFail' above
@@ -177,7 +174,7 @@ export class PathFollower extends Path {
             this._hullMin,
             this._hullMax,
             tfBlockPlayers(selfEnt, false),
-            Layer.Ground,
+            selfEnt.layer,
             Layers.Equal
         );
 

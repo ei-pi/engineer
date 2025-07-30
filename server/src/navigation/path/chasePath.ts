@@ -109,12 +109,12 @@ export class ChasePath extends PathFollower {
      */
     isRepathNeeded(bot: AbstractBot, subject: GameplayEntity): boolean {
         // the closer we get, the more accurate we should be
-        const to = Vec.sub(subject.position, bot.getPosition());
+        const to = Geometry.distance(subject.position, bot.getPosition());
 
         const minTolerance = 2.25;
         const toleranceRate = 0.09;
 
-        const tolerance = minTolerance + toleranceRate * Vec.length(to);
+        const tolerance = minTolerance + toleranceRate * to;
         return Geometry.distanceSquared(subject.position, this.getEndPosition()) > tolerance ** 2;
     }
 
@@ -157,6 +157,7 @@ export class ChasePath extends PathFollower {
             return;
         }
 
+        let doRepath = false;
         if (subject !== this._lastPathSubject) {
             // changed subject, repath immediately
 
@@ -167,6 +168,7 @@ export class ChasePath extends PathFollower {
             }
 
             this.invalidate();
+            doRepath = true;
             this._failTimer.invalidate();
         }
 
@@ -176,9 +178,14 @@ export class ChasePath extends PathFollower {
             && this._lifetimeTimer.isElapsed()
         ) {
             this.invalidate();
+            doRepath = true;
         }
 
-        if (!this.isValid() || this.isRepathNeeded(bot, subject)) {
+        if (
+            doRepath
+            || !this.isValid()
+            || this.isRepathNeeded(bot, subject)
+        ) {
             // try a new path
 
             let isPath = false;

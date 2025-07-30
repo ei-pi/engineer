@@ -1,5 +1,4 @@
 import { GameConstants } from "@common/constants";
-import { Guns } from "@common/definitions/items/guns";
 import { Skins } from "@common/definitions/items/skins";
 import { PacketType } from "@common/packets/packet";
 import { random } from "@common/utils/random";
@@ -11,24 +10,33 @@ import { PlayerLocomotion } from "../../../bot/integration/playerLocomotion";
 import { PlayerVision } from "../../../bot/integration/playerVision";
 import { Player } from "../../../objects/player";
 import type { TFDriver } from "../../tfDriver";
-import { disableLootDrop, giveGear, giveGunFromPool } from "./util";
+import { disableLootDrop, giveGear, giveGunFromPool, noAirdropGuns } from "./util";
 
 export function ffa(driver: TFDriver): void {
     const game = driver.game;
 
+    let fst = true;
     driver.on("player_did_connect", p => {
         giveGear(p, 3);
         // spawnSentry(p, { forceLevel: 2 });
         // spawnDispenser(p, { forceLevel: 2, startMetal: 400 });
         // spawnTelePair(p, { forceLevel: 2 });
         // giveMeleeFromPool(p, engiMelees);
-        // giveGunFromPool(p, Guns.definitions.map(v => v.idString), { preload: true });
-        // giveGunFromPool(p, Guns.definitions.map(v => v.idString), { preload: true });
+        // giveGunFromPool(p, noAirdropGuns, { preload: true });
+        // giveGunFromPool(p, noAirdropGuns, { preload: true });
 
         disableLootDrop(driver);
 
         setTimeout(() => {
-            for (let i = 0; i < 100; ++i) {
+            if (fst) fst = false;
+            else {
+                p.piercingDamage({ amount: 1e10 });
+                p.sendGameOverPacket();
+                return;
+            }
+
+            const count = 2 as number;
+            for (let i = 0; i < count; ++i) {
                 const player = new Player(
                     game,
                     undefined,
@@ -48,9 +56,19 @@ export function ffa(driver: TFDriver): void {
                     }
                 );
 
+                if (count === 1) {
+                    setInterval(() => {
+                        const path = bot.getCurrentPath();
+                        if (path !== undefined) {
+                            p.navPath = path.path.map(s => s.pos);
+                            p.dirty.navPath = true;
+                        }
+                    }, 25);
+                }
+
                 giveGear(player, 3);
-                giveGunFromPool(player, Guns.definitions.map(v => v.idString), { preload: true });
-                giveGunFromPool(player, Guns.definitions.map(v => v.idString), { preload: true });
+                giveGunFromPool(player, noAirdropGuns, { preload: true });
+                giveGunFromPool(player, noAirdropGuns, { preload: true });
 
                 /* const intention =  */bot.getIntentionInterface();
                 /* const locomotion =  */bot.getLocomotionInterface();

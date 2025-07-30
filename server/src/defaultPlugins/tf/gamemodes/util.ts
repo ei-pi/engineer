@@ -2,7 +2,7 @@ import { ObjectCategory } from "@common/constants";
 import { Ammos } from "@common/definitions/items/ammos";
 import { Armors } from "@common/definitions/items/armors";
 import { Backpacks } from "@common/definitions/items/backpacks";
-import type { GunDefinition } from "@common/definitions/items/guns";
+import { Guns, type GunDefinition } from "@common/definitions/items/guns";
 import type { MeleeDefinition } from "@common/definitions/items/melees";
 import { TFBuildings } from "@common/definitions/tf/tfBuildings";
 import { TFBuildingType, TFTeleporterState } from "@common/definitions/tf/tfConstants";
@@ -250,6 +250,8 @@ export const engiMelees = [
     "wrench_aus",
     "gunslinger"
 ];
+
+export const noAirdropGuns = Guns.definitions.filter(v => !v.summonAirdrop).map(v => v.idString);
 
 export const standardPrimaryPool = [
     ...engiPrimaries,

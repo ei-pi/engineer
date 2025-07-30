@@ -4,7 +4,7 @@ import type { AbstractBot } from "../core/bot";
 import { LookAtPriorityType } from "../core/interfaces/botBody";
 import { BotLocomotion } from "../core/interfaces/botLocomotion";
 import { dynamicCast } from "../core/util/misc";
-import { isSimplePlayerInput, type SimplePlayerInput } from "./playerBot";
+import { isExtendedPlayerInput, isSimplePlayerInput, type ExtendedPlayerInput, type SimplePlayerInput } from "./playerBot";
 
 export class PlayerLocomotion extends BotLocomotion {
     private readonly _player: Player; // not owned; proxy
@@ -30,10 +30,18 @@ export class PlayerLocomotion extends BotLocomotion {
         super.approach(goal, goalWeight);
         this.run();
 
-        const buttons = dynamicCast(isSimplePlayerInput)<SimplePlayerInput>(this.bot);
+        let buttons: SimplePlayerInput | ExtendedPlayerInput | undefined;
+        let useExtended = true;
+
+        buttons = dynamicCast(isExtendedPlayerInput)<ExtendedPlayerInput>(this.bot);
         if (buttons === undefined) {
-            console.error("PlayerLocomotion.approach: bot lacks player input methods");
-            return;
+            buttons = dynamicCast(isSimplePlayerInput)<SimplePlayerInput>(this.bot);
+            useExtended = false;
+
+            if (buttons === undefined) {
+                console.error("PlayerLocomotion.approach: bot lacks player input methods");
+                return;
+            }
         }
 
         const player = this._player;
@@ -43,15 +51,31 @@ export class PlayerLocomotion extends BotLocomotion {
 
         const epsilon = 0.1;
         if (dir.y > epsilon) {
-            buttons.pressDownButton();
+            if (useExtended) {
+                (buttons as ExtendedPlayerInput).overrideDownButton();
+            } else {
+                buttons.pressDownButton();
+            }
         } else if (dir.y < -epsilon) {
-            buttons.pressUpButton();
+            if (useExtended) {
+                (buttons as ExtendedPlayerInput).overrideUpButton();
+            } else {
+                buttons.pressUpButton();
+            }
         }
 
         if (dir.x > epsilon) {
-            buttons.pressRightButton();
+            if (useExtended) {
+                (buttons as ExtendedPlayerInput).overrideRightButton();
+            } else {
+                buttons.pressRightButton();
+            }
         } else if (dir.x < -epsilon) {
-            buttons.pressLeftButton();
+            if (useExtended) {
+                (buttons as ExtendedPlayerInput).overrideLeftButton();
+            } else {
+                buttons.pressLeftButton();
+            }
         }
     }
 

@@ -4,17 +4,20 @@ import { TFBuildingType, TFSentryState } from "@common/definitions/tf/tfConstant
 import { InputPacket, type InputData } from "@common/packets/inputPacket";
 import { doesHitLine } from "@common/utils/gameHelpers";
 import { Logger } from "@common/utils/logging";
-import { Geometry, Numeric } from "@common/utils/math";
+import { Angle, Geometry, Numeric } from "@common/utils/math";
 import type { Mutable } from "@common/utils/misc";
 import { random, randomFloat } from "@common/utils/random";
-import { Vec, type Vector } from "@common/utils/vector";
 import { tfBlockBullets } from "@common/utils/traceFilters";
+import { Vec, type Vector } from "@common/utils/vector";
 import type { Game } from "../../game";
+import type { GunItem } from "../../inventory/gunItem";
 import type { InventoryItem } from "../../inventory/inventory";
+import { NavDirType } from "../../navigation/direction";
 import type { NavArea } from "../../navigation/navArea";
 import type { Path } from "../../navigation/path/path";
 import { BaseGameObject, type GameObject } from "../../objects/gameObject";
 import type { Player } from "../../objects/player";
+import type { TFBuildingForType } from "../../objects/tfBuilding";
 import { AbstractBot, type BotInterfaceSpecifier } from "../core/bot";
 import { LookAtPriorityType } from "../core/interfaces/botBody";
 import type { BotIntention } from "../core/interfaces/botIntention";
@@ -24,7 +27,6 @@ import type { BotSquad } from "./botSquad";
 import type { PlayerBody } from "./playerBody";
 import type { PlayerLocomotion } from "./playerLocomotion";
 import type { PlayerVision } from "./playerVision";
-import type { TFBuildingForType } from "../../objects/tfBuilding";
 
 export const isSimplePlayerInput: unique symbol = Symbol("SimplePlayerInput");
 export const isExtendedPlayerInput: unique symbol = Symbol("ExtendedPlayerInput");
@@ -244,6 +246,12 @@ export interface ExtendedPlayerInput extends SimplePlayerInput {
      */
     spamTapUpButton(interval: number): void
     /**
+     * Identical to {@link pressUpButton}, but unpresses the opposite movement key
+     * @param duration How long to hold the button for
+     *                 Defaults to 0 (release next tick)
+     */
+    overrideUpButton(duration?: number): void
+    /**
      * Whether the upward movement button is pressed
      */
     isUpButtonPressed(): boolean
@@ -260,6 +268,12 @@ export interface ExtendedPlayerInput extends SimplePlayerInput {
      * @param duration How long to wait between each input
      */
     spamTapDownButton(interval: number): void
+    /**
+     * Identical to {@link pressDownButton}, but unpresses the opposite movement key
+     * @param duration How long to hold the button for
+     *                 Defaults to 0 (release next tick)
+     */
+    overrideDownButton(duration?: number): void
     /**
      * Whether the downward movement button is pressed
      */
@@ -278,6 +292,12 @@ export interface ExtendedPlayerInput extends SimplePlayerInput {
      */
     spamTapLeftButton(interval: number): void
     /**
+     * Identical to {@link pressLeftButton}, but unpresses the opposite movement key
+     * @param duration How long to hold the button for
+     *                 Defaults to 0 (release next tick)
+     */
+    overrideLeftButton(duration?: number): void
+    /**
      * Whether the leftward movement button is pressed
      */
     isLeftButtonPressed(): boolean
@@ -294,6 +314,12 @@ export interface ExtendedPlayerInput extends SimplePlayerInput {
      * @param duration How long to wait between each input
      */
     spamTapRightButton(interval: number): void
+    /**
+     * Identical to {@link pressRightButton}, but unpresses the opposite movement key
+     * @param duration How long to hold the button for
+     *                 Defaults to 0 (release next tick)
+     */
+    overrideRightButton(duration?: number): void
     /**
      * Whether the rightward movement button is pressed
      */
@@ -549,7 +575,7 @@ export class PlayerBot<
 
                 this._attackingHindrance = true;
                 const selfEnt = this.getEntity();
-                selfEnt.inventory.setActiveWeaponIndex(2);
+                this.switchTo(2);
                 this.spamTapFireButton(
                     (selfEnt.activeItemDefinition as MeleeDefinition).cooldown
                 );
@@ -568,8 +594,9 @@ export class PlayerBot<
 
         const definition = hindrance.definition;
         if (
-            definition.indestructible
-            || (definition.impenetrable && !selfMelee?.definition.stonePiercing)
+            selfMelee === undefined
+            || definition.indestructible
+            || (definition.impenetrable && !selfMelee.definition.stonePiercing)
         ) {
             // we can't break this…
             return;
@@ -577,10 +604,8 @@ export class PlayerBot<
 
         if (!this._attackingHindrance) {
             this._attackingHindrance = true;
-            selfEnt.inventory.setActiveWeaponIndex(2);
-            this.spamTapFireButton(
-                (selfEnt.activeItemDefinition as MeleeDefinition).cooldown
-            );
+            this.switchTo(2);
+            this.spamTapFireButton(selfMelee.definition.cooldown);
         }
     }
 
@@ -608,20 +633,25 @@ export class PlayerBot<
      * Precondition: If `target` is an `InventoryItem`, it needs to be in the
      * inventory
      */
-    protected weaponSwitch(target: number | InventoryItem): void {
-        const inventory = this.getEntity().inventory;
+    switchTo(target: number | InventoryItem): void {
+        const ent = this.getEntity();
+        const inventory = ent.inventory;
 
         if (typeof target === "number") {
-            inventory.setActiveWeaponIndex(target);
+            if (target !== inventory.activeWeaponIndex) {
+                ent.cancelReload();
+                inventory.setActiveWeaponIndex(target);
+            }
             return;
         }
 
         if (target !== inventory.activeWeapon) {
+            ent.cancelReload();
             inventory.setActiveWeaponIndex(inventory.weapons.indexOf(target));
         }
     }
 
-    equipBestWeaponForThreat(who?: KnownEntity): InventoryItem {
+    chooseBestWeaponForThreat(who?: KnownEntity): InventoryItem {
         const ent = this.getEntity();
         let primary = ent.inventory.getWeapon(0);
         let secondary = ent.inventory.getWeapon(1);
@@ -637,14 +667,12 @@ export class PlayerBot<
 
             if (primary !== undefined) {
                 if (primary.ammoNotFull()) {
-                    ent.inventory.setActiveWeaponIndex(0);
                     return primary;
                 }
             }
 
             if (secondary !== undefined) {
                 if (secondary.ammoNotFull()) {
-                    ent.inventory.setActiveWeaponIndex(1);
                     return secondary;
                 }
             }
@@ -661,24 +689,105 @@ export class PlayerBot<
             secondary = undefined;
         }
 
-        const target = primary ?? secondary ?? melee;
-        this.weaponSwitch(target);
-        return target;
+        return primary ?? secondary ?? melee;
     }
 
-    getMinAttackRange(): number {
-        const myWeapon = this.player.activeItem;
+    equipBestWeaponForThreat(who?: KnownEntity): InventoryItem {
+        const weapon = this.chooseBestWeaponForThreat(who);
+        this.switchTo(weapon);
+        return weapon;
+    }
 
+    /**
+     * @param preference If multiple guns are non-full, which should be picked? The options are:
+     * - `none`: Pick the first gun in the inventory
+     * - `absolute-count`: Pick the gun with the least amount of bullets remaining
+     * - `relative-count`: Pick the gun with the smallest percentage of ammo left
+     * - `reload-time-full`: Pick the gun which will be the fastest to reload *back to full*
+     * - `reload-time`: Pick the gun which will be the fastest to reload (not necessarily to full)
+     */
+    findNonFullGun(preference: "none" | "absolute-count" | "relative-count" | "reload-time" | "reload-time-full"): GunItem | undefined {
+        const ent = this.getEntity();
+
+        const notFull = ent.inventory.weapons.filter(w => w?.isGun && w.ammoNotFull()) as GunItem[];
+        if (notFull.length < 2 || preference === "none") return notFull[0];
+
+        let functor: (a: GunItem, b: GunItem) => number;
+        switch (preference) {
+            case "absolute-count": {
+                functor = (a, b) => a.ammo - b.ammo;
+                break;
+            }
+            case "relative-count": {
+                functor = (a, b) => a.ammo / a.currentMaxCapacity() - b.ammo / b.currentMaxCapacity();
+                break;
+            }
+            case "reload-time-full": {
+                functor = (a, b) => {
+                    const defA = a.definition;
+                    const defB = b.definition;
+
+                    const reloadA = (
+                        defA.reloadFullOnEmpty && a.ammo <= 0
+                            ? defA.fullReloadTime
+                            : defA.shotsPerReload !== undefined
+                                ? defA.reloadTime * Math.ceil(
+                                    a.currentMaxCapacity() / ((defA.isDual ? 2 : 1) * defA.shotsPerReload)
+                                )
+                                : defA.reloadTime
+                    );
+
+                    const reloadB = (
+                        defB.reloadFullOnEmpty && b.ammo <= 0
+                            ? defB.fullReloadTime
+                            : defB.shotsPerReload !== undefined
+                                ? defB.reloadTime * Math.ceil(
+                                    b.currentMaxCapacity() / ((defB.isDual ? 2 : 1) * defB.shotsPerReload)
+                                )
+                                : defB.reloadTime
+                    );
+
+                    return reloadA - reloadB;
+                };
+                break;
+            }
+            case "reload-time": {
+                functor = (a, b) => {
+                    const defA = a.definition;
+                    const defB = b.definition;
+
+                    const reloadA = (
+                        defA.reloadFullOnEmpty && a.ammo <= 0
+                            ? defA.fullReloadTime
+                            : defA.reloadTime
+                    );
+
+                    const reloadB = (
+                        defB.reloadFullOnEmpty && b.ammo <= 0
+                            ? defB.fullReloadTime
+                            : defB.reloadTime
+                    );
+
+                    return reloadA - reloadB;
+                };
+                break;
+            }
+        }
+
+        return notFull.sort(functor)[0];
+    }
+
+    getMinAttackRange(weapon = this.player.activeItem): number {
         // TODO grenades
 
-        if (myWeapon.isMelee) {
+        if (weapon.isMelee) {
             return 0;
         }
 
         let min = 10;
-        if (myWeapon.isGun) {
+        if (weapon.isGun) {
             min = Numeric.max(
-                myWeapon.definition.ballistics.range * 0.05,
+                weapon.definition.ballistics.range * 0.05,
                 min
             );
         }
@@ -686,40 +795,38 @@ export class PlayerBot<
         return min;
     }
 
-    getDesiredAttackRange(): number {
-        const myWeapon = this.player.activeItem;
-
+    getDesiredAttackRange(weapon = this.player.activeItem): number {
         // TODO grenades
 
-        if (myWeapon.isMelee) {
+        if (weapon.isMelee) {
             // see comment in maxAttackRange
-            return myWeapon.definition.radius * 2 * this.player.sizeMod + 4;
+            return weapon.definition.radius * 2 * this.player.sizeMod + 4;
         }
 
-        if (myWeapon.isGun) {
+        if (weapon.isGun) {
             // scale it based on weapon range
             // FIXME this ignores spread and other factors
-            return myWeapon.definition.ballistics.range * 0.5;
+            return weapon.definition.ballistics.range * 0.5;
         }
 
         return 50;
     }
 
-    getMaxAttackRange(): number {
-        const myWeapon = this.player.activeItem;
-
+    getMaxAttackRange(weapon = this.player.activeItem): number {
         // TODO grenades
 
-        if (myWeapon.isMelee) {
+        if (weapon.isMelee) {
             // quick & dirty calc; take the diameter of the melee circle,
             // and add on some padding to account for the fact that melees are
             // offset
-            return myWeapon.definition.radius * 2 * this.player.sizeMod + 4;
+            return weapon.definition.radius * 2 * this.player.sizeMod + 4;
         }
 
-        // this isn't accurate, but it means bots will at least return fire
-        // instead of standing around looking like morons
-        return Infinity;
+        if (weapon.isGun) {
+            return weapon.definition.ballistics.range;
+        }
+
+        return 150;
     }
 
     getDistanceBetween(other: GameObject | Vector): number {
@@ -937,13 +1044,7 @@ export class PlayerBot<
             && (who as TFBuildingForType<TFBuildingType.Sentry>).specificData.state === TFSentryState.Attacking;
     }
 
-    /**
-     * @param tolerance In radians
-     */
-    isThreatAimingAtMe(who: GameplayEntity, tolerance = 0.65): boolean {
-        // const to = Vec.sub(this.player.position, who.position);
-        // const threatRange = Vec.normalizeInPlace(to);
-
+    isThreatAimingAtMe(who: GameplayEntity, tolerance = 0.5): boolean {
         let rotation = who.rotation;
         if (who.isTFBuilding) {
             if (who.tag !== TFBuildingType.Sentry) return false;
@@ -951,7 +1052,7 @@ export class PlayerBot<
             rotation += (who as TFBuildingForType<TFBuildingType.Sentry>).specificData.angle;
         }
 
-        return Math.abs(rotation - this.player.rotation) < tolerance;
+        return Math.abs(rotation - Angle.betweenPoints(this.player.position, who.position)) < tolerance;
     }
 
     // #region ExtendedPlayerInput
@@ -990,68 +1091,142 @@ export class PlayerBot<
     releaseUpButton(): void { this._upButton.release(); }
     toggleUpButton(interval: number): void { this._upButton.toggle(interval); }
     spamTapUpButton(interval: number): void { this._upButton.spamTap(interval); }
+    overrideUpButton(duration?: number): void { this.releaseDownButton(); this.pressUpButton(duration); }
     isUpButtonPressed(): boolean { return this._upButton.isActiveRightNow(); }
 
     pressDownButton(duration = -1): void { this._downButton.press(duration); }
     releaseDownButton(): void { this._downButton.release(); }
     toggleDownButton(interval: number): void { this._downButton.toggle(interval); }
     spamTapDownButton(interval: number): void { this._downButton.spamTap(interval); }
+    overrideDownButton(duration?: number): void { this.releaseUpButton(); this.pressDownButton(duration); }
     isDownButtonPressed(): boolean { return this._downButton.isActiveRightNow(); }
 
     pressLeftButton(duration = -1): void { this._leftButton.press(duration); }
     releaseLeftButton(): void { this._leftButton.release(); }
     toggleLeftButton(interval: number): void { this._leftButton.toggle(interval); }
     spamTapLeftButton(interval: number): void { this._leftButton.spamTap(interval); }
+    overrideLeftButton(duration?: number): void { this.releaseRightButton(); this.pressLeftButton(duration); }
     isLeftButtonPressed(): boolean { return this._leftButton.isActiveRightNow(); }
 
     pressRightButton(duration = -1): void { this._rightButton.press(duration); }
     releaseRightButton(): void { this._rightButton.release(); }
     toggleRightButton(interval: number): void { this._rightButton.toggle(interval); }
     spamTapRightButton(interval: number): void { this._rightButton.spamTap(interval); }
+    overrideRightButton(duration?: number): void { this.releaseLeftButton(); this.pressRightButton(duration); }
     isRightButtonPressed(): boolean { return this._rightButton.isActiveRightNow(); }
 
     // #endregion
 
-    pressRandomMovementKey(allowNoMovement = false, duration = -1): void {
+    /**
+     * @param force Decides what to do if the randomly-picked key(s) conflicts (aka is opposite) to a currently-pressed key.
+     *              `true` overwrites, `false` cancels the keypress
+     */
+    pressRandomMovementKey(allowNoMovement = false, duration = -1, force = false): void {
         switch (random(0, allowNoMovement ? 8 : 7)) {
             case 0: {
-                this.pressUpButton(duration);
+                if (force || !this.isDownButtonPressed()) {
+                    this.overrideUpButton(duration);
+                }
                 break;
             }
             case 1: {
-                this.pressUpButton(duration);
-                this.pressLeftButton(duration);
+                if (force || !this.isDownButtonPressed()) {
+                    this.overrideUpButton(duration);
+                }
+                if (force || !this.isRightButtonPressed()) {
+                    this.overrideLeftButton(duration);
+                }
                 break;
             }
             case 2: {
-                this.pressLeftButton(duration);
+                if (force || !this.isRightButtonPressed()) {
+                    this.overrideLeftButton(duration);
+                }
                 break;
             }
             case 3: {
-                this.pressLeftButton(duration);
-                this.pressDownButton(duration);
+                if (force || !this.isRightButtonPressed()) {
+                    this.overrideLeftButton(duration);
+                }
+                if (force || !this.isUpButtonPressed()) {
+                    this.overrideDownButton(duration);
+                }
                 break;
             }
             case 4: {
-                this.pressDownButton(duration);
+                if (force || !this.isUpButtonPressed()) {
+                    this.overrideDownButton(duration);
+                }
                 break;
             }
             case 5: {
-                this.pressRightButton(duration);
-                this.pressDownButton(duration);
+                if (force || !this.isLeftButtonPressed()) {
+                    this.overrideRightButton(duration);
+                }
+                if (force || !this.isUpButtonPressed()) {
+                    this.overrideDownButton(duration);
+                }
                 break;
             }
             case 6: {
-                this.pressRightButton(duration);
+                if (force || !this.isLeftButtonPressed()) {
+                    this.overrideRightButton(duration);
+                }
                 break;
             }
             case 7: {
-                this.pressRightButton(duration);
-                this.pressUpButton(duration);
+                if (force || !this.isLeftButtonPressed()) {
+                    this.overrideRightButton(duration);
+                }
+                if (force || !this.isDownButtonPressed()) {
+                    this.pressUpButton(duration);
+                }
                 break;
             }
             case 8:
             default: {
+                break;
+            }
+        }
+    }
+
+    /**
+     * {@link NavDirType.NumDirections} does nothing
+     */
+    moveInDirection(direction: NavDirType, duration = -1, force = false): void {
+        if (direction === NavDirType.NumDirections) return;
+
+        switch (direction) {
+            case NavDirType.North: {
+                if (force) {
+                    this.overrideUpButton(duration);
+                } else {
+                    this.pressUpButton(duration);
+                }
+                break;
+            }
+            case NavDirType.East: {
+                if (force) {
+                    this.overrideRightButton(duration);
+                } else {
+                    this.pressRightButton(duration);
+                }
+                break;
+            }
+            case NavDirType.South: {
+                if (force) {
+                    this.overrideDownButton(duration);
+                } else {
+                    this.pressDownButton(duration);
+                }
+                break;
+            }
+            case NavDirType.West: {
+                if (force) {
+                    this.overrideLeftButton(duration);
+                } else {
+                    this.pressLeftButton(duration);
+                }
                 break;
             }
         }

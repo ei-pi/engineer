@@ -398,5 +398,19 @@ export class PlayerBody extends BotBody {
         return 1000;
     }
 
+    override getTimingError(): number {
+        if (this.bot instanceof PlayerBot) {
+            switch (this.bot.difficulty) {
+                case Difficulty.Easy: { return 0.2; }
+                case Difficulty.Normal: { return 0.1; }
+                case Difficulty.Hard: { return 0.05; }
+                case Difficulty.Expert: { return 0.02; }
+                case Difficulty.Cheating: { return 0; }
+            }
+        }
+
+        return 0.2;
+    }
+
     override destroy(): void { super.destroy(); }
 }

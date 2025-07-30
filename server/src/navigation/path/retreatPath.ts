@@ -32,7 +32,7 @@ export class RetreatPath extends PathFollower {
         this._threatPos = Vec.create(0, 0);
     }
 
-    override update(bot: AbstractBot, threat?: GameplayEntity): void {
+    override update(bot: AbstractBot, threat?: GameplayEntity, range = Infinity): void {
         if (threat === undefined) return;
 
         if (threat !== this._threat) {
@@ -46,7 +46,7 @@ export class RetreatPath extends PathFollower {
             this.invalidate();
         }
 
-        this.refreshPath(bot, threat);
+        this.refreshPath(bot, threat, range);
         super.update(bot);
     }
 
@@ -56,7 +56,7 @@ export class RetreatPath extends PathFollower {
         super.invalidate();
     }
 
-    protected refreshPath(bot: AbstractBot, threat?: GameplayEntity): void {
+    protected refreshPath(bot: AbstractBot, threat?: GameplayEntity, range = Infinity): void {
         if (threat === undefined) {
             if (nbDebugPath) {
                 Logger.log(`${this.navMesh.map.game.now} Bot #${bot.id}: Retreat::refreshPath failed: No threat.`);
@@ -84,7 +84,7 @@ export class RetreatPath extends PathFollower {
             Vec.copyInto(this._threatPos, threat.position);
 
             const goalArea = new RetreatPathBuilder(
-                bot, threat, Infinity
+                bot, threat, range
             ).computePath();
 
             if (goalArea !== undefined) {

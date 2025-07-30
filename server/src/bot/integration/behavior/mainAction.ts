@@ -1,12 +1,13 @@
 import { FireMode, Layers } from "@common/constants";
 import { Explosions } from "@common/definitions/explosions";
 import { getMeleeHitbox, traceLine } from "@common/utils/gameHelpers";
-import { adjacentOrEqualLayer, equivLayer } from "@common/utils/layer";
 import { Logger } from "@common/utils/logging";
 import { Geometry } from "@common/utils/math";
-import { randomFloat } from "@common/utils/random";
+import { random, randomBoolean } from "@common/utils/random";
+import { tfBlockBullets } from "@common/utils/traceFilters";
 import { Vec, type Vector } from "@common/utils/vector";
 import { ASSERT } from "../../../navigation/debug";
+import { NavDirType } from "../../../navigation/direction";
 import type { Player } from "../../../objects/player";
 import { Action } from "../../core/action";
 import { EventResultPriorityType, type ActionResult, type Behavior, type EventDesiredResult } from "../../core/behavior";
@@ -15,19 +16,13 @@ import { QueryResult } from "../../core/contextQuery";
 import type { PlayerDamageEvent, PlayerDeathEvent } from "../../core/interfaces/botEventPropagator";
 import type { GameplayEntity, KnownEntity } from "../../core/knownEntity";
 import { CountdownTimer } from "../../core/util/countdownTimer";
-import { IntervalTimer } from "../../core/util/intervalTimer";
 import { Difficulty, type PlayerBot } from "../playerBot";
 import { BotDead } from "./botDead";
 import { TacticalMonitor } from "./tacticalMonitor";
 
-// modify with difficulty?
-const nbSteadyRate = 1e-4;
 const nbDebugPath = true;
 
 export class MainAction extends Action<PlayerBot> {
-    protected _reloadTimer!: CountdownTimer;
-    protected _aimAdjustTimer!: CountdownTimer;
-
     protected _aimErrorRadius: number;
     protected _aimErrorAngle: number;
 
@@ -37,12 +32,18 @@ export class MainAction extends Action<PlayerBot> {
     protected _turnRate: number;
     protected _lastAngle: number;
 
-    protected _steadyTimer!: IntervalTimer;
-
     protected _isWaitingForFullReload: boolean;
 
     protected _lastTouch: GameplayEntity | undefined;
     protected _lastTouchTime: number;
+
+    protected _primaryThreat: KnownEntity | undefined;
+
+    protected _losTimer!: CountdownTimer;
+    protected _nextAttack!: CountdownTimer;
+
+    protected _dodgeDirection: NavDirType;
+    protected _dodgeReevaluate!: CountdownTimer;
 
     override initialContainedAction(me: PlayerBot): Action<PlayerBot> | undefined { return new TacticalMonitor(); }
 
@@ -56,6 +57,8 @@ export class MainAction extends Action<PlayerBot> {
         this._isWaitingForFullReload = false;
         this._lastTouch = undefined;
         this._lastTouchTime = 0;
+        this._primaryThreat = undefined;
+        this._dodgeDirection = NavDirType.NumDirections;
     }
 
     override invokeKilled(me: PlayerBot, info: PlayerDeathEvent): EventDesiredResult<PlayerBot> {
@@ -110,9 +113,9 @@ export class MainAction extends Action<PlayerBot> {
     }
 
     override invokeOnStart(me: PlayerBot, behavior: Behavior<PlayerBot>, priorAction?: Action<PlayerBot>, buriedUnderMeAction?: Action<PlayerBot>): ActionResult<PlayerBot> {
-        this._reloadTimer = new CountdownTimer(me.game);
-        this._aimAdjustTimer = new CountdownTimer(me.game);
-        this._steadyTimer = new IntervalTimer(me.game);
+        this._losTimer = new CountdownTimer(me.game);
+        this._nextAttack = new CountdownTimer(me.game);
+        this._dodgeReevaluate = new CountdownTimer(me.game);
 
         return super.invokeOnStart(me, behavior, priorAction, buriedUnderMeAction);
     }
@@ -139,15 +142,18 @@ export class MainAction extends Action<PlayerBot> {
         this._turnRate = Math.abs(deltaAng / (interval + 1e-4));
         this._lastAngle = ent.rotation;
 
-        if (this._turnRate <= nbSteadyRate) {
-            if (!this._steadyTimer.hasStarted()) {
-                this._steadyTimer.start();
-            }
-        } else {
-            this._steadyTimer.invalidate();
+        me.updateLookingForEnemies();
+
+        const vision = me.getVisionInterface();
+        const threat = vision.getPrimaryKnownThreat();
+
+        if (this._primaryThreat !== threat) {
+            this._primaryThreat = threat;
+            this._dodgeReevaluate.invalidate();
+            this._dodgeDirection = NavDirType.NumDirections;
+            this._losTimer.invalidate();
         }
 
-        me.updateLookingForEnemies();
         this.fireWeaponAtEnemy(me);
         this.dodge(me);
 
@@ -206,20 +212,27 @@ export class MainAction extends Action<PlayerBot> {
             }
         }
 
-        const threat = me.getVisionInterface().getPrimaryKnownThreat();
+        const vision = me.getVisionInterface();
+        const threat = this._primaryThreat;
+        const threatEnt = threat?.target;
 
         if (
-            threat?.target === undefined || !threat.isVisibleRecently()
-            || !me.isLosClearToTarget(threat.target)
+            threatEnt === undefined
+            || !threat?.isVisibleRecently()
             || me.getIntentionInterface().shouldAttack(me, threat) === QueryResult.No
         ) {
+            return;
+        }
+
+        if (!me.isLosClearToTarget(threatEnt)) {
+            this._losTimer.reset();
             return;
         }
 
         if (myWeapon.isMelee) {
             if (
                 getMeleeHitbox(selfEnt, myWeapon.definition)
-                    .isPointInside(threat.target.position)
+                    .isPointInside(threatEnt.position)
             ) {
                 if (me.isFireButtonPressed()) {
                     me.releaseFireButton();
@@ -231,7 +244,7 @@ export class MainAction extends Action<PlayerBot> {
             return;
         }
 
-        const threatRange = Geometry.distance(threat.target.position, selfEnt.position);
+        const threatRange = Geometry.distance(threatEnt.position, selfEnt.position);
 
         // actual head aiming is handled elsewhere, our job is to see if we're on-target
         const body = me.getBodyInterface();
@@ -239,10 +252,22 @@ export class MainAction extends Action<PlayerBot> {
         if (
             body.isAimingOnTarget()
             && threatRange < me.getMaxAttackRange()
+            && me.isLosClearToTarget(threatEnt)
+        ) {
+            if (!this._losTimer.hasStarted()) {
+                this._losTimer.start(vision.getTriggerReactionTime());
+            }
+        } else {
+            this._losTimer.invalidate();
+        }
+
+        if (
+            this._losTimer.hasStarted()
+            && this._losTimer.isElapsed()
         ) {
             if (myWeapon.definition.fireMode !== FireMode.Single) {
                 // spray for a bit
-                me.pressFireButton(randomFloat(100, 600));
+                me.pressFireButton(random(100, 600));
             } else {
                 const onHitExplosion = myWeapon.definition.ballistics.onHitExplosion;
                 if (onHitExplosion !== undefined) {
@@ -257,18 +282,7 @@ export class MainAction extends Action<PlayerBot> {
                             ),
                             selfEnt.position
                         ),
-                        object => {
-                            // only stuff bullets collide with
-                            const { isPlayer, isObstacle, isBuilding, isProjectile } = object;
-
-                            return ((isObstacle || isBuilding) && (
-                                object.definition.noBulletCollision
-                                || !equivLayer(object, selfEnt)
-                            ))
-                            || ((isPlayer || isProjectile) && !adjacentOrEqualLayer(selfEnt.layer, object.layer))
-                            || !object.damageable
-                            || object.dead;
-                        },
+                        tfBlockBullets(selfEnt),
                         selfEnt.layer,
                         Layers.Equal
                     );
@@ -285,8 +299,13 @@ export class MainAction extends Action<PlayerBot> {
                         }
                     }
                 }
-
-                me.pressFireButton();
+                if (
+                    !this._nextAttack.hasStarted()
+                    || this._nextAttack.isElapsed()
+                ) {
+                    this._nextAttack.start(body.applyTimingError(myWeapon.definition.fireDelay));
+                    me.pressFireButton();
+                }
             }
         }
     }
@@ -433,7 +452,7 @@ export class MainAction extends Action<PlayerBot> {
     }
 
     protected dodge(me: PlayerBot): void {
-        if (me.difficulty === Difficulty.Easy) return;
+        if (me.difficulty <= Difficulty.Easy) return;
         // too stupid to dodge
 
         const selfEnt = me.getEntity();
@@ -444,22 +463,86 @@ export class MainAction extends Action<PlayerBot> {
         if (me.getIntentionInterface().shouldHurry(me) === QueryResult.Yes) return;
         // too busy to dodge!
 
-        const threat = me.getVisionInterface().getPrimaryKnownThreat();
+        const threat = this._primaryThreat;
+        const threatEnt = threat?.target;
 
-        if (!threat?.isVisibleRecently()) return;
+        if (threatEnt === undefined || !threat?.isVisibleRecently()) return;
         // nothing to dodge
 
-        const isShotClear = me.isLosClearAlongSegment(threat.lastKnownPosition);
+        if (threatEnt.isPlayer) {
+            if (!threatEnt.activeItem.isGun) {
+                return;
+                // not using a gun
+            }
 
-        if (!isShotClear) return;
-        // can't hit me!
-
-        // TODO can make this slightly more advanced i.e. "dodging on reaction"
-        if (Math.random() > 0.33) {
-            me.pressLeftButton();
-        } else {
-            me.pressRightButton();
+            if (threatEnt.activeItem.ammo === 0) {
+                // no ammo
+                return;
+            }
         }
+
+        const isShotClear = me.isLosClearToTarget(threat.lastKnownPosition);
+
+        if (!isShotClear && Math.random() > 0.9) return;
+        // can't hit me! (but sometimes, that's because our enemy is hiding behind a wall,
+        // waiting to peek out… so leave a small chance to dodge)
+
+        let dodgeChance = 0.05; // base 5% chance to dodge, just to make movement less predictable
+        // but increase that chance if the threat is aiming and/or shooting at us
+
+        if (me.isThreatAimingAtMe(threatEnt)) {
+            dodgeChance = 0.4;
+
+            if (me.isThreatFiringAtMe(threatEnt)) {
+                dodgeChance = 0.8;
+            }
+        }
+
+        if (Math.random() >= dodgeChance) return;
+
+        if (
+            !this._dodgeReevaluate.hasStarted()
+            || this._dodgeReevaluate.isElapsed()
+        ) {
+            this._primaryThreat = threat;
+
+            // TODO can make this slightly more advanced i.e. "dodging on reaction"
+            const to = Vec.sub(threatEnt.position, selfEnt.position);
+            Vec.normalizeInPlace(to);
+            const vertical = Math.abs(to.y) > Math.abs(to.x);
+
+            // pick a random perpendicular direction at random
+            if (randomBoolean()) {
+                if (vertical) {
+                    this._dodgeDirection = NavDirType.West;
+                } else {
+                    this._dodgeDirection = NavDirType.North;
+                }
+            } else {
+                if (vertical) {
+                    this._dodgeDirection = NavDirType.East;
+                } else {
+                    this._dodgeDirection = NavDirType.South;
+                }
+            }
+
+            this._dodgeReevaluate.start(random(300, 700));
+        }
+
+        me.moveInDirection(this._dodgeDirection);
+    }
+
+    override destroy(): void {
+        super.destroy();
+
+        this._primaryThreat = undefined;
+        // @ts-expect-error destructor
+        this._losTimer = undefined;
+        // @ts-expect-error destructor
+        this._nextFire = undefined;
+        // @ts-expect-error destructor
+        this._dodgeReevaluate = undefined;
+        this._lastTouch = undefined;
     }
 
     override getName(): string { return "MainAction"; }

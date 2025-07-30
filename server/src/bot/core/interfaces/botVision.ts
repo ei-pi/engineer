@@ -22,8 +22,8 @@ const nbVisionDebug = false;
 export class BotVision extends BotComponent {
     private readonly _knownEntities: KnownEntity[];
 
-    private _primaryThreat: GameplayEntity | undefined;
-    getPrimaryThreat(): GameplayEntity | undefined { return this._primaryThreat; }
+    private _primaryThreat: KnownEntity | undefined;
+    getPrimaryThreat(): KnownEntity | undefined { return this._primaryThreat; }
 
     private _lastVisionUpdate: number;
 
@@ -220,7 +220,7 @@ export class BotVision extends BotComponent {
             }
         }
 
-        this._primaryThreat = threat?.target;
+        this._primaryThreat = threat;
         return threat;
     }
 
@@ -366,6 +366,11 @@ export class BotVision extends BotComponent {
      * Visual reaction reaction time (ms)
      */
     getMinRecognizeTime(): number { return 0; /* inhuman reactions! */ }
+
+    /**
+     * A bot's reaction time when establishing line-of-sight
+     */
+    getTriggerReactionTime(): number { return 0; }
 
     isAbleToSee(target: GameObject | Vector): boolean {
         return this.bot.isRangeLessThan(target, this.getMaxVisionRange());

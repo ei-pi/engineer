@@ -61,4 +61,18 @@ export class PlayerVision extends BotVision {
 
         return 1000;
     }
+
+    override getTriggerReactionTime(): number {
+        if (this.bot instanceof PlayerBot) {
+            switch (this.bot.difficulty) {
+                case Difficulty.Easy: { return 400; }
+                case Difficulty.Normal: { return 300; }
+                case Difficulty.Hard: { return 200; }
+                case Difficulty.Expert: { return 100; }
+                case Difficulty.Cheating: { return 0; }
+            }
+        }
+
+        return 200;
+    }
 }

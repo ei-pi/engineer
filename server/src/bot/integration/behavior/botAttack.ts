@@ -1,5 +1,6 @@
+import { PlayerActions } from "@common/constants";
 import { Numeric } from "@common/utils/math";
-import { random, randomBoolean, randomFloat } from "@common/utils/random";
+import { random, randomFloat } from "@common/utils/random";
 import { ChasePath } from "../../../navigation/path/chasePath";
 import { makePathCost } from "../../../navigation/path/functors";
 import { PathFollower } from "../../../navigation/path/pathFollow";
@@ -10,7 +11,7 @@ import type { ActionResult, Behavior } from "../../core/behavior";
 import { QueryResult } from "../../core/contextQuery";
 import { LookAtPriorityType } from "../../core/interfaces/botBody";
 import { CountdownTimer } from "../../core/util/countdownTimer";
-import type { PlayerBot } from "../playerBot";
+import { Difficulty, type PlayerBot } from "../playerBot";
 
 export class BotAttack extends Action<PlayerBot> {
     _path!: PathFollower;
@@ -25,7 +26,7 @@ export class BotAttack extends Action<PlayerBot> {
         buriedUnderMeAction?: Action<PlayerBot>
     ): ActionResult<PlayerBot> {
         this._path = new PathFollower(me.game.map.navMesh);
-        this._chasePath = new ChasePath(me.game.map.navMesh);
+        this._chasePath = new ChasePath(me.game.map.navMesh, me.difficulty >= Difficulty.Normal);
         this._retreatPath = new RetreatPath(me.game.map.navMesh);
         this._repathTimer = new CountdownTimer(me.game);
 
@@ -34,9 +35,6 @@ export class BotAttack extends Action<PlayerBot> {
 
     override update(me: PlayerBot, interval: number): ActionResult<PlayerBot> {
         const ent = me.getEntity();
-        const myWeapon = ent.activeItem;
-
-        const isCloseRangeWeapon = myWeapon.isMelee;
         const threat = me.getVisionInterface().getPrimaryKnownThreat();
 
         if (
@@ -47,45 +45,63 @@ export class BotAttack extends Action<PlayerBot> {
             return this.Done("No threat");
         }
 
-        const activeItem = me.equipBestWeaponForThreat(threat);
-
-        if (
-            isCloseRangeWeapon
-            && threat.isVisibleRecently()
-            && me.isRangeLessThan(threat.lastKnownPosition, 1.1 * me.getDesiredAttackRange())
-        ) {
-            if (randomFloat(0, 3) < 0.5) {
-                me.pressLeftButton();
-            } else {
-                me.pressRightButton();
-            }
-        }
+        const combatWeapon = me.chooseBestWeaponForThreat(threat);
 
         const threatEnt = threat.target;
         const position = threatEnt?.position;
 
-        // conditions to repath
+        const visibleRecently = threat.isVisibleRecently();
+        const distToTarget = me.getRangeTo(position);
+        const tooFar = distToTarget > Numeric.min(
+            me.getVisionInterface().getMaxVisionRange(),
+            me.getDesiredAttackRange(combatWeapon)
+        );
+        const losToTarget = me.isLosClearToTarget(threatEnt);
+
+        // conditions to repath/move
         if (
-            !threat.isVisibleRecently() // not recently visible
-            || me.isRangeGreaterThan(
-                position,
-                Numeric.min(me.getVisionInterface().getMaxVisionRange(), me.getDesiredAttackRange())
-            ) // too far away
-            || !me.isLosClearToTarget(threatEnt) // no line of sight
+            !visibleRecently
+            || tooFar
+            || !losToTarget
         ) {
             this._retreatPath.invalidate();
 
             // downtime (we are repathing/have lost the target)
             // take the downtime to reload (we can cancel anyways)
-            if (activeItem.isGun && activeItem.ammoNotFull()) {
-                me.pressReloadButton();
+
+            if (combatWeapon === ent.activeItem) {
+                // the item we have out right now is ideal
+                // check if it needs reloading
+                if (combatWeapon.isGun && combatWeapon.ammoNotFull()) {
+                    me.pressReloadButton();
+                } else {
+                    // if the target is far enough away, check if anything else needs reloading
+                    if (distToTarget > (losToTarget ? 50 : 30)) {
+                        const reload = me.findNonFullGun("reload-time");
+
+                        if (tooFar && reload !== undefined) {
+                            me.switchTo(reload);
+                            me.pressReloadButton();
+                        } else {
+                            me.switchTo(combatWeapon);
+                        }
+                    }
+                }
+            } else {
+                // either we're reloading the 'ideal' item or
+                // we should switch to it
+                if (ent.action?.type !== PlayerActions.Reload) {
+                    me.switchTo(combatWeapon);
+                }
             }
 
-            if (threat.isVisibleRecently()) {
+            const cwIsCloseRange = combatWeapon.isMelee;
+
+            if (visibleRecently) {
                 this._chasePath.update(
                     me,
                     threatEnt,
-                    makePathCost(me, isCloseRangeWeapon ? RouteType.Safest : RouteType.Default)
+                    makePathCost(me, cwIsCloseRange ? RouteType.Safest : RouteType.Default)
                 );
             } else {
                 this._chasePath.invalidate();
@@ -111,7 +127,7 @@ export class BotAttack extends Action<PlayerBot> {
                 if (this._repathTimer.hasStarted() && this._repathTimer.isElapsed()) {
                     this._repathTimer.start(random(3e3, 5e3));
 
-                    if (isCloseRangeWeapon) {
+                    if (cwIsCloseRange) {
                         this._path.computeToPos(
                             me,
                             threat.lastKnownPosition,
@@ -127,20 +143,23 @@ export class BotAttack extends Action<PlayerBot> {
                 }
             }
         } else {
+            me.switchTo(combatWeapon);
+
+            if (
+                combatWeapon.isMelee
+                && threat.isVisibleRecently()
+                && me.isRangeLessThan(threat.lastKnownPosition, 1.1 * me.getDesiredAttackRange())
+            ) {
+                if (randomFloat(0, 3) < 0.5) {
+                    me.pressLeftButton();
+                } else {
+                    me.pressRightButton();
+                }
+            }
+
             if (me.isRangeLessThan(threat.target?.position, me.getMinAttackRange())) {
                 // too close, get away from me!
-                this._retreatPath.update(me, threat.target);
-            } else if (randomBoolean()) { // prevent bots from standing totally still while shooting
-                // either move towards the target or in a random direction
-                if (Math.random() > 0.3) {
-                    me.pressRandomMovementKey(false, random(1e30, 2.5e3));
-                } else {
-                    this._chasePath.update(
-                        me,
-                        threatEnt,
-                        makePathCost(me, isCloseRangeWeapon ? RouteType.Safest : RouteType.Default)
-                    );
-                }
+                this._retreatPath.update(me, threat.target, 20);
             }
         }
 
