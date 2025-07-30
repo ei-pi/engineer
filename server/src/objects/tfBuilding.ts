@@ -1109,6 +1109,8 @@ class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
     protected readonly wrangledRocketDef: BulletDefinition;
 
     protected _detectionHitbox = new CircleHitbox(TFSentryConstants.detectionRadius, this.position);
+    get detectionHitbox(): CircleHitbox { return this._detectionHitbox; }
+
     protected readonly _animationsToPlay: TFSentryAnimation[] = [];
 
     override get position(): Vector { return this._position; }

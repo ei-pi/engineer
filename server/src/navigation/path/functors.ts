@@ -24,8 +24,15 @@ export function makePathCost(me: AbstractBot, routeType: RouteType): PathCost {
                 totalHp += obs.health;
             }
 
-            dist *= Numeric.max(2, totalHp / 50);
-            //                  ^ base cost of 100%, because we'd still rather not break stuff if we don't have to
+            if (routeType === RouteType.NoObstructions) return -1;
+
+            let baseCost = 2;
+            //             ^ base cost of 100%, because we'd still rather not break stuff if we don't have to
+
+            if (routeType === RouteType.Retreat) baseCost = 3;
+            // even higher cost for retreat routes
+
+            dist *= Numeric.max(baseCost, totalHp / 50);
         }
 
         const isWater = cur.isWater;

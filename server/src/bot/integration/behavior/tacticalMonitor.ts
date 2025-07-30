@@ -6,8 +6,8 @@ import type { ActionResult, Behavior } from "../../core/behavior";
 import { QueryResult } from "../../core/contextQuery";
 import { CountdownTimer } from "../../core/util/countdownTimer";
 import { Difficulty, type PlayerBot } from "../playerBot";
+import { RetreatReason, RetreatToCover } from "./retreatToCover";
 import { ScenarioMonitor } from "./scenarioMonitor";
-import { RetreatToCover } from "./retreatToCover";
 import { WaitForOopSquadmate } from "./waitForOopSquadmate";
 
 export class TacticalMonitor extends Action<PlayerBot> {
@@ -93,7 +93,14 @@ export class TacticalMonitor extends Action<PlayerBot> {
                     ) {
                         // we have a mag-fed gun that's low on ammo, we should retreat to reload
                         // TODO or at higher level AI, place a higher focus on dodging enemy fire
-                        return this.SuspendFor(new RetreatToCover(), "Retreating to cover to reload");
+                        return this.SuspendFor(
+                            new RetreatToCover({
+                                hideFrom: me.getVisionInterface().getPrimaryKnownThreat()?.lastKnownPosition,
+                                maxRange: 300,
+                                reason: RetreatReason.Reload
+                            }),
+                            "Retreating to cover to reload"
+                        );
                     }
                 }
             }

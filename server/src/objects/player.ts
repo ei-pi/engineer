@@ -3559,6 +3559,8 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
         this.action.cancel();
     }
 
+    isReloading(): boolean { return this.action?.type === PlayerActions.Reload; }
+
     processInputs(packet: InputData): void {
         // for dead players, update the ping sequence and nothing else
         // that way, the ping counter still works when spectating

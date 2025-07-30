@@ -19,6 +19,7 @@ export class PathFollower extends Path {
     getCurrentGoal(): Segment | undefined { return this._goal; }
 
     protected _minLookAheadRange: number;
+    setMinLookaheadRange(value: number): void { this._minLookAheadRange = value; }
 
     /**
      * Do avoidance check more often if we recently avoided smth
@@ -30,6 +31,7 @@ export class PathFollower extends Path {
      */
     protected readonly _doorInteractCooldown: CountdownTimer;
 
+    protected _hinderedBot: AbstractBot | undefined;
     protected _hindrance: GameObject | undefined;
     getHindrance(): GameObject | undefined { return this._hindrance; }
 
@@ -68,6 +70,7 @@ export class PathFollower extends Path {
         this._doorInteractCooldown.invalidate();
         this._hindranceTimer.invalidate();
         this._hindrance = undefined;
+        this._hinderedBot = undefined;
 
         this._goal = undefined;
         this._minLookAheadRange = -1;
@@ -136,7 +139,12 @@ export class PathFollower extends Path {
 
         this._goal = undefined;
         this._avoidTimer.invalidate();
-        this._hindrance = undefined;
+        if (this._hindrance !== undefined) {
+            // notify the bot that the hindrance is no longer applicable
+            this._hinderedBot?.onPassedHindrance(this._hindrance, this);
+            this._hinderedBot = undefined;
+            this._hindrance = undefined;
+        }
     }
 
     /**
@@ -182,6 +190,7 @@ export class PathFollower extends Path {
             if (this._hindrance !== undefined) {
                 // notify the bot that it's no longer hindered
                 bot.onPassedHindrance(this._hindrance, this);
+                this._hinderedBot = undefined;
                 this._hindrance = undefined;
             }
             // no obstruction, scan again in a bit
@@ -191,6 +200,7 @@ export class PathFollower extends Path {
 
         const obj = res.object;
 
+        this._hinderedBot = bot;
         if (this._hindrance === undefined) {
             this._hindranceTimer.start(300);
             this._hindrance = res.object;
@@ -210,7 +220,7 @@ export class PathFollower extends Path {
         } else {
             // new hindrance, reset timer
             // FIXME what if we rapidly swap between two hindrances?
-            this._hindrance = res.object;
+            this._hindrance = obj;
             this._hindranceTimer.reset();
         }
 

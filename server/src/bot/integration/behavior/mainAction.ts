@@ -310,42 +310,6 @@ export class MainAction extends Action<PlayerBot> {
         }
     }
 
-    protected isImmediateThreat(
-        subject: GameplayEntity,
-        threat: KnownEntity
-    ): boolean {
-        const me = this._actor;
-        const threatEnt = threat.target;
-
-        if (
-            threatEnt === undefined
-            || !me?.isSelf(subject)
-            || (
-                threatEnt.isPlayer
-                && me.game.teamMode
-                && me.getEntity().team === threatEnt.team
-            )
-            || threatEnt.dead
-            || (threatEnt.isPlayer && threatEnt.downed)
-            || !threat.isVisibleRecently()
-            || !me.isLosClearToTarget(threatEnt)
-        ) return false;
-
-        const to = Vec.sub(me.getPosition(), threat.lastKnownPosition);
-        const threatRange = Vec.normalizeInPlace(to);
-
-        if (
-            // very close—always dangerous
-            threatRange <= 46
-            // they're shooting at me!!!
-            || me.isThreatFiringAtMe(threatEnt)
-        ) {
-            return true;
-        }
-
-        return false;
-    }
-
     protected selectCloserThreat(
         me: PlayerBot,
         threat1: KnownEntity,
@@ -369,8 +333,8 @@ export class MainAction extends Action<PlayerBot> {
     ): KnownEntity | undefined {
         const closerThreat = this.selectCloserThreat(me, threat1, threat2);
 
-        const isImmediateThreat1 = this.isImmediateThreat(subject, threat1);
-        const isImmediateThreat2 = this.isImmediateThreat(subject, threat2);
+        const isImmediateThreat1 = me.isImmediateThreat(threat1);
+        const isImmediateThreat2 = me.isImmediateThreat(threat2);
 
         // one is 'immediate' and the other is not
         if (isImmediateThreat1 !== isImmediateThreat2) {

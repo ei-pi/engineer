@@ -11,8 +11,14 @@ export const enum RouteType {
     Default,
     Fastest,
     Safest,
+    NoObstructions,
     Retreat
 }
+
+export type Deque<T> = {
+    head?: DoublyLinkedList<T>
+    tail?: DoublyLinkedList<T>
+};
 
 export function getSurroundingAreas(
     startArea?: NavArea,
@@ -22,10 +28,7 @@ export function getSurroundingAreas(
 
     const res: NavArea[] = [];
 
-    const list: {
-        head?: DoublyLinkedList<NavArea>
-        tail?: DoublyLinkedList<NavArea>
-    } = {
+    const list: Deque<NavArea> = {
         head: undefined,
         tail: undefined
     };
@@ -116,10 +119,7 @@ export function navAreaBuildPath(
     // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
     const actualGoal = goalPos ?? goalArea!.center;
 
-    const list: {
-        head?: DoublyLinkedList<NavArea>
-        tail?: DoublyLinkedList<NavArea>
-    } = {
+    const list: Deque<NavArea> = {
         head: undefined,
         tail: undefined
     };
@@ -288,4 +288,131 @@ export function navAreaBuildPath(
 
     // welp
     return { success: false, closestArea };
+}
+export abstract class SearchSurroundingAreas {
+    _searchList: Deque<NavArea> = {
+        head: undefined,
+        tail: undefined
+    };
+
+    clearSearchList(): void {
+        this._searchList.head = undefined;
+        this._searchList.tail = undefined;
+    }
+
+    /**
+     * Return `false` to stop the search
+     */
+    abstract evaluateArea(
+        area: NavArea,
+        priorArea: NavArea | undefined,
+        travelDistanceSoFar: number
+    ): boolean;
+
+    shouldSearch(
+        adjArea: NavArea | undefined,
+        currentArea: NavArea | undefined,
+        travelDistanceSoFar: number
+    ): boolean {
+        return true;
+    }
+
+    iterateAdjacentAreas(
+        area: NavArea,
+        priorArea: NavArea | undefined,
+        travelDistanceSoFar: number
+    ): void {
+        for (let i: NavDirType = 0; i < NavDirType.NumDirections; ++i) {
+            const dir = area.connect[i];
+            const count = dir.length;
+
+            for (let j = 0; j < count; ++j) {
+                const adjArea = dir[j].area;
+
+                if (this.shouldSearch(adjArea, area, travelDistanceSoFar)) {
+                    this.includeInSearch(adjArea, area);
+                }
+            }
+        }
+    }
+
+    postSearch(): void { /* nothing by default */ }
+
+    includeInSearch(
+        area: NavArea | undefined,
+        priorArea: NavArea | undefined
+    ): void {
+        if (area === undefined) return;
+
+        if (!area.isMarked()) {
+            area.mark();
+            area.totalCost = 0;
+            area.setParent(priorArea);
+
+            // compute approximate travel distance from start area of search
+            if (priorArea) {
+                const distAlong = priorArea.costSoFar + Geometry.distance(area.center, priorArea.center);
+                area.costSoFar = distAlong;
+            } else {
+                area.costSoFar = 0;
+            }
+
+            // adding an area to the open list also marks it
+            area.addToList(this._searchList);
+        }
+    }
+
+    destroy(): void {
+        // @ts-expect-error destructor
+        this._searchList = undefined;
+    }
+}
+
+export function makeSearchFunctor(
+    evaluate: (this: SearchSurroundingAreas, area: NavArea | undefined, priorArea: NavArea | undefined, travelDistanceSoFar: number) => boolean
+): typeof SearchSurroundingAreas {
+    // @ts-expect-error assigned below
+    const cls = class extends SearchSurroundingAreas {};
+    cls.prototype.evaluateArea = evaluate;
+    return cls;
+}
+
+/**
+ * Areas hit by the search will be marked
+ */
+export function searchSurroundingAreas(
+    startArea: NavArea | undefined,
+    functor: SearchSurroundingAreas,
+    travelDistanceLimit = -1
+): void {
+    if (startArea === undefined) {
+        functor.postSearch();
+        return;
+    }
+
+    if (travelDistanceLimit < 0) travelDistanceLimit = Infinity;
+
+    NavArea.makeNewMarker();
+    functor.clearSearchList();
+
+    const list = functor._searchList;
+    startArea.addToList(list);
+    startArea.totalCost = 0;
+    startArea.costSoFar = 0;
+    startArea.setParent();
+    startArea.mark();
+
+    while (list.tail !== undefined) {
+        const area = NavArea.popHeadFromList(list);
+
+        if (area.costSoFar > travelDistanceLimit) continue;
+        if (!functor.evaluateArea(area, area.getParent(), area.costSoFar)) {
+            // search aborted
+            break;
+        }
+
+        functor.iterateAdjacentAreas(area, area.getParent(), area.costSoFar);
+    }
+
+    functor.postSearch();
 }

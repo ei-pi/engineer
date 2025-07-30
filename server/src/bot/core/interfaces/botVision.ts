@@ -47,10 +47,9 @@ export class BotVision extends BotComponent {
 
     private updateKnownEntities(): void {
         const potentiallyVisible = this.collectPotentiallyVisibleEntities();
-
         const recognized: GameplayEntity[] = [];
-
         const selfEnt = this.bot.getEntity();
+
         for (const pv of potentiallyVisible) {
             if (
                 !this.isIgnored(pv)
@@ -151,9 +150,14 @@ export class BotVision extends BotComponent {
 
     // #region short-term memory
 
-    forEachKnownEntity(fn: (entity: KnownEntity) => boolean): boolean {
+    forEachKnownEntity(
+        fn: (entity: KnownEntity) => boolean
+    ): boolean {
         for (const entity of this._knownEntities) {
-            if (!entity.isObsolete && this.isAwareOf(entity)) {
+            if (
+                !entity.isObsolete()
+                && this.isAwareOf(entity)
+            ) {
                 if (!fn(entity)) return false;
             }
         }
@@ -166,7 +170,7 @@ export class BotVision extends BotComponent {
     }
 
     /**
-     * Return the biggest threat to ourselves that we are aware of
+     * Calculates & returns the biggest threat to ourselves that we are aware of
      */
     getPrimaryKnownThreat(onlyVisibleThreats = false): KnownEntity | undefined {
         const length = this._knownEntities.length;

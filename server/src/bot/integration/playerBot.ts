@@ -557,6 +557,7 @@ export class PlayerBot<
         // things we'll attack right now rather than later
 
         if (isWindow || isWall || isMinorHindrance) {
+            this.stopLookingForEnemies();
             // this window is probably in our way
             // break it now
             this.getBodyInterface().aimTowards(hindrance.position);
@@ -584,6 +585,11 @@ export class PlayerBot<
     }
 
     private _attackingHindrance = false;
+    /**
+     * If this is true, then the bot is melee'ing an obstacle right now
+     */
+    isAttackingHindrance(): boolean { return this._attackingHindrance; }
+
     override onHindered(hindrance: GameObject, path?: Path): void {
         if (!hindrance.isObstacle) return;
 
@@ -602,6 +608,7 @@ export class PlayerBot<
             return;
         }
 
+        this.stopLookingForEnemies();
         if (!this._attackingHindrance) {
             this._attackingHindrance = true;
             this.switchTo(2);
@@ -610,6 +617,7 @@ export class PlayerBot<
     }
 
     override onPassedHindrance(hindrance: GameObject, path?: Path): void {
+        this.startLookingForEnemies();
         if (this._attackingHindrance) {
             this._attackingHindrance = false;
             this.releaseFireButton();
@@ -626,8 +634,6 @@ export class PlayerBot<
         }
         this._delayedNotices.length = 0;
     }
-
-    getEntity(): Player { return this.player; }
 
     /**
      * Precondition: If `target` is an `InventoryItem`, it needs to be in the
@@ -775,6 +781,10 @@ export class PlayerBot<
         }
 
         return notFull.sort(functor)[0];
+    }
+
+    getDesiredPathLookaheadRange(): number {
+        return 28 * this.getEntity().sizeMod;
     }
 
     getMinAttackRange(weapon = this.player.activeItem): number {
@@ -1031,6 +1041,37 @@ export class PlayerBot<
                 }
             }
         }
+    }
+
+    isImmediateThreat(threat: KnownEntity): boolean {
+        const threatEnt = threat.target;
+
+        if (
+            threatEnt === undefined
+            || (
+                threatEnt.isPlayer
+                && this.game.teamMode
+                && this.getEntity().team === threatEnt.team
+            )
+            || threatEnt.dead
+            || (threatEnt.isPlayer && threatEnt.downed)
+            || !threat.isVisibleRecently()
+            || !this.isLosClearToTarget(threatEnt)
+        ) return false;
+
+        const to = Vec.sub(this.getPosition(), threat.lastKnownPosition);
+        const threatRange = Vec.normalizeInPlace(to);
+
+        if (
+            // very close—always dangerous
+            threatRange <= 46
+            // they're shooting at me!!!
+            || this.isThreatFiringAtMe(threatEnt)
+        ) {
+            return true;
+        }
+
+        return false;
     }
 
     isThreatFiringAtMe(who: GameplayEntity): boolean {

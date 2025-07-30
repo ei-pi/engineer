@@ -22,8 +22,8 @@ export function ffa(driver: TFDriver): void {
         // spawnDispenser(p, { forceLevel: 2, startMetal: 400 });
         // spawnTelePair(p, { forceLevel: 2 });
         // giveMeleeFromPool(p, engiMelees);
-        // giveGunFromPool(p, noAirdropGuns, { preload: true });
-        // giveGunFromPool(p, noAirdropGuns, { preload: true });
+        giveGunFromPool(p, noAirdropGuns, { preload: true });
+        giveGunFromPool(p, noAirdropGuns, { preload: true });
 
         disableLootDrop(driver);
 
@@ -35,7 +35,7 @@ export function ffa(driver: TFDriver): void {
                 return;
             }
 
-            const count = 2 as number;
+            const count = 1 as number;
             for (let i = 0; i < count; ++i) {
                 const player = new Player(
                     game,

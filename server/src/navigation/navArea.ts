@@ -10,6 +10,7 @@ import { NavCornerType, NavDirType, NavTraverseType, oppositeDirection, type Nav
 import { Extent } from "./extent";
 import type { NavMesh } from "./navMesh";
 import type { NavNode } from "./navNode";
+import type { Deque } from "./pathfind";
 import type { Profiler } from "./timingHelper";
 
 /**
@@ -127,7 +128,7 @@ export class NavArea {
      */
     isClosed(): boolean { return this._marker === NavArea._masterMarker && this._openMarker !== NavArea._masterMarker; }
 
-    static popHeadFromList(list: { head?: DoublyLinkedList<NavArea>, tail?: DoublyLinkedList<NavArea> }): NavArea {
+    static popHeadFromList(list: Deque<NavArea>): NavArea {
         ASSERT(list.head !== undefined && list.tail !== undefined);
 
         const head = list.head;
@@ -154,7 +155,7 @@ export class NavArea {
     }
 
     protected readonly _selfNode: DoublyLinkedList<NavArea> = { value: this };
-    addToList(list: { head?: DoublyLinkedList<NavArea>, tail?: DoublyLinkedList<NavArea> }): void {
+    addToList(list: Deque<NavArea>): void {
         if (this.isOpen()) return;
 
         this._openMarker = NavArea._masterMarker;

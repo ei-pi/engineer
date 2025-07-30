@@ -1,4 +1,3 @@
-import { PlayerActions } from "@common/constants";
 import { Numeric } from "@common/utils/math";
 import { random, randomFloat } from "@common/utils/random";
 import { ChasePath } from "../../../navigation/path/chasePath";
@@ -12,6 +11,7 @@ import { QueryResult } from "../../core/contextQuery";
 import { LookAtPriorityType } from "../../core/interfaces/botBody";
 import { CountdownTimer } from "../../core/util/countdownTimer";
 import { Difficulty, type PlayerBot } from "../playerBot";
+import { RetreatReason, RetreatToCover } from "./retreatToCover";
 
 export class BotAttack extends Action<PlayerBot> {
     _path!: PathFollower;
@@ -45,7 +45,22 @@ export class BotAttack extends Action<PlayerBot> {
             return this.Done("No threat");
         }
 
-        const combatWeapon = me.chooseBestWeaponForThreat(threat);
+        const attackingHindrance = me.isAttackingHindrance();
+        const combatWeapon = attackingHindrance ? ent.activeItem : me.chooseBestWeaponForThreat(threat);
+
+        if (
+            ent.inventory.getWeapon(0)?.ammoEmpty() !== false
+            && ent.inventory.getWeapon(1)?.ammoEmpty() !== false
+        ) {
+            return this.SuspendFor(
+                new RetreatToCover({
+                    hideFrom: me.getVisionInterface().getPrimaryKnownThreat()?.lastKnownPosition,
+                    maxRange: 300,
+                    reason: RetreatReason.Reload
+                }),
+                "All our guns are empty! retreating to cover to reload"
+            );
+        }
 
         const threatEnt = threat.target;
         const position = threatEnt?.position;
@@ -66,32 +81,36 @@ export class BotAttack extends Action<PlayerBot> {
         ) {
             this._retreatPath.invalidate();
 
-            // downtime (we are repathing/have lost the target)
-            // take the downtime to reload (we can cancel anyways)
+            if (!attackingHindrance) {
+                // downtime (we are repathing/have lost the target)
+                // take the downtime to reload (we can cancel anyways)
 
-            if (combatWeapon === ent.activeItem) {
-                // the item we have out right now is ideal
-                // check if it needs reloading
-                if (combatWeapon.isGun && combatWeapon.ammoNotFull()) {
-                    me.pressReloadButton();
-                } else {
-                    // if the target is far enough away, check if anything else needs reloading
-                    if (distToTarget > (losToTarget ? 50 : 30)) {
-                        const reload = me.findNonFullGun("reload-time");
+                if (combatWeapon === ent.activeItem) {
+                    // the item we have out right now is ideal
+                    // check if it needs reloading
+                    if (combatWeapon.isGun && combatWeapon.ammoNotFull()) {
+                        me.pressReloadButton();
+                    } else {
+                        // if the target is far enough away, check if anything else needs reloading
+                        if (distToTarget > (losToTarget ? 50 : 30)) {
+                            const reload = me.findNonFullGun("reload-time");
 
-                        if (tooFar && reload !== undefined) {
-                            me.switchTo(reload);
-                            me.pressReloadButton();
-                        } else {
-                            me.switchTo(combatWeapon);
+                            if (tooFar && reload !== undefined) {
+                                me.switchTo(reload);
+                                me.pressReloadButton();
+                            } else {
+                                me.releaseFireButton();
+                                me.switchTo(combatWeapon);
+                            }
                         }
                     }
-                }
-            } else {
-                // either we're reloading the 'ideal' item or
-                // we should switch to it
-                if (ent.action?.type !== PlayerActions.Reload) {
-                    me.switchTo(combatWeapon);
+                } else {
+                    // either we're reloading the 'ideal' item or
+                    // we should switch to it
+                    if (!ent.isReloading()) {
+                        me.releaseFireButton();
+                        me.switchTo(combatWeapon);
+                    }
                 }
             }
 
@@ -127,23 +146,17 @@ export class BotAttack extends Action<PlayerBot> {
                 if (this._repathTimer.hasStarted() && this._repathTimer.isElapsed()) {
                     this._repathTimer.start(random(3e3, 5e3));
 
-                    if (cwIsCloseRange) {
-                        this._path.computeToPos(
-                            me,
-                            threat.lastKnownPosition,
-                            makePathCost(me, RouteType.Safest)
-                        );
-                    } else {
-                        this._path.computeToPos(
-                            me,
-                            threat.lastKnownPosition,
-                            makePathCost(me, RouteType.Default)
-                        );
-                    }
+                    this._path.computeToPos(
+                        me,
+                        threat.lastKnownPosition,
+                        makePathCost(me, cwIsCloseRange ? RouteType.Safest : RouteType.Default)
+                    );
                 }
             }
         } else {
-            me.switchTo(combatWeapon);
+            if (!attackingHindrance) {
+                me.switchTo(combatWeapon);
+            }
 
             if (
                 combatWeapon.isMelee
