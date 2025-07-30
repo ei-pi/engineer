@@ -3082,6 +3082,7 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
         packet.killed = true;
         packet.isTFCrit = params.tfAttributes?.tfCrit;
         packet.useAltFrame = params.useAltFrame;
+        packet.damageSource = DamageSources.Unknown;
 
         if (weaponUsed) {
             packet.weaponUsed = weaponUsed.definition;

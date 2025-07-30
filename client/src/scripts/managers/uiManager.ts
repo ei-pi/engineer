@@ -1586,6 +1586,10 @@ class UIManagerClass {
                             feedMessage = getTranslatedString(event, { player: victimText });
                             break;
                         }
+                        case DamageSources.Unknown: {
+                            feedMessage = getTranslatedString("msg_player_died", { player: victimText });
+                            break;
+                        }
                     }
                 }
 
@@ -1649,6 +1653,10 @@ class UIManagerClass {
                                     : undefined
                             ) ?? level.killfeedFrame
                             ?? `${def.idString}_${tfBuildingLevel ?? 0}`;
+                            break;
+                        }
+                        case DamageSources.Unknown: {
+                            iconName = "";
                             break;
                         }
                         default:
@@ -1734,6 +1742,10 @@ class UIManagerClass {
                                 break;
                         }
                         break;
+                    case DamageSources.Unknown: {
+                        body = `${skullIcon} ${victimText}`;
+                        break;
+                    }
                 }
 
                 if (!body) {
@@ -1820,6 +1832,7 @@ class UIManagerClass {
                 case DamageSources.Airdrop:
                 case DamageSources.BleedOut:
                 case DamageSources.FinallyKilled:
+                case DamageSources.Unknown:
                     messageInner = getTranslatedString("kf_kl_dead");
                     break;
             }
