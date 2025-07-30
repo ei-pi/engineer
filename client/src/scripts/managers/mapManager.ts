@@ -3,7 +3,7 @@ import type { MapPingDefinition } from "@common/definitions/mapPings";
 import type { MapData, NavAreaData } from "@common/packets/mapPacket";
 import type { PingSerialization, PlayerPingSerialization } from "@common/packets/updatePacket";
 import { RectangleHitbox } from "@common/utils/hitbox";
-import { Collision, Numeric } from "@common/utils/math";
+import { Collision, Geometry, Numeric } from "@common/utils/math";
 import { FloorTypes, River, Terrain } from "@common/utils/terrain";
 import { Vec, type Vector } from "@common/utils/vector";
 import $ from "jquery";
@@ -561,8 +561,18 @@ class MapManagerClass {
         gphx.fill({ color: 0x0000ff, alpha: 0.6 });
         gphx.beginPath();
 
+        const limit = 1.1 * CameraManager.zoom ** 2;
+        const cameraPos = Vec.scale(CameraManager.position, 1 / PIXI_SCALE);
+
         for (const navArea of this._navAreas) {
             const selfHitbox = navArea.hitbox;
+            if (
+                Geometry.distanceSquared(
+                    selfHitbox.getCenter(),
+                    cameraPos
+                ) > limit
+            ) continue;
+
             drawHitbox(selfHitbox, HITBOX_COLORS.navArea, gphx, 0.3);
             gphx.fill({ color: (navArea.isWater ? 0x0000ff : 0x00ff00) + (navArea.isBlocked ? 0xff0000 : 0), alpha: 0.1 });
 

@@ -1,6 +1,8 @@
 import { Layer } from "@common/constants";
 import { DEFAULT_SCOPE, Scopes } from "@common/definitions/items/scopes";
+import { getLayerContainer as getLayerContainerIndex, LayerContainer } from "@common/utils/layer";
 import { EaseFunctions, Numeric } from "@common/utils/math";
+import { type Timeout } from "@common/utils/misc";
 import { randomPointInsideCircle } from "@common/utils/random";
 import { Vec, type Vector } from "@common/utils/vector";
 import { ShockwaveFilter } from "pixi-filters";
@@ -11,8 +13,7 @@ import { Game } from "../game";
 import { LAYER_TRANSITION_DELAY, PIXI_SCALE } from "../utils/constants";
 import { SuroiSprite } from "../utils/pixi";
 import type { Tween } from "../utils/tween";
-import { getLayerContainer as getLayerContainerIndex, LayerContainer } from "@common/utils/layer";
-import { type Timeout } from "@common/utils/misc";
+import { MapManager } from "./mapManager";
 
 class CameraManagerClass {
     container = new Container();
@@ -112,6 +113,8 @@ class CameraManagerClass {
             Vec.scale(position, this.container.scale.x),
             Vec.create(-this.width / 2, -this.height / 2)
         );
+
+        MapManager.determineDebugVis();
 
         this.container.position.set(-cameraPos.x, -cameraPos.y);
     }

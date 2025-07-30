@@ -54,6 +54,7 @@ export const tfBlockPlayers = <Mapping extends CommonObjectMapping>(
  * @param ignore Optionally specify an entity to specifically ignore
  * @param allowBreakables If `true`, breakable obstacles are _ignored_ by the filter.
  *                        Defaults to false.
+ * @param ignorePlayers   If `true`, players are ignored by the filter. Defaults to `false`
  * @returns Trace filter
  */
 export const tfBlockBullets = <Mapping extends CommonObjectMapping>(
