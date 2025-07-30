@@ -7,6 +7,7 @@ import { ObjectDefinitions } from "../utils/objectDefinitions";
 import { DataSplitTypes, Packet, PacketType } from "./packet";
 
 export enum DamageSources {
+    Unknown,
     Gun,
     Melee,
     Throwable,
