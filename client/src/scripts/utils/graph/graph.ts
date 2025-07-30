@@ -313,13 +313,13 @@ export abstract class SVSGraph<
             } else {
                 stats.max = Numeric.max(stats.max, val);
                 stats.min = Numeric.min(stats.min, val);
+            }
 
-                if (histLength > 1) {
-                    // history has at least two entries
-                    // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-                    const last = this._history.at(-2)![1];
-                    stats.jitter += (Math.abs(val - last) - Math.abs(rm - this._history[0][1])) / (histLength - 1);
-                }
+            if (histLength > 1) {
+                // history has at least two entries
+                // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+                const last = this._history.at(-2)![1];
+                stats.jitter += (Math.abs(val - last) - Math.abs(rm - this._history[0][1])) / (histLength - 1);
             }
         } else {
             if (this._start === -1) {

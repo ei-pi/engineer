@@ -372,6 +372,7 @@ export const Game = new (class Game {
 
             this.grid = new ClientGrid(GameConstants.maxPosition, GameConstants.maxPosition);
 
+            this._seqsSent.length = 0;
             for (const graph of Object.values(this.netGraph)) graph.clear();
 
             if (!UI_DEBUG_MODE) {
