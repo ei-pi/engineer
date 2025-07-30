@@ -302,6 +302,7 @@ export abstract class TFBuilding<Type extends TFBuildingType = TFBuildingType> e
         owner.tfHaulingMini = this.isMini;
         owner.dirty.tfPlacing = true;
         owner.dirty.tfPlacementValid = true;
+        owner.cancelReload();
         owner.inventory.setActiveWeaponIndex(2);
         owner.setDirty();
 
