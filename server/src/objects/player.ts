@@ -2239,7 +2239,7 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
             ),
             ...(
                 player.dirty.activeC4s || forceInclude
-                    ? { activeC4s: this.c4s.size > 0 }
+                    ? { activeC4s: player.c4s.size > 0 }
                     : {}
             ),
             ...(
@@ -2258,26 +2258,26 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
                         tfPlacingBuilding: this.tfHaulingBuilding === undefined
                             ? undefined
                             : {
-                                type: this.tfHaulingDef,
-                                orientation: this.tfPlacementOrientation,
-                                mini: this.tfHaulingMini
+                                type: player.tfHaulingDef,
+                                orientation: player.tfPlacementOrientation,
+                                mini: player.tfHaulingMini
                             }
                     }
                     : {}
             ),
             ...(
                 player.dirty.tfPlacementValid || forceInclude
-                    ? { tfPlacementValid: this.tfPlacementValid }
+                    ? { tfPlacementValid: player.tfPlacementValid }
                     : {}
             ),
             ...(
                 player.dirty.tfMetal || forceInclude
-                    ? { tfMetal: this._tfMetal }
+                    ? { tfMetal: player._tfMetal }
                     : {}
             ),
             ...(
                 player.dirty.tfRevengeCrits || forceInclude
-                    ? { tfRevengeCrits: this._tfRevengeCrits }
+                    ? { tfRevengeCrits: player._tfRevengeCrits }
                     : {}
             ),
             ...(
@@ -3553,12 +3553,9 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
     }
 
     cancelReload(): void {
-        if (this._action.type?.type !== PlayerActions.Reload) return;
+        if (this.action?.type !== PlayerActions.Reload) return;
 
-        this._action.type.cancel();
-        this._action.type = undefined;
-        this._action.dirty = true;
-        this.action = undefined;
+        this.action.cancel();
     }
 
     processInputs(packet: InputData): void {
