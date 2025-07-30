@@ -1995,6 +1995,7 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
 
         this.dirty.tfPlacing = true;
         this.dirty.tfPlacementValid = true;
+        this.cancelReload();
         this.inventory.setActiveWeaponIndex(2);
         this.setDirty();
     }
@@ -3510,6 +3511,15 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
         }
     }
 
+    cancelReload(): void {
+        if (this._action.type?.type !== PlayerActions.Reload) return;
+
+        this._action.type.cancel();
+        this._action.type = undefined;
+        this._action.dirty = true;
+        this.action = undefined;
+    }
+
     processInputs(packet: InputData): void {
         // for dead players, update the ping sequence and nothing else
         // that way, the ping counter still works when spectating
@@ -3778,6 +3788,7 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
                         this.action = undefined;
                         this.tfBuildPdaActive = true;
                         this.tfDestroyPdaActive = false;
+                        this.cancelReload();
                         this.inventory.setActiveWeaponIndex(2);
                     }
 
@@ -3790,6 +3801,7 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
                         this.action = undefined;
                         this.tfBuildPdaActive = false;
                         this.tfDestroyPdaActive = true;
+                        this.cancelReload();
                         this.inventory.setActiveWeaponIndex(2);
                     }
 
