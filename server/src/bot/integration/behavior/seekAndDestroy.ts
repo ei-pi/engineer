@@ -81,6 +81,16 @@ export class SeekAndDestroy extends Action<PlayerBot> {
             }
         }
 
+        if (!me.isAttackingHindrance()) {
+            const toReload = me.findNonFullGun();
+            if (toReload === undefined) {
+                me.switchTo(2);
+            } else {
+                me.switchTo(toReload);
+                me.pressReloadButton();
+            }
+        }
+
         this._path.update(me);
 
         if (

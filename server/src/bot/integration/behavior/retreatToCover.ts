@@ -51,6 +51,8 @@ export class RetreatToCover extends Action<PlayerBot> {
     _coverArea?: NavArea;
     _waitInCoverTimer!: CountdownTimer;
 
+    _didReload = false;
+
     constructor(
         {
             hideDuration,
@@ -125,7 +127,7 @@ export class RetreatToCover extends Action<PlayerBot> {
             }
             case RetreatReason.Reload: {
                 if (!ent.isReloading()) {
-                    if (threat !== undefined && me.isImmediateThreat(threat)) {
+                    if (me.hasLoadedWeapon() && threat !== undefined && me.isImmediateThreat(threat)) {
                         return this.Done("Don't have time to reload anything else, in immediate danger!");
                     }
 

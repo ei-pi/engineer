@@ -484,6 +484,11 @@ export class PlayerBot<
     startLookingForEnemies(): void { this._lookingAroundForEnemies = true; }
     stopLookingForEnemies(): void { this._lookingAroundForEnemies = false; }
 
+    /**
+     * Multiplier
+     */
+    aggression: number;
+
     constructor(
         player: Player,
         interfaces: BotInterfaceSpecifier<Locomotion, Body, Intention, Vision>,
@@ -518,6 +523,8 @@ export class PlayerBot<
         this._attentionFocusEntity = undefined;
         this._lookingAroundForEnemies = true;
         this._delayedNotices = [];
+
+        this.aggression = 1;
 
         this.getVisionInterface().forgetAllKnownEntities();
     }
@@ -712,7 +719,7 @@ export class PlayerBot<
      * - `reload-time-full`: Pick the gun which will be the fastest to reload *back to full*
      * - `reload-time`: Pick the gun which will be the fastest to reload (not necessarily to full)
      */
-    findNonFullGun(preference: "none" | "absolute-count" | "relative-count" | "reload-time" | "reload-time-full"): GunItem | undefined {
+    findNonFullGun(preference: "none" | "absolute-count" | "relative-count" | "reload-time" | "reload-time-full" = "none"): GunItem | undefined {
         const ent = this.getEntity();
 
         const notFull = ent.inventory.weapons.filter(w => w?.isGun && w.ammoNotFull()) as GunItem[];
@@ -781,6 +788,14 @@ export class PlayerBot<
         }
 
         return notFull.sort(functor)[0];
+    }
+
+    hasLoadedWeapon(): boolean {
+        return this.getEntity().inventory.weapons.some(w => w?.isGun && !w.ammoEmpty());
+    }
+
+    hasNonFullGun(): boolean {
+        return this.getEntity().inventory.weapons.some(w => w?.isGun && w.ammoNotFull());
     }
 
     getDesiredPathLookaheadRange(): number {
@@ -905,6 +920,90 @@ export class PlayerBot<
     }
 
     /**
+     * 0 to 1
+     *
+     * A rough measure of how 'ready' for a fight a player is
+     */
+    static getStrength(player: Player): number {
+        if (player.downed || player.disconnected) return 0;
+        if (player.invulnerable) return 1;
+
+        /*
+            health & adren use 100 as a reference point
+
+            gear just calculates the overall protection and uses that
+            ammo capacity for guns is relative to its current max
+
+            TODO additional stuff to account for:
+            grenades
+            melee
+            perks
+        */
+
+        /*
+            Weights:
+
+            health: 60%
+            adrenaline: 30%
+            for one (of 2) guns:
+                present: 2.5%
+                ammo capacity: 2.5%
+
+            if effHealth ≤ 40, gun scores are reduced by 1/2
+        */
+
+        const protection = Numeric.clamp(
+            (player.inventory.helmet?.damageReduction ?? 0) + (player.inventory.vest?.damageReduction ?? 0),
+            0, 1
+        );
+
+        if (protection === 1) return 1;
+
+        const effHealth = player.health / (1 - protection);
+        const healthScore = 0.6 * Numeric.clamp(
+            0.25 * Math.log(effHealth) - 0.6,
+            0, 1
+        );
+
+        const adrenScore = 0.3 * Numeric.clamp(
+            0.25 * Math.log(player.adrenaline) - 0.6,
+            0, 1
+        );
+
+        const gunA = player.inventory.getWeapon(0);
+        const gunB = player.inventory.getWeapon(1);
+
+        const gunScore = 0.025 * (effHealth <= 40 ? 0.5 : 1);
+        const aScore = gunA === undefined ? 0 : gunScore * (1 + gunA.ammo / gunA.currentMaxCapacity());
+        const bScore = gunB === undefined ? 0 : gunScore * (1 + gunB.ammo / gunB.currentMaxCapacity());
+
+        return healthScore + adrenScore + aScore + bScore;
+    }
+
+    /**
+     * Returns how aggressive we should be towards `player`, disregarding our
+     * own aggression modifier (aka assumes no preference)
+     *
+     * `-1` indicates 'invalid'. This is returned if either player is either dead or disconnected
+     */
+    aggressionVsTarget(player: Player): number {
+        const ent = this.getEntity();
+
+        if (ent.dead || ent.disconnected || player.dead || player.disconnected) return -1;
+
+        if (ent.downed || player.invulnerable) return 0;
+        if (ent.invulnerable || player.downed) return 1;
+
+        const myStrength = PlayerBot.getStrength(ent);
+        const enemyStrength = PlayerBot.getStrength(player);
+
+        return Numeric.clamp(
+            0.5 + (myStrength - enemyStrength) / (1 - enemyStrength),
+            0, 1
+        );
+    }
+
+    /**
      * - `0` = no threat
      * - `1` = immediate & deadly danger
      */
@@ -912,18 +1011,11 @@ export class PlayerBot<
         if (threat === undefined) return 0;
 
         if (threat.isPlayer) {
-            if (threat.dead) return 0;
-            if (threat.downed) return 0.01;
+            if (threat.dead || threat.disconnected) return 0;
+            if (threat.downed) return 0.03;
             // the player themselves is not a threat, but downed = teammates
 
-            const armorScore = Numeric.clamp(
-                (threat.inventory.vest?.damageReduction ?? 0) + (threat.inventory.helmet?.damageReduction ?? 0),
-                0, 1
-            );
-            // TODO find better metrics? for now, base it on armor
-
-            // base threat level of 1/5, then add on the armor stuff
-            return armorScore * 0.8 + 0.2;
+            return PlayerBot.getStrength(threat);
         }
 
         if (threat.isTFBuilding) {
@@ -1064,7 +1156,7 @@ export class PlayerBot<
 
         if (
             // very close—always dangerous
-            threatRange <= 46
+            threatRange <= 20
             // they're shooting at me!!!
             || this.isThreatFiringAtMe(threatEnt)
         ) {

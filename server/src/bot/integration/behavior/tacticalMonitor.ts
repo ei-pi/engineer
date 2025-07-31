@@ -1,11 +1,12 @@
 import { Explosions } from "@common/definitions/explosions";
-import { Geometry } from "@common/utils/math";
+import { TFBuildingType } from "@common/definitions/tf/tfConstants";
+import { Geometry, Numeric } from "@common/utils/math";
 import { randomFloat } from "@common/utils/random";
 import { Action } from "../../core/action";
 import type { ActionResult, Behavior } from "../../core/behavior";
 import { QueryResult } from "../../core/contextQuery";
 import { CountdownTimer } from "../../core/util/countdownTimer";
-import { Difficulty, type PlayerBot } from "../playerBot";
+import { PlayerBot } from "../playerBot";
 import { RetreatReason, RetreatToCover } from "./retreatToCover";
 import { ScenarioMonitor } from "./scenarioMonitor";
 import { WaitForOopSquadmate } from "./waitForOopSquadmate";
@@ -79,31 +80,21 @@ export class TacticalMonitor extends Action<PlayerBot> {
     }
 
     update(me: PlayerBot, interval: number): ActionResult<PlayerBot> {
-        const shouldRetreat = me.getIntentionInterface().shouldRetreat(me);
+        const intent = me.getIntentionInterface();
+        const shouldRetreat = intent.shouldRetreat(me);
 
         const ent = me.getEntity();
-        if (shouldRetreat !== QueryResult.No) {
-            if (!ent.invulnerable) {
-                if (me.difficulty >= Difficulty.Hard) {
-                    const activeWeapon = ent.inventory.activeWeapon;
-                    if (
-                        activeWeapon.isGun
-                        && activeWeapon.ammo <= 1
-                        && (activeWeapon.definition.shotsPerReload !== undefined || !activeWeapon.definition.reloadFullOnEmpty)
-                    ) {
-                        // we have a mag-fed gun that's low on ammo, we should retreat to reload
-                        // TODO or at higher level AI, place a higher focus on dodging enemy fire
-                        return this.SuspendFor(
-                            new RetreatToCover({
-                                hideFrom: me.getVisionInterface().getPrimaryKnownThreat()?.lastKnownPosition,
-                                maxRange: 300,
-                                reason: RetreatReason.Reload
-                            }),
-                            "Retreating to cover to reload"
-                        );
-                    }
-                }
-            }
+        if (shouldRetreat === QueryResult.Yes) {
+            return this.SuspendFor(
+                new RetreatToCover({
+                    hideFrom: me.getVisionInterface().getPrimaryThreat()?.lastKnownPosition,
+                    maxRange: 300,
+                    reason: PlayerBot.getStrength(ent) < 0.2
+                        ? RetreatReason.Urgency
+                        : RetreatReason.None
+                }),
+                "Retreating…"
+            );
         }
 
         const isAvailable = me.getIntentionInterface().shouldHurry(me) !== QueryResult.Yes;
@@ -126,6 +117,31 @@ export class TacticalMonitor extends Action<PlayerBot> {
         }
 
         return this.Continue();
+    }
+
+    override shouldRetreat(me: PlayerBot): QueryResult {
+        const threat = me.getVisionInterface().getPrimaryThreat();
+        const threatEnt = threat?.target;
+
+        if (threat === undefined || threatEnt === undefined) return QueryResult.Undefined;
+        if (threatEnt.isTFBuilding) {
+            if (me.isImmediateThreat(threat)) {
+                return QueryResult.Yes;
+            }
+
+            return threatEnt.tag === TFBuildingType.Sentry
+                ? QueryResult.Undefined
+                : QueryResult.No;
+        }
+
+        if (PlayerBot.getStrength(me.getEntity()) < 0.1) return QueryResult.Yes; // too weak
+
+        const aggression = Numeric.clamp(me.aggressionVsTarget(threatEnt) * me.aggression, 0, 1);
+
+        if (aggression < 0.2) return QueryResult.Yes;
+        if (aggression > 0.8) return QueryResult.No;
+
+        return QueryResult.Undefined;
     }
 
     override getName(): string { return "TacticalMonitor"; }

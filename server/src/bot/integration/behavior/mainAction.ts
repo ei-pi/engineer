@@ -379,6 +379,8 @@ export class MainAction extends Action<PlayerBot> {
             return QueryResult.No;
         }
 
+        if (!selfEnt.game.teamMode) return QueryResult.Undefined;
+
         // make a tally of our nearby friends & foes
         let friendScore = 0;
         let foeScore = 0;

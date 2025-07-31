@@ -48,18 +48,23 @@ export class BotAttack extends Action<PlayerBot> {
         const attackingHindrance = me.isAttackingHindrance();
         const combatWeapon = attackingHindrance ? ent.activeItem : me.chooseBestWeaponForThreat(threat);
 
+        let aggressiveReload = false;
         if (
             ent.inventory.getWeapon(0)?.ammoEmpty() !== false
             && ent.inventory.getWeapon(1)?.ammoEmpty() !== false
         ) {
-            return this.SuspendFor(
-                new RetreatToCover({
-                    hideFrom: me.getVisionInterface().getPrimaryKnownThreat()?.lastKnownPosition,
-                    maxRange: 300,
-                    reason: RetreatReason.Reload
-                }),
-                "All our guns are empty! retreating to cover to reload"
-            );
+            if (me.getIntentionInterface().shouldRetreat(me) !== QueryResult.No) {
+                return this.SuspendFor(
+                    new RetreatToCover({
+                        hideFrom: me.getVisionInterface().getPrimaryKnownThreat()?.lastKnownPosition,
+                        reason: RetreatReason.Reload
+                    }),
+                    "All our guns are empty! Retreating to cover to reload"
+                );
+            }
+
+            // reload whilst chasing
+            aggressiveReload = true;
         }
 
         const threatEnt = threat.target;
@@ -92,7 +97,7 @@ export class BotAttack extends Action<PlayerBot> {
                         me.pressReloadButton();
                     } else {
                         // if the target is far enough away, check if anything else needs reloading
-                        if (distToTarget > (losToTarget ? 50 : 30)) {
+                        if (aggressiveReload || distToTarget > (losToTarget ? 50 : 30)) {
                             const reload = me.findNonFullGun("reload-time");
 
                             if (tooFar && reload !== undefined) {

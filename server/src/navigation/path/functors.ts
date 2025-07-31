@@ -29,7 +29,7 @@ export function makePathCost(me: AbstractBot, routeType: RouteType): PathCost {
             let baseCost = 2;
             //             ^ base cost of 100%, because we'd still rather not break stuff if we don't have to
 
-            if (routeType === RouteType.Retreat) baseCost = 3;
+            if (routeType === RouteType.Retreat) baseCost = 4;
             // even higher cost for retreat routes
 
             dist *= Numeric.max(baseCost, totalHp / 50);
