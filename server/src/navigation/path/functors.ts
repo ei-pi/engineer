@@ -3,7 +3,16 @@ import type { AbstractBot } from "../../bot/core/bot";
 import { RouteType } from "../pathfind";
 import type { PathCost } from "./path";
 
-export function makePathCost(me: AbstractBot, routeType: RouteType): PathCost {
+export function makePathCost(
+    me: AbstractBot,
+    routeType: RouteType,
+    blockedCost: { min?: number, mult?: number } = {}
+): PathCost {
+    // base cost of +100% for blocked nav areas, because we'd rather not break stuff if we don't have to
+    const blockedMin = blockedCost.min ?? 2;
+    // allow callers to specify a custom deterrent/incentive for blocked areas
+    const blockedMult = blockedCost.mult ?? 1;
+
     return (cur, prev, len) => {
         if (prev === undefined) {
             return 0;
@@ -26,13 +35,13 @@ export function makePathCost(me: AbstractBot, routeType: RouteType): PathCost {
 
             if (routeType === RouteType.NoObstructions) return -1;
 
-            let baseCost = 2;
+            let baseCost = blockedMin;
             //             ^ base cost of 100%, because we'd still rather not break stuff if we don't have to
 
             if (routeType === RouteType.Retreat) baseCost = 4;
             // even higher cost for retreat routes
 
-            dist *= Numeric.max(baseCost, totalHp / 50);
+            dist *= blockedMult * Numeric.max(baseCost, totalHp / 50);
         }
 
         const isWater = cur.isWater;

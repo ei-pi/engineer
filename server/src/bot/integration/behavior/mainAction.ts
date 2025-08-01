@@ -19,6 +19,7 @@ import { CountdownTimer } from "../../core/util/countdownTimer";
 import { Difficulty, type PlayerBot } from "../playerBot";
 import { BotDead } from "./botDead";
 import { TacticalMonitor } from "./tacticalMonitor";
+import type { GunItem } from "../../../inventory/gunItem";
 
 const nbDebugPath = true;
 
@@ -39,6 +40,7 @@ export class MainAction extends Action<PlayerBot> {
 
     protected _primaryThreat: KnownEntity | undefined;
 
+    protected _weaponUsed?: GunItem;
     protected _losTimer!: CountdownTimer;
     protected _nextAttack!: CountdownTimer;
 
@@ -265,6 +267,11 @@ export class MainAction extends Action<PlayerBot> {
             this._losTimer.hasStarted()
             && this._losTimer.isElapsed()
         ) {
+            if (this._weaponUsed !== myWeapon) {
+                this._weaponUsed = myWeapon;
+                this._nextAttack.start(-1);
+            }
+
             if (myWeapon.definition.fireMode !== FireMode.Single) {
                 // spray for a bit
                 me.pressFireButton(random(100, 600));
@@ -501,6 +508,7 @@ export class MainAction extends Action<PlayerBot> {
     override destroy(): void {
         super.destroy();
 
+        this._weaponUsed = undefined;
         this._primaryThreat = undefined;
         // @ts-expect-error destructor
         this._losTimer = undefined;

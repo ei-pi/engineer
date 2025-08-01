@@ -125,7 +125,11 @@ export class BotAttack extends Action<PlayerBot> {
                 this._chasePath.update(
                     me,
                     threatEnt,
-                    makePathCost(me, cwIsCloseRange ? RouteType.Safest : RouteType.Default)
+                    makePathCost(
+                        me,
+                        cwIsCloseRange ? RouteType.Safest : RouteType.Default,
+                        { mult: 1.25 }
+                    )
                 );
             } else {
                 this._chasePath.invalidate();

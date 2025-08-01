@@ -210,8 +210,12 @@ export class RetreatToCover extends Action<PlayerBot> {
                     return this.Done("No cover available");
                 }
 
-                // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-                this._path.computeToPos(me, this._coverArea!.center, makePathCost(me, RouteType.Retreat));
+                this._path.computeToPos(
+                    me,
+                    // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+                    this._coverArea!.center,
+                    makePathCost(me, RouteType.Retreat, { min: 4 })
+                );
             }
 
             this._path.update(me);
