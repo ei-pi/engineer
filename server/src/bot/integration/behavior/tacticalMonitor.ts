@@ -3,7 +3,7 @@ import { TFBuildingType } from "@common/definitions/tf/tfConstants";
 import { Geometry, Numeric } from "@common/utils/math";
 import { randomFloat } from "@common/utils/random";
 import { Action } from "../../core/action";
-import type { ActionResult, Behavior } from "../../core/behavior";
+import type { ActionResult } from "../../core/behavior";
 import { QueryResult } from "../../core/contextQuery";
 import { CountdownTimer } from "../../core/util/countdownTimer";
 import { PlayerBot } from "../playerBot";
@@ -12,12 +12,19 @@ import { ScenarioMonitor } from "./scenarioMonitor";
 import { WaitForOopSquadmate } from "./waitForOopSquadmate";
 
 export class TacticalMonitor extends Action<PlayerBot> {
-    protected _maintainTimer!: CountdownTimer;
+    protected _maintainTimer: CountdownTimer;
+    protected _c4CheckTimer: CountdownTimer;
 
-    protected _c4CheckTimer!: CountdownTimer;
+    constructor(actor: PlayerBot) {
+        super(actor);
 
-    protected monitorArmedC4(me: PlayerBot): void {
+        this._c4CheckTimer = new CountdownTimer(actor.game);
+        this._maintainTimer = new CountdownTimer(actor.game);
+    }
+
+    protected monitorArmedC4(): void {
         if (!this._c4CheckTimer.isElapsed()) return;
+        const me = this.actor;
 
         this._c4CheckTimer.start(randomFloat(300, 1e3));
         const c4s = [...me.getEntity().c4s];
@@ -59,40 +66,32 @@ export class TacticalMonitor extends Action<PlayerBot> {
         }
     }
 
-    override invokeOnStart(
-        me: PlayerBot,
-        behavior: Behavior<PlayerBot>,
-        priorAction?: Action<PlayerBot>,
-        buriedUnderMeAction?: Action<PlayerBot>
-    ): ActionResult<PlayerBot> {
-        this._c4CheckTimer = new CountdownTimer(me.game);
-        this._maintainTimer = new CountdownTimer(me.game);
-
-        return super.invokeOnStart(me, behavior, priorAction, buriedUnderMeAction);
-    }
-
     initialContainedAction(me: PlayerBot): Action<PlayerBot> | undefined {
-        return new ScenarioMonitor();
+        return new ScenarioMonitor(me);
     }
 
-    onStart(me: PlayerBot, priorAction?: Action<PlayerBot>): ActionResult<PlayerBot> {
+    onStart(priorAction?: Action<PlayerBot>): ActionResult<PlayerBot> {
         return this.Continue();
     }
 
-    update(me: PlayerBot, interval: number): ActionResult<PlayerBot> {
+    update(interval: number): ActionResult<PlayerBot> {
+        const me = this.actor;
         const intent = me.getIntentionInterface();
         const shouldRetreat = intent.shouldRetreat(me);
 
         const ent = me.getEntity();
         if (shouldRetreat === QueryResult.Yes) {
             return this.SuspendFor(
-                new RetreatToCover({
-                    hideFrom: me.getVisionInterface().getPrimaryThreat()?.lastKnownPosition,
-                    maxRange: 300,
-                    reason: PlayerBot.getStrength(ent) < 0.2
-                        ? RetreatReason.Urgency
-                        : RetreatReason.None
-                }),
+                new RetreatToCover(
+                    me,
+                    {
+                        hideFrom: me.getVisionInterface().getPrimaryThreat()?.lastKnownPosition,
+                        maxRange: 300,
+                        reason: PlayerBot.getStrength(ent) < 0.2
+                            ? RetreatReason.Urgency
+                            : RetreatReason.None
+                    }
+                ),
                 "Retreating…"
             );
         }
@@ -109,11 +108,11 @@ export class TacticalMonitor extends Action<PlayerBot> {
             // }
         }
 
-        this.monitorArmedC4(me);
+        this.monitorArmedC4();
         me.updateDelayedThreatNotices();
 
         if (me.getSquad()?.isLeader(me) && me.getSquad()?.shouldSquadLeaderWaitForFormation()) {
-            return this.SuspendFor(new WaitForOopSquadmate(), "Waiting for squadmates to get back in formation");
+            return this.SuspendFor(new WaitForOopSquadmate(me), "Waiting for squadmates to get back in formation");
         }
 
         return this.Continue();

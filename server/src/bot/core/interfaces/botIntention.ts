@@ -168,28 +168,27 @@ export class BotIntention extends BotComponent implements ContextualQuery {
 }
 
 // eslint-disable-next-line @typescript-eslint/explicit-function-return-type
-export function createIntentionInterface<Actor extends AbstractBot>(initialAction: new () => Action<Actor>) {
+export function createIntentionInterface<Actor extends AbstractBot>(initialAction: new (actor: Actor) => Action<Actor>) {
     return class __derived extends BotIntention {
-        declare readonly bot: Actor;
-
         protected _behavior: Behavior<Actor>;
 
         constructor(bot: Actor) {
             super(bot);
 
-            this._behavior = new Behavior(new initialAction(), "Default behavior");
+            this._behavior = new Behavior(new initialAction(bot), "Default behavior");
         }
 
         override firstContainedResponder(): EventPropagator | undefined { return this._behavior; }
         override nextContainedResponder(current: EventPropagator): EventPropagator | undefined { return undefined; }
 
         override reset(): void {
+            const actor = this._behavior.actor;
             this._behavior.destroy();
-            this._behavior = new Behavior(new initialAction(), "Default behavior");
+            this._behavior = new Behavior(new initialAction(actor), "Default behavior");
         }
 
         override update(): void {
-            this._behavior.update(this.bot, this.getUpdateInterval());
+            this._behavior.update(this.getUpdateInterval());
         }
 
         override destroy(): void {

@@ -113,7 +113,7 @@ export class Behavior<Actor> extends BotEventPropagator implements ContextualQue
     [isContextQuery] = true;
 
     action: Action<Actor> | undefined;
-    me: Actor | undefined;
+    readonly actor: Actor;
 
     protected readonly deadActions: Array<Action<Actor>> = [];
 
@@ -127,13 +127,12 @@ export class Behavior<Actor> extends BotEventPropagator implements ContextualQue
         super();
 
         this.action = initialAction;
-        this.me = undefined;
+        this.actor = initialAction.actor;
     }
 
     reset(action?: Action<Actor>): void {
-        if (this.me !== undefined && this.action !== undefined) {
-            this.action.invokeOnEnd(this.me, this);
-            this.me = undefined;
+        if (this.actor !== undefined && this.action !== undefined) {
+            this.action.invokeOnEnd(this);
         }
 
         let bottomAction: Action<Actor> | undefined;
@@ -152,11 +151,10 @@ export class Behavior<Actor> extends BotEventPropagator implements ContextualQue
     /**
      * Execute this behavior's logic, delegating to its internal action tree
      */
-    update(actor?: Actor, interval = 0): void {
-        if (actor === undefined || this.action === undefined) return;
+    update(interval = 0): void {
+        if (this.action === undefined) return;
 
-        this.me = actor;
-        this.action = this.action.applyResult(actor, this, this.action.invokeUpdate(actor, this, interval));
+        this.action = this.action.applyResult(this, this.action.invokeUpdate(this, interval));
         deleteAndDestroy(this.deadActions);
     }
 
@@ -165,10 +163,10 @@ export class Behavior<Actor> extends BotEventPropagator implements ContextualQue
      * call {@linkcode resume()} to let the system know its internal state may
      * be out of date.
      */
-    resume(actor: Actor): void {
-        if (actor === undefined || this.action === undefined) return;
+    resume(): void {
+        if (this.action === undefined) return;
 
-        this.action = this.action.applyResult(actor, this, this.action.onResume(actor, undefined));
+        this.action = this.action.applyResult(this, this.action.onResume(undefined));
     }
 
     /**
@@ -357,9 +355,10 @@ export class Behavior<Actor> extends BotEventPropagator implements ContextualQue
     }
 
     destroy(): void {
-        if (this.me !== undefined && this.action !== undefined) {
-            this.action.invokeOnEnd(this.me, this);
-            this.me = undefined;
+        if (this.actor !== undefined && this.action !== undefined) {
+            this.action.invokeOnEnd(this);
+            // @ts-expect-error destructor
+            this.actor = undefined;
         }
 
         let bottomAction: Action<Actor> | undefined;
@@ -371,7 +370,8 @@ export class Behavior<Actor> extends BotEventPropagator implements ContextualQue
 
         deleteAndDestroy(this.deadActions);
 
-        this.me = undefined;
+        // @ts-expect-error destructor
+        this.actor = undefined;
         this.action = undefined;
     }
 }

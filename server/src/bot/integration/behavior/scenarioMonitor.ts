@@ -12,9 +12,9 @@ export class ScenarioMonitor extends Action<PlayerBot> {
 
     private desiredScenarioAndClassAction(me: PlayerBot): Action<PlayerBot> {
         if (me.isInASquad()) {
-            return new SquadAttack();
+            return new SquadAttack(me);
         }
 
-        return new SeekAndDestroy();
+        return new SeekAndDestroy(me);
     }
 }

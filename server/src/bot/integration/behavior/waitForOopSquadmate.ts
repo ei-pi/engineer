@@ -1,35 +1,30 @@
 import { Action } from "../../core/action";
-import type { ActionResult, Behavior } from "../../core/behavior";
+import type { ActionResult } from "../../core/behavior";
 import { CountdownTimer } from "../../core/util/countdownTimer";
 import type { PlayerBot } from "../playerBot";
 
 export class WaitForOopSquadmate extends Action<PlayerBot> {
-    protected _waitTimer!: CountdownTimer;
+    protected _waitTimer: CountdownTimer;
 
-    override invokeOnStart(
-        me: PlayerBot,
-        behavior: Behavior<PlayerBot>,
-        priorAction?: Action<PlayerBot>,
-        buriedUnderMeAction?: Action<PlayerBot>
-    ): ActionResult<PlayerBot> {
-        this._waitTimer = new CountdownTimer(me.game);
+    constructor(actor: PlayerBot) {
+        super(actor);
 
-        return super.invokeOnStart(me, behavior, priorAction, buriedUnderMeAction);
+        this._waitTimer = new CountdownTimer(actor.game);
     }
 
-    override onStart(me: PlayerBot, priorAction?: Action<PlayerBot>): ActionResult<PlayerBot> {
+    override onStart(priorAction?: Action<PlayerBot>): ActionResult<PlayerBot> {
         this._waitTimer.start(2e3);
         return this.Continue();
     }
 
-    override update(me: PlayerBot, interval: number): ActionResult<PlayerBot> {
+    override update(interval: number): ActionResult<PlayerBot> {
         if (this._waitTimer.isElapsed()) {
             return this.Done("Timeout");
         }
 
-        const squad = me.getSquad();
+        const squad = this.actor.getSquad();
 
-        if (!squad?.isLeader(me)) {
+        if (!squad?.isLeader(this.actor)) {
             return this.Done("No squad");
         }
 

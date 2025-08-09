@@ -3,38 +3,37 @@ import { makePathCost } from "@nav/path/functors";
 import { PathFollower } from "@nav/path/pathFollow";
 import { RouteType } from "@nav/pathfind";
 import { Action } from "../../core/action";
-import type { ActionResult, Behavior, EventDesiredResult } from "../../core/behavior";
+import type { ActionResult, EventDesiredResult } from "../../core/behavior";
 import type { AbstractBot } from "../../core/bot";
 import { QueryResult } from "../../core/contextQuery";
+import { nb_squad_radius } from "../../core/debugControl";
 import type { GameplayEntity } from "../../core/knownEntity";
 import { CountdownTimer } from "../../core/util/countdownTimer";
 import type { PlayerBot } from "../playerBot";
-import { nb_squad_radius } from "../../core/debugControl";
 
 export class SquadAttack extends Action<PlayerBot> {
     protected _victim: GameplayEntity | undefined;
-    protected _victimConsider!: CountdownTimer;
-    protected _path!: PathFollower;
-    protected _chasePath!: ChasePath;
+    protected _victimConsider: CountdownTimer;
+    protected _path: PathFollower;
+    protected _chasePath: ChasePath;
 
-    override invokeOnStart(
-        me: PlayerBot,
-        behavior: Behavior<PlayerBot>,
-        priorAction?: Action<PlayerBot>,
-        buriedUnderMeAction?: Action<PlayerBot>
-    ): ActionResult<PlayerBot> {
-        this._victimConsider = new CountdownTimer(me.game);
-        this._path = new PathFollower(me.game.map.navMesh);
-        this._chasePath = new ChasePath(me.game.map.navMesh);
-        return super.invokeOnStart(me, behavior, priorAction, buriedUnderMeAction);
+    constructor(actor: PlayerBot) {
+        super(actor);
+
+        this._victimConsider = new CountdownTimer(actor.game);
+        this._path = new PathFollower(actor.game.map.navMesh);
+        this._chasePath = new ChasePath(actor.game.map.navMesh);
+        this._victim = undefined;
     }
 
-    override onStart(me: PlayerBot, priorAction?: Action<PlayerBot>): ActionResult<PlayerBot> {
+    override onStart(priorAction?: Action<PlayerBot>): ActionResult<PlayerBot> {
         this._victim = undefined;
         return this.Continue();
     }
 
-    override update(me: PlayerBot, interval: number): ActionResult<PlayerBot> {
+    override update(interval: number): ActionResult<PlayerBot> {
+        const me = this.actor;
+
         if (!me.isInASquad()) {
             return this.Done("Not in a squad");
         }
@@ -96,12 +95,12 @@ export class SquadAttack extends Action<PlayerBot> {
         return leader;
     }
 
-    override onResume(me: PlayerBot, interruptingAction?: Action<PlayerBot>): ActionResult<PlayerBot> {
+    override onResume(interruptingAction?: Action<PlayerBot>): ActionResult<PlayerBot> {
         this._path.invalidate();
         return this.Continue();
     }
 
-    override invokeStuck(me: PlayerBot): EventDesiredResult<PlayerBot> {
+    override invokeStuck(): EventDesiredResult<PlayerBot> {
         this._path.invalidate();
         return this.tryContinue();
     }

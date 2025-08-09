@@ -67,19 +67,15 @@ export abstract class Action<Actor> extends BotEventPropagator implements Contex
      */
     protected _eventResult: EventDesiredResult<Actor> = this.tryContinue(EventResultPriorityType.None);
 
-    /**
-     * Only valid after {@link onStart()}
-     */
-    _actor: Actor | undefined;
-    get actor(): Actor | undefined { return this._actor; }
+    readonly actor: Actor;
 
     isStarted = false;
     isSuspended = false;
 
-    constructor() {
+    constructor(actor: Actor) {
         super();
 
-        this._actor = undefined;
+        this.actor = actor;
         this._buriedUnderMe = undefined;
         this._coveringMe = undefined;
     }
@@ -99,7 +95,7 @@ export abstract class Action<Actor> extends BotEventPropagator implements Contex
         return false;
     }
 
-    applyResult(me: Actor, behavior: Behavior<Actor>, result: ActionResult<Actor>): Action<Actor> | undefined {
+    applyResult(behavior: Behavior<Actor>, result: ActionResult<Actor>): Action<Actor> | undefined {
         const newAction = result.action;
 
         switch (result.type) {
@@ -117,9 +113,9 @@ export abstract class Action<Actor> extends BotEventPropagator implements Contex
                 }
 
                 // we're done, start the new action
-                this.invokeOnEnd(me, behavior, newAction);
+                this.invokeOnEnd(behavior, newAction);
 
-                const startResult = newAction.invokeOnStart(me, behavior, this, this._buriedUnderMe);
+                const startResult = newAction.invokeOnStart(behavior, this, this._buriedUnderMe);
 
                 // discard ourselves
                 if (this !== newAction) {
@@ -127,7 +123,7 @@ export abstract class Action<Actor> extends BotEventPropagator implements Contex
                 }
 
                 // apply result of starting new action
-                return newAction.applyResult(me, behavior, startResult);
+                return newAction.applyResult(behavior, startResult);
             }
             // suspend ourselves for the new action, covering it in the stack
             case ActionResultType.SuspendFor: {
@@ -149,17 +145,17 @@ export abstract class Action<Actor> extends BotEventPropagator implements Contex
                 }
 
                 // suspend the action we just covered up
-                topAction = topAction.invokeOnSuspend(me, behavior, newAction);
+                topAction = topAction.invokeOnSuspend(behavior, newAction);
 
-                const startResult = newAction.invokeOnStart(me, behavior, topAction, topAction);
+                const startResult = newAction.invokeOnStart(behavior, topAction, topAction);
 
-                return newAction?.applyResult(me, behavior, startResult);
+                return newAction?.applyResult(behavior, startResult);
             }
             // resume an action we had previously interrupted
             case ActionResultType.Done: {
                 const resumedAction = this._buriedUnderMe;
 
-                this.invokeOnEnd(me, behavior, resumedAction);
+                this.invokeOnEnd(behavior, resumedAction);
 
                 if (nb_debug_behavior) {
                     Logger.log(
@@ -172,10 +168,10 @@ export abstract class Action<Actor> extends BotEventPropagator implements Contex
                     return;
                 }
 
-                const resumeResult = resumedAction.invokeOnResume(me, behavior, this);
+                const resumeResult = resumedAction.invokeOnResume(behavior, this);
                 behavior.removeAction(this);
 
-                return resumedAction.applyResult(me, behavior, resumeResult);
+                return resumedAction.applyResult(behavior, resumeResult);
             }
             case ActionResultType.Continue:
             case ActionResultType.Sustain:
@@ -191,15 +187,15 @@ export abstract class Action<Actor> extends BotEventPropagator implements Contex
      * which can cause an immediate transition, another {@linkcode onStart()}, etc.
      * An Action can count on each {@linkcode onStart()} being followed (eventually) with an {@linkcode onEnd()}.
      */
-    onStart(me: Actor, priorAction?: Action<Actor>): ActionResult<Actor> { return this.Continue(); }
+    onStart(priorAction?: Action<Actor>): ActionResult<Actor> { return this.Continue(); }
 
-    onSuspend(me: Actor, interruptingAction?: Action<Actor>): ActionResult<Actor> { return this.Continue(); }
-    onResume(me: Actor, interruptingAction?: Action<Actor>): ActionResult<Actor> { return this.Continue(); }
+    onSuspend(interruptingAction?: Action<Actor>): ActionResult<Actor> { return this.Continue(); }
+    onResume(interruptingAction?: Action<Actor>): ActionResult<Actor> { return this.Continue(); }
 
     /**
      * Invoked when the action is ended for any reason
      */
-    onEnd(me: Actor, nextAction?: Action<Actor>): void { /* does nothing by default */ }
+    onEnd(nextAction?: Action<Actor>): void { /* does nothing by default */ }
 
     Continue(): ActionResult<Actor> {
         return new ActionResult(ActionResultType.Continue);
@@ -250,7 +246,7 @@ export abstract class Action<Actor> extends BotEventPropagator implements Contex
      * Do the work of the Action. It is possible for {@linkcode update} to not be
      * called between a given {@linkcode onStart}/{@linkcode onEnd} pair due to immediate transitions.
      */
-    update(me: Actor, interval: number): ActionResult<Actor> { return this.Continue(); }
+    update(interval: number): ActionResult<Actor> { return this.Continue(); }
 
     // #region ContextualQuery forwards
     shouldPickUp(me: AbstractBot, item: Loot): QueryResult {
@@ -293,26 +289,26 @@ export abstract class Action<Actor> extends BotEventPropagator implements Contex
     // oh my fucking god
     /* eslint-disable @stylistic/no-multi-spaces */
 
-    invokeMoveToSuccess(me: Actor, path: Path):                              EventDesiredResult<Actor> { return this.tryContinue(); }
-    invokeMoveToFailure(me: Actor, path: Path, reason: MoveToFailureReason): EventDesiredResult<Actor> { return this.tryContinue(); }
-    invokeStuck(me: Actor):                                                  EventDesiredResult<Actor> { return this.tryContinue(); }
-    invokeUnStuck(me: Actor):                                                EventDesiredResult<Actor> { return this.tryContinue(); }
-    invokeIgnite(me: Actor):                                                 EventDesiredResult<Actor> { return this.tryContinue(); }
-    invokeInjured(me: Actor, info: PlayerDamageEvent):                       EventDesiredResult<Actor> { return this.tryContinue(); }
-    invokeKilled(me: Actor, info: PlayerDeathEvent):                         EventDesiredResult<Actor> { return this.tryContinue(); }
-    invokeOtherKilled(me: Actor, victim: Player, info: PlayerDeathEvent):    EventDesiredResult<Actor> { return this.tryContinue(); }
-    invokeSight(me: Actor, subject: GameplayEntity):                         EventDesiredResult<Actor> { return this.tryContinue(); }
-    invokeLostSight(me: Actor, subject: GameplayEntity):                     EventDesiredResult<Actor> { return this.tryContinue(); }
-    invokeWeaponFired(me: Actor, whoFired: Player, weapon: InventoryItem):   EventDesiredResult<Actor> { return this.tryContinue(); }
-    invokeNavAreaChanged(me: Actor, newArea?: NavArea, oldArea?: NavArea):   EventDesiredResult<Actor> { return this.tryContinue(); }
-    invokePickUp(me: Actor, item: Loot):                                     EventDesiredResult<Actor> { return this.tryContinue(); }
-    invokeDrop(me: Actor, item: Loot):                                       EventDesiredResult<Actor> { return this.tryContinue(); }
-    invokeCommandAttack(me: Actor, victim: GameplayEntity):                  EventDesiredResult<Actor> { return this.tryContinue(); }
-    invokeCommandApproach(me: Actor, pos: Vector, range?: number):           EventDesiredResult<Actor> { return this.tryContinue(); }
-    invokeCommandRetreat(me: Actor, threat: GameplayEntity, range?: number): EventDesiredResult<Actor> { return this.tryContinue(); }
-    invokeCommandPause(me: Actor, duration?: number):                        EventDesiredResult<Actor> { return this.tryContinue(); }
-    invokeCommandResume(me: Actor):                                          EventDesiredResult<Actor> { return this.tryContinue(); }
-    invokeCommandString(me: Actor, command: string):                         EventDesiredResult<Actor> { return this.tryContinue(); }
+    invokeMoveToSuccess(path: Path):                              EventDesiredResult<Actor> { return this.tryContinue(); }
+    invokeMoveToFailure(path: Path, reason: MoveToFailureReason): EventDesiredResult<Actor> { return this.tryContinue(); }
+    invokeStuck():                                                EventDesiredResult<Actor> { return this.tryContinue(); }
+    invokeUnStuck():                                              EventDesiredResult<Actor> { return this.tryContinue(); }
+    invokeIgnite():                                               EventDesiredResult<Actor> { return this.tryContinue(); }
+    invokeInjured(info: PlayerDamageEvent):                       EventDesiredResult<Actor> { return this.tryContinue(); }
+    invokeKilled(info: PlayerDeathEvent):                         EventDesiredResult<Actor> { return this.tryContinue(); }
+    invokeOtherKilled(victim: Player, info: PlayerDeathEvent):    EventDesiredResult<Actor> { return this.tryContinue(); }
+    invokeSight(subject: GameplayEntity):                         EventDesiredResult<Actor> { return this.tryContinue(); }
+    invokeLostSight(subject: GameplayEntity):                     EventDesiredResult<Actor> { return this.tryContinue(); }
+    invokeWeaponFired(whoFired: Player, weapon: InventoryItem):   EventDesiredResult<Actor> { return this.tryContinue(); }
+    invokeNavAreaChanged(newArea?: NavArea, oldArea?: NavArea):   EventDesiredResult<Actor> { return this.tryContinue(); }
+    invokePickUp(item: Loot):                                     EventDesiredResult<Actor> { return this.tryContinue(); }
+    invokeDrop(item: Loot):                                       EventDesiredResult<Actor> { return this.tryContinue(); }
+    invokeCommandAttack(victim: GameplayEntity):                  EventDesiredResult<Actor> { return this.tryContinue(); }
+    invokeCommandApproach(pos: Vector, range?: number):           EventDesiredResult<Actor> { return this.tryContinue(); }
+    invokeCommandRetreat(threat: GameplayEntity, range?: number): EventDesiredResult<Actor> { return this.tryContinue(); }
+    invokeCommandPause(duration?: number):                        EventDesiredResult<Actor> { return this.tryContinue(); }
+    invokeCommandResume():                                        EventDesiredResult<Actor> { return this.tryContinue(); }
+    invokeCommandString(command: string):                         EventDesiredResult<Actor> { return this.tryContinue(); }
 
     /* eslint-enable @stylistic/no-multi-spaces */
 
@@ -322,9 +318,8 @@ export abstract class Action<Actor> extends BotEventPropagator implements Contex
         The methods below do the bookkeeping of each event, propagate the activity through the hierarchy,
         and invoke the virtual event for each.
     */
-    invokeOnStart(me: Actor, behavior: Behavior<Actor>, priorAction?: Action<Actor>, buriedUnderMeAction?: Action<Actor>): ActionResult<Actor> {
+    invokeOnStart(behavior: Behavior<Actor>, priorAction?: Action<Actor>, buriedUnderMeAction?: Action<Actor>): ActionResult<Actor> {
         this.isStarted = true;
-        this._actor = me;
         this.behavior = behavior;
 
         // maintain parent/child relationship during transitions
@@ -348,16 +343,16 @@ export abstract class Action<Actor> extends BotEventPropagator implements Contex
         // everything covering it when it ended (which happens before we start)
         this._coveringMe = undefined;
 
-        this.child = this.initialContainedAction(me);
+        this.child = this.initialContainedAction(this.actor);
         if (this.child) {
             this.child.parent = this;
-            this.child = this.child.applyResult(me, behavior, this.ChangeTo(this.child, "Starting child action"));
+            this.child = this.child.applyResult(behavior, this.ChangeTo(this.child, "Starting child action"));
         }
 
-        return this.onStart(me, priorAction);
+        return this.onStart(priorAction);
     }
 
-    invokeUpdate(me: Actor, behavior: Behavior<Actor>, interval: number): ActionResult<Actor> {
+    invokeUpdate(behavior: Behavior<Actor>, interval: number): ActionResult<Actor> {
         // prevent any pending events from triggering an out-of-scope action
         if (this.isOutOfScope()) {
             return this.Done("Out of scope");
@@ -375,13 +370,13 @@ export abstract class Action<Actor> extends BotEventPropagator implements Contex
 
         // update children first since they have the most specific behavior
         if (this.child !== undefined) {
-            this.child = this.child.applyResult(me, behavior, this.child.invokeUpdate(me, behavior, interval));
+            this.child = this.child.applyResult(behavior, this.child.invokeUpdate(behavior, interval));
         }
 
-        return this.update(me, interval);
+        return this.update(interval);
     }
 
-    invokeOnEnd(me: Actor, behavior: Behavior<Actor>, nextAction?: Action<Actor>): void {
+    invokeOnEnd(behavior: Behavior<Actor>, nextAction?: Action<Actor>): void {
         if (!this.isStarted) {
             return;
         }
@@ -394,25 +389,25 @@ export abstract class Action<Actor> extends BotEventPropagator implements Contex
 
         for (; child !== undefined; child = next) {
             next = child._buriedUnderMe;
-            child.invokeOnEnd(me, behavior, nextAction);
+            child.invokeOnEnd(behavior, nextAction);
         }
 
-        this.onEnd(me, nextAction);
+        this.onEnd(nextAction);
 
-        this._coveringMe?.invokeOnEnd(me, behavior, nextAction);
+        this._coveringMe?.invokeOnEnd(behavior, nextAction);
     }
 
-    invokeOnSuspend(me: Actor, behavior: Behavior<Actor>, interruptingAction?: Action<Actor>): Action<Actor> | undefined {
+    invokeOnSuspend(behavior: Behavior<Actor>, interruptingAction?: Action<Actor>): Action<Actor> | undefined {
         if (this.child !== undefined) {
-            this.child = this.child.invokeOnSuspend(me, behavior, interruptingAction);
+            this.child = this.child.invokeOnSuspend(behavior, interruptingAction);
         }
 
         this.isSuspended = true;
-        const result = this.onSuspend(me, interruptingAction);
+        const result = this.onSuspend(interruptingAction);
 
         if (result.isDone()) {
             // replace ourselves instead of suspending
-            this.invokeOnEnd(me, behavior);
+            this.invokeOnEnd(behavior);
 
             const buried = this.buriedUnderMe;
             behavior.removeAction(this);
@@ -422,7 +417,7 @@ export abstract class Action<Actor> extends BotEventPropagator implements Contex
         return this;
     }
 
-    invokeOnResume(me: Actor, behavior: Behavior<Actor>, interruptingAction?: Action<Actor>): ActionResult<Actor> {
+    invokeOnResume(behavior: Behavior<Actor>, interruptingAction?: Action<Actor>): ActionResult<Actor> {
         if (!this.isSuspended // not suspended to start with
             || this._eventResult.isRequestingChange() // not actually being resumed, change pending from prior event
         ) {
@@ -438,10 +433,10 @@ export abstract class Action<Actor> extends BotEventPropagator implements Contex
         }
 
         if (this.child !== undefined) {
-            this.child = this.child.applyResult(me, behavior, this.child.invokeOnResume(me, behavior, interruptingAction));
+            this.child = this.child.applyResult(behavior, this.child.invokeOnResume(behavior, interruptingAction));
         }
 
-        return this.onResume(me, interruptingAction);
+        return this.onResume(interruptingAction);
     }
 
     processPendingEvents(): ActionResult<Actor> {
@@ -539,15 +534,14 @@ const makeEventDelegator = <K extends EventNames>(eventName: K) => {
 
     return function<Actor>(this: Action<Actor>, ...args: Parameters<Action<Actor>[K]>): void {
         if (!this.isStarted) return;
-        ASSERT(this._actor !== undefined);
 
         let action: Action<Actor> | undefined = this;
         let result: EventDesiredResult<Actor>;
 
         do {
             result = (
-                action[transitionName] as (me: Actor, ...args: Parameters<Action<Actor>[K]>) => EventDesiredResult<Actor>
-            )(this._actor, ...args);
+                action[transitionName] as (...args: Parameters<Action<Actor>[K]>) => EventDesiredResult<Actor>
+            )(...args);
             if (!result.isContinue()) break;
 
             action = action._buriedUnderMe;

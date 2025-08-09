@@ -11,16 +11,16 @@ import { NavDirType } from "@nav/direction";
 import type { GunItem } from "../../../inventory/gunItem";
 import type { Player } from "../../../objects/player";
 import { Action } from "../../core/action";
-import { EventResultPriorityType, type ActionResult, type Behavior, type EventDesiredResult } from "../../core/behavior";
+import { EventResultPriorityType, type ActionResult, type EventDesiredResult } from "../../core/behavior";
 import type { AbstractBot } from "../../core/bot";
 import { QueryResult } from "../../core/contextQuery";
+import { nb_debug_path } from "../../core/debugControl";
 import type { PlayerDamageEvent, PlayerDeathEvent } from "../../core/interfaces/botEventPropagator";
 import type { GameplayEntity, KnownEntity } from "../../core/knownEntity";
 import { CountdownTimer } from "../../core/util/countdownTimer";
 import { Difficulty, type PlayerBot } from "../playerBot";
 import { BotDead } from "./botDead";
 import { TacticalMonitor } from "./tacticalMonitor";
-import { nb_debug_path } from "../../core/debugControl";
 
 export class MainAction extends Action<PlayerBot> {
     protected _aimErrorRadius: number;
@@ -40,16 +40,16 @@ export class MainAction extends Action<PlayerBot> {
     protected _primaryThreat: KnownEntity | undefined;
 
     protected _weaponUsed?: GunItem;
-    protected _losTimer!: CountdownTimer;
-    protected _nextAttack!: CountdownTimer;
+    protected _losTimer: CountdownTimer;
+    protected _nextAttack: CountdownTimer;
 
     protected _dodgeDirection: NavDirType;
-    protected _dodgeReevaluate!: CountdownTimer;
+    protected _dodgeReevaluate: CountdownTimer;
 
-    override initialContainedAction(me: PlayerBot): Action<PlayerBot> | undefined { return new TacticalMonitor(); }
+    override initialContainedAction(me: PlayerBot): Action<PlayerBot> | undefined { return new TacticalMonitor(me); }
 
-    constructor() {
-        super();
+    constructor(actor: PlayerBot) {
+        super(actor);
 
         this._aimErrorRadius = 0;
         this._aimErrorAngle = 0;
@@ -60,19 +60,23 @@ export class MainAction extends Action<PlayerBot> {
         this._lastTouchTime = 0;
         this._primaryThreat = undefined;
         this._dodgeDirection = NavDirType.NumDirections;
+
+        this._losTimer = new CountdownTimer(actor.game);
+        this._nextAttack = new CountdownTimer(actor.game);
+        this._dodgeReevaluate = new CountdownTimer(actor.game);
     }
 
-    override invokeKilled(me: PlayerBot, info: PlayerDeathEvent): EventDesiredResult<PlayerBot> {
-        return this.tryChangeTo(new BotDead(), EventResultPriorityType.Critical, "I died!");
+    override invokeKilled(info: PlayerDeathEvent): EventDesiredResult<PlayerBot> {
+        return this.tryChangeTo(new BotDead(this.actor), EventResultPriorityType.Critical, "I died!");
     }
 
-    override invokeInjured(me: PlayerBot, info: PlayerDamageEvent): EventDesiredResult<PlayerBot> {
-        me.getVisionInterface().addKnownEntity(info.player);
+    override invokeInjured(info: PlayerDamageEvent): EventDesiredResult<PlayerBot> {
+        this.actor.getVisionInterface().addKnownEntity(info.player);
 
         return this.tryContinue();
     }
 
-    override invokeStuck(me: PlayerBot): EventDesiredResult<PlayerBot> {
+    override invokeStuck(): EventDesiredResult<PlayerBot> {
         // wtf? no?
         // if (
         //     this._lastTouch !== undefined
@@ -80,6 +84,8 @@ export class MainAction extends Action<PlayerBot> {
         // ) {
         //     this._lastTouch.damage({ amount: this._lastTouch.health * 4 });
         // }
+
+        const me = this.actor;
 
         if (nb_debug_path) {
             const myPos = me.getPosition();
@@ -104,24 +110,16 @@ export class MainAction extends Action<PlayerBot> {
         return this.tryContinue();
     }
 
-    override invokeOtherKilled(me: PlayerBot, victim: Player, info: PlayerDeathEvent): EventDesiredResult<PlayerBot> {
+    override invokeOtherKilled(victim: Player, info: PlayerDeathEvent): EventDesiredResult<PlayerBot> {
         // make sure we forget about this guy
-        me.getVisionInterface().forgetEntity(victim);
+        this.actor.getVisionInterface().forgetEntity(victim);
 
         // try to avenge squadmates?
 
         return this.tryContinue();
     }
 
-    override invokeOnStart(me: PlayerBot, behavior: Behavior<PlayerBot>, priorAction?: Action<PlayerBot>, buriedUnderMeAction?: Action<PlayerBot>): ActionResult<PlayerBot> {
-        this._losTimer = new CountdownTimer(me.game);
-        this._nextAttack = new CountdownTimer(me.game);
-        this._dodgeReevaluate = new CountdownTimer(me.game);
-
-        return super.invokeOnStart(me, behavior, priorAction, buriedUnderMeAction);
-    }
-
-    override onStart(me: PlayerBot, priorAction?: Action<PlayerBot>): ActionResult<PlayerBot> {
+    override onStart(priorAction?: Action<PlayerBot>): ActionResult<PlayerBot> {
         this._lastTouch = undefined;
         this._lastTouchTime = 0;
         this._aimErrorRadius = 0;
@@ -130,14 +128,15 @@ export class MainAction extends Action<PlayerBot> {
         this._lastAngle = 0;
         this._isWaitingForFullReload = false;
 
-        if (me.getEntity().dead) {
-            return this.ChangeTo(new BotDead(), "I'm actually dead");
+        if (this.actor.getEntity().dead) {
+            return this.ChangeTo(new BotDead(this.actor), "I'm actually dead");
         }
 
         return this.Continue();
     }
 
-    override update(me: PlayerBot, interval: number): ActionResult<PlayerBot> {
+    override update(interval: number): ActionResult<PlayerBot> {
+        const me = this.actor;
         const ent = me.getEntity();
         const deltaAng = ent.rotation - this._lastAngle;
         this._turnRate = Math.abs(deltaAng / (interval + 1e-4));

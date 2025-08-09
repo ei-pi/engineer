@@ -13,13 +13,13 @@ import { PathFollower } from "@nav/path/pathFollow";
 import { RouteType, searchSurroundingAreas, SearchSurroundingAreas } from "@nav/pathfind";
 import type { TFBuildingForType } from "../../../objects/tfBuilding";
 import { Action } from "../../core/action";
-import type { ActionResult, Behavior, EventDesiredResult } from "../../core/behavior";
+import type { ActionResult } from "../../core/behavior";
 import type { AbstractBot } from "../../core/bot";
 import { QueryResult } from "../../core/contextQuery";
+import { default_cover_wait_time } from "../../core/debugControl";
 import { CountdownTimer } from "../../core/util/countdownTimer";
 import { type PlayerBot } from "../playerBot";
 import type { PlayerVision } from "../playerVision";
-import { default_cover_wait_time } from "../../core/debugControl";
 
 export const enum RetreatReason {
     /**
@@ -44,15 +44,16 @@ export class RetreatToCover extends Action<PlayerBot> {
     reason: RetreatReason;
     hideFrom?: Vector;
 
-    _path!: PathFollower;
-    _repathTimer!: CountdownTimer;
+    _path: PathFollower;
+    _repathTimer: CountdownTimer;
 
     _coverArea?: NavArea;
-    _waitInCoverTimer!: CountdownTimer;
+    _waitInCoverTimer: CountdownTimer;
 
     _didReload = false;
 
     constructor(
+        actor: PlayerBot,
         {
             hideDuration,
             changeToWhenCovered,
@@ -67,32 +68,23 @@ export class RetreatToCover extends Action<PlayerBot> {
             hideFrom?: Vector
         } = {}
     ) {
-        super();
+        super(actor);
 
         this.hideDuration = hideDuration ?? -1;
         this.changeToWhenCovered = changeToWhenCovered;
         this.maxRange = maxRange ?? 92;
         this.reason = reason ?? RetreatReason.None;
         this.hideFrom = hideFrom;
+
+        this._path = new PathFollower(actor.game.map.navMesh);
+        this._repathTimer = new CountdownTimer(actor.game);
+        this._waitInCoverTimer = new CountdownTimer(actor.game);
     }
 
-    override invokeOnStart(
-        me: PlayerBot,
-        behavior: Behavior<PlayerBot>,
-        priorAction?: Action<PlayerBot>,
-        buriedUnderMeAction?: Action<PlayerBot>
-    ): ActionResult<PlayerBot> {
-        this._path = new PathFollower(me.game.map.navMesh);
-        this._repathTimer = new CountdownTimer(me.game);
-        this._waitInCoverTimer = new CountdownTimer(me.game);
+    override onStart(priorAction?: Action<PlayerBot>): ActionResult<PlayerBot> {
+        this._path.setMinLookaheadRange(this.actor.getDesiredPathLookaheadRange());
 
-        return super.invokeOnStart(me, behavior, priorAction, buriedUnderMeAction);
-    }
-
-    override onStart(me: PlayerBot, priorAction?: Action<PlayerBot>): ActionResult<PlayerBot> {
-        this._path.setMinLookaheadRange(me.getDesiredPathLookaheadRange());
-
-        if (!this.findNewCover(me, this.hideFrom)) {
+        if (!this.findNewCover(this.actor, this.hideFrom)) {
             return this.Done("No cover available");
         }
 
@@ -105,7 +97,8 @@ export class RetreatToCover extends Action<PlayerBot> {
         return this.Continue();
     }
 
-    override update(me: PlayerBot, interval: number): ActionResult<PlayerBot> {
+    override update(interval: number): ActionResult<PlayerBot> {
+        const me = this.actor;
         const ent = me.getEntity();
 
         if (ent.invulnerable) {
@@ -221,10 +214,6 @@ export class RetreatToCover extends Action<PlayerBot> {
         }
 
         return this.Continue();
-    }
-
-    override invokeStuck(me: PlayerBot): EventDesiredResult<PlayerBot> {
-        return this.tryContinue();
     }
 
     override shouldHurry(me: AbstractBot): QueryResult { return QueryResult.Yes; }

@@ -6,7 +6,7 @@ import { PathFollower } from "@nav/path/pathFollow";
 import { RetreatPath } from "@nav/path/retreatPath";
 import { RouteType } from "@nav/pathfind";
 import { Action } from "../../core/action";
-import type { ActionResult, Behavior } from "../../core/behavior";
+import type { ActionResult } from "../../core/behavior";
 import { QueryResult } from "../../core/contextQuery";
 import { LookAtPriorityType } from "../../core/interfaces/botBody";
 import { CountdownTimer } from "../../core/util/countdownTimer";
@@ -14,26 +14,22 @@ import { Difficulty, type PlayerBot } from "../playerBot";
 import { RetreatReason, RetreatToCover } from "./retreatToCover";
 
 export class BotAttack extends Action<PlayerBot> {
-    _path!: PathFollower;
-    _chasePath!: ChasePath;
-    _retreatPath!: RetreatPath;
-    _repathTimer!: CountdownTimer;
+    _path: PathFollower;
+    _chasePath: ChasePath;
+    _retreatPath: RetreatPath;
+    _repathTimer: CountdownTimer;
 
-    override invokeOnStart(
-        me: PlayerBot,
-        behavior: Behavior<PlayerBot>,
-        priorAction?: Action<PlayerBot>,
-        buriedUnderMeAction?: Action<PlayerBot>
-    ): ActionResult<PlayerBot> {
-        this._path = new PathFollower(me.game.map.navMesh);
-        this._chasePath = new ChasePath(me.game.map.navMesh, me.difficulty >= Difficulty.Normal);
-        this._retreatPath = new RetreatPath(me.game.map.navMesh);
-        this._repathTimer = new CountdownTimer(me.game);
+    constructor(actor: PlayerBot) {
+        super(actor);
 
-        return super.invokeOnStart(me, behavior, priorAction, buriedUnderMeAction);
+        this._path = new PathFollower(actor.game.map.navMesh);
+        this._chasePath = new ChasePath(actor.game.map.navMesh, actor.difficulty >= Difficulty.Normal);
+        this._retreatPath = new RetreatPath(actor.game.map.navMesh);
+        this._repathTimer = new CountdownTimer(actor.game);
     }
 
-    override update(me: PlayerBot, interval: number): ActionResult<PlayerBot> {
+    override update(interval: number): ActionResult<PlayerBot> {
+        const me = this.actor;
         const ent = me.getEntity();
         const threat = me.getVisionInterface().getPrimaryKnownThreat();
 
@@ -55,10 +51,13 @@ export class BotAttack extends Action<PlayerBot> {
         ) {
             if (me.getIntentionInterface().shouldRetreat(me) !== QueryResult.No) {
                 return this.SuspendFor(
-                    new RetreatToCover({
-                        hideFrom: me.getVisionInterface().getPrimaryKnownThreat()?.lastKnownPosition,
-                        reason: RetreatReason.Reload
-                    }),
+                    new RetreatToCover(
+                        me,
+                        {
+                            hideFrom: me.getVisionInterface().getPrimaryKnownThreat()?.lastKnownPosition,
+                            reason: RetreatReason.Reload
+                        }
+                    ),
                     "All our guns are empty! Retreating to cover to reload"
                 );
             }
