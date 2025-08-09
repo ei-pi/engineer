@@ -2,16 +2,16 @@ import { Geometry, Numeric } from "@common/utils/math";
 import { findAndRemove, type DoublyLinkedList } from "@common/utils/misc";
 import { randomFloat } from "@common/utils/random";
 import { Vec, type Vector } from "@common/utils/vector";
-import { IntervalTimer } from "../bot/core/util/intervalTimer";
+import { IntervalTimer } from "../bot/util/intervalTimer";
 import type { Obstacle } from "../objects/obstacle";
 import type { Player } from "../objects/player";
+import type { TimingHelper } from "../utils/timingHelper";
 import { ASSERT } from "./debug";
 import { NavCornerType, NavDirType, NavTraverseType, oppositeDirection, type NavCornerMap, type NavDirMap } from "./direction";
 import { Extent } from "./extent";
 import type { NavMesh } from "./navMesh";
 import type { NavNode } from "./navNode";
 import type { Deque } from "./pathfind";
-import type { TimingHelper } from "../utils/timingHelper";
 
 /**
  * Used to refer to areas' connections

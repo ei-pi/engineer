@@ -1,16 +1,16 @@
 import { Logger } from "@common/utils/logging";
 import { Geometry } from "@common/utils/math";
 import { Vec, type Vector } from "@common/utils/vector";
-import type { AbstractBot } from "../../bot/core/bot";
-import { nb_debug_path } from "../../bot/core/debugControl";
-import type { GameplayEntity } from "../../bot/core/knownEntity";
-import { CountdownTimer } from "../../bot/core/util/countdownTimer";
+import type { PlayerBot } from "../../bot/bot";
+import type { GameplayEntity } from "../../bot/knownEntity";
+import { CountdownTimer } from "../../bot/util/countdownTimer";
 import { ASSERT } from "../debug";
 import type { NavDirType } from "../direction";
 import type { NavArea } from "../navArea";
 import type { NavMesh } from "../navMesh";
 import { MoveToFailureReason, type PathCost } from "./path";
 import { PathFollower } from "./pathFollow";
+import { nb_debug_path } from "../../bot/debugControl";
 
 /**
  * Extension of a {@link PathFollower} that periodically recomputes itself
@@ -57,7 +57,7 @@ export class ChasePath extends PathFollower {
     /**
      * Try to cutoff our chase subject, knowing our relative positions and velocities
      */
-    predictSubjectPosition(bot: AbstractBot, subject: GameplayEntity): Vector {
+    predictSubjectPosition(bot: PlayerBot, subject: GameplayEntity): Vector {
         const mover = bot.getLocomotionInterface();
         const subjectPos = subject.position;
 
@@ -106,7 +106,7 @@ export class ChasePath extends PathFollower {
     /**
      * Return true if situation has changed enough to warrant recomputing the current path
      */
-    isRepathNeeded(bot: AbstractBot, subject: GameplayEntity): boolean {
+    isRepathNeeded(bot: PlayerBot, subject: GameplayEntity): boolean {
         // the closer we get, the more accurate we should be
         const to = Geometry.distance(subject.position, bot.getPosition());
 
@@ -124,7 +124,7 @@ export class ChasePath extends PathFollower {
     getLifetime(): number { return 0; /* infinite duration */ }
 
     override update(
-        bot: AbstractBot,
+        bot: PlayerBot,
         subject?: GameplayEntity,
         cost?: PathCost,
         predictedSubjectPos?: Vector
@@ -134,7 +134,7 @@ export class ChasePath extends PathFollower {
     }
 
     protected refreshPath(
-        bot: AbstractBot,
+        bot: PlayerBot,
         subject?: GameplayEntity,
         cost?: PathCost,
         predictedSubjectPos?: Vector
@@ -258,7 +258,7 @@ export class ChasePath extends PathFollower {
 
 export class DirectChasePath extends ChasePath {
     override update(
-        bot: AbstractBot,
+        bot: PlayerBot,
         subject?: GameplayEntity,
         cost?: PathCost,
         predictedSubjectPos?: Vector
@@ -276,7 +276,7 @@ export class DirectChasePath extends ChasePath {
         this.notifyVictim(bot, subject);
     }
 
-    notifyVictim(bot: AbstractBot, victim: GameplayEntity): void {
+    notifyVictim(bot: PlayerBot, victim: GameplayEntity): void {
         if (!victim.isPlayer) return;
 
         bot.manager.forPlayer(victim)?.onPursuedBy(bot);
@@ -285,7 +285,7 @@ export class DirectChasePath extends ChasePath {
     /**
      * If there is nothing between us and our victim, run directly at them
      */
-    tryDirectChase(bot: AbstractBot, victim: GameplayEntity): [pathClear: boolean, predictedPos: Vector | undefined] {
+    tryDirectChase(bot: PlayerBot, victim: GameplayEntity): [pathClear: boolean, predictedPos: Vector | undefined] {
         const leadVictimPos = this.predictSubjectPosition(bot, victim);
 
         const mover = bot.getLocomotionInterface();
@@ -304,7 +304,7 @@ export class DirectChasePath extends ChasePath {
         return [true, leadVictimPos];
     }
 
-    override isRepathNeeded(bot: AbstractBot, subject: GameplayEntity): boolean {
+    override isRepathNeeded(bot: PlayerBot, subject: GameplayEntity): boolean {
         return super.isRepathNeeded(bot, subject)
             || (
                 // our "charge straight at them!!!!" strat got us stuck somewhere… whoops
@@ -314,7 +314,7 @@ export class DirectChasePath extends ChasePath {
     }
 
     override computeAreaCrossing(
-        bot: AbstractBot,
+        bot: PlayerBot,
         from: NavArea,
         fromPos: Vector,
         to: NavArea,

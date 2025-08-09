@@ -3,14 +3,14 @@ import { Collision, Geometry } from "@common/utils/math";
 import { deleteAndDestroy, type DoublyLinkedList } from "@common/utils/misc";
 import { randomFloat } from "@common/utils/random";
 import { Vec, type Vector } from "@common/utils/vector";
-import type { AbstractBot } from "../../bot/core/bot";
-import { nb_debug_path } from "../../bot/core/debugControl";
-import type { BotLocomotion } from "../../bot/core/interfaces/botLocomotion";
-import type { GameplayEntity } from "../../bot/core/knownEntity";
-import { CountdownTimer } from "../../bot/core/util/countdownTimer";
+import type { PlayerBot } from "../../bot/bot";
+import { nb_debug_path } from "../../bot/debugControl";
+import type { GameplayEntity } from "../../bot/knownEntity";
+import { CountdownTimer } from "../../bot/util/countdownTimer";
 import { NavArea } from "../navArea";
 import type { NavMesh } from "../navMesh";
 import { PathFollower } from "./pathFollow";
+import type { BotLocomotion } from "../../bot/interfaces/botLocomotion";
 
 /**
  * Extension of a {@link PathFollower} for moving away from a threat,
@@ -31,7 +31,7 @@ export class RetreatPath extends PathFollower {
         this._threatPos = Vec.create(0, 0);
     }
 
-    override update(bot: AbstractBot, threat?: GameplayEntity, range = Infinity): void {
+    override update(bot: PlayerBot, threat?: GameplayEntity, range = Infinity): void {
         if (threat === undefined) return;
 
         if (threat !== this._threat) {
@@ -55,7 +55,7 @@ export class RetreatPath extends PathFollower {
         super.invalidate();
     }
 
-    protected refreshPath(bot: AbstractBot, threat?: GameplayEntity, range = Infinity): void {
+    protected refreshPath(bot: PlayerBot, threat?: GameplayEntity, range = Infinity): void {
         if (threat === undefined) {
             if (nb_debug_path) {
                 Logger.log(`${this.navMesh.map.game.now} Bot #${bot.id}: Retreat::refreshPath failed: No threat.`);
@@ -111,13 +111,13 @@ export class RetreatPath extends PathFollower {
 
 // basically copy the logic for regular pathing, but flip it
 class RetreatPathBuilder {
-    protected readonly _me: AbstractBot;
+    protected readonly _me: PlayerBot;
     protected readonly _mover: BotLocomotion;
     protected readonly _threat: GameplayEntity;
     protected readonly _range: number;
 
     constructor(
-        me: AbstractBot,
+        me: PlayerBot,
         threat: GameplayEntity,
         range = 46
     ) {

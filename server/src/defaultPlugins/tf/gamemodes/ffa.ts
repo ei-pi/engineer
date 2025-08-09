@@ -3,11 +3,12 @@ import { Skins } from "@common/definitions/items/skins";
 import { PacketType } from "@common/packets/packet";
 import { random } from "@common/utils/random";
 import { Vec } from "@common/utils/vector";
-import { PlayerBody } from "../../../bot/integration/playerBody";
-import { PlayerBot } from "../../../bot/integration/playerBot";
-import { PlayerIntention } from "../../../bot/integration/playerIntention";
-import { PlayerLocomotion } from "../../../bot/integration/playerLocomotion";
-import { PlayerVision } from "../../../bot/integration/playerVision";
+import { PlayerBot } from "../../../bot/bot";
+import { MainAction } from "../../../bot/behavior/mainAction";
+import { BotBody } from "../../../bot/interfaces/botBody";
+import { createIntentionInterface } from "../../../bot/interfaces/botIntention";
+import { BotLocomotion } from "../../../bot/interfaces/botLocomotion";
+import { BotVision } from "../../../bot/interfaces/botVision";
 import { Player } from "../../../objects/player";
 import type { TFDriver } from "../../tfDriver";
 import { disableLootDrop, giveGear, giveGunFromPool, noAirdropGuns } from "./util";
@@ -46,15 +47,12 @@ export function ffa(driver: TFDriver): void {
                     )
                 );
 
-                const bot = new PlayerBot(
-                    player,
-                    {
-                        locomotion: PlayerLocomotion,
-                        body: PlayerBody,
-                        intention: PlayerIntention,
-                        vision: PlayerVision
-                    }
-                );
+                const bot = new PlayerBot(player, {
+                    locomotion: BotLocomotion,
+                    body: BotBody,
+                    intention: createIntentionInterface(MainAction),
+                    vision: BotVision
+                });
 
                 if (count === 1) {
                     setInterval(() => {

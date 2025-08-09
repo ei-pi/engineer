@@ -4,8 +4,8 @@ import { Geometry, Numeric } from "@common/utils/math";
 import { randomBoolean } from "@common/utils/random";
 import { tfBlockPlayers } from "@common/utils/traceFilters";
 import { Vec, type Vector } from "@common/utils/vector";
-import type { AbstractBot } from "../../bot/core/bot";
-import { CountdownTimer } from "../../bot/core/util/countdownTimer";
+import type { PlayerBot } from "../../bot/bot";
+import { CountdownTimer } from "../../bot/util/countdownTimer";
 import type { GameObject } from "../../objects/gameObject";
 import { ASSERT } from "../debug";
 import type { NavMesh } from "../navMesh";
@@ -31,7 +31,7 @@ export class PathFollower extends Path {
      */
     protected readonly _doorInteractCooldown: CountdownTimer;
 
-    protected _hinderedBot: AbstractBot | undefined;
+    protected _hinderedBot: PlayerBot | undefined;
     protected _hindrance: GameObject | undefined;
     getHindrance(): GameObject | undefined { return this._hindrance; }
 
@@ -96,7 +96,7 @@ export class PathFollower extends Path {
     /**
      * Move the actor along the path
      */
-    update(bot: AbstractBot): void {
+    update(bot: PlayerBot): void {
         bot.setCurrentPath(this);
 
         if (!this.isValid() || this._goal === undefined) {
@@ -153,7 +153,7 @@ export class PathFollower extends Path {
      * @returns A temporary goal to use, if applicable. If `undefined`, just
      *          keep going wherever you were going
      */
-    protected handleObstructions(bot: AbstractBot, goalPos: Vector): Vector | undefined {
+    protected handleObstructions(bot: PlayerBot, goalPos: Vector): Vector | undefined {
         if (this._avoidTimer.hasStarted() && !this._avoidTimer.isElapsed()) {
             return;
         }
@@ -387,7 +387,7 @@ export class PathFollower extends Path {
         this._avoidTimer.invalidate();
     }
 
-    override onPathChanged(bot: AbstractBot, res: PathResultType): void {
+    override onPathChanged(bot: PlayerBot, res: PathResultType): void {
         // start from the beginning
         this._goal = this._path[0];
         this._result = res;
@@ -398,7 +398,7 @@ export class PathFollower extends Path {
      * continue to the next goal (return `true`);
      * if not, finish the path (return `false`)
      */
-    protected checkProgress(bot: AbstractBot): boolean {
+    protected checkProgress(bot: PlayerBot): boolean {
         ASSERT(this._goal !== undefined);
 
         const mover = bot.getLocomotionInterface();
@@ -468,7 +468,7 @@ export class PathFollower extends Path {
         return true;
     }
 
-    protected isAtGoal(bot: AbstractBot): boolean {
+    protected isAtGoal(bot: PlayerBot): boolean {
         const goal = this._goal;
         ASSERT(goal !== undefined);
 

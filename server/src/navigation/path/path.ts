@@ -1,16 +1,16 @@
 import { Collision, Geometry, Numeric } from "@common/utils/math";
 import { deleteAndDestroy, type DoublyLinkedList } from "@common/utils/misc";
 import { Vec, type Vector } from "@common/utils/vector";
-import type { AbstractBot } from "../../bot/core/bot";
-import type { GameplayEntity } from "../../bot/core/knownEntity";
-import { IntervalTimer } from "../../bot/core/util/intervalTimer";
+import type { PlayerBot } from "../../bot/bot";
+import { nb_path_segment_influenced_rad } from "../../bot/debugControl";
+import type { GameplayEntity } from "../../bot/knownEntity";
+import { IntervalTimer } from "../../bot/util/intervalTimer";
 import { ASSERT } from "../debug";
 import type { NavDirType } from "../direction";
 import { NavTraverseType } from "../direction";
 import { NavArea } from "../navArea";
 import type { NavMesh } from "../navMesh";
 import { navAreaBuildPath, type NavPathCostFn } from "../pathfind";
-import { nb_path_segment_influenced_rad } from "../../bot/core/debugControl";
 
 export type PathCost = (area: NavArea, fromArea: NavArea | undefined, length: number) => number;
 export type PathOpenGoalSelector = (currentGoal?: NavArea, newArea?: NavArea) => NavArea | undefined;
@@ -536,7 +536,7 @@ export class Path {
     /**
      * Pretty much copy-assignment (aka kinda `void Path::operator=(const Path&)`)
      */
-    copy(bot: AbstractBot, from: Path): void {
+    copy(bot: PlayerBot, from: Path): void {
         this.invalidate();
 
         const { _segmentCount, _path } = from;
@@ -564,7 +564,7 @@ export class Path {
      * or doesn't reach all the way to the goal
      */
     computeToPos(
-        bot: AbstractBot,
+        bot: PlayerBot,
         goal: Vector,
         costFunc: NavPathCostFn,
         maxPathLength = 0,
@@ -678,7 +678,7 @@ export class Path {
      * or doesn't reach all the way to the goal
      */
     computeToEntity(
-        bot: AbstractBot,
+        bot: PlayerBot,
         subject: GameplayEntity,
         costFunc: NavPathCostFn,
         maxPathLength = 0,
@@ -699,7 +699,7 @@ export class Path {
      * while minimizing the given cost and respecting the given selector
      */
     computeWithOpenGoal(
-        bot: AbstractBot,
+        bot: PlayerBot,
         costFunc: PathCost,
         goalSelector: PathOpenGoalSelector,
         maxSearchRadius = 0
@@ -797,7 +797,7 @@ export class Path {
      * construct the actual path
      */
     assemblePrecomputedPath(
-        bot: AbstractBot,
+        bot: PlayerBot,
         goal: Vector,
         endArea: NavArea | undefined
     ): void {
@@ -873,7 +873,7 @@ export class Path {
      * Returns `true` if path creation was successful, `false` otherwise
      */
     buildTrivialPath(
-        bot: AbstractBot,
+        bot: PlayerBot,
         goal: Vector
     ): boolean {
         const start = bot.getPosition();
@@ -897,7 +897,7 @@ export class Path {
      * the nav areas on-hand. Same precondition as that method.
      */
     protected _buildTrivialPathWithAreas(
-        bot: AbstractBot,
+        bot: PlayerBot,
         start: Vector,
         goal: Vector,
         startArea: NavArea,
@@ -943,7 +943,7 @@ export class Path {
      *                  is created and returned
      */
     computeAreaCrossing(
-        bot: AbstractBot,
+        bot: PlayerBot,
         from: NavArea,
         fromPos: Vector,
         to: NavArea,
@@ -953,12 +953,12 @@ export class Path {
         return from.computeClosestPointInPortal(to, dir, fromPos, writeInto);
     }
 
-    onPathChanged(bot: AbstractBot, res: PathResultType): void { /* nothing by default */ }
+    onPathChanged(bot: PlayerBot, res: PathResultType): void { /* nothing by default */ }
 
     /**
      * Determine actual path positions
      */
-    protected computePathDetails(bot: AbstractBot, start: Vector): boolean {
+    protected computePathDetails(bot: PlayerBot, start: Vector): boolean {
         if (this._segmentCount <= 0) return false;
 
         const fst = this._path[0];
@@ -998,7 +998,7 @@ export class Path {
     /**
      * Smooth out path and remove redundant nodes
      */
-    protected optimize(bot: AbstractBot): void {
+    protected optimize(bot: PlayerBot): void {
         if (this._segmentCount < 3) return;
 
         // warning: potentially expensive
@@ -1087,7 +1087,7 @@ export class Path {
      * Check line of sight from 'anchor' node on path to subsequent nodes until
      * we find a node that can't been seen from 'anchor'.
      */
-    protected findNextOccludedNode(bot: AbstractBot, anchorIdx: number): number {
+    protected findNextOccludedNode(bot: PlayerBot, anchorIdx: number): number {
         const move = bot.getLocomotionInterface();
         const anchor = this._path[anchorIdx];
         ASSERT(anchor !== undefined);

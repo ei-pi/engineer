@@ -1,10 +1,10 @@
 import { Geometry, Numeric } from "@common/utils/math";
-import type { AbstractBot } from "../../bot/core/bot";
+import type { PlayerBot } from "../../bot/bot";
 import { RouteType } from "../pathfind";
 import type { PathCost } from "./path";
 
 export function makePathCost(
-    me: AbstractBot,
+    me: PlayerBot,
     routeType: RouteType,
     blockedCost: { min?: number, mult?: number } = {}
 ): PathCost {
