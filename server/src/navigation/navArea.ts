@@ -11,7 +11,7 @@ import { Extent } from "./extent";
 import type { NavMesh } from "./navMesh";
 import type { NavNode } from "./navNode";
 import type { Deque } from "./pathfind";
-import type { Profiler } from "./timingHelper";
+import type { TimingHelper } from "../utils/timingHelper";
 
 /**
  * Used to refer to areas' connections
@@ -621,7 +621,7 @@ export class NavArea {
      * Recompute internal data once nodes have been adjusted during merge
      * @param adjArea The adjacent area that has been merged
      */
-    finishMerge(adjArea: NavArea, timingHelper?: Profiler): void {
+    finishMerge(adjArea: NavArea, timingHelper?: TimingHelper): void {
         ASSERT(this.nodes[NavCornerType.NorthWest] !== undefined);
         ASSERT(this.nodes[NavCornerType.NorthEast] !== undefined);
         ASSERT(this.nodes[NavCornerType.SouthEast] !== undefined);

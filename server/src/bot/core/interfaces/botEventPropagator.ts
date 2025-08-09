@@ -1,7 +1,7 @@
 import type { Vector } from "@common/utils/vector";
 import type { InventoryItem } from "../../../inventory/inventory";
 import type { NavArea } from "../../../navigation/navArea";
-import type { MoveToFailureReason, Path } from "../../../navigation/path/path";
+import type { MoveToFailureReason, Path } from "@nav/path/path";
 import type { DamageParams } from "../../../objects/gameObject";
 import type { Loot } from "../../../objects/loot";
 import type { Player } from "../../../objects/player";

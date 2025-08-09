@@ -1,14 +1,14 @@
 // basically a more refined version of the event api used for plugins
 
 import type { Vector } from "@common/utils/vector";
+import type { NavArea } from "@nav/navArea";
+import type { MoveToFailureReason, Path } from "@nav/path/path";
 import type { InventoryItem } from "../../../inventory/inventory";
-import type { NavArea } from "../../../navigation/navArea";
 import type { DamageParams } from "../../../objects/gameObject";
 import type { Loot } from "../../../objects/loot";
 import type { Player } from "../../../objects/player";
-import type { GameplayEntity } from "../knownEntity";
-import type { MoveToFailureReason, Path } from "../../../navigation/path/path";
 import type { AbstractBot } from "../bot";
+import type { GameplayEntity } from "../knownEntity";
 
 interface EventDescriptor<
     Data extends object,

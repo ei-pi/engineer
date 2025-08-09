@@ -1,8 +1,9 @@
 import { Logger } from "@common/utils/logging";
 import type { Vector } from "@common/utils/vector";
+import { ASSERT } from "@nav/debug";
+import type { NavArea } from "@nav/navArea";
+import type { MoveToFailureReason, Path } from "@nav/path/path";
 import type { InventoryItem } from "../../inventory/inventory";
-import type { NavArea } from "../../navigation/navArea";
-import type { MoveToFailureReason, Path } from "../../navigation/path/path";
 import type { GameObject } from "../../objects/gameObject";
 import type { Loot } from "../../objects/loot";
 import type { Player } from "../../objects/player";
@@ -11,7 +12,6 @@ import type { AbstractBot } from "./bot";
 import { type ContextualQuery, isContextQuery, QueryResult } from "./contextQuery";
 import { BotEventPropagator, type EventPropagator, type PlayerDamageEvent, type PlayerDeathEvent } from "./interfaces/botEventPropagator";
 import type { GameplayEntity, KnownEntity } from "./knownEntity";
-import { ASSERT } from "../../navigation/debug";
 
 const nbDebugBehavior = false;
 

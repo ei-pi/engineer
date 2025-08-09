@@ -1,7 +1,7 @@
-import { ChasePath } from "../../../navigation/path/chasePath";
-import { makePathCost } from "../../../navigation/path/functors";
-import { PathFollower } from "../../../navigation/path/pathFollow";
-import { RouteType } from "../../../navigation/pathfind";
+import { ChasePath } from "@nav/path/chasePath";
+import { makePathCost } from "@nav/path/functors";
+import { PathFollower } from "@nav/path/pathFollow";
+import { RouteType } from "@nav/pathfind";
 import { Action } from "../../core/action";
 import type { ActionResult, Behavior, EventDesiredResult } from "../../core/behavior";
 import type { AbstractBot } from "../../core/bot";

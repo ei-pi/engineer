@@ -6,8 +6,9 @@ import { Geometry } from "@common/utils/math";
 import { random, randomBoolean } from "@common/utils/random";
 import { tfBlockBullets } from "@common/utils/traceFilters";
 import { Vec, type Vector } from "@common/utils/vector";
-import { ASSERT } from "../../../navigation/debug";
-import { NavDirType } from "../../../navigation/direction";
+import { ASSERT } from "@nav/debug";
+import { NavDirType } from "@nav/direction";
+import type { GunItem } from "../../../inventory/gunItem";
 import type { Player } from "../../../objects/player";
 import { Action } from "../../core/action";
 import { EventResultPriorityType, type ActionResult, type Behavior, type EventDesiredResult } from "../../core/behavior";
@@ -19,7 +20,6 @@ import { CountdownTimer } from "../../core/util/countdownTimer";
 import { Difficulty, type PlayerBot } from "../playerBot";
 import { BotDead } from "./botDead";
 import { TacticalMonitor } from "./tacticalMonitor";
-import type { GunItem } from "../../../inventory/gunItem";
 
 const nbDebugPath = true;
 

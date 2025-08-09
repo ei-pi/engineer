@@ -9,7 +9,7 @@ interface Level {
     readonly subtasks: Level[]
 }
 
-export class Profiler {
+export class TimingHelper {
     readonly name: string;
 
     private readonly _root: Level;

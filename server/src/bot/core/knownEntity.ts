@@ -1,8 +1,8 @@
 import { Vec, type Vector } from "@common/utils/vector";
+import type { NavArea } from "@nav/navArea";
 import type { GameObject } from "../../objects/gameObject";
 import type { Player } from "../../objects/player";
 import type { TFBuilding } from "../../objects/tfBuilding";
-import type { NavArea } from "../../navigation/navArea";
 
 /**
  * Entities that actively participate in gameplay

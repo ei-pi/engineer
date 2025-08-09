@@ -26,9 +26,9 @@ import { removeFrom, Timeout } from "@common/utils/misc";
 import { DefinitionType, type ReferenceTo, type ReifiableDef } from "@common/utils/objectDefinitions";
 import { pickRandomInArray, randomPointInsideCircle, randomRotation } from "@common/utils/random";
 import { SuroiByteStream } from "@common/utils/suroiByteStream";
+import { type TFTeamObj } from "@common/utils/tfTeam";
 import { Vec, type Vector } from "@common/utils/vector";
 
-import { type TFTeamObj } from "@common/utils/tfTeam";
 import type { WebSocket } from "uWebSockets.js";
 import { BotManager } from "./bot/core/botManager";
 import type { MapWithParams } from "./config";

@@ -1,9 +1,9 @@
 import { Geometry } from "@common/utils/math";
 import { areFriendlyPlayers, areFriendlyTeams } from "@common/utils/tfTeam";
 import { type Vector, Vec } from "@common/utils/vector";
-import type { NavArea } from "../../navigation/navArea";
-import type { Path } from "../../navigation/path/path";
-import type { PathFollower } from "../../navigation/path/pathFollow";
+import type { NavArea } from "@nav/navArea";
+import type { Path } from "@nav/path/path";
+import type { PathFollower } from "@nav/path/pathFollow";
 import { type GameObject, BaseGameObject } from "../../objects/gameObject";
 import type { Player } from "../../objects/player";
 import type { PlayerBot } from "../integration/playerBot";

@@ -1,10 +1,10 @@
 import { Numeric } from "@common/utils/math";
 import { random, randomFloat } from "@common/utils/random";
-import { ChasePath } from "../../../navigation/path/chasePath";
-import { makePathCost } from "../../../navigation/path/functors";
-import { PathFollower } from "../../../navigation/path/pathFollow";
-import { RetreatPath } from "../../../navigation/path/retreatPath";
-import { RouteType } from "../../../navigation/pathfind";
+import { ChasePath } from "@nav/path/chasePath";
+import { makePathCost } from "@nav/path/functors";
+import { PathFollower } from "@nav/path/pathFollow";
+import { RetreatPath } from "@nav/path/retreatPath";
+import { RouteType } from "@nav/pathfind";
 import { Action } from "../../core/action";
 import type { ActionResult, Behavior } from "../../core/behavior";
 import { QueryResult } from "../../core/contextQuery";

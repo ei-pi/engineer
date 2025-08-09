@@ -1,8 +1,8 @@
 import { pickRandomInArray } from "@common/utils/random";
-import type { NavArea } from "../../../navigation/navArea";
-import { makePathCost } from "../../../navigation/path/functors";
-import { PathFollower } from "../../../navigation/path/pathFollow";
-import { RouteType } from "../../../navigation/pathfind";
+import type { NavArea } from "@nav/navArea";
+import { makePathCost } from "@nav/path/functors";
+import { PathFollower } from "@nav/path/pathFollow";
+import { RouteType } from "@nav/pathfind";
 import { Action } from "../../core/action";
 import type { ActionResult, Behavior, EventDesiredResult } from "../../core/behavior";
 import { CountdownTimer } from "../../core/util/countdownTimer";

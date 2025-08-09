@@ -12,7 +12,8 @@
     "strictNullChecks": true,
     "strict": true,
     "paths": {
-      "@common/*": ["../common/src/*"]
+      "@common/*": ["../common/src/*"],
+      "@nav/*": ["./src/navigation/*"]
     }
   },
   "exclude": ["node_modules"],

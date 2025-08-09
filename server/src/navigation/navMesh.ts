@@ -12,7 +12,7 @@ import { ASSERT } from "./debug";
 import { NavCornerType, NavDirType } from "./direction";
 import { NavArea } from "./navArea";
 import { NavNode } from "./navNode";
-import { Profiler } from "./timingHelper";
+import { TimingHelper } from "../utils/timingHelper";
 
 /*
     A nav mesh is made up of areas, which are themselves made up of
@@ -134,7 +134,7 @@ export class NavMesh {
     protected _navAreas: NavArea[];
     get navAreas(): NavArea[] { return this._navAreas; }
 
-    protected readonly _timingHelper: Profiler;
+    protected readonly _timingHelper: TimingHelper;
 
     constructor(map: GameMap) {
         this.map = map;
@@ -153,7 +153,7 @@ export class NavMesh {
         this._gridSizeX = 0;
         this._gridSizeY = 0;
 
-        this._timingHelper = new Profiler("Nav mesh generation");
+        this._timingHelper = new TimingHelper("Nav mesh generation");
 
         this._gridHash = [];
     }

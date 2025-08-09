@@ -1,6 +1,6 @@
 import { Geometry } from "@common/utils/math";
-import type { NavArea } from "../../../navigation/navArea";
-import { getSurroundingAreas } from "../../../navigation/pathfind";
+import type { NavArea } from "@nav/navArea";
+import { getSurroundingAreas } from "@nav/pathfind";
 import type { AbstractBot } from "../bot";
 import type { GameplayEntity } from "../knownEntity";
 
