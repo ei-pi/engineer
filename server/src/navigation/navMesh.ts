@@ -8,11 +8,11 @@ import { Vec, type Vector } from "@common/utils/vector";
 import { styleText } from "node:util";
 import type { GameMap } from "../map";
 import type { Obstacle } from "../objects/obstacle";
+import { TimingHelper } from "../utils/timingHelper";
 import { ASSERT } from "./debug";
 import { NavCornerType, NavDirType } from "./direction";
 import { NavArea } from "./navArea";
 import { NavNode } from "./navNode";
-import { TimingHelper } from "../utils/timingHelper";
 
 /*
     A nav mesh is made up of areas, which are themselves made up of
@@ -68,14 +68,14 @@ import { TimingHelper } from "../utils/timingHelper";
 
     Nav mesh stats for various maps in the game (all figures are approximate):
     cell size: 4
-    nav area max size: 10
+    nav area max size: 5
 
     Map name | Nodes | Areas (first sweep) |  Connections  |  Areas (post merge)  | Generation time (ms) |
     ---------|-------|---------------------|---------------|----------------------|----------------------|
-     Normal  |  158k |    15.5k - 16.5k    |  135k - 138k  |   9.2k - 10k (-40%)  |      380 - 400       |
-      Fall   |  227k |    19.5k - 20k      |  194k - 196k  | 11.8k - 12.5k (-38%) |      510 - 530       |
-      Arena  |  16k  |        1200         |  12.5k - 13k  |      600 (-50%)      |       50 - 55        |
-     Gallery |  15k  |        3050         | 21.5k - 22.5k |     2000 (-34%)      |       65 - 70        |
+     Normal  |  158k |    19.1k - 19.8k    |  173k - 176k  | 10.4k - 11.2k (-44%) |      360 - 380       |
+      Fall   |  227k |    25.3k - 25.7k    |  250k - 252k  | 14.0k - 14.4k (-44%) |      490 - 500       |
+      Arena  |  16k  |        1600         | 17.1k - 17.3k |   680 - 720 (-55%)   |       50 - 55        |
+     Gallery |  15k  |     3.1k - 3.4k     |   23k - 24k   |  2.1k - 2.2k (-35%)  |       65 - 70        |
 */
 
 /**
@@ -236,7 +236,10 @@ export class NavMesh {
                 const objects = this.map.game.grid.intersectsHitbox(hitbox, Layer.Ground);
                 this._timingHelper.pop();
 
-                for (const object of objects) {
+                this._timingHelper.push("Inspecting candidates");
+                const objCount = objects.length;
+                for (let i = 0; i < objCount; ++i) {
+                    const object = objects[i];
                     const { isObstacle, isBuilding } = object;
 
                     if (
@@ -271,7 +274,14 @@ export class NavMesh {
                             // is breakable (eg. a rock) and abandon generation if it's
                             // not (eg. an oil tank)
 
-                            if (isBuilding || (isObstacle && (object.definition.indestructible || object.definition.isWindow))) {
+                            if (
+                                isBuilding
+                                || (
+                                    isObstacle
+                                    && (object.definition.indestructible || object.definition.isWindow)
+                                    // as a special case, windows don't generate blocked nodes
+                                )
+                            ) {
                                 doAdd = false;
                                 break;
                             } else {
@@ -281,46 +291,47 @@ export class NavMesh {
                         }
                     }
                 }
+
+                this._timingHelper.pop();
+                this._timingHelper.pop();
+                if (!doAdd) continue;
+
+                this._timingHelper.push("Create node");
+
+                this._timingHelper.push("Get floor type");
+                // now we determine if the node is in water
+                const isWater = this.isFloorWater(
+                    Vec.create((x + 0.5) * cellSize, (y + 0.5) * cellSize),
+                    Layer.Ground
+                );
                 this._timingHelper.pop();
 
-                if (doAdd) {
-                    this._timingHelper.push("Create node");
+                this._timingHelper.push("Constructor");
+                const node = new NavNode(
+                    this,
+                    Vec.create(x, y),
+                    isWater,
+                    blocked ? blockedSet : undefined
+                );
+                this._timingHelper.pop();
 
-                    this._timingHelper.push("Get floor type");
-                    // now we determine if the node is in water
-                    const isWater = this.isFloorWater(
-                        Vec.create((x + 0.5) * cellSize, (y + 0.5) * cellSize),
-                        Layer.Ground
-                    );
-                    this._timingHelper.pop();
+                // try to link to upper/left neighbors (lower/right neighbors don't exist yet, but they'll link to us
+                // if they get generated)
+                const left = x === 0 ? undefined : this._nodes[x - 1][y];
+                const up = y === 0 ? undefined : this._nodes[x][y - 1];
 
-                    this._timingHelper.push("Constructor");
-                    const node = new NavNode(
-                        this,
-                        Vec.create(x, y),
-                        isWater,
-                        blocked ? blockedSet : undefined
-                    );
-                    this._timingHelper.pop();
-
-                    // try to link to upper/left neighbors (lower/right neighbors don't exist yet, but they'll link to us
-                    // if they get generated)
-                    const left = x === 0 ? undefined : this._nodes[x - 1][y];
-                    const up = y === 0 ? undefined : this._nodes[x][y - 1];
-
-                    node.to[NavDirType.West] = left;
-                    if (left !== undefined) {
-                        left.to[NavDirType.East] = node;
-                    }
-                    if (up !== undefined) {
-                        up.to[NavDirType.South] = node;
-                    }
-                    node.to[NavDirType.North] = up;
-
-                    this._nodes[x][y] = node;
-                    flat.push(node);
-                    this._timingHelper.pop();
+                node.to[NavDirType.West] = left;
+                if (left !== undefined) {
+                    left.to[NavDirType.East] = node;
                 }
+                if (up !== undefined) {
+                    up.to[NavDirType.South] = node;
+                }
+                node.to[NavDirType.North] = up;
+
+                this._nodes[x][y] = node;
+                flat.push(node);
+                this._timingHelper.pop();
             }
         }
 
@@ -351,7 +362,10 @@ export class NavMesh {
 
         // non-ground layers don't have rivers nor ocean, so if we get here, we're in the void
         // eslint-disable-next-line @typescript-eslint/no-unsafe-enum-comparison
-        if (layer !== Layer.Ground) return false;
+        if (layer !== Layer.Ground) {
+            this._timingHelper.pop();
+            return false;
+        }
 
         if (isInsideMap) {
             // rivers need to be clipped inside the map polygon
@@ -515,24 +529,24 @@ export class NavMesh {
 
                 if (width === 1 && height === 1) {
                     ++oneOnes;
-                } else {
-                    if (width === maxSize || height === maxSize) {
-                        ++maxSizeCount;
-                    }
+                }
 
-                    if (width >= threeQuarters || height >= threeQuarters) {
-                        ++percentile75th;
-                        area75th += surfaceArea;
-                    } else if (width >= half || height >= half) {
-                        ++percentile50th;
-                        area50th += surfaceArea;
-                    } else if (width >= quarter || height >= quarter) {
-                        ++percentile25th;
-                        area25th += surfaceArea;
-                    } else if (width >= tenth || height >= tenth) {
-                        ++percentile10th;
-                        area10th += surfaceArea;
-                    }
+                if (width === maxSize || height === maxSize) {
+                    ++maxSizeCount;
+                }
+
+                if (width >= threeQuarters || height >= threeQuarters) {
+                    ++percentile75th;
+                    area75th += surfaceArea;
+                } else if (width >= half || height >= half) {
+                    ++percentile50th;
+                    area50th += surfaceArea;
+                } else if (width >= quarter || height >= quarter) {
+                    ++percentile25th;
+                    area25th += surfaceArea;
+                } else if (width >= tenth || height >= tenth) {
+                    ++percentile10th;
+                    area10th += surfaceArea;
                 }
 
                 sumX += width;

@@ -249,7 +249,7 @@ export class GameMap {
         let i = 0;
         let attempts = 0;
         while (i < amount && attempts < 100) {
-            attempts++;
+            ++attempts;
             let start: Vector;
 
             const horizontal = !!randomGenerator.getInt();
@@ -425,7 +425,7 @@ export class GameMap {
                     this.clearings.push(hitbox = RectangleHitbox.fromRect(width, height, position));
                     break;
                 }
-                attempts++;
+                ++attempts;
             }
 
             if (attempts >= 100 && !validPositionFound) {
@@ -477,8 +477,7 @@ export class GameMap {
                     });
 
                     if (position === undefined) {
-                        this.game.warn(`Failed to find valid position for building ${idString}`);
-                        attempts++;
+                        ++attempts;
                         continue;
                     }
 
@@ -491,7 +490,7 @@ export class GameMap {
                             // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
                             || this.majorBuildingPositions.some(pos => Geometry.distanceSquared(pos, position!) < 150000)
                         ) {
-                            attempts++;
+                            ++attempts;
                             continue;
                         } else {
                             this.quadMajorBuildings.push(quad);
@@ -499,7 +498,7 @@ export class GameMap {
                         }
                     } else if (idString in quadBuildingLimit) {
                         if (this.quadBuildings[quad].filter(b => b === idString).length >= quadBuildingLimit[idString]) {
-                            attempts++;
+                            ++attempts;
                             continue;
                         } else {
                             this.quadBuildings[quad].push(idString);
@@ -981,7 +980,7 @@ export class GameMap {
         let collided = true;
 
         while (collided && attempts < maxAttempts) {
-            attempts++;
+            ++attempts;
             collided = false;
 
             position = getPosition();
