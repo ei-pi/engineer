@@ -1,17 +1,16 @@
+import { Logger } from "@common/utils/logging";
+import { Geometry } from "@common/utils/math";
 import { Vec, type Vector } from "@common/utils/vector";
 import type { AbstractBot } from "../../bot/core/bot";
+import { nb_debug_path } from "../../bot/core/debugControl";
 import type { GameplayEntity } from "../../bot/core/knownEntity";
-import type { NavMesh } from "../navMesh";
-import { MoveToFailureReason, type PathCost } from "./path";
-import { PathFollower } from "./pathFollow";
 import { CountdownTimer } from "../../bot/core/util/countdownTimer";
-import { Geometry } from "@common/utils/math";
-import { Logger } from "@common/utils/logging";
 import { ASSERT } from "../debug";
 import type { NavDirType } from "../direction";
 import type { NavArea } from "../navArea";
-
-const nbDebugPath = false;
+import type { NavMesh } from "../navMesh";
+import { MoveToFailureReason, type PathCost } from "./path";
+import { PathFollower } from "./pathFollow";
 
 /**
  * Extension of a {@link PathFollower} that periodically recomputes itself
@@ -143,14 +142,14 @@ export class ChasePath extends PathFollower {
         ASSERT(cost !== undefined);
 
         if (subject === undefined) {
-            if (nbDebugPath) {
+            if (nb_debug_path) {
                 Logger.log(`${this.navMesh.map.game.now} Bot #${bot.id}: ChasePath::refreshPath failed: No subject.`);
             }
             return;
         }
 
         if (this._failTimer.hasStarted() && !this._failTimer.isElapsed()) {
-            if (nbDebugPath) {
+            if (nb_debug_path) {
                 Logger.log(`${this.navMesh.map.game.now} Bot #${bot.id}: ChasePath::refreshPath failed: Fail timer not elapsed.`);
             }
 
@@ -161,7 +160,7 @@ export class ChasePath extends PathFollower {
         if (subject !== this._lastPathSubject) {
             // changed subject, repath immediately
 
-            if (nbDebugPath) {
+            if (nb_debug_path) {
                 Logger.log(
                     `${this.navMesh.map.game.now} Bot #${bot.id}: Chase path changed subject changed. (from ${this._lastPathSubject?.id} to ${subject.id})`
                 );
@@ -201,7 +200,7 @@ export class ChasePath extends PathFollower {
             }
 
             if (isPath) {
-                if (nbDebugPath) {
+                if (nb_debug_path) {
                     Logger.log(
                         `${this.navMesh.map.game.now} Bot #${bot.id}: REPATH`
                     );
@@ -224,7 +223,7 @@ export class ChasePath extends PathFollower {
                 this._failTimer.start(0.5 * bot.getRangeTo(subject));
                 bot.onMoveToFailure(this, MoveToFailureReason.NoPathExists);
 
-                if (nbDebugPath) {
+                if (nb_debug_path) {
                     Logger.log(
                         `${this.navMesh.map.game.now} Bot #${bot.id}: REPATH FAILED`
                     );

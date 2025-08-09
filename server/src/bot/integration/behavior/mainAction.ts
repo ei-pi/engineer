@@ -20,8 +20,7 @@ import { CountdownTimer } from "../../core/util/countdownTimer";
 import { Difficulty, type PlayerBot } from "../playerBot";
 import { BotDead } from "./botDead";
 import { TacticalMonitor } from "./tacticalMonitor";
-
-const nbDebugPath = true;
+import { nb_debug_path } from "../../core/debugControl";
 
 export class MainAction extends Action<PlayerBot> {
     protected _aimErrorRadius: number;
@@ -82,7 +81,7 @@ export class MainAction extends Action<PlayerBot> {
         //     this._lastTouch.damage({ amount: this._lastTouch.health * 4 });
         // }
 
-        if (nbDebugPath) {
+        if (nb_debug_path) {
             const myPos = me.getPosition();
             Logger.log(
                 `${me.game.now}: ${me.id} stuck at (${myPos.x.toFixed(4)}, ${myPos.y.toFixed(4)}) for ${me.getLocomotionInterface().getStuckDuration()}ms`
@@ -92,7 +91,7 @@ export class MainAction extends Action<PlayerBot> {
         const path = me.getCurrentPath();
         const curGoal = path?.getCurrentGoal();
         if (curGoal !== undefined) {
-            if (nbDebugPath) {
+            if (nb_debug_path) {
                 Logger.log(
                     `   goal: (${curGoal.pos.x.toFixed(4)}, ${curGoal.pos.y.toFixed(4)})`
                 );

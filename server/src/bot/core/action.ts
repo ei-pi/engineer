@@ -10,10 +10,9 @@ import type { Player } from "../../objects/player";
 import { ActionResult, ActionResultType, type Behavior, EventDesiredResult, EventResultPriorityType } from "./behavior";
 import type { AbstractBot } from "./bot";
 import { type ContextualQuery, isContextQuery, QueryResult } from "./contextQuery";
+import { nb_debug_behavior } from "./debugControl";
 import { BotEventPropagator, type EventPropagator, type PlayerDamageEvent, type PlayerDeathEvent } from "./interfaces/botEventPropagator";
 import type { GameplayEntity, KnownEntity } from "./knownEntity";
-
-const nbDebugBehavior = false;
 
 /* eslint-disable @typescript-eslint/prefer-return-this-type */
 // why is eslint trigger-happy about this rule
@@ -111,7 +110,7 @@ export abstract class Action<Actor> extends BotEventPropagator implements Contex
                     return this;
                 }
 
-                if (nbDebugBehavior) {
+                if (nb_debug_behavior) {
                     Logger.log(
                         `ChangeTo: ${this.getName()} -> ${newAction.getName()}${result.reason !== undefined ? ` (${result.reason})` : ""}`
                     );
@@ -143,7 +142,7 @@ export abstract class Action<Actor> extends BotEventPropagator implements Contex
                     return this;
                 }
 
-                if (nbDebugBehavior) {
+                if (nb_debug_behavior) {
                     Logger.log(
                         `SuspendFor: ${this.getName()} made ${topAction.getName()} stop for ${newAction.getName()}${result.reason !== undefined ? ` (${result.reason})` : ""}`
                     );
@@ -162,7 +161,7 @@ export abstract class Action<Actor> extends BotEventPropagator implements Contex
 
                 this.invokeOnEnd(me, behavior, resumedAction);
 
-                if (nbDebugBehavior) {
+                if (nb_debug_behavior) {
                     Logger.log(
                         `Done: ${this.getName()} finished, continuing ${resumedAction?.getName()}${result.reason !== undefined ? ` (${result.reason})` : ""}`
                     );

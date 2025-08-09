@@ -10,6 +10,7 @@ import { NavTraverseType } from "../direction";
 import { NavArea } from "../navArea";
 import type { NavMesh } from "../navMesh";
 import { navAreaBuildPath, type NavPathCostFn } from "../pathfind";
+import { nb_path_segment_influenced_rad } from "../../bot/core/debugControl";
 
 export type PathCost = (area: NavArea, fromArea: NavArea | undefined, length: number) => number;
 export type PathOpenGoalSelector = (currentGoal?: NavArea, newArea?: NavArea) => NavArea | undefined;
@@ -19,8 +20,6 @@ export const enum MoveToFailureReason {
     Stuck,
     FellOff
 }
-
-const nbPathSegmentInfluencedRad = 9;
 
 export class Segment {
     constructor(
@@ -260,11 +259,11 @@ export class Path {
 
                 // curvature fades to zero along midpoint of long straight segments,
                 // and is influenced as it nears the ends of a segment
-                const startCurvature = segment.curvature * (1 - overlap / nbPathSegmentInfluencedRad);
-                const endCurvature = next.curvature * (1 - (length - overlap) / nbPathSegmentInfluencedRad);
+                const startCurvature = segment.curvature * (1 - overlap / nb_path_segment_influenced_rad);
+                const endCurvature = next.curvature * (1 - (length - overlap) / nb_path_segment_influenced_rad);
 
-                const influencedByStart = overlap < nbPathSegmentInfluencedRad;
-                const influencedByEnd = length - overlap < nbPathSegmentInfluencedRad;
+                const influencedByStart = overlap < nb_path_segment_influenced_rad;
+                const influencedByEnd = length - overlap < nb_path_segment_influenced_rad;
 
                 if (influencedByStart) {
                     if (influencedByEnd) {

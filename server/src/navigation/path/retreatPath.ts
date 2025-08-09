@@ -1,17 +1,16 @@
 import { Logger } from "@common/utils/logging";
 import { Collision, Geometry } from "@common/utils/math";
 import { deleteAndDestroy, type DoublyLinkedList } from "@common/utils/misc";
+import { randomFloat } from "@common/utils/random";
 import { Vec, type Vector } from "@common/utils/vector";
 import type { AbstractBot } from "../../bot/core/bot";
+import { nb_debug_path } from "../../bot/core/debugControl";
 import type { BotLocomotion } from "../../bot/core/interfaces/botLocomotion";
 import type { GameplayEntity } from "../../bot/core/knownEntity";
 import { CountdownTimer } from "../../bot/core/util/countdownTimer";
 import { NavArea } from "../navArea";
 import type { NavMesh } from "../navMesh";
 import { PathFollower } from "./pathFollow";
-import { randomFloat } from "@common/utils/random";
-
-const nbDebugPath = false;
 
 /**
  * Extension of a {@link PathFollower} for moving away from a threat,
@@ -37,7 +36,7 @@ export class RetreatPath extends PathFollower {
 
         if (threat !== this._threat) {
             // changed threat, repath immediately
-            if (nbDebugPath) {
+            if (nb_debug_path) {
                 Logger.log(
                     `${this.navMesh.map.game.now} Bot #${bot.id}: Chase path changed subject changed. (from ${this._threat?.id} to ${threat.id})`
                 );
@@ -58,7 +57,7 @@ export class RetreatPath extends PathFollower {
 
     protected refreshPath(bot: AbstractBot, threat?: GameplayEntity, range = Infinity): void {
         if (threat === undefined) {
-            if (nbDebugPath) {
+            if (nb_debug_path) {
                 Logger.log(`${this.navMesh.map.game.now} Bot #${bot.id}: Retreat::refreshPath failed: No threat.`);
             }
             return;
@@ -74,7 +73,7 @@ export class RetreatPath extends PathFollower {
             || Geometry.distanceSquared(threat.position, this.getEndPosition()) > tolerance ** 2
         ) {
             if (this._throttleTimer.hasStarted() && !this._throttleTimer.isElapsed()) {
-                if (nbDebugPath) {
+                if (nb_debug_path) {
                     Logger.log(`${this.navMesh.map.game.now} Bot #${bot.id}: Retreat::refreshPath failed: Rate limited.`);
                 }
                 return;

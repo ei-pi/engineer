@@ -5,19 +5,13 @@ import { BaseGameObject } from "../../objects/gameObject";
 import type { Player } from "../../objects/player";
 import type { AbstractBot } from "../core/bot";
 import { BotReply, BotReplyFailureReason } from "../core/botInterface";
+import { nb_aim_resettle_distance, nb_aim_resettle_time, nb_aim_settle_duration, nb_aim_steady_max_rate, nb_saccade_speed } from "../core/debugControl";
 import { BotBody, LookAtPriorityType } from "../core/interfaces/botBody";
 import type { GameplayEntity } from "../core/knownEntity";
 import { CountdownTimer } from "../core/util/countdownTimer";
 import { IntervalTimer } from "../core/util/intervalTimer";
 import { dynamicCast } from "../core/util/misc";
 import { Difficulty, isSimplePlayerInput, PlayerBot, type SimplePlayerInput } from "./playerBot";
-
-// these could vary based on bot difficulty?
-const nbSaccadeSpeed = 0.5;
-const nbAimSteadyMaxRate = 0.1;
-const nbAimSettleDuration = 300;
-const nbAimResettleDistance = 100;
-const nbAimResettleTime = 0.3;
 
 /**
  * Convenience reply for pressing the fire button at the
@@ -142,7 +136,7 @@ export class PlayerBody extends BotBody {
         let isSteady = true;
 
         const pitchRate = Angle.minimize(currentAngle, this._lastAngle);
-        if (Math.abs(pitchRate) > nbAimSteadyMaxRate * dt) {
+        if (Math.abs(pitchRate) > nb_aim_steady_max_rate * dt) {
             isSteady = false;
         }
 
@@ -161,25 +155,12 @@ export class PlayerBody extends BotBody {
             return;
         }
 
-        /*
-            simulate the limited range of mouse movements
-            the idea is this: the center of your mousepad corresponds to a certain point on your screen
-            this is the "anchor"
-            when using a mouse, you recenter it every once in a while to keep things ergonomic
-            we attempt to emulate this behavior by comparing the current aim position to the anchor
-            if the deviation is too great, it's as if our "virtual mouse" has gone too far from the center of our mousepad
-            and so we take some time to recenter it
-
-            unlike a first-person shooter, base the criteria on distance, rather than aim angle
-            to not be completely inane, we'll also just be generous and say "the bots are all using a high scope", thus
-            making the distance large
-        */
         const aimPoint = Vec.add(player.position, Vec.fromPolar(player.rotation, player.distanceToMouse));
         const target = this._anchorPoint;
 
-        if (Geometry.distanceSquared(aimPoint, target) > nbAimResettleDistance ** 2) {
+        if (Geometry.distanceSquared(aimPoint, target) > nb_aim_resettle_distance ** 2) {
             // time to recenter our "virtual mouse"
-            this._anchorRepositionTimer.start(randomFloat(0.9, 1.1) * nbAimResettleTime);
+            this._anchorRepositionTimer.start(randomFloat(0.9, 1.1) * nb_aim_resettle_time);
             this._anchorPoint = aimPoint;
             return;
         }
@@ -306,9 +287,9 @@ export class PlayerBody extends BotBody {
         // "current" is _lookAtPos, and "incoming" is the 'target' parameter
 
         // tied priority… only switch to the new target if we haven't recently found our old one
-        // this prevents spastic, movement caused by the bot quickly finding and switching targets
+        // this prevents spastic movement caused by the bot quickly finding and switching targets
         if (this._lookAtPriority === priority) {
-            if (!this.isAimSteady() || this.getAimSteadyDuration() < nbAimSettleDuration) {
+            if (!this.isAimSteady() || this.getAimSteadyDuration() < nb_aim_settle_duration) {
                 // we're still finishing a look-at of the same priority, ignore incoming
                 replyWhenAimed?.onFail(
                     this.bot,
@@ -367,7 +348,7 @@ export class PlayerBody extends BotBody {
 
     override clearPendingAimReply(): void { this._lookAtReplyWhenAimed = undefined; }
 
-    override getMaxMouseSpeed(): number { return nbSaccadeSpeed; }
+    override getMaxMouseSpeed(): number { return nb_saccade_speed; }
 
     override getHullWidth(): number { return 2 * this._player.hitbox.radius; }
     override getHullHeight(): number { return 2 * this._player.hitbox.radius; }

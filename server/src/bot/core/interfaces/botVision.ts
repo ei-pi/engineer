@@ -11,13 +11,11 @@ import type { AbstractBot } from "../bot";
 import { BotComponent } from "../botInterface";
 import { KnownEntity, type GameplayEntity } from "../knownEntity";
 import { IntervalTimer } from "../util/intervalTimer";
+import { nb_debug_vision, nb_ignore_non_bots } from "../debugControl";
 
 interface DefiniteMap<K, V> extends Map<K, V> {
     get(key: K): V
 }
-
-const nbIgnoreNonBots = false;
-const nbVisionDebug = false;
 
 export class BotVision extends BotComponent {
     private readonly _knownEntities: KnownEntity[];
@@ -82,7 +80,7 @@ export class BotVision extends BotComponent {
                     now - timeWhenBecameVisible >= recognizeTime
                     && this._lastVisionUpdate - ent.timeWhenBecameVisible < recognizeTime
                 ) {
-                    if (nbVisionDebug) {
+                    if (nb_debug_vision) {
                         Logger.log(`${now}: ${this.bot.id} caught sight of '${target.constructor.name}' (${target.id})`);
                     }
 
@@ -96,7 +94,7 @@ export class BotVision extends BotComponent {
                     // previously known & visible entity is no longer visible
                     ent.updateVisibilityStatus(false);
 
-                    if (nbVisionDebug) {
+                    if (nb_debug_vision) {
                         Logger.log(`${now}: ${this.bot.id} lost sight of '${target.constructor.name}' (${target.id})`);
                     }
 
@@ -359,7 +357,7 @@ export class BotVision extends BotComponent {
             if (e.dead) return false;
             if (!e.isPlayer) return true;
             if (e.disconnected) return false;
-            if (nbIgnoreNonBots) {
+            if (nb_ignore_non_bots) {
                 return this.bot.manager.hasAssociatedBot(e);
             }
             return true;

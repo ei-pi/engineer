@@ -7,9 +7,7 @@ import { type AbstractBot } from "../bot";
 import { BotComponent } from "../botInterface";
 import { CountdownTimer } from "../util/countdownTimer";
 import { IntervalTimer } from "../util/intervalTimer";
-
-const debugLocomotion = false;
-const stuckRadius = 1;
+import { nb_debug_locomotion, nb_stuck_radius } from "../debugControl";
 
 /**
  * Class encapsulating how a bot moves through the world
@@ -63,7 +61,7 @@ export class BotLocomotion extends BotComponent {
         this._stuckPos = this.bot.getPosition();
         this._stuckTimer.start();
 
-        if (debugLocomotion) {
+        if (nb_debug_locomotion) {
             console.log(`${this.game.now}: ClearStuckStatus: ${this.bot.id} ${reason}`);
         }
     }
@@ -243,14 +241,14 @@ export class BotLocomotion extends BotComponent {
 
         if (this._isStuck) {
             // we were stuck, but did we move enough to be considered "not stuck"?
-            if (this.bot.isRangeGreaterThan(this._stuckPos, stuckRadius)) {
+            if (this.bot.isRangeGreaterThan(this._stuckPos, nb_stuck_radius)) {
                 this.clearStuckStatus("strayed far enough from stuckPos");
             } else {
                 // still stuck; resend event from time to time
                 if (this._stillStuckTimer.isElapsed()) {
                     this._stillStuckTimer.start(1e3);
 
-                    if (debugLocomotion) {
+                    if (nb_debug_locomotion) {
                         console.log(`${this.game.now}: ${this.bot.id} STILL STUCK`);
                     }
 
@@ -260,18 +258,18 @@ export class BotLocomotion extends BotComponent {
         } else {
             // not stuck yet
 
-            if (this.bot.isRangeGreaterThan(this._stuckPos, stuckRadius)) {
+            if (this.bot.isRangeGreaterThan(this._stuckPos, nb_stuck_radius)) {
                 // update anchor
                 this._stuckPos = Vec.clone(this.bot.getPosition());
                 this._stuckTimer.start();
             } else {
                 const minMoveSpeed = 0.1 * this.getDesiredSpeed() + 1e-7;
-                const escapeTime = stuckRadius / minMoveSpeed;
+                const escapeTime = nb_stuck_radius / minMoveSpeed;
 
                 if (this._stuckTimer.isGreaterThan(escapeTime)) {
                     this._isStuck = true;
 
-                    if (debugLocomotion) {
+                    if (nb_debug_locomotion) {
                         console.log(`${this.game.now}: ${this.bot.id} STUCK at position (${this._stuckPos.x.toFixed(2)}, ${this._stuckPos.y.toFixed(2)})`);
                     }
 

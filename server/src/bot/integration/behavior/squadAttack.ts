@@ -9,8 +9,7 @@ import { QueryResult } from "../../core/contextQuery";
 import type { GameplayEntity } from "../../core/knownEntity";
 import { CountdownTimer } from "../../core/util/countdownTimer";
 import type { PlayerBot } from "../playerBot";
-
-const sqaudRadius = 18;
+import { nb_squad_radius } from "../../core/debugControl";
 
 export class SquadAttack extends Action<PlayerBot> {
     protected _victim: GameplayEntity | undefined;
@@ -59,7 +58,7 @@ export class SquadAttack extends Action<PlayerBot> {
             ) {
                 if (
                     iAmLeader
-                    || me.isRangeLessThan(this._victim, sqaudRadius)
+                    || me.isRangeLessThan(this._victim, nb_squad_radius)
                 ) {
                     // update chase path
                     this._chasePath.update(me, this._victim, cost);
@@ -68,7 +67,7 @@ export class SquadAttack extends Action<PlayerBot> {
 
             if (
                 !iAmLeader
-                && me.isRangeGreaterThan(leaderEnt, 1.25 * sqaudRadius)
+                && me.isRangeGreaterThan(leaderEnt, 1.25 * nb_squad_radius)
             ) {
                 // return to leader
                 this._chasePath.update(me, leader?.getEntity(), cost);

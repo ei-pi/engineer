@@ -19,6 +19,7 @@ import { BaseGameObject, type GameObject } from "../../objects/gameObject";
 import type { Player } from "../../objects/player";
 import type { TFBuildingForType } from "../../objects/tfBuilding";
 import { AbstractBot, type BotInterfaceSpecifier } from "../core/bot";
+import { nb_debug_vision } from "../core/debugControl";
 import { LookAtPriorityType } from "../core/interfaces/botBody";
 import type { BotIntention } from "../core/interfaces/botIntention";
 import type { GameplayEntity, KnownEntity } from "../core/knownEntity";
@@ -30,7 +31,6 @@ import type { PlayerVision } from "./playerVision";
 
 export const isSimplePlayerInput: unique symbol = Symbol("SimplePlayerInput");
 export const isExtendedPlayerInput: unique symbol = Symbol("ExtendedPlayerInput");
-const nbDebugVision = false;
 
 /**
  * Simplified interface for performing player inputs
@@ -1121,12 +1121,12 @@ export class PlayerBot<
                         }
                     }
 
-                    if (nbDebugVision) {
+                    if (nb_debug_vision) {
                         Logger.log(
                             `${this.game.now}: ${this.id} can't find LoS to known—but—hidden entity`
                         );
                     }
-                } else if (nbDebugVision) {
+                } else if (nb_debug_vision) {
                     Logger.log(
                         `${this.game.now}: ${this.id} no potential area for known—but—hidden entity`
                     );

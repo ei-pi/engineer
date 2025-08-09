@@ -5,11 +5,7 @@ import { Config } from "../../config";
 import type { Game } from "../../game";
 import type { Player } from "../../objects/player";
 import type { AbstractBot } from "./bot";
-
-const nbUpdateFrequency = 0.1;
-const nbUpdateFrameLimit = 15;
-const nbUpdateMaxSlide = 2;
-const nbUpdateDebug = false;
+import { nb_debug_update, nb_update_time_limit as nb_update_time_limit, nb_update_frequency, nb_update_max_slide } from "./debugControl";
 
 export class BotManager {
     readonly bots = new Set<AbstractBot>();
@@ -74,7 +70,7 @@ export class BotManager {
             }
 
             const tickInterval = 1000 / Config.tps;
-            const tickrate = Numeric.max(0, Math.ceil(nbUpdateFrequency / tickInterval));
+            const tickrate = Numeric.max(0, Math.ceil(nb_update_frequency / tickInterval));
 
             if (this._updateTickrate !== tickrate) {
                 Logger.log(
@@ -95,7 +91,7 @@ export class BotManager {
                 targetsToRun = Math.ceil((this.bots.size - dead) / tickrate);
             }
 
-            if (nbUpdateDebug) {
+            if (nb_debug_update) {
                 let scheduled = 0;
                 let nonResponsive = 0;
 
@@ -182,26 +178,26 @@ export class BotManager {
             bot.flagForUpdate(false);
             sumFrameTime = this._sumFrameTime;
 
-            if (nbUpdateFrameLimit > 0) {
-                if (sumFrameTime < nbUpdateFrameLimit) {
+            if (nb_update_time_limit > 0) {
+                if (sumFrameTime < nb_update_time_limit) {
                     return true;
-                } else if (nbUpdateDebug) {
-                    Logger.log(`Time ${this.game.now}: frame out of budget ${sumFrameTime.toFixed(2)}ms > ${nbUpdateFrameLimit.toFixed(2)}`);
+                } else if (nb_debug_update) {
+                    Logger.log(`Time ${this.game.now}: frame out of budget ${sumFrameTime.toFixed(2)}ms > ${nb_update_time_limit.toFixed(2)}`);
                 }
             }
         }
 
         const ticksSlid = this.game.now - bot.getTickLastUpdate() - this._updateTickrate;
-        if (ticksSlid >= nbUpdateMaxSlide) {
+        if (ticksSlid >= nb_update_max_slide) {
             if (
-                nbUpdateFrameLimit as number === 0
-                || sumFrameTime < nbUpdateFrameLimit * 2
+                nb_update_time_limit as number === 0
+                || sumFrameTime < nb_update_time_limit * 2
             ) {
                 return true;
             }
         }
 
-        if (nbUpdateDebug) {
+        if (nb_debug_update) {
             if (ticksSlid > 0) {
                 ++this._slid;
             }
@@ -211,7 +207,7 @@ export class BotManager {
     }
 
     notifyBeginUpdate(bot: AbstractBot): void {
-        if (nbUpdateDebug) {
+        if (nb_debug_update) {
             ++this._run;
         }
 

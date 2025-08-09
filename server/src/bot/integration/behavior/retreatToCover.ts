@@ -19,8 +19,7 @@ import { QueryResult } from "../../core/contextQuery";
 import { CountdownTimer } from "../../core/util/countdownTimer";
 import { type PlayerBot } from "../playerBot";
 import type { PlayerVision } from "../playerVision";
-
-const defaultCoverWaitTime = { min: 1e3, max: 2e3 };
+import { default_cover_wait_time } from "../../core/debugControl";
 
 export const enum RetreatReason {
     /**
@@ -98,7 +97,7 @@ export class RetreatToCover extends Action<PlayerBot> {
         }
 
         if (this.hideDuration < 0) {
-            this.hideDuration = resolveNumericSpecifier(defaultCoverWaitTime);
+            this.hideDuration = resolveNumericSpecifier(default_cover_wait_time);
         }
 
         this._waitInCoverTimer.start(this.hideDuration);
