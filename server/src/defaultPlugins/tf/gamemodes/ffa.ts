@@ -35,7 +35,7 @@ export function ffa(driver: TFDriver): void {
                 return;
             }
 
-            const count = 1 as number;
+            const count = 100 as number;
             for (let i = 0; i < count; ++i) {
                 const player = new Player(
                     game,

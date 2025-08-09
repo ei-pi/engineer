@@ -5,7 +5,43 @@ import { Config } from "../../config";
 import type { Game } from "../../game";
 import type { Player } from "../../objects/player";
 import type { AbstractBot } from "./bot";
-import { nb_debug_update, nb_update_time_limit as nb_update_time_limit, nb_update_frequency, nb_update_max_slide } from "./debugControl";
+import { nb_debug_update, nb_update_frequency, nb_update_max_slide, nb_update_time_limit } from "./debugControl";
+
+/*
+    update dispatch:
+
+    the bot manager dispatches updates amongst the bots it manages.
+
+    unconditionally, the manager lets bots perform "upkeep" every tick,
+    so that bots may perform lightweight tasks.
+
+    the manager aims to perform "full" updates (henceforth referred to
+    as a "frame") every `nb_update_frequency` ms.
+    frames are alloted a certain time budget (`nb_update_time_limit`), and
+    the cumulation of bot updates for that frame should remain below it.
+
+    all bots which haven't updated in the last `nb_update_frequency` ms are
+    flagged.
+    this concludes the manager's update.
+
+    in the regular game loop, bots ask the manager whether they are allowed
+    to update themselves (they do this by hooking into Player#update).
+
+    if the bot was flagged for an update by the manager, then the update
+    request is granted if the current frame hasn't exceeded its budget.
+
+    if the frame has exceeded its budget (or if the bot wasn't flagged for
+    an update) the manager checks how long ago the bot was last updated.
+    this is converted to a tick count and compared to `nb_update_max_slide`.
+    if the bot has slid (aka "not updated") for more than the given maximum
+    of ticks, the manager grants the request if the frame is below 200% of
+    its budget.
+    in all other cases, the update request is rejected.
+
+*/
+
+// or: ideal ms-per-tick (40 tps => 25ms, 100 tps => 1ms, etc)
+const tickInterval = 1000 / Config.tps;
 
 export class BotManager {
     readonly bots = new Set<AbstractBot>();
@@ -50,8 +86,21 @@ export class BotManager {
         return entity.dead || entity.disconnected;
     }
 
+    /**
+     * The amount of bots that were updated this frame
+     */
     private _run = 0;
+    /**
+     * The amount of bots whose updates were denied (and thus "slid" by)
+     */
     private _slid = 0;
+    /**
+     * The amount of bots this frame who were granted an update because
+     * they hadn't been updated in `nb_update_max_slide` ticks.
+     *
+     * The term blocked slides" refers to the fact that, having received
+     * an update, these bots do not become "sliders".
+     */
     private _blockedSlides = 0;
     private _curFrame = -1;
     update(): void {
@@ -59,109 +108,105 @@ export class BotManager {
             bot.upkeep();
         }
 
+        if (this.bots.size <= 0) return;
+
         // do full update
-        if (this.bots.size > 0) {
-            if (this._curFrame !== this.game.now) {
-                this._curFrame = this.game.now;
-                this._sumFrameTime = 0;
-            } else {
-                // don't run multiple ticks in a frame
-                return;
+        if (this._curFrame !== this.game.now) {
+            this._curFrame = this.game.now;
+            this._sumFrameTime = 0;
+        } else {
+            // don't run multiple updates in a tick
+            return;
+        }
+
+        const tickrate = Numeric.max(0, Math.ceil(nb_update_frequency / tickInterval));
+
+        if (this._updateTickrate !== tickrate) {
+            Logger.log(
+                `BotManager tickrate changed from ${this._updateTickrate} (${(this._updateTickrate * tickInterval).toFixed(3)}ms)`
+                + ` to ${tickrate} (${(tickrate * tickInterval).toFixed(3)}ms)`
+            );
+            this._updateTickrate = tickrate;
+        }
+
+        const now = this.game.now;
+        let dead = 0;
+        let targetsToRun = 0;
+
+        if (tickrate > 0) {
+            for (const bot of this.bots) {
+                if (BotManager._isDead(bot)) ++dead;
             }
+            targetsToRun = Math.ceil((this.bots.size - dead) / tickrate);
+        }
 
-            const tickInterval = 1000 / Config.tps;
-            const tickrate = Numeric.max(0, Math.ceil(nb_update_frequency / tickInterval));
-
-            if (this._updateTickrate !== tickrate) {
-                Logger.log(
-                    `BotManager tickrate changed from ${this._updateTickrate} (${(this._updateTickrate * tickInterval).toFixed(3)}ms)`
-                    + ` to ${tickrate} (${(tickrate * tickInterval).toFixed(3)}ms)`
-                );
-                this._updateTickrate = tickrate;
-            }
-
-            const now = this.game.now;
-            let dead = 0;
-            let targetsToRun = 0;
+        if (nb_debug_update) {
+            let scheduled = 0;
+            let nonResponsive = 0;
+            let intentionalSliders = 0;
 
             if (tickrate > 0) {
                 for (const bot of this.bots) {
-                    if (BotManager._isDead(bot)) ++dead;
-                }
-                targetsToRun = Math.ceil((this.bots.size - dead) / tickrate);
-            }
-
-            if (nb_debug_update) {
-                let scheduled = 0;
-                let nonResponsive = 0;
-
-                if (tickrate > 0) {
-                    for (const bot of this.bots) {
-                        if (targetsToRun <= 0) break;
-
-                        if (bot.isFlaggedForUpdate()) {
-                            // Was offered a run last tick but didn't take it, push it back
-                            // Leave the flag set so that bot will run right away later, but be ignored
-                            // until then
-                            ++nonResponsive;
-                        } else {
-                            if (now - bot.getTickLastUpdate() < tickrate) {
-                                break;
-                            }
-
-                            if (!BotManager._isDead(bot)) {
-                                bot.flagForUpdate();
-                                --targetsToRun;
-                                ++scheduled;
-                            }
-                        }
-                    }
-                } else {
-                    scheduled = this.bots.size;
-                }
-
-                let intentionalSliders = 0;
-
-                if (tickrate > 0) {
-                    for (const bot of this.bots) {
-                        if (now - bot.getTickLastUpdate() >= tickrate) {
-                            ++intentionalSliders;
-                        }
-                    }
-                }
-
-                Logger.log(
-                    `Time ${now}: ${this._run} run of ${this.bots.size - dead}, ${this._slid} sliders, ${this._blockedSlides} blocked slides, scheduled ${scheduled} for next tick, ${intentionalSliders} intentional sliders, ${nonResponsive} nonresponsive, ${dead} dead`
-                );
-                this._run = this._slid = this._blockedSlides = 0;
-            } else {
-                for (const bot of this.bots) {
                     if (targetsToRun <= 0) break;
 
-                    if (!bot.isFlaggedForUpdate()) {
-                        if (now - bot.getTickLastUpdate() < tickrate) {
+                    if (bot.isFlaggedForUpdate()) {
+                        // Was offered a run last tick but didn't take it, push it back
+                        // Leave the flag set so that bot will run right away later, but be ignored
+                        // until then
+                        ++nonResponsive;
+                    } else {
+                        if (now - bot.getLastUpdateTime() < tickrate * tickInterval) {
                             break;
                         }
 
                         if (!BotManager._isDead(bot)) {
                             bot.flagForUpdate();
                             --targetsToRun;
+                            ++scheduled;
                         }
                     }
+                }
+
+                for (const bot of this.bots) {
+                    if (now - bot.getLastUpdateTime() >= tickrate * tickInterval) {
+                        ++intentionalSliders;
+                    }
+                }
+            } else {
+                scheduled = this.bots.size;
+            }
+
+            Logger.log(
+                `Tick ${this.game.tickCount}: ${this._run} run of ${this.bots.size - dead}, ${this._slid} sliders, `
+                + `${this._blockedSlides} blocked slides, scheduled ${scheduled} for next tick, ${intentionalSliders}`
+                + ` intentional sliders, ${nonResponsive} nonresponsive, ${dead} dead`
+            );
+            this._run = this._slid = this._blockedSlides = 0;
+        } else {
+            for (const bot of this.bots) {
+                if (targetsToRun <= 0) break;
+                if (bot.isFlaggedForUpdate()) continue;
+
+                if (now - bot.getLastUpdateTime() < tickrate * tickInterval) {
+                    break;
+                }
+
+                if (!BotManager._isDead(bot)) {
+                    bot.flagForUpdate();
+                    --targetsToRun;
                 }
             }
         }
     }
 
     getBotUnderCrosshair(picker?: Player): AbstractBot | undefined {
-        if (picker !== undefined) {
-            const aimPoint = Vec.add(picker.position, Vec.fromPolar(picker.rotation, picker.distanceToMouse));
+        if (picker === undefined) return;
+        const aimPoint = Vec.addInPlace(Vec.fromPolar(picker.rotation, picker.distanceToMouse), picker.position);
 
-            for (const object of this.bots) {
-                if (
-                    object.getEntity().hitbox.isPointInside(aimPoint)
-                ) return object;
-            }
+        for (const object of this.bots) {
+            if (
+                object.getEntity().hitbox.isPointInside(aimPoint)
+            ) return object;
         }
     }
 
@@ -182,17 +227,18 @@ export class BotManager {
                 if (sumFrameTime < nb_update_time_limit) {
                     return true;
                 } else if (nb_debug_update) {
-                    Logger.log(`Time ${this.game.now}: frame out of budget ${sumFrameTime.toFixed(2)}ms > ${nb_update_time_limit.toFixed(2)}`);
+                    Logger.log(`Tick ${this.game.tickCount}: frame out of budget (${sumFrameTime.toFixed(2)} ≥ ${nb_update_time_limit.toFixed(2)})`);
                 }
             }
         }
 
-        const ticksSlid = this.game.now - bot.getTickLastUpdate() - this._updateTickrate;
+        const ticksSlid = (this.game.now - bot.getLastUpdateTime()) / tickInterval - this._updateTickrate;
         if (ticksSlid >= nb_update_max_slide) {
             if (
                 nb_update_time_limit as number === 0
                 || sumFrameTime < nb_update_time_limit * 2
             ) {
+                ++this._blockedSlides;
                 return true;
             }
         }
@@ -219,6 +265,7 @@ export class BotManager {
         this.bots.add(bot);
 
         this._curUpdateStartTime = Date.now();
+        bot.setLastUpdateTime(this._curUpdateStartTime);
     }
 
     notifyEndUpdate(bot: AbstractBot): void {

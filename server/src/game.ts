@@ -222,6 +222,12 @@ export class Game implements GameData {
     private _now = Date.now();
     get now(): number { return this._now; }
 
+    /**
+     * Tick count
+     */
+    private _tick = 0;
+    get tickCount(): number { return this._tick; }
+
     private readonly idealDt = 1000 / Config.tps;
 
     /**
@@ -323,6 +329,7 @@ export class Game implements GameData {
     }
 
     tick(): void {
+        ++this._tick;
         if (this.stopped) return;
 
         const now = Date.now();

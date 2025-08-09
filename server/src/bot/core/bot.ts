@@ -48,15 +48,11 @@ export class AbstractBot<
 
     private _flaggedForUpdate: boolean;
     isFlaggedForUpdate(): boolean { return this._flaggedForUpdate; }
-    flagForUpdate(update = true): void {
-        this._flaggedForUpdate = update;
-    }
+    flagForUpdate(update = true): void { this._flaggedForUpdate = update; }
 
-    private _tickLastUpdate: number;
-    getTickLastUpdate(): number { return this._tickLastUpdate; }
-    setTickLastUpdate(tick: number): void {
-        this._tickLastUpdate = tick;
-    }
+    private _lastUpdateTime: number;
+    getLastUpdateTime(): number { return this._lastUpdateTime; }
+    setLastUpdateTime(tick: number): void { this._lastUpdateTime = tick; }
 
     private _immobileAnchor: Vector;
     private readonly _immobileCheckTimer: CountdownTimer;
@@ -106,7 +102,7 @@ export class AbstractBot<
         super();
 
         this.player = player;
-        this._tickLastUpdate = -999;
+        this._lastUpdateTime = -999;
         this._id = -1;
         this._componentList = undefined;
         this._flaggedForUpdate = false;
@@ -165,7 +161,7 @@ export class AbstractBot<
      * Reset to initial state
      */
     reset(): void {
-        this._tickLastUpdate = -999;
+        this._lastUpdateTime = -999;
         this._immobileTimer.invalidate();
         this._immobileCheckTimer.invalidate();
         this._immobileAnchor = Vec.create(0, 0);

@@ -14,7 +14,7 @@ export const nb_debug_behavior = false;
  * How often, in milliseconds, the bot manager should aim
  * to update itself
  */
-export const nb_update_frequency = 0.1;
+export const nb_update_frequency = 1;
 /**
  * Print debug info about bot update dispatch
  */
