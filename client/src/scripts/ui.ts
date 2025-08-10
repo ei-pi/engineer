@@ -36,6 +36,7 @@ import { html, humanDate, requestFullscreen } from "./utils/misc";
 import { spritesheetLoadPromise } from "./utils/pixi";
 import { TRANSLATIONS, getTranslatedString } from "./utils/translations/translations";
 import type { TranslationKeys } from "./utils/translations/typings";
+import { FloatingWindow } from "./utils/floatingWindow";
 
 /*
     eslint-disable
@@ -995,11 +996,14 @@ export async function setUpUI(): Promise<void> {
 
     body.on("keydown", (e: JQuery.KeyDownEvent) => {
         if (e.key === "Escape") {
-            if (ui.canvas.hasClass("active") && !GameConsole.isOpen) {
-                gameMenu.fadeToggle(250);
-                settingsMenu.fadeOut(250);
+            if (FloatingWindow.windowManager.getTopChild() === undefined) {
+                if (ui.canvas.hasClass("active")) {
+                    gameMenu.fadeToggle(250);
+                    settingsMenu.fadeOut(250);
+                }
+            } else {
+                FloatingWindow.windowManager.closeActive();
             }
-            GameConsole.isOpen = false;
         }
     });
 

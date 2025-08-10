@@ -3,14 +3,20 @@ import { GameConsole } from "../console/gameConsole";
 import type { BooleanCVars, NumberCVars } from "../console/variables";
 
 class WindowManager {
+    static readonly defaultZIndex = 1000;
+
     private readonly children = new Map<FloatingWindow, number>();
     private topChild?: readonly [FloatingWindow, number, ancestor?: FloatingWindow];
-    static readonly defaultZIndex = 1000;
+
+    getTopChild(): FloatingWindow | undefined {
+        return this.topChild?.[0];
+    }
 
     addWindow(window: FloatingWindow): void {
         this.children.set(window, WindowManager.defaultZIndex);
-        if (this.topChild === undefined) {
-            this._setTopChild(window, WindowManager.defaultZIndex);
+
+        if (window.isOpen) {
+            this.bringToFront(window);
         }
     }
 
@@ -56,9 +62,17 @@ class WindowManager {
      */
     notifyClosed(window: FloatingWindow): void {
         window.ui.globalContainer.removeClass("floating-window-focused");
-        if (window === this.topChild?.[0] && this.topChild[2] !== undefined) {
-            this._setTopChild(this.topChild[2], this.topChild[1]);
+        if (window === this.topChild?.[0]) {
+            if (this.topChild[2] !== undefined) {
+                this._setTopChild(this.topChild[2], this.topChild[1]);
+            } else {
+                this.topChild = undefined;
+            }
         }
+    }
+
+    closeActive(): void {
+        this.topChild?.[0].close();
     }
 }
 
