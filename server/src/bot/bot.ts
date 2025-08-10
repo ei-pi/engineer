@@ -317,7 +317,12 @@ export class PlayerBot<
 
     protected readonly _delayedNotices: Array<{ readonly who: GameplayEntity, when: number }>;
 
-    difficulty: Difficulty;
+    protected _difficulty: Difficulty;
+    get difficulty(): Difficulty { return this._difficulty; }
+    set difficulty(value: Difficulty) { this._isCheating = (this._difficulty = value) === Difficulty.Cheating; }
+
+    protected _isCheating = false;
+    get isCheating(): boolean { return this._isCheating; }
 
     protected _lookingAroundForEnemies: boolean;
     startLookingForEnemies(): void { this._lookingAroundForEnemies = true; }
@@ -439,6 +444,7 @@ export class PlayerBot<
         this._leftButton = new ExtendedInputWrapper(this.game);
         this._rightButton = new ExtendedInputWrapper(this.game);
 
+        this._difficulty = difficulty;
         this.difficulty = difficulty;
         this._squad = undefined;
         this._squadFormationError = -1;
@@ -1282,6 +1288,12 @@ export class PlayerBot<
         return this.isLosClearAlongSegment(
             target.position,
             this.player
+        ) || (
+            (target.isPlayer || false)
+            && this.isLosClearAlongSegment(
+                PlayerBot.getWeaponOrigin(target),
+                target
+            )
         );
     }
 

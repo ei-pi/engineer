@@ -5,7 +5,7 @@
 /**
  * Print info about transitions between bot actions
 */
-export const nb_debug_behavior = false;
+export const nb_debug_behavior = true;
 
 // #endregion
 // #region Bot manager updates
@@ -97,7 +97,7 @@ export const nb_aim_resettle_distance = 100;
  * How long, in milliseconds, it takes to recenter the bot's
  * "virtual mouse"
  */
-export const nb_aim_resettle_time = 0.3;
+export const nb_aim_resettle_time = 300;
 
 // #endregion
 // #region Path

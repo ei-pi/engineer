@@ -152,7 +152,7 @@ export class RetreatToCover extends Action<PlayerBot> {
             // we are now in cover
 
             if (threat !== undefined) {
-                if (me.isLosClearToTarget(threat.target)) {
+                if (threat.target !== undefined && me.targetHasLosToMe(threat.target)) {
                     // and they can shoot me!
 
                     if (!this.findNewCover(me, threat.lastKnownPosition)) {
@@ -311,7 +311,7 @@ class SearchForCover extends SearchSurroundingAreas {
                 */
 
                 const dist = Geometry.distance(ent.lastKnownPosition, area.center);
-                const enemyHasLos = this.me.isLosClearAlongSegment(this.myPos, ent.lastKnownPosition);
+                const enemyHasLos = this.me.targetHasLosToMe(enemyEnt);
 
                 let inRangeOfEnemy = false;
 

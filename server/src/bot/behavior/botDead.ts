@@ -15,12 +15,12 @@ export class BotDead extends Action<PlayerBot> {
 
     override getName(): string { return "Dead"; }
 
-    override onStart(priorAction?: Action<PlayerBot>): ActionResult<PlayerBot> {
+    override onStart(): ActionResult<PlayerBot> {
         this._deadTimer.start();
         return this.Continue();
     }
 
-    override update(interval: number): ActionResult<PlayerBot> {
+    override update(): ActionResult<PlayerBot> {
         if (!this.actor.getEntity().dead) {
             // what
             return this.ChangeTo(new MainAction(this.actor), "This should not happen!");

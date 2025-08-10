@@ -406,6 +406,8 @@ export class ExtendedInputWrapper extends SimpleInputWrapper {
     }
 
     toggle(interval: number): void {
+        if (this._repeater.hasStarted() && this.toggling) return;
+
         this._active = !this._active;
         this.toggling = true;
         this._countdown.invalidate();
@@ -413,6 +415,8 @@ export class ExtendedInputWrapper extends SimpleInputWrapper {
     }
 
     spamTap(interval: number): void {
+        if (this._repeater.hasStarted() && !this.toggling) return;
+
         this._active = true;
         this.toggling = false;
         this._countdown.invalidate();

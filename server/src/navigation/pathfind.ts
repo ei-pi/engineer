@@ -97,8 +97,7 @@ export function navAreaBuildPath(
     goalArea: NavArea | undefined,
     goalPos: Vector | undefined,
     costFunc: NavPathCostFn,
-    maxPathLength = 0,
-    ignoreBlockers = false
+    maxPathLength = 0
 ): { success: boolean, closestArea?: NavArea } {
     let closestArea = startArea;
 

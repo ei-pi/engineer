@@ -65,7 +65,10 @@ export class SeekAndDestroy extends Action<PlayerBot> {
         if (threat !== undefined) {
             const engageRange = SeekAndDestroy.getEngageRange(me);
 
-            if (me.isRangeLessThan(threat.lastKnownPosition, engageRange)) {
+            if (
+                me.isCheating
+                || me.isRangeLessThan(threat.lastKnownPosition, engageRange)
+            ) {
                 return this.SuspendFor(new BotAttack(me), "Going after an enemy");
             }
         }

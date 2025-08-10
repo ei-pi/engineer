@@ -70,11 +70,7 @@ export class TacticalMonitor extends Action<PlayerBot> {
         return new ScenarioMonitor(me);
     }
 
-    onStart(priorAction?: Action<PlayerBot>): ActionResult<PlayerBot> {
-        return this.Continue();
-    }
-
-    update(interval: number): ActionResult<PlayerBot> {
+    update(): ActionResult<PlayerBot> {
         const me = this.actor;
         const intent = me.getIntentionInterface();
         const shouldRetreat = intent.shouldRetreat(me);

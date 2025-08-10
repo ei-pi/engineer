@@ -1,5 +1,5 @@
 import { Numeric } from "@common/utils/math";
-import { random, randomFloat } from "@common/utils/random";
+import { random } from "@common/utils/random";
 import { ChasePath } from "@nav/path/chasePath";
 import { makePathCost } from "@nav/path/functors";
 import { PathFollower } from "@nav/path/pathFollow";
@@ -11,6 +11,7 @@ import { Difficulty, type PlayerBot } from "../bot";
 import { QueryResult } from "../contextQuery";
 import { LookAtPriorityType } from "../interfaces/botBody";
 import { CountdownTimer } from "../util/countdownTimer";
+import { MeleeAttack } from "./meleeAttack";
 import { RetreatReason, RetreatToCover } from "./retreatToCover";
 
 export class BotAttack extends Action<PlayerBot> {
@@ -18,6 +19,7 @@ export class BotAttack extends Action<PlayerBot> {
     _chasePath: ChasePath;
     _retreatPath: RetreatPath;
     _repathTimer: CountdownTimer;
+    _tooCloseTimer: CountdownTimer;
 
     constructor(actor: PlayerBot) {
         super(actor);
@@ -26,9 +28,16 @@ export class BotAttack extends Action<PlayerBot> {
         this._chasePath = new ChasePath(actor.game.map.navMesh, actor.difficulty >= Difficulty.Normal);
         this._retreatPath = new RetreatPath(actor.game.map.navMesh);
         this._repathTimer = new CountdownTimer(actor.game);
+        this._tooCloseTimer = new CountdownTimer(actor.game);
     }
 
-    override update(interval: number): ActionResult<PlayerBot> {
+    override onEnd(nextAction?: Action<PlayerBot>): void {
+        this.actor.releaseFireButton();
+
+        return super.onEnd(nextAction);
+    }
+
+    override update(): ActionResult<PlayerBot> {
         const me = this.actor;
         const ent = me.getEntity();
         const threat = me.getVisionInterface().getPrimaryKnownThreat();
@@ -171,20 +180,44 @@ export class BotAttack extends Action<PlayerBot> {
                 && threat.isVisibleRecently()
                 && me.isRangeLessThan(threat.lastKnownPosition, 1.1 * me.getDesiredAttackRange())
             ) {
-                if (randomFloat(0, 3) < 0.5) {
-                    me.pressLeftButton();
-                } else {
-                    me.pressRightButton();
-                }
+                return this.ChangeTo(new MeleeAttack(me), "We're actually trying to melee the target");
             }
 
             if (me.isRangeLessThan(threat.target?.position, me.getMinAttackRange())) {
+                if (!this._tooCloseTimer.hasStarted() || this._tooCloseTimer.isElapsed()) {
+                    if (
+                        me.isCheating
+                        || Math.random() < BotAttack.meleeCollapseChance(me)
+                    ) {
+                        // melee time
+                        return this.ChangeTo(new MeleeAttack(me), "Target too close for guns");
+                    }
+
+                    this._tooCloseTimer.start(random(300, 500));
+                }
+
                 // too close, get away from me!
                 this._retreatPath.update(me, threat.target, 20);
             }
         }
 
         return this.Continue();
+    }
+
+    /**
+     * Determines the chance that a bot, when presented with a target
+     * deemed 'too close' for guns, will resort to starting a melee attack
+     */
+    static meleeCollapseChance(bot: PlayerBot): number {
+        switch (bot.difficulty) {
+            case Difficulty.Easy: return 0; // too stupid to melee
+            case Difficulty.Normal: return 0.25;
+            case Difficulty.Hard: return 0.5;
+            case Difficulty.Expert: return 0.75;
+            case Difficulty.Cheating: return 1;
+        }
+
+        return 0.5;
     }
 
     override getName(): string { return "BotAttack"; }
@@ -203,5 +236,11 @@ export class BotAttack extends Action<PlayerBot> {
         this._retreatPath?.destroy();
         // @ts-expect-error destructor
         this._retreatPath = undefined;
+
+        // @ts-expect-error destructor
+        this._repathTimer = undefined;
+
+        // @ts-expect-error destructor
+        this._tooCloseTimer = undefined;
     }
 }

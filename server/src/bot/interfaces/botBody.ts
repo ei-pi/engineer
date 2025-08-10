@@ -3,7 +3,8 @@ import { randomFloat } from "@common/utils/random";
 import { Vec, type Vector } from "@common/utils/vector";
 import { BaseGameObject } from "../../objects/gameObject";
 import type { Player } from "../../objects/player";
-import { Difficulty, PlayerBot } from "../bot";
+import type { PlayerBot } from "../bot";
+import { Difficulty } from "../bot";
 import { BotComponent, BotReply, BotReplyFailureReason } from "../botInterface";
 import { nb_aim_resettle_distance, nb_aim_resettle_time, nb_aim_settle_duration, nb_aim_steady_max_rate, nb_saccade_speed } from "../debugControl";
 import type { GameplayEntity } from "../knownEntity";
@@ -404,14 +405,12 @@ export class BotBody extends BotComponent {
      * to update our aim tracking, to allow realistic slop in tracking
      */
     getAimTrackingInterval(): number {
-        if (this.bot instanceof PlayerBot) {
-            switch (this.bot.difficulty) {
-                case Difficulty.Easy: { return 500; }
-                case Difficulty.Normal: { return 250; }
-                case Difficulty.Hard: { return 100; }
-                case Difficulty.Expert: { return 50; }
-                case Difficulty.Cheating: { return 0; }
-            }
+        switch (this.bot.difficulty) {
+            case Difficulty.Easy: { return 500; }
+            case Difficulty.Normal: { return 250; }
+            case Difficulty.Hard: { return 100; }
+            case Difficulty.Expert: { return 50; }
+            case Difficulty.Cheating: { return 0; }
         }
 
         return 1000;
@@ -433,28 +432,28 @@ export class BotBody extends BotComponent {
      * 0.5 = 50%, 0.1 = 10%, etc
      */
     getTimingError(): number {
-        if (this.bot instanceof PlayerBot) {
-            switch (this.bot.difficulty) {
-                case Difficulty.Easy: { return 0.2; }
-                case Difficulty.Normal: { return 0.1; }
-                case Difficulty.Hard: { return 0.05; }
-                case Difficulty.Expert: { return 0.02; }
-                case Difficulty.Cheating: { return 0; }
-            }
+        switch (this.bot.difficulty) {
+            case Difficulty.Easy: { return 0.2; }
+            case Difficulty.Normal: { return 0.1; }
+            case Difficulty.Hard: { return 0.05; }
+            case Difficulty.Expert: { return 0.02; }
+            case Difficulty.Cheating: { return 0; }
         }
 
         return 0.2;
     }
 
     /**
-     * Apply this bot's timing error to a timing event. Biased towards overshooting, uses {@link getTimingError}
+     * Apply this bot's timing error to a timing event. Biased towards overshooting
      *
      * For an error `e`, the relative error is `[1 - e/4, 1 + 3e/4]`.
      * Example: 10% -> 0.1 -> `[92.5%, 107.5%]`
      * @param interval The timing
+     * @param err      The error to apply. Defaults to the result of {@link getTimingError}
      */
-    applyTimingError(timing: number): number {
-        const err = this.getTimingError();
+    applyTimingError(timing: number, err = this.getTimingError()): number {
+        if (this.bot.isCheating) return timing;
+
         const qerr = err / 4;
 
         return randomFloat(1 - qerr, 1 + 3 * qerr) * timing;

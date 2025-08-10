@@ -197,6 +197,8 @@ export abstract class Action<Actor> extends BotEventPropagator implements Contex
      */
     onEnd(nextAction?: Action<Actor>): void { /* does nothing by default */ }
 
+    // you should never ever have to override any of these
+    // #region Convenience methods for transitions
     Continue(): ActionResult<Actor> {
         return new ActionResult(ActionResultType.Continue);
     }
@@ -236,6 +238,7 @@ export abstract class Action<Actor> extends BotEventPropagator implements Contex
     tryToSustain(priority: EventResultPriorityType = EventResultPriorityType.Try, reason?: string): EventDesiredResult<Actor> {
         return new EventDesiredResult(ActionResultType.Sustain, undefined, priority, reason);
     }
+    // #endregions
 
     /**
      * Create and return an {@link Action} to start as sub-action within this {@link Action} when it starts
@@ -479,7 +482,7 @@ export abstract class Action<Actor> extends BotEventPropagator implements Contex
         }
     }
 
-    destroy(): void {
+    override destroy(): void {
         if (this.parent?.child === this) {
             this.parent.child = this._buriedUnderMe;
         }

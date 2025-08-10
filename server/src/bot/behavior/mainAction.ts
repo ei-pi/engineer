@@ -21,6 +21,7 @@ import type { GameplayEntity, KnownEntity } from "../knownEntity";
 import { CountdownTimer } from "../util/countdownTimer";
 import { BotDead } from "./botDead";
 import { TacticalMonitor } from "./tacticalMonitor";
+import type { MeleeItem } from "../../inventory/meleeItem";
 
 export class MainAction extends Action<PlayerBot> {
     protected _aimErrorRadius: number;
@@ -39,7 +40,7 @@ export class MainAction extends Action<PlayerBot> {
 
     protected _primaryThreat: KnownEntity | undefined;
 
-    protected _weaponUsed?: GunItem;
+    protected _weaponUsed?: GunItem | MeleeItem;
     protected _losTimer: CountdownTimer;
     protected _nextAttack: CountdownTimer;
 
@@ -119,7 +120,7 @@ export class MainAction extends Action<PlayerBot> {
         return this.tryContinue();
     }
 
-    override onStart(priorAction?: Action<PlayerBot>): ActionResult<PlayerBot> {
+    override onStart(): ActionResult<PlayerBot> {
         this._lastTouch = undefined;
         this._lastTouchTime = 0;
         this._aimErrorRadius = 0;
@@ -212,7 +213,9 @@ export class MainAction extends Action<PlayerBot> {
             }
         }
 
+        const body = me.getBodyInterface();
         const vision = me.getVisionInterface();
+
         const threat = this._primaryThreat;
         const threatEnt = threat?.target;
 
@@ -224,21 +227,38 @@ export class MainAction extends Action<PlayerBot> {
             return;
         }
 
+        const isCheater = me.isCheating;
+
         if (!me.isLosClearToTarget(threatEnt)) {
             this._losTimer.reset();
             return;
         }
 
+        if (this._weaponUsed !== myWeapon) {
+            this._weaponUsed = myWeapon;
+            this._nextAttack.start(-1);
+        }
+
         if (myWeapon.isMelee) {
+            if (!this._losTimer.hasStarted()) {
+                this._losTimer.start(vision.getTriggerReactionTime() / 3);
+            }
+
             if (
                 getMeleeHitbox(selfEnt, myWeapon.definition)
-                    .isPointInside(threatEnt.position)
+                    .collidesWith(threatEnt.hitbox)
             ) {
-                if (me.isFireButtonPressed()) {
-                    me.releaseFireButton();
-                } else {
-                    me.pressFireButton();
+                if (
+                    !this._nextAttack.hasStarted()
+                    || this._nextAttack.isElapsed()
+                ) {
+                    if (isCheater || this._losTimer.isElapsed()) {
+                        this._nextAttack.start(body.applyTimingError(myWeapon.definition.cooldown));
+                        me.pressFireButton();
+                    }
                 }
+            } else {
+                me.releaseFireButton();
             }
 
             return;
@@ -247,29 +267,29 @@ export class MainAction extends Action<PlayerBot> {
         const threatRange = Geometry.distance(threatEnt.position, selfEnt.position);
 
         // actual head aiming is handled elsewhere, our job is to see if we're on-target
-        const body = me.getBodyInterface();
 
-        if (
-            body.isAimingOnTarget()
-            && threatRange < me.getMaxAttackRange()
-            && me.isLosClearToTarget(threatEnt)
-        ) {
-            if (!this._losTimer.hasStarted()) {
-                this._losTimer.start(vision.getTriggerReactionTime());
+        // cheaters react instantly
+        if (!isCheater) {
+            if (
+                body.isAimingOnTarget()
+                && threatRange < me.getMaxAttackRange()
+                && me.isLosClearToTarget(threatEnt)
+            ) {
+                if (!this._losTimer.hasStarted()) {
+                    this._losTimer.start(vision.getTriggerReactionTime());
+                }
+            } else {
+                this._losTimer.invalidate();
             }
-        } else {
-            this._losTimer.invalidate();
         }
 
         if (
-            this._losTimer.hasStarted()
-            && this._losTimer.isElapsed()
+            isCheater
+            || (
+                this._losTimer.hasStarted()
+                && this._losTimer.isElapsed()
+            )
         ) {
-            if (this._weaponUsed !== myWeapon) {
-                this._weaponUsed = myWeapon;
-                this._nextAttack.start(-1);
-            }
-
             if (myWeapon.definition.fireMode !== FireMode.Single) {
                 // spray for a bit
                 me.pressFireButton(random(100, 600));
@@ -304,6 +324,7 @@ export class MainAction extends Action<PlayerBot> {
                         }
                     }
                 }
+
                 if (
                     !this._nextAttack.hasStarted()
                     || this._nextAttack.isElapsed()
@@ -452,7 +473,7 @@ export class MainAction extends Action<PlayerBot> {
             }
         }
 
-        const isShotClear = me.isLosClearToTarget(threat.lastKnownPosition);
+        const isShotClear = me.targetHasLosToMe(threatEnt);
 
         if (!isShotClear && Math.random() > 0.9) return;
         // can't hit me! (but sometimes, that's because our enemy is hiding behind a wall,

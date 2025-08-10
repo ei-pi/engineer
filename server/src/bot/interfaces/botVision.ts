@@ -7,7 +7,8 @@ import { TFTeam, type TFTeamObj, type TFTeams } from "@common/utils/tfTeam";
 import { tfBlockBullets } from "@common/utils/traceFilters";
 import { Vec, type Vector } from "@common/utils/vector";
 import { type GameObject } from "../../objects/gameObject";
-import { Difficulty, PlayerBot } from "../bot";
+import type { PlayerBot } from "../bot";
+import { Difficulty } from "../bot";
 import { BotComponent } from "../botInterface";
 import { nb_debug_vision, nb_ignore_non_bots } from "../debugControl";
 import { KnownEntity, type GameplayEntity } from "../knownEntity";
@@ -121,14 +122,12 @@ export class BotVision extends BotComponent {
     }
 
     getMaxVisionRange(): number {
-        if (this.bot instanceof PlayerBot) {
-            switch (this.bot.difficulty) {
-                case Difficulty.Easy: { return 70; }
-                case Difficulty.Normal: { return 130; }
-                case Difficulty.Hard: { return 160; }
-                case Difficulty.Expert: { return 220; }
-                case Difficulty.Cheating: { return Infinity; }
-            }
+        switch (this.bot.difficulty) {
+            case Difficulty.Easy: { return 70; }
+            case Difficulty.Normal: { return 130; }
+            case Difficulty.Hard: { return 160; }
+            case Difficulty.Expert: { return 220; }
+            case Difficulty.Cheating: { return Infinity; }
         }
 
         return 100;
@@ -380,14 +379,12 @@ export class BotVision extends BotComponent {
      * Visual reaction reaction time (ms)
      */
     getMinRecognizeTime(): number {
-        if (this.bot instanceof PlayerBot) {
-            switch (this.bot.difficulty) {
-                case Difficulty.Easy: { return 1000; }
-                case Difficulty.Normal: { return 500; }
-                case Difficulty.Hard: { return 300; }
-                case Difficulty.Expert: { return 200; }
-                case Difficulty.Cheating: { return 0; }
-            }
+        switch (this.bot.difficulty) {
+            case Difficulty.Easy: { return 1000; }
+            case Difficulty.Normal: { return 500; }
+            case Difficulty.Hard: { return 300; }
+            case Difficulty.Expert: { return 200; }
+            case Difficulty.Cheating: { return 0; }
         }
 
         return 1000;
@@ -397,25 +394,20 @@ export class BotVision extends BotComponent {
      * A bot's reaction time when establishing line-of-sight
      */
     getTriggerReactionTime(): number {
-        if (this.bot instanceof PlayerBot) {
-            switch (this.bot.difficulty) {
-                case Difficulty.Easy: { return 400; }
-                case Difficulty.Normal: { return 300; }
-                case Difficulty.Hard: { return 200; }
-                case Difficulty.Expert: { return 100; }
-                case Difficulty.Cheating: { return 0; }
-            }
+        switch (this.bot.difficulty) {
+            case Difficulty.Easy: { return 400; }
+            case Difficulty.Normal: { return 300; }
+            case Difficulty.Hard: { return 200; }
+            case Difficulty.Expert: { return 100; }
+            case Difficulty.Cheating: { return 0; }
         }
 
         return 200;
     }
 
     isAbleToSee(target: GameObject | Vector): boolean {
-        return (
-            this.bot instanceof PlayerBot
-            && this.bot.difficulty === Difficulty.Cheating
-        )
-        || this.bot.isRangeLessThan(target, this.getMaxVisionRange());
+        return this.bot.isCheating
+            || this.bot.isRangeLessThan(target, this.getMaxVisionRange());
     }
 
     /**
