@@ -3,7 +3,7 @@ import { MaterialSounds } from "@common/definitions/obstacles";
 import { TFBuildings, tfSentryBulletWrangled, type TFBuildingDataMap, type TFBuildingDefinitionSpecific, type TFBuildingLevelData, type TFBuildingNetData } from "@common/definitions/tf/tfBuildings";
 import { TFBuildingType, TFConstants, TFDispenserConstants, TFSentryConstants, TFSentryState, TFTeleporterConstants, TFTeleporterState } from "@common/definitions/tf/tfConstants";
 import { traceLine } from "@common/utils/gameHelpers";
-import { RectangleHitbox, type Hitbox } from "@common/utils/hitbox";
+import { CircleHitbox, GroupHitbox, HitboxType, PolygonHitbox, RectangleHitbox, type GroupHitboxChildren, type Hitbox } from "@common/utils/hitbox";
 import { Angle, EaseFunctions, Geometry, Numeric, PI, π } from "@common/utils/math";
 import type { Mutable, Timeout } from "@common/utils/misc";
 import { DefinitionType } from "@common/utils/objectDefinitions";
@@ -970,10 +970,98 @@ export class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
         ]
     > = [];
 
+    // only cache/use hitboxes for every hundredth of a radian, which is 0.57°
+    private static readonly rrHitboxCache: Record<"mini" | 0 | 1 | 2, Record<number, Hitbox | undefined>> = {
+        mini: {},
+        0: {},
+        1: {},
+        2: {}
+    };
+
+    private static getRRHitbox(level: keyof typeof TFSentry["rrHitboxCache"], rotation: number): Hitbox {
+        const index = Math.round(rotation * 100);
+        const collection = TFSentry.rrHitboxCache[level];
+
+        if (collection[index] === undefined) {
+            const sentryDef = TFBuildings.fromString(TFBuildingType.Sentry);
+            const levelData = level === "mini"
+                // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+                ? sentryDef.mini!
+                : sentryDef.levels[level];
+
+            collection[index] = this.rotateHitbox(levelData.rrHitbox, index / 100);
+        }
+
+        return collection[index];
+    }
+
+    private static rotateHitbox(hitbox: Hitbox, rotation: number): Hitbox {
+        switch (hitbox.type) {
+            case HitboxType.Circle: {
+                return new CircleHitbox(hitbox.radius, Vec.rotate(hitbox.position, rotation));
+            }
+            case HitboxType.Rect: {
+                const points = [
+                    Vec.create(hitbox.min.x, hitbox.min.y),
+                    Vec.create(hitbox.max.x, hitbox.min.y),
+                    Vec.create(hitbox.max.x, hitbox.max.y),
+                    Vec.create(hitbox.min.x, hitbox.max.y)
+                ];
+
+                for (const pt of points) {
+                    const n = Vec.rotate(pt, rotation);
+                    pt.x = n.x;
+                    pt.y = n.y;
+                }
+
+                return new PolygonHitbox(points);
+            }
+            case HitboxType.Group: {
+                return new GroupHitbox(
+                    ...hitbox.hitboxes.map(h => this.rotateHitbox(h, rotation) as GroupHitboxChildren)
+                );
+            }
+            case HitboxType.Polygon: {
+                const points = hitbox.points.map(Vec.clone);
+
+                for (const pt of points) {
+                    const n = Vec.rotate(pt, rotation);
+                    pt.x = n.x;
+                    pt.y = n.y;
+                }
+
+                return new PolygonHitbox(points);
+            }
+        }
+    }
+
+    transformRRHitbox(rotation: number): Hitbox {
+        const selfPos = this.position;
+        const hitbox = TFSentry.getRRHitbox(
+            this.specificData.isMini ? "mini" : this.level as 0 | 1 | 2,
+            rotation
+        );
+
+        return hitbox.transform(selfPos);
+    }
+
+    determineClosestPointOnRRHitbox(position: Vector, direction: Vector): Vector {
+        const rrHitbox = this.transformRRHitbox(this.rotation + this.specificData.angle);
+
+        // backtrack, because rr hitboxes sometimes overflow the 'real' hitboxes,
+        // meaning that by the time we hit the real hitbox, we're already inside an rr hitbox,
+        // meaning the line intersection won't work correctly
+        const start = Vec.add(position, Vec.scale(direction, -10));
+        const end = Vec.add(position, Vec.scale(direction, 10));
+
+        return rrHitbox.intersectsLine(start, end)?.point ?? position;
+    }
+
     addRescueRangerBolt(position: Vector, sprite: SuroiSprite): void {
         const diffY = position.y - this.position.y;
         const diffX = position.x - this.position.x;
         sprite.scale = 1;
+        sprite.zIndex = ZIndexes.Players + 0.1;
 
         this.rescueRangerBolts.push([
             Math.atan2(diffY, diffX) - this.specificData.angle,
@@ -1367,6 +1455,8 @@ export class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
                 0x3333ff
             );
         }
+
+        DebugRenderer.addHitbox(this.transformRRHitbox(this.rotation + this.specificData.angle), 0x33ffff);
 
         this._adapter.updateDebugGraphics();
     }

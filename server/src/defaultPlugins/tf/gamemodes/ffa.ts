@@ -3,8 +3,8 @@ import { Skins } from "@common/definitions/items/skins";
 import { PacketType } from "@common/packets/packet";
 import { random } from "@common/utils/random";
 import { Vec } from "@common/utils/vector";
-import { PlayerBot } from "../../../bot/bot";
 import { MainAction } from "../../../bot/behavior/mainAction";
+import { PlayerBot } from "../../../bot/bot";
 import { BotBody } from "../../../bot/interfaces/botBody";
 import { createIntentionInterface } from "../../../bot/interfaces/botIntention";
 import { BotLocomotion } from "../../../bot/interfaces/botLocomotion";
@@ -36,7 +36,7 @@ export function ffa(driver: TFDriver): void {
                 return;
             }
 
-            const count = 100 as number;
+            const count = 1 as number;
             for (let i = 0; i < count; ++i) {
                 const player = new Player(
                     game,

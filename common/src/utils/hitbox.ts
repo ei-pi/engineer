@@ -660,7 +660,8 @@ export class RectangleHitbox extends BaseHitbox<HitboxType.Rect> {
     }
 }
 
-export class GroupHitbox<GroupType extends ShapeHitbox[] = ShapeHitbox[]> extends BaseHitbox<HitboxType.Group> {
+export type GroupHitboxChildren = CircleHitbox | RectangleHitbox | PolygonHitbox;
+export class GroupHitbox<GroupType extends GroupHitboxChildren[] = GroupHitboxChildren[]> extends BaseHitbox<HitboxType.Group> {
     override readonly type = HitboxType.Group;
 
     position = Vec.create(0, 0);
@@ -672,7 +673,7 @@ export class GroupHitbox<GroupType extends ShapeHitbox[] = ShapeHitbox[]> extend
      */
     bounds: RectangleHitbox;
 
-    static simple<ChildType extends readonly ShapeHitbox[] = readonly ShapeHitbox[]>(...hitboxes: ChildType): HitboxJSONMapping[HitboxType.Group] {
+    static simple<ChildType extends readonly GroupHitboxChildren[] = readonly GroupHitboxChildren[]>(...hitboxes: ChildType): HitboxJSONMapping[HitboxType.Group] {
         return {
             type: HitboxType.Group,
             hitboxes: hitboxes.map(h => h.toJSON())

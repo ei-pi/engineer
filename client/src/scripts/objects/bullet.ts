@@ -294,7 +294,10 @@ export class Bullet extends BaseBullet {
                     ) {
                         this._ownsImage = false;
                         this.destroyRRTrail();
-                        object.addRescueRangerBolt(point, this._image);
+                        object.addRescueRangerBolt(
+                            object.determineClosestPointOnRRHitbox(point, this.direction),
+                            this._image
+                        );
                         Game.bullets.delete(this);
                         this.dead = true;
                         return;

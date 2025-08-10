@@ -1,5 +1,5 @@
 import { FlyoverPref, GameConstants, ZIndexes, type Layer } from "../../constants";
-import { CircleHitbox, RectangleHitbox, type Hitbox } from "../../utils/hitbox";
+import { CircleHitbox, GroupHitbox, RectangleHitbox, type Hitbox } from "../../utils/hitbox";
 import { DefinitionType, ObjectDefinitions } from "../../utils/objectDefinitions";
 import { Vec, type Vector } from "../../utils/vector";
 import type { BulletDefinition } from "../bullets";
@@ -54,14 +54,15 @@ export interface TFBuildingDefMap {
             readonly capacity: number
         }
         readonly laserSpot: Vector
+        readonly rrHitbox: Hitbox
     }
     [TFBuildingType.Dispenser]: {
-        readonly hitbox: RectangleHitbox // override
-        readonly hpRegen: number // hp/s
-        readonly adrenRegen: number // adren/s
-        readonly ammoRegen: number // fraction/s
-        readonly grenadeRegen: number // fraction/s
-        readonly metalRegen: number // metal/regen interval
+        readonly hitbox: RectangleHitbox   // override
+        readonly hpRegen: number           // hp/s
+        readonly adrenRegen: number        // adren/s
+        readonly ammoRegen: number         // fraction/s
+        readonly grenadeRegen: number      // fraction/s
+        readonly metalRegen: number        // metal/regen interval
         readonly fireRegenDecrease: number // fraction
     }
 }
@@ -200,7 +201,12 @@ export const TFBuildings: TFDefinitions = new ObjectDefinitions<TFBuildingDefini
                 alternateBarrels: false,
                 capacity: 150,
                 laserSpot: Vec.create(3.0185, 1.2),
-                upgradeCost: 130
+                upgradeCost: 130,
+                rrHitbox: new GroupHitbox(
+                    new CircleHitbox(3, Vec.create(-4.6, 0)),
+                    RectangleHitbox.fromRect(6.3, 4.5, Vec.create(0, 0)),
+                    RectangleHitbox.fromRect(2, 1.8, Vec.create(4, -0.6))
+                )
             },
             {
                 hitbox: new CircleHitbox(6),
@@ -210,7 +216,13 @@ export const TFBuildings: TFDefinitions = new ObjectDefinitions<TFBuildingDefini
                 alternateBarrels: true,
                 capacity: 200,
                 laserSpot: Vec.create(-2.2, -1.03),
-                upgradeCost: 200
+                upgradeCost: 200,
+                rrHitbox: new GroupHitbox(
+                    new CircleHitbox(3.1, Vec.create(-5.5, 0)),
+                    RectangleHitbox.fromRect(5.3, 4.6, Vec.create(-1.5, 0)),
+                    RectangleHitbox.fromRect(11.9, 2.6, Vec.create(2.3, 3.6)),
+                    RectangleHitbox.fromRect(11.9, 2.6, Vec.create(2.3, -3.6))
+                )
             },
             {
                 hitbox: new CircleHitbox(6.5),
@@ -225,7 +237,13 @@ export const TFBuildings: TFDefinitions = new ObjectDefinitions<TFBuildingDefini
                     capacity: 20
                 },
                 laserSpot: Vec.create(-0.747, 3.05),
-                upgradeCost: 200
+                upgradeCost: 200,
+                rrHitbox: new GroupHitbox(
+                    new CircleHitbox(3.1, Vec.create(-4, 0)),
+                    RectangleHitbox.fromRect(5.3, 4.6, Vec.create(-1.5, 0)),
+                    RectangleHitbox.fromRect(11.9, 2.6, Vec.create(2.3, 3.6)),
+                    RectangleHitbox.fromRect(11.9, 2.6, Vec.create(2.3, -3.6))
+                )
             }
         ],
         mini: {
@@ -238,7 +256,12 @@ export const TFBuildings: TFDefinitions = new ObjectDefinitions<TFBuildingDefini
             alternateBarrels: false,
             capacity: 150,
             laserSpot: Vec.create(2.263875, 0.9),
-            upgradeCost: 100
+            upgradeCost: 100,
+            rrHitbox: new GroupHitbox(
+                new CircleHitbox(2.25, Vec.create(-3.45, 0)),
+                RectangleHitbox.fromRect(4.725, 3.375, Vec.create(0, 0)),
+                RectangleHitbox.fromRect(1.5, 1.35, Vec.create(3, -0.45))
+            )
         },
         noCollisions: false,
         zIndex: ZIndexes.ObstaclesLayer1
