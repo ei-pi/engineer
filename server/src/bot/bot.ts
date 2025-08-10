@@ -139,7 +139,7 @@ export class PlayerBot<
 
     clearImmobileStatus(): void {
         this._immobileTimer.invalidate();
-        this._immobileAnchor = Vec.clone(this.getEntity().position);
+        this._immobileAnchor = Vec.clone(this.player.position);
     }
 
     /**
@@ -226,12 +226,12 @@ export class PlayerBot<
                 // if we bump into a door while following a path, the path
                 // will handle opening the door
                 // otherwise, if we just bump into it "out-of-context", open it
-                hindrance.interact(this.getEntity());
+                hindrance.interact(this.player);
             }
             return;
         }
 
-        const selfEnt = this.getEntity();
+        const selfEnt = this.player;
         const selfMelee = selfEnt.inventory.getWeapon(2);
 
         const definition = hindrance.definition;
@@ -271,7 +271,7 @@ export class PlayerBot<
                 // we'll stop attacking whatever we're attacking
 
                 this._attackingHindrance = true;
-                const selfEnt = this.getEntity();
+                const selfEnt = this.player;
                 this.switchTo(2);
                 this.spamTapFireButton(
                     (selfEnt.activeItemDefinition as MeleeDefinition).cooldown
@@ -285,7 +285,7 @@ export class PlayerBot<
 
         this.getBodyInterface().aimTowards(hindrance.position, LookAtPriorityType.Important);
 
-        const selfEnt = this.getEntity();
+        const selfEnt = this.player;
         const selfMelee = selfEnt.inventory.getWeapon(2);
 
         const definition = hindrance.definition;
@@ -462,7 +462,7 @@ export class PlayerBot<
         if (this._immobileCheckTimer.isElapsed()) {
             this._immobileCheckTimer.start(1000);
 
-            const position = this.getEntity().position;
+            const position = this.player.position;
             if (Geometry.distanceSquared(
                 position,
                 this._immobileAnchor
@@ -634,13 +634,11 @@ export class PlayerBot<
      */
     isRemovedOnReset(): boolean { return true; }
 
-    getEntity(): Player { return this.player; }
-
     /**
      * Returns reference (and not a clone) to internal player position
      */
     getPosition(): Vector {
-        return this.getEntity().position;
+        return this.player.position;
     }
 
     setPosition(pos: Vector): boolean {
@@ -649,7 +647,7 @@ export class PlayerBot<
             return body.setPosition(pos);
         }
 
-        this.getEntity().teleportTo(Vec.clone(pos));
+        this.player.teleportTo(Vec.clone(pos));
 
         return true;
     }
@@ -658,7 +656,7 @@ export class PlayerBot<
     isEnemy(them?: GameObject): boolean {
         if (them === undefined || !("tfTeam" in them)) { return false; }
 
-        const player = this.getEntity();
+        const player = this.player;
         return them.isPlayer
             ? !areFriendlyPlayers(player, them)
             : !areFriendlyTeams(player.tfTeam, them.tfTeam);
@@ -667,14 +665,14 @@ export class PlayerBot<
     isFriend(them?: GameObject): boolean {
         if (them === undefined || !("tfTeam" in them)) { return false; }
 
-        const player = this.getEntity();
+        const player = this.player;
         return them.isPlayer
             ? areFriendlyPlayers(player, them)
             : areFriendlyTeams(player.tfTeam, them.tfTeam);
     }
 
     isSelf(them?: GameObject | PlayerBot): boolean {
-        return them !== undefined && this.getEntity() === them;
+        return them !== undefined && this.player === them;
     }
 
     isSquadmate(who?: PlayerBot): boolean {
@@ -726,7 +724,7 @@ export class PlayerBot<
     isRangeLessThan(target: GameObject | Vector | undefined, range: number): boolean {
         if (target === undefined) return false;
 
-        const bot = this.getEntity();
+        const bot = this.player;
         const hitbox = bot.hitbox;
         if (target instanceof BaseGameObject) {
             if (bot === undefined || target.hitbox === undefined) {
@@ -742,7 +740,7 @@ export class PlayerBot<
     isRangeGreaterThan(target: GameObject | Vector | undefined, range: number): boolean {
         if (target === undefined) return false;
 
-        const bot = this.getEntity();
+        const bot = this.player;
         const hitbox = bot.hitbox;
         if (target instanceof BaseGameObject) {
             if (bot === undefined || target.hitbox === undefined) {
@@ -758,7 +756,7 @@ export class PlayerBot<
     getRangeTo(target?: GameObject | Vector): number {
         if (target === undefined) return 0;
 
-        const bot = this.getEntity();
+        const bot = this.player;
         const hitbox = bot.hitbox;
         if (target instanceof BaseGameObject) {
             if (bot === undefined || target.hitbox === undefined) {
@@ -774,7 +772,7 @@ export class PlayerBot<
     getRangeSquaredTo(target?: GameObject | Vector): number {
         if (target === undefined) return 0;
 
-        const bot = this.getEntity();
+        const bot = this.player;
         const hitbox = bot.hitbox;
         if (target instanceof BaseGameObject) {
             if (bot === undefined || target.hitbox === undefined) {
@@ -795,7 +793,7 @@ export class PlayerBot<
      */
     switchTo(target: number | InventoryItem): void {
         ASSERT(typeof target === "number" || this.player.inventory.weapons.includes(target));
-        const ent = this.getEntity();
+        const ent = this.player;
         const inventory = ent.inventory;
 
         if (typeof target === "number") {
@@ -813,7 +811,7 @@ export class PlayerBot<
     }
 
     chooseBestWeaponForThreat(who?: KnownEntity): InventoryItem {
-        const ent = this.getEntity();
+        const ent = this.player;
         let primary = ent.inventory.getWeapon(0);
         let secondary = ent.inventory.getWeapon(1);
         // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
@@ -868,7 +866,7 @@ export class PlayerBot<
      * - `reload-time`: Pick the gun which will be the fastest to reload (not necessarily to full)
      */
     findNonFullGun(preference: "none" | "absolute-count" | "relative-count" | "reload-time" | "reload-time-full" = "none"): GunItem | undefined {
-        const ent = this.getEntity();
+        const ent = this.player;
 
         const notFull = ent.inventory.weapons.filter(w => w?.isGun && w.ammoNotFull()) as GunItem[];
         if (notFull.length < 2 || preference === "none") return notFull[0];
@@ -939,17 +937,17 @@ export class PlayerBot<
     }
 
     hasLoadedWeapon(): boolean {
-        return this.getEntity().inventory.weapons.some(w => w?.isGun && !w.ammoEmpty());
+        return this.player.inventory.weapons.some(w => w?.isGun && !w.ammoEmpty());
     }
 
     hasNonFullGun(): boolean {
-        return this.getEntity().inventory.weapons.some(w => w?.isGun && w.ammoNotFull());
+        return this.player.inventory.weapons.some(w => w?.isGun && w.ammoNotFull());
     }
     // #endregion
 
     // #region Ranges
     getDesiredPathLookaheadRange(): number {
-        return 28 * this.getEntity().sizeMod;
+        return 28 * this.player.sizeMod;
     }
 
     getMinAttackRange(weapon = this.player.activeItem): number {
@@ -1051,7 +1049,7 @@ export class PlayerBot<
      * `-1` indicates 'invalid'. This is returned if either player is either dead or disconnected
      */
     aggressionVsTarget(player: Player): number {
-        const ent = this.getEntity();
+        const ent = this.player;
 
         if (ent.dead || ent.disconnected || player.dead || player.disconnected) return -1;
 
@@ -1207,7 +1205,7 @@ export class PlayerBot<
             || (
                 threatEnt.isPlayer
                 && this.game.teamMode
-                && this.getEntity().team === threatEnt.team
+                && this.player.team === threatEnt.team
             )
             || threatEnt.dead
             || (threatEnt.isPlayer && threatEnt.downed)

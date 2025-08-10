@@ -119,7 +119,7 @@ export class BotBody extends BotComponent {
         this._lookAtDuration = new IntervalTimer(this.game);
         this._aimSteadyTimer = new IntervalTimer(this.game);
         this._anchorRepositionTimer = new CountdownTimer(this.game);
-        this._player = bot.getEntity();
+        this._player = bot.player;
 
         this._lookAtPos = Vec.create(0, 0);
         this._lookAtSubject = undefined;
@@ -296,7 +296,7 @@ export class BotBody extends BotComponent {
     }
 
     getEyePosition(): Vector {
-        return Vec.clone(this.bot.getEntity().position);
+        return Vec.clone(this.bot.player.position);
     }
 
     /**
@@ -465,7 +465,7 @@ export class BotBody extends BotComponent {
      * animation activity, the position will not be changed and false will be returned.
      */
     setPosition(pos: Vector): boolean {
-        this.bot.getEntity().teleportTo(Vec.clone(pos));
+        this.bot.player.teleportTo(Vec.clone(pos));
         return true;
     }
 

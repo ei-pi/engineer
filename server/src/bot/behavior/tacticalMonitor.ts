@@ -31,7 +31,7 @@ export class TacticalMonitor extends Action<PlayerBot> {
         const me = this.actor;
 
         this._c4CheckTimer.start(randomFloat(300, 1e3));
-        const c4s = me.getEntity().c4s;
+        const c4s = me.player.c4s;
 
         if (c4s.size === 0) return;
         const knownVector = me.getVisionInterface().collectKnownEntities();
@@ -75,7 +75,7 @@ export class TacticalMonitor extends Action<PlayerBot> {
         const intent = me.getIntentionInterface();
         const shouldRetreat = intent.shouldRetreat(me);
 
-        const ent = me.getEntity();
+        const ent = me.player;
         if (shouldRetreat === QueryResult.Yes) {
             return this.SuspendFor(
                 new RetreatToCover(
@@ -129,7 +129,7 @@ export class TacticalMonitor extends Action<PlayerBot> {
                 : QueryResult.No;
         }
 
-        if (PlayerBot.getStrength(me.getEntity()) < 0.1) return QueryResult.Yes; // too weak
+        if (PlayerBot.getStrength(me.player) < 0.1) return QueryResult.Yes; // too weak
 
         const aggression = Numeric.clamp(me.aggressionVsTarget(threatEnt) * me.aggression, 0, 1);
 

@@ -159,7 +159,7 @@ export class PathFollower extends Path {
         }
 
         const botPos = bot.getPosition();
-        const selfEnt = bot.getEntity();
+        const selfEnt = bot.player;
 
         const mover = bot.getLocomotionInterface();
         const body = bot.getBodyInterface();

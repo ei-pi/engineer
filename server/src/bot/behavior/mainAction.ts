@@ -97,7 +97,7 @@ export class MainAction extends Action<PlayerBot> {
     override onStart(): ActionResult<PlayerBot> {
         this._isWaitingForFullReload = false;
 
-        if (this.actor.getEntity().dead) {
+        if (this.actor.player.dead) {
             return this.ChangeTo(new BotDead(this.actor), "I'm actually dead");
         }
 
@@ -126,7 +126,7 @@ export class MainAction extends Action<PlayerBot> {
     }
 
     override selectTargetPoint(me: PlayerBot, target: GameplayEntity): Vector {
-        const ent = me.getEntity();
+        const ent = me.player;
 
         const myWeapon = ent.activeItem;
         if (!myWeapon.isGun) return target.position;
@@ -150,7 +150,7 @@ export class MainAction extends Action<PlayerBot> {
     }
 
     protected fireWeaponAtEnemy(me: PlayerBot): void {
-        const selfEnt = me.getEntity();
+        const selfEnt = me.player;
 
         if (
             selfEnt.dead
@@ -363,7 +363,7 @@ export class MainAction extends Action<PlayerBot> {
     }
 
     override shouldRetreat(me: PlayerBot): QueryResult {
-        const selfEnt = me.getEntity();
+        const selfEnt = me.player;
 
         if (selfEnt.invulnerable) {
             return QueryResult.No;
@@ -411,7 +411,7 @@ export class MainAction extends Action<PlayerBot> {
         if (me.difficulty <= Difficulty.Easy) return;
         // too stupid to dodge
 
-        const selfEnt = me.getEntity();
+        const selfEnt = me.player;
 
         if (selfEnt.invulnerable) return;
         // mwahaha

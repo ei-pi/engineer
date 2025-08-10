@@ -24,7 +24,7 @@ const byAmount: Array<readonly [number, readonly HealingItemDefinition[]]> = (()
 
 export class UseAdrenalineItem extends Action<PlayerBot> {
     static getBestAdrenalineItem(target: PlayerBot): HealingItemDefinition | undefined {
-        const player = target.getEntity();
+        const player = target.player;
         const deficit = player.maxAdrenaline - player.adrenaline;
 
         // already topped off

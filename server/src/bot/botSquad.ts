@@ -107,7 +107,7 @@ export class BotSquad extends BotEventPropagator {
         // skip leader since they're the anchor
         for (let i = 1; i < length; ++i) {
             const member = this._roster[i];
-            const player = member.getEntity();
+            const player = member.player;
 
             if (
                 !player.dead
@@ -128,7 +128,7 @@ export class BotSquad extends BotEventPropagator {
         // skip leader since they're the anchor
         for (let i = 1; i < length; ++i) {
             const member = this._roster[i];
-            const player = member.getEntity();
+            const player = member.player;
 
             if (
                 !player.dead

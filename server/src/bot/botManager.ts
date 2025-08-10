@@ -81,7 +81,7 @@ export class BotManager {
     }
 
     private static _isDead(bot: PlayerBot): boolean {
-        const entity = bot.getEntity();
+        const entity = bot.player;
         if (entity === undefined) return false;
         return entity.dead || entity.disconnected;
     }
@@ -205,7 +205,7 @@ export class BotManager {
 
         for (const object of this.bots) {
             if (
-                object.getEntity().hitbox.isPointInside(aimPoint)
+                object.player.hitbox.isPointInside(aimPoint)
             ) return object;
         }
     }
@@ -274,13 +274,13 @@ export class BotManager {
 
     register(bot: PlayerBot): number {
         this.bots.add(bot);
-        this._playerToBot.set(bot.getEntity(), bot);
+        this._playerToBot.set(bot.player, bot);
         return this.bots.size;
     }
 
     unregister(bot: PlayerBot): void {
         this.bots.delete(bot);
-        this._playerToBot.delete(bot.getEntity());
+        this._playerToBot.delete(bot.player);
 
         if (bot === this._selectedBot) {
             this._selectedBot = undefined;

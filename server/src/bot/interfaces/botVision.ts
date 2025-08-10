@@ -47,7 +47,7 @@ export class BotVision extends BotComponent {
     private updateKnownEntities(): void {
         const potentiallyVisible = this.collectPotentiallyVisibleEntities();
         const recognized: GameplayEntity[] = [];
-        const selfEnt = this.bot.getEntity();
+        const selfEnt = this.bot.player;
 
         for (const pv of potentiallyVisible) {
             if (
@@ -211,7 +211,7 @@ export class BotVision extends BotComponent {
         }
 
         // ok, we found a threat; now can we find a larger one?
-        const player = this.bot.getEntity();
+        const player = this.bot.player;
         const intent = this.bot.getIntentionInterface();
 
         for (++i; i < length; ++i) {
@@ -449,7 +449,7 @@ export class BotVision extends BotComponent {
             this.game.grid,
             this.bot.getBodyInterface().getEyePosition(),
             target,
-            tfBlockBullets(this.bot.getEntity(), false, ignorePlayers),
+            tfBlockBullets(this.bot.player, false, ignorePlayers),
             layer
         );
     }
@@ -458,7 +458,7 @@ export class BotVision extends BotComponent {
      * Whether the ray between our position & subject is unobstructed
      */
     isLineOfSightClearToEntity(subject: GameObject, ignorePlayers = false): boolean {
-        const self = this.bot.getEntity();
+        const self = this.bot.player;
         if (
             (self.layer < Layer.Ground)
             !== (subject.layer < Layer.Ground)
