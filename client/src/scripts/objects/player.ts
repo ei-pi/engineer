@@ -16,8 +16,8 @@ import type { TFBuildingDefinition } from "@common/definitions/tf/tfBuildings";
 import { TFBuildingType, TFConstants, TFDispenserConstants, TFSentryConstants } from "@common/definitions/tf/tfConstants";
 import { SpectatePacket } from "@common/packets/spectatePacket";
 import type { Orientation } from "@common/typings";
+import { getMeleeHitbox, getMeleeTargets } from "@common/utils/gameHelpers";
 import { CircleHitbox } from "@common/utils/hitbox";
-import { adjacentOrEquivLayer } from "@common/utils/layer";
 import { Angle, EaseFunctions, Geometry, HALF_PI, Numeric, π } from "@common/utils/math";
 import { removeFrom, type Timeout } from "@common/utils/misc";
 import { DefinitionType, type ReferenceTo } from "@common/utils/objectDefinitions";
@@ -48,12 +48,8 @@ import { SuroiSprite, toPixiCoords } from "../utils/pixi";
 import { getTranslatedString } from "../utils/translations/translations";
 import type { TranslationKeys } from "../utils/translations/typings";
 import type { Tween } from "../utils/tween";
-import type { Building } from "./building";
-import { BaseGameObject } from "./gameObject";
+import { BaseGameObject, type ObjectMapping } from "./gameObject";
 import { Loot } from "./loot";
-import type { Obstacle } from "./obstacle";
-import type { Projectile } from "./projectile";
-import { type TFBuilding } from "./tfBuilding";
 
 const tfCritEffectColors: Record<string, ColorSource> = {};
 const tfMiniCritEffectColors: Record<string, ColorSource> = {};
@@ -1686,28 +1682,15 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
                 Vec.rotate(surface.pointA, this.rotation)
             );
 
-            const lineEnd = (Vec.add(
+            const lineEnd = Vec.add(
                 this.position,
                 Vec.rotate(surface.pointB, this.rotation)
-            ));
+            );
 
             DebugRenderer.addLine(start, lineEnd, HITBOX_COLORS.playerWeapon, alpha);
         };
 
-        const tfHaulTarget = this.tfHauling;
-
-        if (tfHaulTarget !== undefined && this.tfIsHauling) {
-            DebugRenderer.addHitbox(
-                (this.tfHaulingMini
-                    // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-                    ? tfHaulTarget.mini!
-                    : tfHaulTarget
-                ).clearance.transform(
-                    Vec.add(this.position, Vec.fromPolar(this.rotation, TFConstants.placementOffset))
-                ),
-                HITBOX_COLORS.playerWeapon
-            );
-        } else {
+        if (this.tfHauling === undefined || !this.tfIsHauling) {
             switch (this.activeItem.defType) {
                 case DefinitionType.Gun: {
                     const offset = this.activeItem.bulletOffset ?? 0;
@@ -1728,15 +1711,9 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
                     break;
                 }
                 case DefinitionType.Melee: {
-                    DebugRenderer.addCircle(
-                        this.activeItem.radius * this.sizeMod,
-                        Vec.add(
-                            this.position,
-                            Vec.scale(
-                                Vec.rotate(this.activeItem.offset, this.rotation),
-                                this.sizeMod
-                            )
-                        ),
+                    const hitbox = getMeleeHitbox(this, this.activeItem);
+                    DebugRenderer.addHitbox(
+                        hitbox,
                         HITBOX_COLORS.playerWeapon,
                         alpha
                     );
@@ -1757,6 +1734,10 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
                             HITBOX_COLORS.pivot,
                             alpha
                         );
+                    }
+
+                    if (this.isActivePlayer) {
+                        getMeleeTargets(hitbox, this.activeItem, this, Game.teamMode, Game.grid.pool, DebugRenderer);
                     }
                     break;
                 }
@@ -2552,67 +2533,33 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
                 this.addTimeout(() => {
                     if (this.activeItem !== weaponDef) return;
 
-                    // Play hit effect on closest object
-                    // TODO: share this logic with the server
+                    const hitbox = getMeleeHitbox(this, weaponDef);
+                    const targets = getMeleeTargets<ObjectMapping>(hitbox, weaponDef, this, Game.teamMode, Game.grid.pool);
 
-                    type MeleeObject = Player | Obstacle | Building | TFBuilding | Projectile;
+                    for (const target of targets) {
+                        const object = target.object;
 
-                    const position = Vec.add(
-                        this.position,
-                        Vec.scale(Vec.rotate(weaponDef.offset, this.rotation), this.sizeMod)
-                    );
-                    const hitbox = new CircleHitbox(weaponDef.radius * this.sizeMod, position);
-                    const targets: MeleeObject[] = [];
-
-                    for (const object of Game.grid.intersectsHitbox(hitbox.scale(1.5))) {
                         if (
-                            (object.dead && !(object.isBuilding && object.definition.hasDamagedCeiling))
-                            || object === this
-                            || !(object.isPlayer || object.isObstacle || object.isTFBuilding || object.isBuilding || object.isProjectile)
-                            || !object.damageable
-                            || (object.isObstacle && object.definition.isStair)
-                            || !adjacentOrEquivLayer(object, this.layer)
-                            || !object.hitbox?.collidesWith(hitbox)
-                        ) continue;
-
-                        targets.push(object);
-                    }
-
-                    targets.sort((a, b) => {
-                        if (Game.teamMode && a.isPlayer && a.teamID === this.teamID) return Infinity;
-                        if (Game.teamMode && b.isPlayer && b.teamID === this.teamID) return -Infinity;
-
-                        return (a.hitbox?.distanceTo(this.hitbox).distance ?? 0) - (b.hitbox?.distanceTo(this.hitbox).distance ?? 0);
-                    });
-
-                    const angleToPos = Angle.betweenPoints(this.position, position);
-                    const numTargets = Numeric.min(targets.length, weaponDef.maxTargets ?? 1);
-                    for (let i = 0; i < numTargets; i++) {
-                        const target = targets[i];
-
-                        if (target.isPlayer || target.isTFBuilding || target.isObstacle) {
-                            if (
-                                target.isTFBuilding
-                                && (
-                                    areFriendlyTeams(this.tfTeam, target.tfTeam)
-                                    || target.ownerId === this.id
-                                    || (Game.teamMode && target.teamId === this.teamID)
-                                )
-                                && weaponDef.tfIsWrench
-                            ) {
-                                target.doWrenchHitEffect(position, angleToPos, this);
-                            } else {
-                                target.hitEffect(
-                                    position,
-                                    angleToPos,
-                                    weaponDef.hitSound,
-                                    this.tfCritBoosted
-                                        ? "crit"
-                                        : this.tfMiniCritBoosted
-                                            ? "mini"
-                                            : undefined
-                                );
-                            }
+                            object.isTFBuilding
+                            && (
+                                areFriendlyTeams(this.tfTeam, object.tfTeam)
+                                || object.ownerId === this.id
+                                || (Game.teamMode && object.teamId === this.teamID)
+                            )
+                            && weaponDef.tfIsWrench
+                        ) {
+                            object.doWrenchHitEffect(target.position, Vec.direction(target.direction), this);
+                        } else {
+                            object.hitEffect(
+                                target.position,
+                                Vec.direction(target.direction),
+                                this.activeItem.hitSound,
+                                this.tfCritBoosted
+                                    ? "crit"
+                                    : this.tfMiniCritBoosted
+                                        ? "mini"
+                                        : undefined
+                            );
                         }
                     }
                 }, weaponDef.hitDelay ?? 50);

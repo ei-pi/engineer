@@ -13,7 +13,6 @@ import { Collision } from "@common/utils/math";
 import { DefinitionType, type ReferenceTo } from "@common/utils/objectDefinitions";
 import { random, randomFloat } from "@common/utils/random";
 import { Vec, type Vector } from "@common/utils/vector";
-import type { GunItem } from "../inventory/gunItem";
 import { GameMap } from "../map";
 import type { Player } from "../objects/player";
 import { GamePlugin } from "../pluginManager";
@@ -888,7 +887,12 @@ const maps = {
         height: 256,
         spawn: { mode: SpawnMode.Center },
         oceanSize: 0,
-        beachSize: 0
+        beachSize: 0,
+        obstacles: {
+            regular_crate: 30,
+            grenade_crate: 15,
+            rock: 30
+        }
     },
     debug: {
         width: 1620,
@@ -1152,7 +1156,8 @@ const maps = {
                                     const gun = Guns.definitions[i];
 
                                     player.inventory.addOrReplaceWeapon(0, gun.idString);
-                                    (player.inventory.getWeapon(0) as GunItem).ammo = gun.capacity;
+                                    // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+                                    player.inventory.getWeapon(0)!.ammo = gun.capacity;
                                     player.inventory.items.setItem(gun.ammoType, Infinity);
                                     player.disableInvulnerability();
                                     // map.game.addLoot(gun.idString, Vec.create(16, 32 + 16 * i), 0);

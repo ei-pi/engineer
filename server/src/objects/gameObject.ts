@@ -9,7 +9,7 @@ import type { Hitbox } from "@common/utils/hitbox";
 import { DefinitionType } from "@common/utils/objectDefinitions";
 import { ObjectSerializations, type FullData } from "@common/utils/objectsSerializations";
 import { SuroiByteStream } from "@common/utils/suroiByteStream";
-import type { Vector } from "@common/utils/vector";
+import { Vec, type Vector } from "@common/utils/vector";
 import type { Game } from "../game";
 import type { GunItem } from "../inventory/gunItem";
 import type { MeleeItem } from "../inventory/meleeItem";
@@ -79,6 +79,8 @@ export abstract class BaseGameObject<Cat extends ObjectCategory = ObjectCategory
     _rotation = 0;
     get rotation(): number { return this._rotation; }
     set rotation(rotation: number) { this._rotation = rotation; }
+
+    velocity = Vec.create(0, 0);
 
     damageable = false;
     dead = false;

@@ -3,6 +3,7 @@ import { Buildings } from "../definitions/buildings";
 import { Obstacles } from "../definitions/obstacles";
 import type { Orientation, Variation } from "../typings";
 import type { CommonGameObject } from "../utils/gameObject";
+import { RectangleHitbox } from "../utils/hitbox";
 import { Angle, halfπ } from "../utils/math";
 import type { Vector } from "../utils/vector";
 import { DataSplitTypes, Packet, PacketType } from "./packet";
@@ -11,6 +12,14 @@ export type MapObject = {
     readonly scale?: number
     readonly variation?: Variation
 } & CommonGameObject;
+
+export interface NavAreaData {
+    readonly id: number
+    readonly hitbox: RectangleHitbox
+    readonly isWater: boolean
+    readonly isBlocked: boolean
+    readonly connections: number[][]
+}
 
 export interface MapData {
     readonly type: PacketType.Map
@@ -27,6 +36,8 @@ export interface MapData {
     }>
     readonly objects: MapObject[]
     readonly places: ReadonlyArray<{ readonly position: Vector, readonly name: string }>
+
+    readonly navAreas: readonly NavAreaData[]
 }
 
 export const MapPacket = new Packet<MapData>(PacketType.Map, {
@@ -91,7 +102,31 @@ export const MapPacket = new Packet<MapData>(PacketType.Map, {
             .writeArray(data.places ?? [], place => {
                 strm.writeString(24, place.name)
                     .writePosition(place.position);
-            });
+            })
+            .writeArray(data.navAreas, area => {
+                strm.writeUint16(area.id)
+                    .writePosition(area.hitbox.min)
+                    .writePosition(area.hitbox.max);
+
+                const hasNorth = area.connections[0].length !== 0;
+                const hasEast = area.connections[1].length !== 0;
+                const hasSouth = area.connections[2].length !== 0;
+                const hasWest = area.connections[3].length !== 0;
+                strm.writeBooleanGroup(
+                    area.isWater,
+                    area.isBlocked,
+                    hasNorth,
+                    hasEast,
+                    hasSouth,
+                    hasWest
+                );
+
+                for (const conArr of area.connections) {
+                    if (conArr.length === 0) continue;
+
+                    strm.writeArray(conArr, id => strm.writeUint16(id));
+                }
+            }, 2);
     },
     deserialize(stream, data, saveIndex, recordTo) {
         saveIndex();
@@ -185,6 +220,40 @@ export const MapPacket = new Packet<MapData>(PacketType.Map, {
             name: stream.readString(24),
             position: stream.readPosition()
         }));
+
+        data.navAreas = stream.readArray(() => {
+            const id = stream.readUint16();
+            const hitbox = new RectangleHitbox(stream.readPosition(), stream.readPosition());
+            const [
+                isWater,
+                isBlocked,
+                hasNorth,
+                hasEast,
+                hasSouth,
+                hasWest
+            ] = stream.readBooleanGroup();
+
+            return {
+                id,
+                hitbox,
+                isWater,
+                isBlocked,
+                connections: [
+                    hasNorth
+                        ? stream.readArray(() => stream.readUint16())
+                        : [],
+                    hasEast
+                        ? stream.readArray(() => stream.readUint16())
+                        : [],
+                    hasSouth
+                        ? stream.readArray(() => stream.readUint16())
+                        : [],
+                    hasWest
+                        ? stream.readArray(() => stream.readUint16())
+                        : []
+                ]
+            };
+        }, 2);
 
         recordTo(DataSplitTypes.GameObjects);
     }

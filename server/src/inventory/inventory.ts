@@ -1,4 +1,4 @@
-import { GameConstants } from "@common/constants";
+import { GameConstants, type InventorySlotTypings } from "@common/constants";
 import { DEFAULT_INVENTORY } from "@common/defaultInventory";
 import { Ammos, type AmmoDefinition } from "@common/definitions/items/ammos";
 import { ArmorType, type ArmorDefinition } from "@common/definitions/items/armors";
@@ -677,8 +677,8 @@ export class Inventory {
      * @param index The weapon index
      * @returns The weapon at the given index, undefined if empty
      */
-    getWeapon(index: number): InventoryItem | undefined {
-        return this.weapons[index];
+    getWeapon<N extends number>(index: N): InventoryItemMapping[InventorySlotTypings[N]] | undefined {
+        return this.weapons[index] as InventoryItemMapping[InventorySlotTypings[N]];
     }
 
     /**

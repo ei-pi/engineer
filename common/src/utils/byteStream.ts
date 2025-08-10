@@ -550,13 +550,15 @@ export class ByteStream {
      * @param elementWriter A function allowing the serialization of any given element in the array
      * @param bytes The amount of bytes to use to signal the array's length. 1 byte allows for up to 255 elements, while 2 bytes allows for up to 65,535.
      */
-    writeArray<T>(source: ArrayLike<T>, elementWriter: (item: T, stream: this) => void, bytes: 1 | 2 = 1): this {
-        const length = Numeric.min(source.length, bytes === 1 ? 255 : 65535);
+    writeArray<T>(source: ArrayLike<T>, elementWriter: (item: T, stream: this) => void, bytes: 1 | 2 | 4 = 1): this {
+        const length = Numeric.min(source.length, bytes === 1 ? 255 : bytes === 2 ? 65535 : 16777215);
 
         if (bytes === 1) {
             this.writeUint8(length);
         } else if (bytes === 2) {
             this.writeUint16(length);
+        } else {
+            this.writeUint32(length);
         }
 
         for (let i = 0; i < length; i++) {
@@ -571,13 +573,15 @@ export class ByteStream {
      * @param bytes The number of bytes to read to obtain the array's length
      * @param elementReader A function allowing to read any given element from the stream
      */
-    readArray<T>(elementReader: (stream: this) => T, bytes: 1 | 2 = 1): T[] {
+    readArray<T>(elementReader: (stream: this) => T, bytes: 1 | 2 | 4 = 1): T[] {
         let length: number;
 
         if (bytes === 1) {
             length = this.readUint8();
-        } else { // if (bytes === 2) {
+        } else if (bytes === 2) {
             length = this.readUint16();
+        } else {
+            length = this.readUint32();
         }
 
         const array = new Array<T>(length);

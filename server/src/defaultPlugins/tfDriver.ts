@@ -392,7 +392,7 @@ export class TFDriver extends GamePlugin {
                 }
                 case rescueRangerId: {
                     const aimPoint = Vec.add(player.position, Vec.fromPolar(player.rotation, player.distanceToMouse));
-                    let lineOfSightObjects: Set<GameObject> | undefined;
+                    let lineOfSightObjects: GameObject[] | undefined;
 
                     buildingLoop:
                     for (const [, building] of player.tfBuildings) {

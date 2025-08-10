@@ -95,6 +95,20 @@ export function equivLayer(
     }
 }
 
+export function equivalentLayers(
+    referenceLayer: Layer,
+    evalLayer: Layer,
+    collisionMode: Layers
+): boolean {
+    switch (collisionMode) {
+        case Layers.All: return true;
+        case Layers.Adjacent: return adjacentOrEqualLayer(referenceLayer, evalLayer);
+        case Layers.Equal:
+        default:
+            return equalLayer(referenceLayer, evalLayer);
+    }
+}
+
 export function adjacentOrEquivLayer(
     referenceObject: CommonGameObject,
     evalLayer: Layer

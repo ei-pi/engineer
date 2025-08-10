@@ -16,6 +16,7 @@ import type { MapWithParams } from "./config";
 import type { MapDefinition, MapName, ObstacleClump, RiverDefinition } from "./data/maps";
 import { Maps } from "./data/maps";
 import type { Game } from "./game";
+import { NavMesh } from "./navigation/navMesh";
 import { Building } from "./objects/building";
 import { Obstacle } from "./objects/obstacle";
 import { getLootFromTable } from "./utils/lootHelpers";
@@ -44,6 +45,7 @@ export class GameMap {
     readonly seed: number;
 
     readonly terrain: Terrain;
+    readonly navMesh: NavMesh;
 
     private readonly _packet: SDeepMutable<MapData>;
 
@@ -181,7 +183,21 @@ export class GameMap {
             });
         }
 
-        const stream = new PacketStream(new ArrayBuffer(1 << 16));
+        this.navMesh = new NavMesh(this);
+        this.navMesh.build();
+
+        packet.navAreas = this.navMesh.navAreas
+            .map(v => {
+                return {
+                    id: v.id,
+                    hitbox: new RectangleHitbox(v.nwCorner, v.seCorner),
+                    isWater: v.isWater,
+                    isBlocked: v.isBlocked,
+                    connections: v.connect.map(c => [...new Set(c.map(a => a.area.id))])
+                };
+            });
+
+        const stream = new PacketStream(new ArrayBuffer(2 ** 32));
         stream.serialize(packet);
         this.buffer = stream.getBuffer();
     }
@@ -233,7 +249,7 @@ export class GameMap {
         let i = 0;
         let attempts = 0;
         while (i < amount && attempts < 100) {
-            attempts++;
+            ++attempts;
             let start: Vector;
 
             const horizontal = !!randomGenerator.getInt();
@@ -409,7 +425,7 @@ export class GameMap {
                     this.clearings.push(hitbox = RectangleHitbox.fromRect(width, height, position));
                     break;
                 }
-                attempts++;
+                ++attempts;
             }
 
             if (attempts >= 100 && !validPositionFound) {
@@ -461,8 +477,7 @@ export class GameMap {
                     });
 
                     if (position === undefined) {
-                        this.game.warn(`Failed to find valid position for building ${idString}`);
-                        attempts++;
+                        ++attempts;
                         continue;
                     }
 
@@ -475,7 +490,7 @@ export class GameMap {
                             // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
                             || this.majorBuildingPositions.some(pos => Geometry.distanceSquared(pos, position!) < 150000)
                         ) {
-                            attempts++;
+                            ++attempts;
                             continue;
                         } else {
                             this.quadMajorBuildings.push(quad);
@@ -483,7 +498,7 @@ export class GameMap {
                         }
                     } else if (idString in quadBuildingLimit) {
                         if (this.quadBuildings[quad].filter(b => b === idString).length >= quadBuildingLimit[idString]) {
-                            attempts++;
+                            ++attempts;
                             continue;
                         } else {
                             this.quadBuildings[quad].push(idString);
@@ -965,7 +980,7 @@ export class GameMap {
         let collided = true;
 
         while (collided && attempts < maxAttempts) {
-            attempts++;
+            ++attempts;
             collided = false;
 
             position = getPosition();
@@ -1007,7 +1022,7 @@ export class GameMap {
                     for (const river of this.terrain.getRiversInHitbox(hitbox)) {
                         if (
                             (spawnMode !== MapObjectSpawnMode.GrassAndSand || river.isTrail)
-                            && (river.bankHitbox.isPointInside(position) || hitbox.collidesWith(river.bankHitbox))
+                            && (river.bankHitbox.isPointInside(position) || river.bankHitbox.collidesWith(hitbox))
                         ) {
                             collided = true;
                             break;
@@ -1087,6 +1102,17 @@ export class GameMap {
             }
         }
         return false;
+    }
+
+    destroy(): void {
+        this.navMesh.discard();
+        this.terrain.destroy();
+
+        this.quadMajorBuildings.length = 0;
+        this.majorBuildingPositions.length = 0;
+        this.occupiedBridgePositions.length = 0;
+        this.clearings.length = 0;
+        this.beachHitbox.hitboxes.length = 0;
     }
 }
 

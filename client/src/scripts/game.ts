@@ -798,6 +798,11 @@ export const Game = new (class Game {
             throw new Error("FATAL: received an update before the grid was initialized");
         }
 
+        if (updateData.navPath !== undefined) {
+            MapManager.navPath = updateData.navPath;
+            MapManager.determineDebugVis();
+        }
+
         const now = Date.now();
         this._serverDt = now - this._lastUpdateTime;
         this._lastUpdateTime = now;

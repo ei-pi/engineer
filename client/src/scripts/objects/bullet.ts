@@ -227,7 +227,7 @@ export class Bullet extends BaseBullet {
     }
 
     update(delta: number): void {
-        let objects: Set<GameObject> | undefined;
+        let objects: GameObject[] | undefined;
 
         if (!this.dead) {
             for (

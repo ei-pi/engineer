@@ -1,15 +1,15 @@
-import { ObjectCategory, PlayerActions, ZIndexes } from "@common/constants";
+import { Layers, ObjectCategory, PlayerActions, ZIndexes } from "@common/constants";
 import { MaterialSounds } from "@common/definitions/obstacles";
 import { TFBuildings, tfSentryBulletWrangled, type TFBuildingDataMap, type TFBuildingDefinitionSpecific, type TFBuildingLevelData, type TFBuildingNetData } from "@common/definitions/tf/tfBuildings";
 import { TFBuildingType, TFConstants, TFDispenserConstants, TFSentryConstants, TFSentryState, TFTeleporterConstants, TFTeleporterState } from "@common/definitions/tf/tfConstants";
-import { raycastSolids } from "@common/utils/gameHelpers";
+import { traceLine } from "@common/utils/gameHelpers";
 import { RectangleHitbox, type Hitbox } from "@common/utils/hitbox";
-import { adjacentOrEquivLayer } from "@common/utils/layer";
 import { Angle, EaseFunctions, Geometry, Numeric, PI, π } from "@common/utils/math";
 import type { Mutable, Timeout } from "@common/utils/misc";
 import { DefinitionType } from "@common/utils/objectDefinitions";
 import { pickRandomInArray, random, randomBoolean, randomFloat, randomPointInsideCircle, randomRotation, randomSign } from "@common/utils/random";
 import { teamForIdx, TFTeam, withTeamName, type TFTeamObj } from "@common/utils/tfTeam";
+import { tfBlockBullets } from "@common/utils/traceFilters";
 import { Vec, type Vector } from "@common/utils/vector";
 import { OutlineFilter } from "pixi-filters";
 import { Color, Graphics, GraphicsPath, type Filter } from "pixi.js";
@@ -1271,28 +1271,17 @@ export class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
         );
         const aimPoint = this.specificData.aimPoint;
 
-        const laserPoint = raycastSolids(
-            Game.grid.pool,
+        const laserPoint = traceLine(
+            Game.grid,
             laserOrigin,
             aimPoint,
-            object => {
-                if (!adjacentOrEquivLayer(object, this.layer)) return false;
-
-                if (
-                    object.isObstacle && (
-                        object.definition.noCollisions
-                        || object.definition.isStair
-                    )
-                ) return false;
-
-                return true;
-            }
+            tfBlockBullets(this, false, true),
+            this.layer,
+            Layers.Adjacent
         )?.position ?? aimPoint;
 
-        laserOrigin.x *= PIXI_SCALE;
-        laserOrigin.y *= PIXI_SCALE;
-        laserPoint.x *= PIXI_SCALE;
-        laserPoint.y *= PIXI_SCALE;
+        Vec.scaleInPlace(laserOrigin, PIXI_SCALE);
+        Vec.scaleInPlace(laserPoint, PIXI_SCALE);
 
         this.wranglerLaser.position = laserOrigin;
 

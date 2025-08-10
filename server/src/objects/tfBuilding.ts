@@ -18,6 +18,7 @@ import { Vec, type Vector } from "@common/utils/vector";
 import type { Game } from "../game";
 import { BaseGameObject, itemToDamageSource, type DamageParams, type GameObject } from "./gameObject";
 import { type Player } from "./player";
+import type { NavArea } from "../navigation/navArea";
 
 export interface TFBuildingSvData {
     [TFBuildingType.TeleEntrance]: {
@@ -218,6 +219,8 @@ export abstract class TFBuilding<Type extends TFBuildingType = TFBuildingType> e
         throw new Error("Shouldn't get here!");
     }
 
+    lastNavArea: NavArea | undefined;
+
     constructor(
         readonly definition: TFBuildingDefinitionSpecific<Type>,
         readonly game: Game,
@@ -250,6 +253,7 @@ export abstract class TFBuilding<Type extends TFBuildingType = TFBuildingType> e
             this.upgradeProgress = 0;
         }
         this._hitbox = this.levelData.hitbox.transform(position);
+        this.lastNavArea = game.map.navMesh.getClosestNavArea(position);
 
         this.specificData = this.getSpecificData();
     }
@@ -896,7 +900,7 @@ class TFTeleporterEntrance extends TFTeleporter<TFBuildingType.TeleEntrance> {
             && !player.tfEurekaEffectTeleporting
             && areFriendlyPlayers(this.owner, player)
             && this.hitbox.collidesWith(player.hitbox)
-            && Vec.squaredLength(player.movementVector) <= TFTeleporterConstants.sqSpeedCap;
+            && Vec.squaredLength(player.velocity) <= TFTeleporterConstants.sqSpeedCap;
     }
 
     protected override getSerializationSpecificData(): TFBuildingDataMap[TFBuildingType.TeleEntrance] {
@@ -1105,6 +1109,8 @@ class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
     protected readonly wrangledRocketDef: BulletDefinition;
 
     protected _detectionHitbox = new CircleHitbox(TFSentryConstants.detectionRadius, this.position);
+    get detectionHitbox(): CircleHitbox { return this._detectionHitbox; }
+
     protected readonly _animationsToPlay: TFSentryAnimation[] = [];
 
     override get position(): Vector { return this._position; }
@@ -1505,8 +1511,8 @@ class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
                     : Vec.add(
                         targetCenter,
                         Vec.scale(
-                            Vec.sub(obj.position, obj.oldPosition),
-                            distToTarget / (tfSentryBullet.speed * this.game.dt)
+                            obj.velocity,
+                            distToTarget / tfSentryBullet.speed
                         )
                     );
 

@@ -66,6 +66,14 @@ export class GunItem extends InventoryItemBase.derive(DefinitionType.Gun) {
         }
     }
 
+    ammoFull(): boolean { return this.ammo >= this.currentMaxCapacity(); }
+    ammoNotFull(): boolean { return this.ammo < this.currentMaxCapacity(); }
+    ammoEmpty(): boolean { return this.ammo <= 0; }
+
+    currentMaxCapacity(): number {
+        return this.owner.mapPerk(PerkIds.ExtendedMags, () => this.definition.extendedCapacity) ?? this.definition.capacity;
+    }
+
     /**
      * As the name implies, this version does not check whether the firing delay
      * has been respected. Used in conjunction with other time-keeping mechanisms,

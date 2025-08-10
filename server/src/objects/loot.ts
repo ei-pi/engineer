@@ -48,7 +48,6 @@ export class Loot<Def extends LootDefinition = LootDefinition> extends BaseGameO
     get count(): number { return this._count; }
 
     isNew = true;
-    velocity = Vec.create(0, 0);
 
     forceUpdate = false;
 

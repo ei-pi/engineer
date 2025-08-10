@@ -24,7 +24,8 @@ export const HITBOX_COLORS = {
     player: new Color("blue"),
     playerWeapon: new Color("lime"),
     projectiles: new Color("#ba31ff"),
-    pivot: new Color("#271b3d")
+    pivot: new Color("#271b3d"),
+    navArea: new Color("deeppink")
 };
 
 export const TEAMMATE_COLORS = [

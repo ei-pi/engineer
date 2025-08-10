@@ -24,6 +24,8 @@ export class Grid<
 
     readonly pool = new ObjectPool<Mapping>();
 
+    private _queryId = 0;
+
     constructor(readonly width: number, readonly height: number) {
         this.width = Math.floor(width / this.cellSize);
         this.height = Math.floor(height / this.cellSize);
@@ -117,7 +119,7 @@ export class Grid<
      * @param layer An optional layer to filter by; if omitted, all objects intersecting the hitbox—regardless of their layer—are returned
      * @return A set with the objects near this hitbox
      */
-    intersectsHitbox(hitbox: Hitbox, layer?: Layer): Set<Mapping[ObjectCategory]> {
+    intersectsHitboxSet(hitbox: Hitbox, layer?: Layer): Set<Mapping[ObjectCategory]> {
         const rect = hitbox.toRectangle();
 
         const min = this._roundToCells(rect.min);
@@ -152,7 +154,56 @@ export class Grid<
         return objects;
     }
 
-    intersectsLine(start: Vector, end: Vector): Set<Mapping[ObjectCategory]> {
+    /**
+     * Get all objects near this hitbox. This transforms the hitbox into a rectangle
+     * and gets all objects intersecting it after rounding it to grid cells
+     *
+     * @param hitbox The hitbox
+     * @param layer An optional layer to filter by; if omitted, all objects intersecting the hitbox—regardless of their layer—are returned
+     * @return An array with the objects near this hitbox
+     */
+    intersectsHitbox(hitbox: Hitbox, layer?: Layer): Array<Mapping[ObjectCategory]> {
+        const rect = hitbox.toRectangle();
+
+        const min = this._roundToCells(rect.min);
+        const max = this._roundToCells(rect.max);
+
+        const objects: Array<Mapping[ObjectCategory]> = [];
+        const includeAll = layer === undefined;
+
+        const queryId = ++this._queryId;
+        for (
+            let x = min.x, maxX = max.x;
+            x <= maxX;
+            x++
+        ) {
+            const xRow = this._grid[x];
+            for (
+                let y = min.y, maxY = max.y;
+                y <= maxY;
+                y++
+            ) {
+                const objectsMap = xRow[y];
+                if (objectsMap === undefined) continue;
+
+                for (const object of objectsMap.values()) {
+                    if (object._gridQueryId === queryId) continue;
+                    object._gridQueryId = queryId;
+
+                    // Only filter intersecting objects by their layer if a layer was specified.
+                    if (includeAll || (object.layer !== undefined && adjacentOrEquivLayer(object, layer))) {
+                        objects.push(object);
+                    }
+                }
+            }
+        }
+
+        return objects;
+    }
+
+    intersectsLine(start: Vector, end: Vector): Array<Mapping[ObjectCategory]> {
+        const queryId = ++this._queryId;
+
         const diff = Vec.sub(end, start);
 
         const gridDeltaX = end.x >= start.x ? 1 : -1;
@@ -171,7 +222,7 @@ export class Grid<
         let x = deltaX * (gridDeltaX > 0 ? 1 - relativeX : relativeX);
         let y = deltaY * (gridDeltaY > 0 ? 1 - relativeY : relativeY);
 
-        const objects = new Set<Mapping[ObjectCategory]>();
+        const objects: Array<Mapping[ObjectCategory]> = [];
 
         const current = this._roundToCells(start);
         while (true) {
@@ -179,7 +230,9 @@ export class Grid<
 
             if (cell !== undefined) {
                 for (const [, object] of cell) {
-                    objects.add(object);
+                    if (object._gridQueryId === queryId) continue;
+                    object._gridQueryId = queryId;
+                    objects.push(object);
                 }
             }
 

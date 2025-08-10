@@ -26,10 +26,11 @@ import { removeFrom, Timeout } from "@common/utils/misc";
 import { DefinitionType, type ReferenceTo, type ReifiableDef } from "@common/utils/objectDefinitions";
 import { pickRandomInArray, randomPointInsideCircle, randomRotation } from "@common/utils/random";
 import { SuroiByteStream } from "@common/utils/suroiByteStream";
+import { type TFTeamObj } from "@common/utils/tfTeam";
 import { Vec, type Vector } from "@common/utils/vector";
 
-import { type TFTeamObj } from "@common/utils/tfTeam";
 import type { WebSocket } from "uWebSockets.js";
+import { BotManager } from "./bot/botManager";
 import type { MapWithParams } from "./config";
 import { Config } from "./config";
 import { GAME_SPAWN_WINDOW } from "./data/gasStages";
@@ -98,6 +99,8 @@ export class Game implements GameData {
     readonly teamSize: TeamSize;
 
     readonly teamMode: boolean;
+
+    readonly botManager = new BotManager(this);
 
     readonly teams = new (class SetArray<T> extends Set<T> {
         private _valueCache?: T[];
@@ -219,6 +222,12 @@ export class Game implements GameData {
     private _now = Date.now();
     get now(): number { return this._now; }
 
+    /**
+     * Tick count
+     */
+    private _tick = 0;
+    get tickCount(): number { return this._tick; }
+
     private readonly idealDt = 1000 / Config.tps;
 
     /**
@@ -320,6 +329,9 @@ export class Game implements GameData {
     }
 
     tick(): void {
+        ++this._tick;
+        if (this.stopped) return;
+
         const now = Date.now();
         this._dt = now - this._now;
         this._now = now;
@@ -486,6 +498,8 @@ export class Game implements GameData {
         // Update gas
         this.gas.tick();
 
+        this.botManager.update();
+
         // First loop over players: movement, animations, & actions
         for (const player of this.livingPlayers) {
             player.update();
@@ -576,6 +590,7 @@ export class Game implements GameData {
                     player.disconnect("Game ended");
                 }
                 this.setGameData({ stopped: true });
+
                 this.log("Ended");
             }, 1000);
         }
@@ -595,7 +610,11 @@ export class Game implements GameData {
 
         this.pluginManager.emit("game_tick", this);
 
-        if (!this.stopped) {
+        if (this.stopped) {
+            // last update
+            this.map.destroy();
+            this.grid.destroy();
+        } else {
             setTimeout(this.tick.bind(this), this.idealDt - (Date.now() - now));
         }
     }

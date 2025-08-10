@@ -698,7 +698,8 @@ export const enum UpdateFlags {
     Planes = 1 << 12,
     MapPings = 1 << 13,
     KillLeader = 1 << 14,
-    DeletedBullets = 1 << 15
+    DeletedBullets = 1 << 15,
+    NavPath = 1 << 16
 }
 
 export interface MapPingSerialization {
@@ -820,6 +821,7 @@ export interface UpdateDataCommon {
     readonly type: PacketType.Update
     readonly flags: number
     readonly playerData?: PlayerData
+    readonly navPath?: Vector[]
     readonly deletedObjects?: number[]
     readonly explosions?: readonly ExplosionSerialization[]
     readonly emotes?: readonly EmoteSerialization[]
@@ -893,7 +895,12 @@ export const UpdatePacket = new Packet<UpdateDataIn, UpdateDataOut>(PacketType.U
         let flags = 0;
         // save the current index to write flags later
         const flagsIdx = strm.index;
-        strm.writeUint16(0);
+        strm.writeUint32(0);
+
+        if (data.navPath !== undefined && data.navPath.length > 0) {
+            strm.writeArray(data.navPath, i => strm.writePosition(i));
+            flags |= UpdateFlags.NavPath;
+        }
 
         if (data.playerData) {
             if (Object.keys(data.playerData).length > 0) {
@@ -1082,13 +1089,17 @@ export const UpdatePacket = new Packet<UpdateDataIn, UpdateDataOut>(PacketType.U
 
         const idx = strm.index;
         strm.index = flagsIdx;
-        strm.writeUint16(flags);
+        strm.writeUint32(flags);
         // restore steam index
         strm.index = idx;
     },
 
     deserialize(stream, data, saveIndex, recordTo) {
-        const flags = stream.readUint16();
+        const flags = stream.readUint32();
+
+        if ((flags & UpdateFlags.NavPath) !== 0) {
+            data.navPath = stream.readArray(() => stream.readPosition());
+        }
 
         if ((flags & UpdateFlags.PlayerData) !== 0) {
             saveIndex();
