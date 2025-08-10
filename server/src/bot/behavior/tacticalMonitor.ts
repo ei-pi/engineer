@@ -2,6 +2,8 @@ import { Explosions } from "@common/definitions/explosions";
 import { TFBuildingType } from "@common/definitions/tf/tfConstants";
 import { Geometry, Numeric } from "@common/utils/math";
 import { randomFloat } from "@common/utils/random";
+import { areFriendlyPlayers, areFriendlyTeams } from "@common/utils/tfTeam";
+import type { GameObject } from "../../objects/gameObject";
 import { Action } from "../action";
 import type { ActionResult } from "../behavior";
 import { PlayerBot } from "../bot";
@@ -22,25 +24,27 @@ export class TacticalMonitor extends Action<PlayerBot> {
         this._maintainTimer = new CountdownTimer(actor.game);
     }
 
+    override initialContainedAction(me: PlayerBot): Action<PlayerBot> | undefined { return new ScenarioMonitor(me); }
+
     protected monitorArmedC4(): void {
         if (!this._c4CheckTimer.isElapsed()) return;
         const me = this.actor;
 
         this._c4CheckTimer.start(randomFloat(300, 1e3));
-        const c4s = [...me.getEntity().c4s];
+        const c4s = me.getEntity().c4s;
 
-        if (c4s.length === 0) return;
+        if (c4s.size === 0) return;
         const knownVector = me.getVisionInterface().collectKnownEntities();
 
-        // const areFriends = (a: GameObject, b: GameObject): boolean => {
-        //     if (a.isPlayer && b.isPlayer) return areFriendlyPlayers(a, b);
-        //     if ("tfTeam" in a && "tfTeam" in b) return areFriendlyTeams(a.tfTeam, b.tfTeam);
-        //     return true;
-        // };
+        const areFriends = (a: GameObject, b: GameObject): boolean => {
+            if (a.isPlayer && b.isPlayer) return areFriendlyPlayers(a, b);
+            if ("tfTeam" in a && "tfTeam" in b) return areFriendlyTeams(a.tfTeam, b.tfTeam);
+            return true;
+        };
 
         let sqBlastRadius: number;
         {
-            const explosionDef = Explosions.fromStringSafe(c4s[0].definition.detonation.explosion ?? "");
+            const explosionDef = Explosions.fromStringSafe(c4s.values().next().value?.definition.detonation.explosion ?? "");
 
             if (explosionDef !== undefined) {
                 sqBlastRadius = (explosionDef.radius.min + explosionDef.radius.max) ** 2 / 4;
@@ -50,12 +54,12 @@ export class TacticalMonitor extends Action<PlayerBot> {
             }
         }
 
-        for (const { /* owner, */ position } of c4s) {
+        for (const { owner, position } of c4s) {
             for (const ent of knownVector) {
                 if (
                     ent.target === undefined
                     || ent.isObsolete()
-                    // || areFriends(owner, ent.target)
+                    || areFriends(owner, ent.target)
                 ) continue;
 
                 if (Geometry.distanceSquared(ent.lastKnownPosition, position) < sqBlastRadius) {
@@ -66,11 +70,7 @@ export class TacticalMonitor extends Action<PlayerBot> {
         }
     }
 
-    initialContainedAction(me: PlayerBot): Action<PlayerBot> | undefined {
-        return new ScenarioMonitor(me);
-    }
-
-    update(): ActionResult<PlayerBot> {
+    override update(): ActionResult<PlayerBot> {
         const me = this.actor;
         const intent = me.getIntentionInterface();
         const shouldRetreat = intent.shouldRetreat(me);

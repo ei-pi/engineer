@@ -9,6 +9,7 @@ import { Vec, type Vector } from "@common/utils/vector";
 import { ASSERT } from "@nav/debug";
 import { NavDirType } from "@nav/direction";
 import type { GunItem } from "../../inventory/gunItem";
+import type { MeleeItem } from "../../inventory/meleeItem";
 import type { Player } from "../../objects/player";
 import { Action } from "../action";
 import { EventResultPriorityType, type ActionResult, type EventDesiredResult } from "../behavior";
@@ -21,22 +22,9 @@ import type { GameplayEntity, KnownEntity } from "../knownEntity";
 import { CountdownTimer } from "../util/countdownTimer";
 import { BotDead } from "./botDead";
 import { TacticalMonitor } from "./tacticalMonitor";
-import type { MeleeItem } from "../../inventory/meleeItem";
 
 export class MainAction extends Action<PlayerBot> {
-    protected _aimErrorRadius: number;
-    protected _aimErrorAngle: number;
-
-    /**
-     * Radians per ms
-     */
-    protected _turnRate: number;
-    protected _lastAngle: number;
-
     protected _isWaitingForFullReload: boolean;
-
-    protected _lastTouch: GameplayEntity | undefined;
-    protected _lastTouchTime: number;
 
     protected _primaryThreat: KnownEntity | undefined;
 
@@ -52,13 +40,7 @@ export class MainAction extends Action<PlayerBot> {
     constructor(actor: PlayerBot) {
         super(actor);
 
-        this._aimErrorRadius = 0;
-        this._aimErrorAngle = 0;
-        this._turnRate = 0;
-        this._lastAngle = 0;
         this._isWaitingForFullReload = false;
-        this._lastTouch = undefined;
-        this._lastTouchTime = 0;
         this._primaryThreat = undefined;
         this._dodgeDirection = NavDirType.NumDirections;
 
@@ -78,14 +60,6 @@ export class MainAction extends Action<PlayerBot> {
     }
 
     override invokeStuck(): EventDesiredResult<PlayerBot> {
-        // wtf? no?
-        // if (
-        //     this._lastTouch !== undefined
-        //     && me.game.now - this._lastTouchTime < 2e3
-        // ) {
-        //     this._lastTouch.damage({ amount: this._lastTouch.health * 4 });
-        // }
-
         const me = this.actor;
 
         if (nb_debug_path) {
@@ -121,12 +95,6 @@ export class MainAction extends Action<PlayerBot> {
     }
 
     override onStart(): ActionResult<PlayerBot> {
-        this._lastTouch = undefined;
-        this._lastTouchTime = 0;
-        this._aimErrorRadius = 0;
-        this._aimErrorAngle = 0;
-        this._turnRate = 0;
-        this._lastAngle = 0;
         this._isWaitingForFullReload = false;
 
         if (this.actor.getEntity().dead) {
@@ -138,10 +106,6 @@ export class MainAction extends Action<PlayerBot> {
 
     override update(interval: number): ActionResult<PlayerBot> {
         const me = this.actor;
-        const ent = me.getEntity();
-        const deltaAng = ent.rotation - this._lastAngle;
-        this._turnRate = Math.abs(deltaAng / (interval + 1e-4));
-        this._lastAngle = ent.rotation;
 
         me.updateLookingForEnemies();
 
@@ -535,7 +499,6 @@ export class MainAction extends Action<PlayerBot> {
         this._nextFire = undefined;
         // @ts-expect-error destructor
         this._dodgeReevaluate = undefined;
-        this._lastTouch = undefined;
     }
 
     override getName(): string { return "MainAction"; }

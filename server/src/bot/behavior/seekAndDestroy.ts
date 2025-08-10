@@ -12,8 +12,6 @@ import { BotAttack } from "./botAttack";
 export class SeekAndDestroy extends Action<PlayerBot> {
     protected _giveUpTimer: CountdownTimer;
 
-    private readonly _duration: number | undefined;
-
     protected _goalArea: NavArea | undefined;
 
     protected _path: PathFollower;
@@ -22,19 +20,17 @@ export class SeekAndDestroy extends Action<PlayerBot> {
     constructor(actor: PlayerBot, duration = -1) {
         super(actor);
 
-        this._duration = undefined;
-        if (duration > 0) {
-            this._duration = duration;
-        }
-
         this._goalArea = undefined;
-
         this._path = new PathFollower(actor.game.map.navMesh);
         this._giveUpTimer = new CountdownTimer(actor.game);
         this._repathTimer = new CountdownTimer(actor.game);
+
+        if (duration > 0) {
+            this._giveUpTimer.start(duration);
+        }
     }
 
-    override onStart(priorAction?: Action<PlayerBot>): ActionResult<PlayerBot> {
+    override onStart(): ActionResult<PlayerBot> {
         this.recomputeSeekPath();
 
         if (this._giveUpTimer.hasStarted()) {
@@ -54,7 +50,7 @@ export class SeekAndDestroy extends Action<PlayerBot> {
         }
     }
 
-    override update(interval: number): ActionResult<PlayerBot> {
+    override update(): ActionResult<PlayerBot> {
         const me = this.actor;
 
         if (this._giveUpTimer.hasStarted() && this._giveUpTimer.isElapsed()) {
@@ -96,7 +92,7 @@ export class SeekAndDestroy extends Action<PlayerBot> {
         return this.Continue();
     }
 
-    override onResume(interruptingAction?: Action<PlayerBot>): ActionResult<PlayerBot> {
+    override onResume(): ActionResult<PlayerBot> {
         this.recomputeSeekPath();
         return this.Continue();
     }
@@ -138,4 +134,19 @@ export class SeekAndDestroy extends Action<PlayerBot> {
     }
 
     override getName(): string { return "SeekAndDestroy"; }
+
+    override destroy(): void {
+        super.destroy();
+
+        // @ts-expect-error destructor
+        this._giveUpTimer = undefined;
+        this._goalArea = undefined;
+        this._path.destroy();
+
+        // @ts-expect-error destructor
+        this._path = undefined;
+
+        // @ts-expect-error destructor
+        this._repathTimer = undefined;
+    }
 }

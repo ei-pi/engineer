@@ -80,7 +80,7 @@ export class RetreatToCover extends Action<PlayerBot> {
         this._waitInCoverTimer = new CountdownTimer(actor.game);
     }
 
-    override onStart(priorAction?: Action<PlayerBot>): ActionResult<PlayerBot> {
+    override onStart(): ActionResult<PlayerBot> {
         this._path.setMinLookaheadRange(this.actor.getDesiredPathLookaheadRange());
 
         if (!this.findNewCover(this.actor, this.hideFrom)) {
@@ -96,7 +96,7 @@ export class RetreatToCover extends Action<PlayerBot> {
         return this.Continue();
     }
 
-    override update(interval: number): ActionResult<PlayerBot> {
+    override update(): ActionResult<PlayerBot> {
         const me = this.actor;
         const ent = me.getEntity();
 

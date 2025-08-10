@@ -123,7 +123,6 @@ export class NavMesh {
         return this._nodes;
     }
 
-    // TODO is this used lol
     protected _grid: NavArea[][];
     // NavArea[][][]
     //          ^^^^
