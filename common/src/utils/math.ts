@@ -730,7 +730,7 @@ export const Collision = Object.freeze({
         // If t is positive and s lies within the line it intersects; returns t
         return distanceAlongRay >= 0 && distanceAlongLine >= 0 && distanceAlongLine <= 1 ? distanceAlongRay : null;
     },
-    rayIntersectsPolygon(origin: Vector, direction: Vector, polygon: Vector[]): number | null {
+    rayIntersectsPolygon(origin: Vector, direction: Vector, polygon: readonly Vector[]): number | null {
         let t = Number.MAX_VALUE;
 
         let intersected = false;
@@ -749,6 +749,45 @@ export const Collision = Object.freeze({
 
         // Returns closest intersection
         return intersected ? t : null;
+    },
+    /**
+     * Checks if a line intersects a polygon
+     * @param s0 The start of the line
+     * @param s1 The end of the line
+     * @param points The polygon vertices
+     * @return An intersection response with the intersection position and normal Vectors, returns null if they don't intersect
+     */
+    lineIntersectsPolygon(a: Vector, b: Vector, points: readonly Vector[]): IntersectionResponse {
+        let closestDist = Number.MAX_VALUE;
+        let normal: Vector | undefined = undefined;
+        let point: Vector | undefined = undefined;
+
+        for (let i = 0; i < points.length; i++) {
+            const va = points[i];
+            const vb = points[(i + 1) % points.length];
+
+            const intersection = Collision.lineIntersectsLine(a, b, va, vb);
+
+            if (intersection) {
+                const newDist = Geometry.distanceSquared(intersection, a);
+
+                if (newDist < closestDist) {
+                    closestDist = newDist;
+                    const s = Vec.sub(va, vb);
+                    normal = Vec.normalize(Vec.create(-s.y, s.x));
+                    point = intersection;
+                }
+            }
+        }
+
+        if (point && normal) {
+            return {
+                point,
+                normal
+            };
+        }
+
+        return null;
     },
     rectRectIntersection(min0: Vector, max0: Vector, min1: Vector, max1: Vector): CollisionResponse {
         const e0 = Vec.scale(Vec.sub(max0, min0), 0.5);

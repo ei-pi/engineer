@@ -754,8 +754,8 @@ export class PolygonHitbox extends BaseHitbox<HitboxType.Polygon> {
         this.throwUnknownSubclassError(hitbox);
     }
 
-    override intersectsLine(_a: Vector, _b: Vector): IntersectionResponse {
-        throw new Error("Operation not supported");
+    override intersectsLine(a: Vector, b: Vector): IntersectionResponse {
+        return Collision.lineIntersectsPolygon(a, b, this.points);
     }
 
     override randomPoint(): Vector {
