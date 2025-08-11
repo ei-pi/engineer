@@ -1074,9 +1074,9 @@ export class NavMesh {
         const se = area.nodes[NavCornerType.SouthEast];
 
         const loX = this.worldToGridX(nw.position.x);
-        const loY = this.worldToGridX(nw.position.y);
+        const loY = this.worldToGridY(nw.position.y);
         const hiX = this.worldToGridX(se.position.x);
-        const hiY = this.worldToGridX(se.position.y);
+        const hiY = this.worldToGridY(se.position.y);
 
         for (let y = loY; y <= hiY; ++y) {
             const offset = y * this._gridSizeX;
@@ -1085,6 +1085,10 @@ export class NavMesh {
                 findAndRemove(this._grid[x + offset], area);
             }
         }
+    }
+
+    worldToGrid(position: Vector): Vector {
+        return Vec.create(this.worldToGridX(position.x), this.worldToGridY(position.y));
     }
 
     worldToGridX(worldX: number): number {
@@ -1159,6 +1163,21 @@ export class NavMesh {
                 return area;
             }
         }
+    }
+
+    /**
+     * Takes a world-space coord, converts it to grid-space,
+     * and returns the navareas in said grid square
+     */
+    areasAtWorldPos(position: Vector): NavArea[] {
+        const gridX = this.worldToGridX(position.x);
+        const gridY = this.worldToGridY(position.y);
+
+        return this._grid[gridX + gridY * this._gridSizeX];
+    }
+
+    areasAtGridPos(gridPos: Vector): NavArea[] {
+        return this._grid[gridPos.x + gridPos.y * this._gridSizeX];
     }
 
     private _allocateGrid(

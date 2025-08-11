@@ -21,6 +21,7 @@ import type { PlayerDamageEvent, PlayerDeathEvent } from "../interfaces/botEvent
 import type { GameplayEntity, KnownEntity } from "../knownEntity";
 import { CountdownTimer } from "../util/countdownTimer";
 import { BotDead } from "./botDead";
+import { SeekNavArea } from "./seekNavArea";
 import { TacticalMonitor } from "./tacticalMonitor";
 
 export class MainAction extends Action<PlayerBot> {
@@ -104,8 +105,15 @@ export class MainAction extends Action<PlayerBot> {
         return this.Continue();
     }
 
-    override update(interval: number): ActionResult<PlayerBot> {
+    override update(): ActionResult<PlayerBot> {
         const me = this.actor;
+
+        if (
+            me.player.lastNavArea === undefined
+            && me.player.game.map.navMesh.getClosestNavArea(me.player.position) === undefined
+        ) {
+            return this.SuspendFor(new SeekNavArea(me), "Outside nav mesh, with no previous area to fall back to");
+        }
 
         me.updateLookingForEnemies();
 
