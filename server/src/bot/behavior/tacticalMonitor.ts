@@ -9,6 +9,7 @@ import type { ActionResult } from "../behavior";
 import { PlayerBot } from "../bot";
 import { QueryResult } from "../contextQuery";
 import { CountdownTimer } from "../util/countdownTimer";
+import { getBestAdrenalineItem } from "./healingHelper";
 import { RetreatReason, RetreatToCover } from "./retreatToCover";
 import { ScenarioMonitor } from "./scenarioMonitor";
 import { WaitForOopSquadmate } from "./waitForOopSquadmate";
@@ -92,16 +93,24 @@ export class TacticalMonitor extends Action<PlayerBot> {
             );
         }
 
-        const isAvailable = me.getIntentionInterface().shouldHurry(me) !== QueryResult.Yes;
+        const isAvailable = me.getIntentionInterface().shouldHurry(me) !== QueryResult.Yes && !me.hasThreat();
 
-        // use adrenaline items unless we're in a hurry
+        // use adrenaline items if we can, unless we're in a hurry
         if (isAvailable && this._maintainTimer.isElapsed()) {
             this._maintainTimer.start(randomFloat(300, 500));
 
-            // const adren = UseAdrenalineItem.getBestAdrenalineItem(me);
-            // if (adren !== undefined) {
-            //     return this.SuspendFor(new UseAdrenalineItem(), "Topping off adrenaline");
-            // }
+            if (
+                !ent.tfIsHauling
+                && !ent.tfChargingShot
+                && !ent.tfPdaActive
+                && !ent.tfEurekaEffectTeleporting
+                && !ent.isUsingHealingItem()
+            ) {
+                const adren = getBestAdrenalineItem(me, "sustain", false);
+                if (adren !== undefined) {
+                    me.useHealingItem(adren);
+                }
+            }
         }
 
         this.monitorArmedC4();

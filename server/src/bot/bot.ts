@@ -1,7 +1,7 @@
 import { InputActions, Layers } from "@common/constants";
 import type { MeleeDefinition } from "@common/definitions/items/melees";
 import { TFBuildingType, TFSentryState } from "@common/definitions/tf/tfConstants";
-import { type InputData, InputPacket } from "@common/packets/inputPacket";
+import { type InputAction, type InputData, InputPacket } from "@common/packets/inputPacket";
 import { doesHitLine } from "@common/utils/gameHelpers";
 import { Logger } from "@common/utils/logging";
 import { Angle, Geometry, Numeric } from "@common/utils/math";
@@ -24,8 +24,8 @@ import type { Player } from "../objects/player";
 import { type TFBuildingForType, TFBuilding } from "../objects/tfBuilding";
 import { type BotComponent } from "./botInterface";
 import type { BotManager } from "./botManager";
-import { nb_debug_vision } from "./debugControl";
 import type { BotSquad } from "./botSquad";
+import { nb_debug_vision } from "./debugControl";
 import type { BotBody } from "./interfaces/botBody";
 import { LookAtPriorityType } from "./interfaces/botBody";
 import { BotEventPropagator } from "./interfaces/botEventPropagator";
@@ -33,9 +33,14 @@ import type { BotIntention } from "./interfaces/botIntention";
 import type { BotLocomotion } from "./interfaces/botLocomotion";
 import type { BotVision } from "./interfaces/botVision";
 import type { GameplayEntity, KnownEntity } from "./knownEntity";
-import { ExtendedInputWrapper, InputButtons, isExtendedPlayerInput, isSimplePlayerInput } from "./playerInput";
+import { type ExtendedPlayerInput, ExtendedInputWrapper, InputButtons, isExtendedPlayerInput, isSimplePlayerInput } from "./playerInput";
 import { CountdownTimer } from "./util/countdownTimer";
 import { IntervalTimer } from "./util/intervalTimer";
+import type { EmoteDefinition } from "@common/definitions/emotes";
+import type { HealingItemDefinition } from "@common/definitions/items/healingItems";
+import type { ScopeDefinition } from "@common/definitions/items/scopes";
+import type { PlayerPing } from "@common/definitions/mapPings";
+import type { TFBuildingDefinition } from "@common/definitions/tf/tfBuildings";
 
 export type BotInterfaceSpecifier<
     Locomotion extends BotLocomotion,
@@ -62,7 +67,7 @@ export class PlayerBot<
     Body extends BotBody = BotBody,
     Intention extends BotIntention = BotIntention,
     Vision extends BotVision = BotVision
-> extends BotEventPropagator {
+> extends BotEventPropagator implements ExtendedPlayerInput {
     readonly [isSimplePlayerInput] = true;
     readonly [isExtendedPlayerInput] = true;
 
@@ -219,6 +224,7 @@ export class PlayerBot<
     onPursuedBy(chaser: PlayerBot): void { /* does nothing by default */ }
 
     onTouchedPotentialHindrance(hindrance: GameObject, path?: Path): void {
+        if (this.player.isUsingHealingItem()) return;
         if (!hindrance.isObstacle) return;
 
         if (hindrance.isDoor) {
@@ -281,6 +287,7 @@ export class PlayerBot<
     }
 
     onHindered(hindrance: GameObject, path?: Path): void {
+        if (this.player.isUsingHealingItem()) return;
         if (!hindrance.isObstacle) return;
 
         this.getBodyInterface().aimTowards(hindrance.position, LookAtPriorityType.Important);
@@ -313,7 +320,7 @@ export class PlayerBot<
             this.releaseFireButton();
         }
     }
-    // endregion
+    // #endregion
 
     protected readonly _delayedNotices: Array<{ readonly who: GameplayEntity, when: number }>;
 
@@ -584,9 +591,7 @@ export class PlayerBot<
             inputs = this._prevInputs | this._inputs;
         }
 
-        // translate inputs into the correct Player::
-        // attributes
-        // TODO support more actions through this api?
+        // translate inputs into the correct Player:: attributes
         const actions: Mutable<InputData["actions"]> = [];
 
         if ((inputs & InputButtons.Interact) !== 0) {
@@ -1004,6 +1009,8 @@ export class PlayerBot<
     // #endregion
 
     // #region Threats
+    hasThreat(): boolean { return this.getVisionInterface().getPrimaryThreat() !== undefined; }
+
     /**
      * Notice the given threat after the given number of milliseconds
      */
@@ -1427,6 +1434,16 @@ export class PlayerBot<
     spamTapRightButton(interval: number): void { this._rightButton.spamTap(interval); }
     overrideRightButton(duration?: number): void { this.releaseLeftButton(); this.pressRightButton(duration); }
     isRightButtonPressed(): boolean { return this._rightButton.isActiveRightNow(); }
+
+    useHealingItem(item: HealingItemDefinition): void { this.player.inventory.useItem(item); }
+    setScope(scope: ScopeDefinition): void { this.player.inventory.useItem(scope); }
+    emote(emote: EmoteDefinition): void { this.player.sendEmote(emote, true); }
+    dropItem(item: (InputAction & { type: InputActions.DropItem })["item"]): void { this.player.inventory.dropItem(item); }
+    sendPing(type: PlayerPing, where: Vector): void { this.player.sendMapPing(type, where); }
+    tfDeployBuildPDA(): void { this.player.deployTFPda(true); }
+    tfDeployDestroyPDA(): void { this.player.deployTFPda(false); }
+    tfStartConstruct(target: TFBuildingDefinition): void { this.player.enterTFConstruction(target); }
+    tfDestruct(target: TFBuildingDefinition): void { this.player.destroyTFBuilding(target.idString); }
 
     // #endregion
 

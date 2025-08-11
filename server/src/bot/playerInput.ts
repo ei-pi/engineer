@@ -1,3 +1,11 @@
+import type { InputActions } from "@common/constants";
+import type { EmoteDefinition } from "@common/definitions/emotes";
+import type { HealingItemDefinition } from "@common/definitions/items/healingItems";
+import type { ScopeDefinition } from "@common/definitions/items/scopes";
+import type { PlayerPing } from "@common/definitions/mapPings";
+import type { TFBuildingDefinition } from "@common/definitions/tf/tfBuildings";
+import type { InputAction } from "@common/packets/inputPacket";
+import type { Vector } from "@common/utils/vector";
 import type { Game } from "../game";
 import { CountdownTimer } from "./util/countdownTimer";
 
@@ -113,6 +121,57 @@ export interface SimplePlayerInput {
      * Release the rightward button if it was being pressed
      */
     releaseRightButton(): void
+
+    /**
+     * Start using the given item
+     * @param item The item to use
+     */
+    useHealingItem(item: HealingItemDefinition): void
+
+    /**
+     * Sets the current scope
+     * @param scope The scope to switch to
+     */
+    setScope(scope: ScopeDefinition): void
+
+    /**
+     * Send the given emote
+     * @param emote The emote to send
+     */
+    emote(emote: EmoteDefinition): void
+
+    /**
+     * Drop the given item from the inventory
+     * @param item The item to drop
+     */
+    dropItem(item: (InputAction & { type: InputActions.DropItem })["item"]): void
+
+    /**
+     * Send a map ping of the given type at the given position
+     * @param type  The type of ping
+     * @param where Where to send it
+     */
+    sendPing(type: PlayerPing, where: Vector): void
+
+    /**
+     * Take out the construction PDA
+     */
+    tfDeployBuildPDA(): void
+    /**
+     * Take out the destruction PDA
+     */
+    tfDeployDestroyPDA(): void
+
+    /**
+     * Prepare the construction of the given building
+     * @param target The building to construct
+     */
+    tfStartConstruct(target: TFBuildingDefinition): void
+    /**
+     * Destroy the given building
+     * @param target The building to destroy
+     */
+    tfDestruct(target: TFBuildingDefinition): void
 }
 
 /**

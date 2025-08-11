@@ -19,6 +19,8 @@ import type { GameMap } from "../../../map";
 import type { Player } from "../../../objects/player";
 import { TFBuilding, type TFBuildingForType } from "../../../objects/tfBuilding";
 import type { GamePlugin } from "../../../pluginManager";
+import type { HealingItemDefinition } from "@common/definitions/items/healingItems";
+import type { ScopeDefinition } from "@common/definitions/items/scopes";
 
 export function clampVector<V extends Vector>({ width, height }: GameMap, vector: V): V {
     vector.x = Numeric.clamp(vector.x, 0, width);
@@ -184,6 +186,14 @@ export function giveGear(player: Player, level: 1 | 2 | 3, maxBackpack = true): 
     player.inventory.backpack = Backpacks.fromString(`${maxBackpack ? "tactical" : prefix}_pack`);
     player.inventory.vest = Armors.fromString(`${prefix}_vest`);
     player.inventory.helmet = Armors.fromString(`${prefix}_helmet`);
+}
+
+export function giveItem(player: Player, item: ReferenceTo<HealingItemDefinition | ScopeDefinition>, amount: number | "max" = "max"): void {
+    if (amount === "max") {
+        amount = player.inventory.backpack.maxCapacity[item] ?? 1;
+    }
+
+    player.inventory.items.setItem(item, amount);
 }
 
 export function disableLootDrop(plugin: GamePlugin, allowedTypes = [DefinitionType.Gun, DefinitionType.Melee, DefinitionType.Throwable]): void {

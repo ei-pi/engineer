@@ -11,7 +11,7 @@ import { BotLocomotion } from "../../../bot/interfaces/botLocomotion";
 import { BotVision } from "../../../bot/interfaces/botVision";
 import { Player } from "../../../objects/player";
 import type { TFDriver } from "../../tfDriver";
-import { disableLootDrop, giveGear, giveGunFromPool, noAirdropGuns } from "./util";
+import { disableLootDrop, giveGear, giveGunFromPool, giveItem, noAirdropGuns } from "./util";
 
 export function ffa(driver: TFDriver): void {
     const game = driver.game;
@@ -67,6 +67,8 @@ export function ffa(driver: TFDriver): void {
                 giveGear(player, 3);
                 giveGunFromPool(player, noAirdropGuns, { preload: true });
                 giveGunFromPool(player, noAirdropGuns, { preload: true });
+                giveItem(player, "cola");
+                giveItem(player, "tablets");
 
                 /* const intention =  */bot.getIntentionInterface();
                 /* const locomotion =  */bot.getLocomotionInterface();
