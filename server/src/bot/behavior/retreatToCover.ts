@@ -33,7 +33,13 @@ export const enum RetreatReason {
     /**
      * We need to leave asap, it's melee out and run
      */
-    Urgency
+    Urgency,
+    /**
+     * We just want space, feel free to abort if the target is
+     * deemed sufficiently unable to cause harm (e.g. too far, no
+     * line-of-sight, etc)
+     */
+    Spacing
 }
 
 export class RetreatToCover extends Action<PlayerBot> {
@@ -137,6 +143,26 @@ export class RetreatToCover extends Action<PlayerBot> {
                 me.switchTo(2);
                 break;
             }
+            case RetreatReason.Spacing: {
+                me.equipBestWeaponForThreat(threat);
+
+                if (threat?.target?.isPlayer) {
+                    const out = { selfStrength: -1, theirStrength: -1 };
+                    const aggression = Numeric.clamp(me.aggressionVsTarget(threat.target, out) * me.aggression, 0, 1);
+
+                    if (
+                        me.getIntentionInterface().shouldRetreat(me) !== QueryResult.Yes
+                        && out.selfStrength > 0.2
+                        && aggression > 0.3
+                    ) {
+                        if (this.changeToWhenCovered !== undefined) {
+                            return this.ChangeTo(this.changeToWhenCovered, "Threat danger sufficiently low, changing to prescribed action");
+                        }
+                        return this.Done("Threat danger sufficiently low");
+                    }
+                }
+                break;
+            }
         }
 
         if (
@@ -148,11 +174,17 @@ export class RetreatToCover extends Action<PlayerBot> {
             isReloading = true;
         }
 
-        if (ent.lastNavArea === this._coverArea || threat === undefined) {
+        if (
+            ent.lastNavArea === this._coverArea
+            || threat === undefined
+        ) {
             // we are now in cover
 
             if (threat !== undefined) {
-                if (threat.target !== undefined && me.targetHasLosToMe(threat.target)) {
+                if (
+                    threat.target !== undefined
+                    && me.targetHasLosToMe(threat.target)
+                ) {
                     // and they can shoot me!
 
                     if (!this.findNewCover(me, threat.lastKnownPosition)) {
@@ -199,6 +231,12 @@ export class RetreatToCover extends Action<PlayerBot> {
                 //  ____________^^^^_____________
                 if (this._coverArea === undefined && !this.findNewCover(me, threat.lastKnownPosition)) {
                     return this.Done("No cover available");
+                }
+
+                if (me.getLocomotionInterface().getStuckDuration() > 500) {
+                    // stuck
+                    this.findNewCover(me, threat.lastKnownPosition);
+                    return this.Continue();
                 }
 
                 this._path.computeToPos(

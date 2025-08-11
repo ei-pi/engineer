@@ -373,7 +373,7 @@ export class PlayerBot<
                 present: 2.5%
                 ammo capacity: 2.5%
 
-            if effHealth ≤ 40, gun scores are reduced by 1/2
+            if effHealth ≤ 80, gun scores are reduced by 1/2
         */
 
         const protection = Numeric.clamp(
@@ -385,7 +385,7 @@ export class PlayerBot<
 
         const effHealth = player.health / (1 - protection);
         const healthScore = 0.6 * Numeric.clamp(
-            0.25 * Math.log(effHealth) - 0.6,
+            0.5 * Math.log(effHealth) - 2.15,
             0, 1
         );
 
@@ -397,7 +397,7 @@ export class PlayerBot<
         const gunA = player.inventory.getWeapon(0);
         const gunB = player.inventory.getWeapon(1);
 
-        const gunScore = 0.025 * (effHealth <= 40 ? 0.5 : 1);
+        const gunScore = 0.025 * (effHealth <= 80 ? 0.5 : 1);
         const aScore = gunA === undefined ? 0 : gunScore * (1 + gunA.ammo / gunA.currentMaxCapacity());
         const bScore = gunB === undefined ? 0 : gunScore * (1 + gunB.ammo / gunB.currentMaxCapacity());
 
@@ -1056,9 +1056,14 @@ export class PlayerBot<
      * Returns how aggressive we should be towards `player`, disregarding our
      * own aggression modifier (aka assumes no preference)
      *
-     * `-1` indicates 'invalid'. This is returned if either player is either dead or disconnected
+     * As a convenience, an output parameter can also be passed in order to collect
+     * the calculated strength values.
+     *
+     * `-1` in the first position indicates 'invalid'. This is returned if either
+     * player is either dead or disconnected. In this case, the `out` parameter is not
+     * modified
      */
-    aggressionVsTarget(player: Player): number {
+    aggressionVsTarget(player: Player, out?: { selfStrength?: number, theirStrength?: number }): number {
         const ent = this.player;
 
         if (ent.dead || ent.disconnected || player.dead || player.disconnected) return -1;
@@ -1069,8 +1074,16 @@ export class PlayerBot<
         const myStrength = PlayerBot.getStrength(ent);
         const enemyStrength = PlayerBot.getStrength(player);
 
+        if (out !== undefined) {
+            out.selfStrength = myStrength;
+            out.theirStrength = enemyStrength;
+        }
+
+        // prevent bots from immediately cowering from the smallest disadvantage
+        const disadvantageMult = myStrength < enemyStrength ? enemyStrength : 1;
+
         return Numeric.clamp(
-            0.5 + (myStrength - enemyStrength) / (1 - enemyStrength),
+            0.5 + disadvantageMult * (myStrength - enemyStrength) / (1 - enemyStrength),
             0, 1
         );
     }

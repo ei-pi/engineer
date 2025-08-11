@@ -84,17 +84,19 @@ export class BotAttack extends Action<PlayerBot> {
             me.getVisionInterface().getMaxVisionRange(),
             me.getDesiredAttackRange(combatWeapon)
         );
-        const losToTarget = me.isLosClearToTarget(threatEnt);
+        const noLos = !me.isLosClearToTarget(threatEnt);
 
         // conditions to repath/move
         if (
             !visibleRecently
             || tooFar
-            || !losToTarget
+            || noLos
         ) {
             this._retreatPath.invalidate();
 
-            if (!attackingHindrance) {
+            const notHealing = !ent.isUsingHealingItem();
+
+            if (!attackingHindrance && notHealing) {
                 // downtime (we are repathing/have lost the target)
                 // take the downtime to reload (we can cancel anyways)
 
@@ -105,7 +107,7 @@ export class BotAttack extends Action<PlayerBot> {
                         me.pressReloadButton();
                     } else {
                         // if the target is far enough away, check if anything else needs reloading
-                        if (aggressiveReload || distToTarget > (losToTarget ? 50 : 30)) {
+                        if (aggressiveReload || distToTarget > (noLos ? 30 : 50)) {
                             const reload = me.findNonFullGun("reload-time");
 
                             if (tooFar && reload !== undefined) {

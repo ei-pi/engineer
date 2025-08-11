@@ -74,22 +74,23 @@ export class TacticalMonitor extends Action<PlayerBot> {
     override update(): ActionResult<PlayerBot> {
         const me = this.actor;
         const intent = me.getIntentionInterface();
-        const shouldRetreat = intent.shouldRetreat(me);
 
         const ent = me.player;
-        if (shouldRetreat === QueryResult.Yes) {
+        const currentThreat = me.getVisionInterface().getPrimaryThreat();
+        if (intent.shouldRetreat(me) === QueryResult.Yes) {
+            const urgent = PlayerBot.getStrength(ent) < 0.2;
             return this.SuspendFor(
                 new RetreatToCover(
                     me,
                     {
-                        hideFrom: me.getVisionInterface().getPrimaryThreat()?.lastKnownPosition,
-                        maxRange: 300,
-                        reason: PlayerBot.getStrength(ent) < 0.2
+                        hideFrom: currentThreat?.lastKnownPosition,
+                        maxRange: 100,
+                        reason: urgent
                             ? RetreatReason.Urgency
-                            : RetreatReason.None
+                            : RetreatReason.Spacing
                     }
                 ),
-                "Retreating…"
+                `Retreating…${urgent ? " (urgent!)" : ""}`
             );
         }
 
@@ -111,6 +112,14 @@ export class TacticalMonitor extends Action<PlayerBot> {
                     me.useHealingItem(adren);
                 }
             }
+        }
+
+        if (
+            currentThreat !== undefined
+            && ent.isUsingHealingItem()
+            && me.isImmediateThreat(currentThreat)
+        ) {
+            ent.action?.cancel();
         }
 
         this.monitorArmedC4();
@@ -138,9 +147,10 @@ export class TacticalMonitor extends Action<PlayerBot> {
                 : QueryResult.No;
         }
 
-        if (PlayerBot.getStrength(me.player) < 0.1) return QueryResult.Yes; // too weak
+        const out = { selfStrength: -1 };
+        const aggression = Numeric.clamp(me.aggressionVsTarget(threatEnt, out) * me.aggression, 0, 1);
 
-        const aggression = Numeric.clamp(me.aggressionVsTarget(threatEnt) * me.aggression, 0, 1);
+        if (out.selfStrength < 0.1) return QueryResult.Yes; // too weak
 
         if (aggression < 0.2) return QueryResult.Yes;
         if (aggression > 0.8) return QueryResult.No;
