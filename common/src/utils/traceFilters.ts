@@ -34,15 +34,17 @@ export const tfBlockPlayers = <Mapping extends CommonObjectMapping>(
             !e.isObstacle || (
                 !e.definition.isStair
                 && (
-                    !allowBreakables || (
-                        !e.definition.indestructible
-                        && !e.definition.impenetrable
-                    )
+                    !allowBreakables
+                    || e.definition.indestructible
+                    || e.definition.impenetrable
+                    || false
                 )
                 && (
                     !e.dead
-                    || !e.definition.isWindow
-                    || e.definition.noCollisionAfterDestroyed
+                    || (
+                        e.definition.isWindow
+                        && !e.definition.noCollisionAfterDestroyed
+                    )
                     || false
                 )
             )
@@ -71,8 +73,8 @@ export const tfBlockBullets = <Mapping extends CommonObjectMapping>(
     return e =>
         isNot(e)
         && (e.isObstacle || e.isBuilding || (!ignorePlayers && e.isPlayer) || e.isProjectile || false)
-        && (!(e.isObstacle || e.isBuilding) || !e.definition.noCollisions || !e.definition.noBulletCollision || false)
-        && (!allowBreakables || !e.isObstacle || !e.definition.indestructible || false)
+        && (!(e.isObstacle || e.isBuilding) || !(e.definition.noCollisions || e.definition.noBulletCollision))
+        && (!allowBreakables || !e.isObstacle || e.definition.indestructible || false)
         && (e.damageable || false)
         && !e.dead;
 };
