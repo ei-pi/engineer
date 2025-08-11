@@ -310,7 +310,7 @@
     [ ] Avoiding explosives
   [ ] Bugs
     [x] When in S&D, bots sometimes get stuck infinitely trying to repath
-    [ ] Bots shoot themselves through doors
+    [x] Bots shoot themselves through doors
     [ ] Bots spray at metal objects, hitting themselves
 [ ] Sounds
   [ ] Weapons

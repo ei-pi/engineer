@@ -1371,6 +1371,9 @@ export class PlayerBot<
         return this.isLosClearAlongSegment(
             origin,
             target
+        ) && this.isLosClearAlongSegment(
+            this.player.position,
+            target
         );
     }
     // #endregion
