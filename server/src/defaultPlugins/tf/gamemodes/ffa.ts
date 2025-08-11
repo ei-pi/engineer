@@ -25,6 +25,8 @@ export function ffa(driver: TFDriver): void {
         // giveMeleeFromPool(p, engiMelees);
         giveGunFromPool(p, noAirdropGuns, { preload: true });
         giveGunFromPool(p, noAirdropGuns, { preload: true });
+        giveItem(p, "cola");
+        giveItem(p, "tablets");
 
         disableLootDrop(driver);
 

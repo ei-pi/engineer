@@ -8,6 +8,9 @@ import type { ActionResult, EventDesiredResult } from "../behavior";
 import { Difficulty, type PlayerBot } from "../bot";
 import { CountdownTimer } from "../util/countdownTimer";
 import { BotAttack } from "./botAttack";
+import { nb_debug_path } from "../debugControl";
+import { Logger } from "@common/utils/logging";
+import type { MoveToFailureReason, Path } from "@nav/path/path";
 
 export class SeekAndDestroy extends Action<PlayerBot> {
     protected _giveUpTimer: CountdownTimer;
@@ -31,7 +34,7 @@ export class SeekAndDestroy extends Action<PlayerBot> {
     }
 
     override onStart(): ActionResult<PlayerBot> {
-        this.recomputeSeekPath();
+        this.recomputeSeekPath("start");
 
         if (this._giveUpTimer.hasStarted()) {
             this._giveUpTimer.reset();
@@ -81,48 +84,61 @@ export class SeekAndDestroy extends Action<PlayerBot> {
 
         this._path.update(me);
 
+        const stuckDuration = me.getLocomotionInterface().getStuckDuration();
         if (
-            me.getLocomotionInterface().getStuckDuration() > 1e3
+            stuckDuration > 1e3
             || (!this._path.isValid() && this._repathTimer.isElapsed())
         ) {
             this._repathTimer.start(1e3);
-            this.recomputeSeekPath();
+
+            if (stuckDuration > 2e3) {
+                me.pressRandomMovementKey();
+            }
+            this.recomputeSeekPath("path invalid, repath timer elapsed, or stuck for too long");
         }
 
         return this.Continue();
     }
 
     override onResume(): ActionResult<PlayerBot> {
-        this.recomputeSeekPath();
+        this.recomputeSeekPath("resumed");
         return this.Continue();
     }
 
     override invokeStuck(): EventDesiredResult<PlayerBot> {
-        this.recomputeSeekPath();
+        this.recomputeSeekPath("stuck");
         return this.tryContinue();
     }
 
     override invokeMoveToSuccess(): EventDesiredResult<PlayerBot> {
-        this.recomputeSeekPath();
+        this.recomputeSeekPath("move-to success");
         return this.tryContinue();
     }
 
-    override invokeMoveToFailure(): EventDesiredResult<PlayerBot> {
-        this.recomputeSeekPath();
+    override invokeMoveToFailure(path: Path, reason: MoveToFailureReason): EventDesiredResult<PlayerBot> {
+        this.recomputeSeekPath(`move-to failure (${reason})`);
         return this.tryContinue();
     }
 
-    protected recomputeSeekPath(): void {
+    protected recomputeSeekPath(why?: string): void {
         const me = this.actor;
         this._goalArea = SeekAndDestroy.chooseGoalArea(me);
 
         if (this._goalArea !== undefined) {
+            if (nb_debug_path) {
+                Logger.log(`${me.game.now}: ${me.id} repath from s&d (${why})`);
+            }
+
             this._path.computeToPos(
                 me,
                 this._goalArea.center,
                 makePathCost(me, RouteType.Safest)
             );
         } else {
+            if (nb_debug_path) {
+                Logger.log(`${me.game.now}: ${me.id} repath from s&d FAILED (${why})`);
+            }
+
             this._path.invalidate();
         }
     }

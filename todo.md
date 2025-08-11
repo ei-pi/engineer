@@ -274,7 +274,7 @@
   [x] Make repair indicator show up for low sentry ammo
   [x] Pills don't break glass
   [x] Redeploying a teleporter pair occasionally doesn't activate them
-  [ ] Rescue Ranger bolts stick into buildings?
+  [x] Rescue Ranger bolts stick into buildings
   [x] Add alt-attack to binds screen
   [x] Cow Mangler charge shot doesn't trigger reload
   [x] Explosions can set teammates on fire
@@ -298,6 +298,20 @@
     [ ] Buildings from dead & disconnected players
     [ ] Breaking metal obstacles with melee grants metal?
     [x] Shift damage of explosive projectiles to be 100% based on the explosion
+[ ] Bot stuff
+  [ ] Behaviors
+    [ ] Healing
+      [ ] Passive
+      [ ] Active
+    [ ] Maintaining opposition
+      [ ] Circles
+      [ ] Rectangles
+    [ ] Avoiding grenades
+    [ ] Avoiding explosives
+  [ ] Bugs
+    [x] When in S&D, bots sometimes get stuck infinitely trying to repath
+    [ ] Bots shoot themselves through doors
+    [ ] Bots spray at metal objects, hitting themselves
 [ ] Sounds
   [ ] Weapons
     [ ] Primaries
