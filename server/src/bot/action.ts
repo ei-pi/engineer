@@ -529,6 +529,8 @@ type TransitionNames = {
         : never
 }[keyof Action<unknown>];
 
+ASSERT(Object.getPrototypeOf(Action.prototype) === BotEventPropagator.prototype);
+
 const makeEventDelegator = <K extends EventNames>(eventName: K) => {
     // holy fuck :3
     const transitionName = eventName.replace("on", "invoke") as TransitionNames;
@@ -554,8 +556,9 @@ const makeEventDelegator = <K extends EventNames>(eventName: K) => {
             action.storePendingEventResult(result, eventName);
         }
 
-        // @ts-expect-error abcdefg
-        this[eventName](...args);
+        // @ts-expect-error the spread operator is correct
+        // we do this cause accessing 'super' is not allowed
+        BotEventPropagator.prototype[eventName].call(this, ...args);
     };
 };
 

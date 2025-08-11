@@ -22,13 +22,13 @@ import type { InventoryItem } from "../inventory/inventory";
 import { type GameObject, BaseGameObject } from "../objects/gameObject";
 import type { Player } from "../objects/player";
 import { type TFBuildingForType, TFBuilding } from "../objects/tfBuilding";
-import { type BotComponent } from "./botInterface";
+import { BotComponent } from "./botInterface";
 import type { BotManager } from "./botManager";
 import type { BotSquad } from "./botSquad";
 import { nb_debug_vision } from "./debugControl";
 import type { BotBody } from "./interfaces/botBody";
 import { LookAtPriorityType } from "./interfaces/botBody";
-import { BotEventPropagator } from "./interfaces/botEventPropagator";
+import { BotEventPropagator, type EventPropagator } from "./interfaces/botEventPropagator";
 import type { BotIntention } from "./interfaces/botIntention";
 import type { BotLocomotion } from "./interfaces/botLocomotion";
 import type { BotVision } from "./interfaces/botVision";
@@ -75,6 +75,9 @@ export class PlayerBot<
      * You should not have to read/modify this
      */
     _componentList: BotComponent | undefined;
+
+    override firstContainedResponder(): EventPropagator | undefined { return this._componentList; }
+    override nextContainedResponder(current: EventPropagator): EventPropagator | undefined { if (current instanceof BotComponent) return current._nextComponent; }
 
     protected readonly _id: number;
     get id(): number { return this._id; }
