@@ -574,14 +574,13 @@ export class Inventory {
         const { idString, defType } = definition;
 
         if (
-            (
-                !this.items.hasItem(idString)
-                && defType !== DefinitionType.Armor
-                && defType !== DefinitionType.Backpack
-                && defType !== DefinitionType.Perk
-            )
+            !this.items.hasItem(idString)
+            || (!this.owner.game.teamMode && defType !== DefinitionType.Perk)
             || definition.noDrop
+            || this.owner.tfEurekaEffectTeleporting
         ) return;
+
+        this.owner.action?.cancel();
 
         switch (defType) {
             case DefinitionType.HealingItem:
@@ -781,7 +780,18 @@ export class Inventory {
             HealingItemDefinition | ScopeDefinition | ThrowableDefinition
         >
     ): void {
+        const owner = this.owner;
         const definition = Loots.reify(itemString);
+
+        if (
+            (
+                owner.tfIsHauling
+                || owner.tfChargingShot
+                || owner.tfPdaActive
+                || owner.tfEurekaEffectTeleporting
+            ) && definition.defType !== DefinitionType.Scope
+        ) return;
+
         const idString = definition.idString;
 
         if (!this.items.hasItem(idString)) return;

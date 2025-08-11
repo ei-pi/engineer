@@ -1076,27 +1076,22 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
         // -------------------------------------
         if (!this.rateLimitCheck()) return;
         // -------------------------------------
-        if (!source) return;
+        if (source === undefined) return;
 
-        let isValid = false;
+        let invalid = true;
         for (const definitionList of [Emotes, Ammos, HealingItems, Guns, Melees, Throwables]) {
             if (definitionList.hasString(source.idString)) {
-                isValid = true;
+                invalid = false;
                 break;
             }
         }
 
-        if (!isValid) return;
-
         if (
-            source.category === EmoteCategory.Team
-            && !this.game.teamMode
+            invalid
+            || (source.category === EmoteCategory.Team && !this.game.teamMode)
+            || (!isFromServer && !this.loadout.emotes.includes(source))
+            || this.game.pluginManager.emit("player_will_emote", { player: this, emote: source }) !== undefined
         ) return;
-
-        const indexOf = this.loadout.emotes.indexOf(source);
-        if (!isFromServer && (indexOf < 0 || indexOf > 3)) return;
-
-        if (this.game.pluginManager.emit("player_will_emote", { player: this, emote: source })) return;
 
         this.game.emotes.push(new Emote(source, this));
 
@@ -1990,9 +1985,12 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
      * Destroys the designated TF building owned by this player
      *
      * @param target The building type to destroy
-     * @returns `true` if such a building existed and was destroyed; `false` otherwise (aka the player had no such building)
+     * @returns `true` if such a building existed and was destroyed;
+     *          `false` otherwise (aka the player had no such building)
      */
     destroyTFBuilding(target: TFBuildingType): boolean {
+        if (this.tfEurekaEffectTeleporting) return false;
+
         this.stowTFPdas();
         const tfb = this.tfBuildings.get(target);
         if (tfb === undefined || this.tfHaulingDef?.idString === target) return false;
@@ -2047,6 +2045,19 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
         this.stowTFPdas();
         this.dirty.tfPlacing = true;
         this.dirty.tfPlacementValid = true;
+        this.setDirty();
+    }
+
+    deployTFPda(buildPda: boolean): void {
+        if (!this.tfIsHauling && !this.tfEurekaEffectTeleporting) {
+            this.action?.cancel();
+            this.action = undefined;
+            this.tfBuildPdaActive = buildPda;
+            this.tfDestroyPdaActive = !buildPda;
+            this.cancelReload();
+            this.inventory.setActiveWeaponIndex(2);
+        }
+
         this.setDirty();
     }
 
@@ -3555,11 +3566,11 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
 
     cancelReload(): void {
         if (this.action?.type !== PlayerActions.Reload) return;
-
         this.action.cancel();
     }
 
     isReloading(): boolean { return this.action?.type === PlayerActions.Reload; }
+    isUsingHealingItem(): boolean { return this.action?.type === PlayerActions.UseItem; }
 
     processInputs(packet: InputData): void {
         // for dead players, update the ping sequence and nothing else
@@ -3618,15 +3629,6 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
 
             switch (type) {
                 case InputActions.UseItem: {
-                    if (
-                        (
-                            this.tfIsHauling
-                            || this.tfChargingShot
-                            || pdaActive
-                            || eeTeleporting
-                        ) && action.item.defType !== DefinitionType.Scope
-                    ) break;
-
                     inventory.useItem(action.item);
                     break;
                 }
@@ -3667,9 +3669,6 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
                     break;
                 }
                 case InputActions.DropItem: {
-                    if (eeTeleporting) break;
-                    if (!this.game.teamMode && action.item.defType !== DefinitionType.Perk) break;
-                    this.action?.cancel();
                     inventory.dropItem(action.item);
                     break;
                 }
@@ -3775,12 +3774,13 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
                     this.disableInvulnerability();
                     break;
                 }
-                case InputActions.Reload:
+                case InputActions.Reload: {
                     if (this.activeItem.isGun) {
                         this.activeItem.reload();
                     }
                     break;
-                case InputActions.Cancel:
+                }
+                case InputActions.Cancel: {
                     if (eeTeleporting) break;
 
                     if (this.tfIsHauling && !this.tfIsMovingBuilding) {
@@ -3793,60 +3793,36 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
 
                     this.action?.cancel();
                     break;
+                }
                 case InputActions.Emote: {
-                    let isValid = false;
-                    for (const definitionList of [Emotes, Ammos, HealingItems, Guns, Melees, Throwables]) {
-                        if (this.game.teamMode && definitionList.hasString(action.emote.idString)) {
-                            isValid = true;
-                            break;
-                        }
-                    }
-
-                    this.sendEmote(action.emote, isValid);
+                    this.sendEmote(action.emote);
                     break;
                 }
-                case InputActions.MapPing:
+                case InputActions.MapPing: {
                     this.sendMapPing(action.ping, action.position);
                     break;
-                case InputActions.ExplodeC4:
+                }
+                case InputActions.ExplodeC4: {
                     for (const c4 of this.c4s) {
                         if (c4.activateC4()) this.c4s.delete(c4);
                     }
                     this.dirty.activeC4s = true;
                     break;
+                }
                 case InputActions.TFStartConstruct: {
                     this.enterTFConstruction(action.building);
                     break;
                 }
                 case InputActions.TFDestruct: {
-                    if (eeTeleporting) break;
                     this.destroyTFBuilding(action.building.idString);
                     break;
                 }
                 case InputActions.TFConstructionPDA: {
-                    if (!this.tfIsHauling && !eeTeleporting) {
-                        this.action?.cancel();
-                        this.action = undefined;
-                        this.tfBuildPdaActive = true;
-                        this.tfDestroyPdaActive = false;
-                        this.cancelReload();
-                        this.inventory.setActiveWeaponIndex(2);
-                    }
-
-                    this.setDirty();
+                    this.deployTFPda(true);
                     break;
                 }
                 case InputActions.TFDestructionPDA: {
-                    if (!this.tfIsHauling && !eeTeleporting) {
-                        this.action?.cancel();
-                        this.action = undefined;
-                        this.tfBuildPdaActive = false;
-                        this.tfDestroyPdaActive = true;
-                        this.cancelReload();
-                        this.inventory.setActiveWeaponIndex(2);
-                    }
-
-                    this.setDirty();
+                    this.deployTFPda(false);
                     break;
                 }
             }
