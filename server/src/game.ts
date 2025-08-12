@@ -753,19 +753,14 @@ export class Game implements GameData {
 
                     const minSpawnDist = Numeric.clamp(spawnDistance - (Math.floor(tries / distanceInterval) * reduceDistanceAmount), 0, spawnDistance);
 
-                    foundPosition = true;
-                    const radiusHitbox = new CircleHitbox(minSpawnDist, spawnPosition);
-                    for (const object of this.grid.intersectsHitbox(radiusHitbox)) {
-                        if (
-                            object.isPlayer
+                    foundPosition = !this.grid.test(
+                        new CircleHitbox(minSpawnDist, spawnPosition),
+                        object => (object.isPlayer || false)
                             && !object.dead
                             // teamMode should guarantee the `team` object's existence
                             // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
                             && (!this.teamMode || !team!.players.includes(object))
-                        ) {
-                            foundPosition = false;
-                        }
-                    }
+                    );
                 }
 
                 // Spawn on top of a random teammate if a valid position couldn't be found

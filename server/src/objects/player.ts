@@ -1536,24 +1536,24 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
             if (min.x < 0 || min.y < 0 || max.x > width || max.y > height) {
                 this.tfPlacementValid = false;
             } else {
-                for (const object of this.game.grid.intersectsHitbox(clearance, this.layer)) {
-                    const { isObstacle, isBuilding, isTFBuilding } = object;
-                    if (
-                        (
-                            (isObstacle && !object.definition.isStair)
-                            || isBuilding
-                            || isTFBuilding
-                        )
-                        && ((isTFBuilding && !object.dead) || object.collidable)
-                        && (
-                            object.hitbox?.collidesWith(clearance)
-                            || (!isTFBuilding && object.hitbox?.intersectsLine(this.position, clearance.getCenter()))
-                        )
-                    ) {
-                        this.tfPlacementValid = false;
-                        break;
+                this.tfPlacementValid = !this.game.grid.test(
+                    clearance,
+                    object => {
+                        const { isObstacle, isBuilding, isTFBuilding } = object;
+                        return object.layer === this.layer
+                            && (
+                                (isObstacle && !object.definition.isStair)
+                                || isBuilding
+                                || isTFBuilding
+                                || false
+                            )
+                            && ((isTFBuilding && !object.dead) || object.collidable)
+                            && (
+                                object.hitbox?.collidesWith(clearance)
+                                || (!isTFBuilding && !!object.hitbox?.intersectsLine(this.position, clearance.getCenter()))
+                            );
                     }
-                }
+                );
             }
 
             this.dirty.tfPlacementValid = true;

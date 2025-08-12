@@ -227,16 +227,15 @@ export class GunItem extends InventoryItemBase.derive(DefinitionType.Gun) {
                 }
                 case PerkIds.CloseQuartersCombat: {
                     const sqCutoff = perk.cutoff ** 2;
+                    const solos = !owner.game.teamMode;
+
                     if (
-                        [
-                            ...this.owner.game.grid.intersectsHitbox(
-                                new CircleHitbox(perk.cutoff, ownerPos),
-                                this.owner.layer
-                            )
-                        ].some(
+                        this.owner.game.grid.test(
+                            new CircleHitbox(perk.cutoff, ownerPos),
                             obj => obj !== owner
-                                && obj.isPlayer
-                                && (!owner.game.teamMode || obj.teamID !== owner.teamID)
+                                && (obj.isPlayer || false)
+                                && obj.layer === owner.layer
+                                && (solos || obj.teamID !== owner.teamID)
                                 && Geometry.distanceSquared(ownerPos, obj.position) <= sqCutoff
                         )
                     ) {

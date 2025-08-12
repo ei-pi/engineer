@@ -543,17 +543,15 @@ export class GameMap {
                             ) continue;
 
                             // checks if the bridge hitbox collides with another object and if so does not spawn it
-                            let shouldContinue = false;
-                            for (const object of this.game.grid.intersectsHitbox(hitbox)) {
-                                const objectHitbox = "spawnHitbox" in object && object.spawnHitbox;
-
-                                if (!objectHitbox) continue;
-                                if (hitbox.collidesWith(objectHitbox)) {
-                                    shouldContinue = true;
-                                    break;
-                                }
-                            }
-                            if (shouldContinue) continue;
+                            if (
+                                this.game.grid.test(
+                                    hitbox,
+                                    object => {
+                                        const objectHitbox = "spawnHitbox" in object && object.spawnHitbox;
+                                        return objectHitbox && hitbox.collidesWith(objectHitbox);
+                                    }
+                                )
+                            ) continue;
 
                             shortestDistance = distance;
                             bestPosition = position;
@@ -992,26 +990,23 @@ export class GameMap {
 
             const hitbox = initialHitbox.transform(position, scale, orientation);
 
-            const objects = this.game.grid.intersectsHitbox(hitbox);
-            for (const object of objects) {
-                let objectHitbox: Hitbox | undefined;
-                if ("spawnHitbox" in object) {
-                    objectHitbox = object.spawnHitbox;
-                } else if (object.hitbox) {
-                    objectHitbox = object.hitbox;
-                }
-                if (objectHitbox === undefined) continue;
+            collided = this.game.grid.test(
+                hitbox,
+                object => {
+                    let objectHitbox: Hitbox | undefined;
+                    if ("spawnHitbox" in object) {
+                        objectHitbox = object.spawnHitbox;
+                    } else {
+                        objectHitbox = object.hitbox;
+                    }
 
-                if (
-                    collidableObjects[object.type]
-                    && !object.dead
-                    && equalLayer(object.layer, params?.layer ?? Layer.Ground)
-                    && hitbox.collidesWith(objectHitbox)
-                ) {
-                    collided = true;
-                    break;
+                    return objectHitbox !== undefined
+                        && (collidableObjects[object.type] || false)
+                        && !object.dead
+                        && equalLayer(object.layer, params?.layer ?? Layer.Ground)
+                        && hitbox.collidesWith(objectHitbox);
                 }
-            }
+            );
 
             if (collided) continue;
 
