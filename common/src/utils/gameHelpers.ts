@@ -364,12 +364,12 @@ export function traceLine<
     filter?: TraceFilter<Mapping>,
     layer: number = Layer.Ground,
     collisionPolicy: Layers = Layers.Equal
-): RaycastResponse<Mapping[ObjectCategory]> | null {
+): RaycastResponse<WithHitbox<Mapping>> | null {
     filter = toTraceFilterFn(filter);
 
     const objects = grid.intersectsLine(start, end);
 
-    let res: RaycastResponse<Mapping[ObjectCategory]> | null = null;
+    let res: RaycastResponse<WithHitbox<Mapping>> | null = null;
 
     for (const object of objects) {
         if (object.hitbox === undefined) continue;
@@ -382,7 +382,7 @@ export function traceLine<
         const dist = Geometry.distanceSquared(start, rayRes.point);
         if (res === null || res.distance > dist) {
             res = {
-                object: object,
+                object: object as unknown as WithHitbox<Mapping>,
                 position: rayRes.point,
                 normal: rayRes.normal,
                 distance: dist
@@ -457,7 +457,7 @@ export function traceRectOrtho<
     filter?: TraceFilter<Mapping>,
     layer: number = Layer.Ground,
     collisionPolicy: Layers = Layers.Equal
-): RaycastResponse<Mapping[ObjectCategory]> | null {
+): RaycastResponse<WithHitbox<Mapping>> | null {
     filter = toTraceFilterFn(filter);
 
     ASSERT(len > 0 && Number.isFinite(len));
@@ -485,7 +485,7 @@ export function traceRectOrtho<
     const rect = new RectangleHitbox(min, max);
     const objects = grid.intersectsHitbox(rect);
 
-    let res: RaycastResponse<Mapping[ObjectCategory]> | null = null;
+    let res: RaycastResponse<WithHitbox<Mapping>> | null = null;
 
     for (const object of objects) {
         if (object.hitbox === undefined) continue;
@@ -498,7 +498,7 @@ export function traceRectOrtho<
         const dist = Geometry.distanceSquared(start, rayRes.point);
         if (res === null || res.distance > dist) {
             res = {
-                object: object,
+                object: object as unknown as WithHitbox<Mapping>,
                 position: rayRes.point,
                 normal: rayRes.normal,
                 distance: dist

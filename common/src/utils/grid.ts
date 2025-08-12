@@ -259,6 +259,45 @@ export class Grid<
     }
 
     /**
+     * Tests whether one of the objects in the given hit area matches a predicate
+     * @param hitbox The hitbox. Predicates should still verify `collidesWith` (if applicable)
+     * @param predicate Predicate. Return `true` to stop the search
+     * @returns Whether any invocation of the predicate returned `true`
+     */
+    test(hitbox: Hitbox, predicate: (obj: Mapping[ObjectCategory]) => boolean): boolean {
+        const hitArea = hitbox.toRectangle();
+
+        const min = this._roundToCells(hitArea.min);
+        const max = this._roundToCells(hitArea.max);
+
+        const queryId = ++this._queryId;
+        for (
+            let x = min.x, maxX = max.x;
+            x <= maxX;
+            x++
+        ) {
+            const xRow = this._grid[x];
+            for (
+                let y = min.y, maxY = max.y;
+                y <= maxY;
+                y++
+            ) {
+                const objectsMap = xRow[y];
+                if (objectsMap === undefined) continue;
+
+                for (const object of objectsMap.values()) {
+                    if (object._gridQueryId === queryId) continue;
+                    object._gridQueryId = queryId;
+
+                    if (predicate(object)) return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    /**
      * Rounds a position to this grid cells
      */
     protected _roundToCells(vector: Vector): Vector {
