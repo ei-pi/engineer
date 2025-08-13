@@ -6,7 +6,6 @@ import { Geometry } from "@common/utils/math";
 import { random, randomBoolean } from "@common/utils/random";
 import { tfBlockBullets } from "@common/utils/traceFilters";
 import { Vec, type Vector } from "@common/utils/vector";
-import { ASSERT } from "@nav/debug";
 import { NavDirType } from "@nav/direction";
 import type { GunItem } from "../../inventory/gunItem";
 import type { MeleeItem } from "../../inventory/meleeItem";
@@ -344,9 +343,6 @@ export class MainAction extends Action<PlayerBot> {
             return closerThreat;
         }
 
-        ASSERT(threat1.target !== undefined);
-        ASSERT(threat2.target !== undefined);
-
         // both are 'immediate'? damn, we might be screwed
         // pick the guy who's shooting at me
 
@@ -385,7 +381,7 @@ export class MainAction extends Action<PlayerBot> {
 
         me.getVisionInterface().forEachKnownEntity(ent => {
             const target = ent.target;
-            if (target === undefined || target.dead) return true;
+            if (target.dead) return true;
 
             const nearRange = 80;
 
@@ -428,10 +424,10 @@ export class MainAction extends Action<PlayerBot> {
         // too busy to dodge!
 
         const threat = this._primaryThreat;
-        const threatEnt = threat?.target;
 
-        if (threatEnt === undefined || !threat?.isVisibleRecently()) return;
+        if (!threat?.isVisibleRecently()) return;
         // nothing to dodge
+        const threatEnt = threat.target;
 
         if (threatEnt.isPlayer) {
             if (!threatEnt.activeItem.isGun) {

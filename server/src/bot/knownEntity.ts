@@ -10,8 +10,8 @@ import type { TFBuilding } from "../objects/tfBuilding";
 export type GameplayEntity = Player | TFBuilding;
 
 export class KnownEntity {
-    protected _target?: GameplayEntity;
-    get target(): GameplayEntity | undefined { return this._target; }
+    protected _target: GameplayEntity;
+    get target(): GameplayEntity { return this._target; }
 
     protected readonly now: () => number;
 
@@ -54,15 +54,7 @@ export class KnownEntity {
         this.updatePosition();
     }
 
-    destroy(): void {
-        this._target = undefined;
-        this._lastKnownArea = undefined;
-        this.visible = false;
-    }
-
     updatePosition(): void {
-        if (this._target === undefined) return;
-
         Vec.copyInto(this._lastKnownPosition, this._target.position);
         this._lastKnownArea = this._target.lastNavArea;
         this._lastKnown = this.now();
@@ -88,22 +80,21 @@ export class KnownEntity {
     wasEverVisible(): boolean { return this._lastSeen > 0; }
 
     isObsolete(): boolean {
-        return this.target === undefined || this.target.dead || this.timeSinceLastKnown > 10e3;
+        return this._target.dead || this.timeSinceLastKnown > 10e3;
     }
 
     equals(other: KnownEntity): boolean {
-        if (this._target === undefined || other._target === undefined) {
-            return false;
-        }
-
         return this._target === other._target;
     }
 
     is(object?: GameObject): boolean {
-        if (this._target === undefined || object === undefined) {
-            return false;
-        }
-
         return this._target === object;
+    }
+
+    destroy(): void {
+        // @ts-expect-error destructor
+        this._target = undefined;
+        this._lastKnownArea = undefined;
+        this.visible = false;
     }
 }

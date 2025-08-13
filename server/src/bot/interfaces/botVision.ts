@@ -64,7 +64,7 @@ export class BotVision extends BotComponent {
             const ent = this._knownEntities[i];
             const target = ent.target;
 
-            if (target === undefined || ent.isObsolete()) {
+            if (ent.isObsolete()) {
                 this._knownEntities.splice(i, 1);
                 --i;
                 continue;
@@ -277,7 +277,7 @@ export class BotVision extends BotComponent {
                         ? !arg(ent)
                         : (
                             arg !== undefined
-                            && arg !== ent.target?.tfTeam
+                            && arg !== ent.target.tfTeam
                         )
                 )
             ) continue;
@@ -302,7 +302,7 @@ export class BotVision extends BotComponent {
             if (
                 !ent.isObsolete()
                 && this.isAwareOf(ent)
-                && (team === undefined || team === ent.target?.tfTeam)
+                && (team === undefined || team === ent.target.tfTeam)
                 && (!onlyVisible || ent.isVisibleRecently())
                 && (rangeLimit < 0 || this.bot.isRangeLessThan(ent.lastKnownPosition, rangeLimit))
             ) ++count;

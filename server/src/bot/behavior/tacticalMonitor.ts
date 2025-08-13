@@ -58,8 +58,7 @@ export class TacticalMonitor extends Action<PlayerBot> {
         for (const { owner, position } of c4s) {
             for (const ent of knownVector) {
                 if (
-                    ent.target === undefined
-                    || ent.isObsolete()
+                    ent.isObsolete()
                     || areFriends(owner, ent.target)
                 ) continue;
 
@@ -134,9 +133,10 @@ export class TacticalMonitor extends Action<PlayerBot> {
 
     override shouldRetreat(me: PlayerBot): QueryResult {
         const threat = me.getVisionInterface().getPrimaryThreat();
-        const threatEnt = threat?.target;
 
-        if (threat === undefined || threatEnt === undefined) return QueryResult.Undefined;
+        if (threat === undefined) return QueryResult.Undefined;
+
+        const threatEnt = threat.target;
         if (threatEnt.isTFBuilding) {
             if (me.isImmediateThreat(threat)) {
                 return QueryResult.Yes;

@@ -146,7 +146,7 @@ export class RetreatToCover extends Action<PlayerBot> {
             case RetreatReason.Spacing: {
                 me.equipBestWeaponForThreat(threat);
 
-                if (threat?.target?.isPlayer) {
+                if (threat?.target.isPlayer) {
                     const out = { selfStrength: -1, theirStrength: -1 };
                     const aggression = Numeric.clamp(me.aggressionVsTarget(threat.target, out) * me.aggression, 0, 1);
 
@@ -181,10 +181,7 @@ export class RetreatToCover extends Action<PlayerBot> {
             // we are now in cover
 
             if (threat !== undefined) {
-                if (
-                    threat.target !== undefined
-                    && me.targetHasLosToMe(threat.target)
-                ) {
+                if (me.targetHasLosToMe(threat.target)) {
                     // and they can shoot me!
 
                     if (!this.findNewCover(me, threat.lastKnownPosition)) {
@@ -331,7 +328,7 @@ class SearchForCover extends SearchSurroundingAreas {
         this.vision.forEachKnownEntity(
             ent => {
                 const enemyEnt = ent.target;
-                if (enemyEnt === undefined || !this.me.isEnemy(enemyEnt)) { return true; }
+                if (!this.me.isEnemy(enemyEnt)) { return true; }
 
                 /*
                                | in-range | out of range

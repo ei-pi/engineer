@@ -102,7 +102,7 @@ export class MeleeAttack extends Action<PlayerBot> {
             // for players with guns, we should consider aborting if there's a chance of us getting shot
             // namely, if we are in front of the muzzle and the gun has ammo
             if (
-                threatEnt?.isPlayer
+                threatEnt.isPlayer
                 && threatEnt.activeItem.category === DefinitionType.Gun
                 // check ammo
                 && !threatEnt.activeItem.ammoEmpty()
@@ -136,7 +136,7 @@ export class MeleeAttack extends Action<PlayerBot> {
                 me,
                 threat.target,
                 makePathCost(me, RouteType.Fastest),
-                threat.target?.position
+                me.isCheating ? undefined : threat.target.position
                 // we basically sabotage the pathing here
                 // people tend to walk in straight lines a lot more than they think
                 // so even if the path isn't being updated (as per the whole

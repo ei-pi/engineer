@@ -1134,7 +1134,7 @@ export class PlayerBot<
 
         const known = this.getVisionInterface().getPrimaryKnownThreat();
 
-        if (known?.target !== undefined) {
+        if (known !== undefined) {
             const target = known.target;
 
             if (known.isVisibleNow()) {
@@ -1224,8 +1224,7 @@ export class PlayerBot<
         const threatEnt = threat.target;
 
         if (
-            threatEnt === undefined
-            || (
+            (
                 threatEnt.isPlayer
                 && this.game.teamMode
                 && this.player.team === threatEnt.team
