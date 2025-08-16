@@ -117,9 +117,9 @@ export class MeleeAttack extends Action<PlayerBot> {
                     Geometry.distanceSquared(selfEnt.position, threatEnt.position) >= (effectiveLength + selfRadius) ** 2
                 ) {
                     // we are in front of the muzzle
-                    // flip a coin to abort
+                    // flip a coin to abort, or if they're faster than us
 
-                    if (randomBoolean()) {
+                    if (threatEnt.calculateSpeed() > selfEnt.calculateSpeed() || randomBoolean()) {
                         return this.Done("Aborting chase due to possibility of getting shot");
                     }
                 }
@@ -143,7 +143,7 @@ export class MeleeAttack extends Action<PlayerBot> {
                 // too good at melee-locking
             );
 
-            this._chaseUpdateTimer.start(MeleeAttack.getMeleeLockInterval(me));
+            this._chaseUpdateTimer.start(randomFloat(0.9, 1.1) * MeleeAttack.getMeleeLockInterval(me));
         }
         this._chasePath.update(me);
 
