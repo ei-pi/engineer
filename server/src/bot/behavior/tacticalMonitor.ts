@@ -1,16 +1,15 @@
 import { Explosions } from "@common/definitions/explosions";
-import { TFBuildingType } from "@common/definitions/tf/tfConstants";
-import { Geometry, Numeric } from "@common/utils/math";
+import { Geometry } from "@common/utils/math";
 import { randomFloat } from "@common/utils/random";
 import { areFriendlyPlayers, areFriendlyTeams } from "@common/utils/tfTeam";
 import type { GameObject } from "../../objects/gameObject";
 import { Action } from "../action";
 import type { ActionResult } from "../behavior";
-import { PlayerBot } from "../bot";
+import type { PlayerBot } from "../bot";
 import { QueryResult } from "../contextQuery";
 import { CountdownTimer } from "../util/countdownTimer";
-import { getBestAdrenalineItem } from "./healingHelper";
-import { RetreatReason, RetreatToCover } from "./retreatToCover";
+import { HoldPosition } from "./holdPosition";
+import { RetreatToCover } from "./retreatToCover";
 import { ScenarioMonitor } from "./scenarioMonitor";
 import { WaitForOopSquadmate } from "./waitForOopSquadmate";
 
@@ -70,55 +69,59 @@ export class TacticalMonitor extends Action<PlayerBot> {
         }
     }
 
+    override onSuspend(interruptingAction?: Action<PlayerBot>): ActionResult<PlayerBot> {
+        this.actor.downtime.invalidateDispatched("interrupted");
+        return this.Continue();
+    }
+
     override update(): ActionResult<PlayerBot> {
         const me = this.actor;
         const intent = me.getIntentionInterface();
 
         const ent = me.player;
         const currentThreat = me.getVisionInterface().getPrimaryThreat();
-        if (intent.shouldRetreat(me) === QueryResult.Yes) {
-            const urgent = PlayerBot.getStrength(ent) < 0.2;
+
+        const { defend: shouldDefend, retreat: shouldRetreat } = intent.shouldBeDefensive(me);
+        if (shouldRetreat === QueryResult.Yes) {
             return this.SuspendFor(
                 new RetreatToCover(
                     me,
-                    {
-                        hideFrom: currentThreat?.lastKnownPosition,
-                        maxRange: 100,
-                        reason: urgent
-                            ? RetreatReason.Urgency
-                            : RetreatReason.Spacing
-                    }
+                    { hideFrom: currentThreat?.lastKnownPosition }
                 ),
-                `Retreating…${urgent ? " (urgent!)" : ""}`
+                "Retreating…"
+            );
+        } else if (
+            ent.inventory.getWeapon(0)?.ammoEmpty() !== false
+            && ent.inventory.getWeapon(1)?.ammoEmpty() !== false
+            && shouldRetreat !== QueryResult.No
+        ) {
+            return this.SuspendFor(
+                new RetreatToCover(
+                    me,
+                    { hideFrom: me.getVisionInterface().getPrimaryKnownThreat()?.lastKnownPosition }
+                ),
+                "All our guns are empty! Retreating to cover to reload"
             );
         }
 
-        const isAvailable = me.getIntentionInterface().shouldHurry(me) !== QueryResult.Yes && !me.hasThreat();
+        if (shouldDefend === QueryResult.Yes) {
+            return this.SuspendFor(
+                new HoldPosition(me, { scanRange: 50 }),
+                "Need to be defensive"
+            );
+        }
 
-        // use adrenaline items if we can, unless we're in a hurry
+        const isAvailable = me.getIntentionInterface().shouldHurry(me) !== QueryResult.Yes
+            && currentThreat === undefined; // < we only manage passive downtime; active downtime is managed by things like BotAttack, etc
+
         if (isAvailable && this._maintainTimer.isElapsed()) {
             this._maintainTimer.start(randomFloat(300, 500));
 
-            if (
-                !ent.tfIsHauling
-                && !ent.tfChargingShot
-                && !ent.tfPdaActive
-                && !ent.tfEurekaEffectTeleporting
-                && !ent.isUsingHealingItem()
-            ) {
-                const adren = getBestAdrenalineItem(me, "sustain", false);
-                if (adren !== undefined) {
-                    me.useHealingItem(adren);
-                }
+            if (me.downtime.invalidateIfTerminated()) {
+                me.downtime.startNextHandle("Downtime from tactical monitor");
             }
-        }
-
-        if (
-            currentThreat !== undefined
-            && ent.isUsingHealingItem()
-            && me.isImmediateThreat(currentThreat)
-        ) {
-            ent.action?.cancel();
+        } else {
+            me.downtime.invalidateIfDone();
         }
 
         this.monitorArmedC4();
@@ -131,32 +134,14 @@ export class TacticalMonitor extends Action<PlayerBot> {
         return this.Continue();
     }
 
-    override shouldRetreat(me: PlayerBot): QueryResult {
-        const threat = me.getVisionInterface().getPrimaryThreat();
-
-        if (threat === undefined) return QueryResult.Undefined;
-
-        const threatEnt = threat.target;
-        if (threatEnt.isTFBuilding) {
-            if (me.isImmediateThreat(threat)) {
-                return QueryResult.Yes;
-            }
-
-            return threatEnt.tag === TFBuildingType.Sentry
-                ? QueryResult.Undefined
-                : QueryResult.No;
-        }
-
-        const out = { selfStrength: -1 };
-        const aggression = Numeric.clamp(me.aggressionVsTarget(threatEnt, out) * me.aggression, 0, 1);
-
-        if (out.selfStrength < 0.1) return QueryResult.Yes; // too weak
-
-        if (aggression < 0.2) return QueryResult.Yes;
-        if (aggression > 0.8) return QueryResult.No;
-
-        return QueryResult.Undefined;
-    }
-
     override getName(): string { return "TacticalMonitor"; }
+
+    override destroy(): void {
+        super.destroy();
+
+        // @ts-expect-error destructor
+        this._maintainTimer = undefined;
+        // @ts-expect-error destructor
+        this._c4CheckTimer = undefined;
+    }
 }

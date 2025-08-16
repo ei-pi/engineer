@@ -99,6 +99,7 @@ type BaseGunDefinition = InventoryItemDefinition & {
 
 type ReloadOnEmptyMixin = ({
     readonly reloadFullOnEmpty?: false
+    readonly fullReloadTime?: never
 } | {
     readonly reloadFullOnEmpty: true
     readonly fullReloadTime: number

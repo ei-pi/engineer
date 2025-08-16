@@ -1,9 +1,13 @@
 import { InputActions, Layers } from "@common/constants";
+import type { EmoteDefinition } from "@common/definitions/emotes";
+import type { HealingItemDefinition } from "@common/definitions/items/healingItems";
 import type { MeleeDefinition } from "@common/definitions/items/melees";
-import { TFBuildingType, TFSentryState } from "@common/definitions/tf/tfConstants";
+import type { ScopeDefinition } from "@common/definitions/items/scopes";
+import type { PlayerPing } from "@common/definitions/mapPings";
+import { type TFBuildingDefinition, tfSentryBulletWrangled } from "@common/definitions/tf/tfBuildings";
+import { TFBuildingType, TFSentryConstants, TFSentryState } from "@common/definitions/tf/tfConstants";
 import { type InputAction, type InputData, InputPacket } from "@common/packets/inputPacket";
 import { doesHitLine } from "@common/utils/gameHelpers";
-import { Logger } from "@common/utils/logging";
 import { Angle, Geometry, Numeric } from "@common/utils/math";
 import type { Mutable } from "@common/utils/misc";
 import { DefinitionType } from "@common/utils/objectDefinitions";
@@ -22,13 +26,13 @@ import type { InventoryItem } from "../inventory/inventory";
 import { type GameObject, BaseGameObject } from "../objects/gameObject";
 import type { Player } from "../objects/player";
 import { type TFBuildingForType, TFBuilding } from "../objects/tfBuilding";
+import { DowntimeManager } from "./behavior/downtime/downtimeManager";
 import { BotComponent } from "./botInterface";
 import type { BotManager } from "./botManager";
 import type { BotSquad } from "./botSquad";
-import { nb_debug_vision } from "./debugControl";
 import type { BotBody } from "./interfaces/botBody";
 import { LookAtPriorityType } from "./interfaces/botBody";
-import { BotEventPropagator, type EventPropagator } from "./interfaces/botEventPropagator";
+import { type EventPropagator, BotEventPropagator } from "./interfaces/botEventPropagator";
 import type { BotIntention } from "./interfaces/botIntention";
 import type { BotLocomotion } from "./interfaces/botLocomotion";
 import type { BotVision } from "./interfaces/botVision";
@@ -36,11 +40,6 @@ import type { GameplayEntity, KnownEntity } from "./knownEntity";
 import { type ExtendedPlayerInput, ExtendedInputWrapper, InputButtons, isExtendedPlayerInput, isSimplePlayerInput } from "./playerInput";
 import { CountdownTimer } from "./util/countdownTimer";
 import { IntervalTimer } from "./util/intervalTimer";
-import type { EmoteDefinition } from "@common/definitions/emotes";
-import type { HealingItemDefinition } from "@common/definitions/items/healingItems";
-import type { ScopeDefinition } from "@common/definitions/items/scopes";
-import type { PlayerPing } from "@common/definitions/mapPings";
-import type { TFBuildingDefinition } from "@common/definitions/tf/tfBuildings";
 
 export type BotInterfaceSpecifier<
     Locomotion extends BotLocomotion,
@@ -211,11 +210,15 @@ export class PlayerBot<
     }
     // #endregion
 
+    // #region Path
     // const reference
     protected _currentPath: PathFollower | undefined;
     getCurrentPath(): PathFollower | undefined { return this._currentPath; }
     setCurrentPath(path: PathFollower): void { this._currentPath = path; }
     forgetPath(): void { this._currentPath = undefined; }
+    // #endregion
+
+    readonly downtime: DowntimeManager;
 
     // #region More events
     protected _attackingHindrance = false;
@@ -223,6 +226,10 @@ export class PlayerBot<
      * If this is true, then the bot is melee'ing an obstacle right now
      */
     isAttackingHindrance(): boolean { return this._attackingHindrance; }
+    stopAttackingHindrance(): void {
+        if (this._attackingHindrance) this.releaseFireButton();
+        this._attackingHindrance = false;
+    }
 
     onPursuedBy(chaser: PlayerBot): void { /* does nothing by default */ }
 
@@ -374,6 +381,7 @@ export class PlayerBot<
                 ammo capacity: 2.5%
 
             if effHealth ≤ 80, gun scores are reduced by 1/2
+            if effHealth ≤ 50, half of the adrenaline score is given to health (such that it becomes 75-15)
         */
 
         const protection = Numeric.clamp(
@@ -384,12 +392,16 @@ export class PlayerBot<
         if (protection === 1) return 1;
 
         const effHealth = player.health / (1 - protection);
-        const healthScore = 0.6 * Numeric.clamp(
+
+        const healthScoreWeight = effHealth <= 50 ? 0.75 : 0.6;
+        const adrenScoreWeight = effHealth <= 50 ? 0.15 : 0.3;
+
+        const healthScore = healthScoreWeight * Numeric.clamp(
             0.5 * Math.log(effHealth) - 2.15,
             0, 1
         );
 
-        const adrenScore = 0.3 * Numeric.clamp(
+        const adrenScore = adrenScoreWeight * Numeric.clamp(
             0.25 * Math.log(player.adrenaline) - 0.6,
             0, 1
         );
@@ -398,8 +410,8 @@ export class PlayerBot<
         const gunB = player.inventory.getWeapon(1);
 
         const gunScore = 0.025 * (effHealth <= 80 ? 0.5 : 1);
-        const aScore = gunA === undefined ? 0 : gunScore * (1 + gunA.ammo / gunA.currentMaxCapacity());
-        const bScore = gunB === undefined ? 0 : gunScore * (1 + gunB.ammo / gunB.currentMaxCapacity());
+        const aScore = gunA === undefined ? 0 : gunScore * (1 + Numeric.clamp(gunA.ammo / (gunA.currentMaxCapacity() || 1), 0, 1));
+        const bScore = gunB === undefined ? 0 : gunScore * (1 + Numeric.clamp(gunB.ammo / (gunB.currentMaxCapacity() || 1), 0, 1));
 
         return healthScore + adrenScore + aScore + bScore;
     }
@@ -453,6 +465,7 @@ export class PlayerBot<
         this._downButton = new ExtendedInputWrapper(this.game);
         this._leftButton = new ExtendedInputWrapper(this.game);
         this._rightButton = new ExtendedInputWrapper(this.game);
+        this.downtime = new DowntimeManager(this, { updateRate: 200 });
 
         this._difficulty = difficulty;
         this.difficulty = difficulty;
@@ -467,6 +480,8 @@ export class PlayerBot<
 
         this.getVisionInterface().forgetAllKnownEntities();
     }
+
+    // #region Update stuff
 
     protected updateImmobileStatus(): void {
         if (this._immobileCheckTimer.isElapsed()) {
@@ -626,6 +641,8 @@ export class PlayerBot<
             })
         );
         this._inputs = 0;
+
+        this.downtime.update();
     }
 
     /**
@@ -635,7 +652,9 @@ export class PlayerBot<
         for (let comp = this._componentList; comp !== undefined; comp = comp._nextComponent) {
             comp.upkeep();
         }
+        this.downtime.upkeep();
     }
+    // #endregion
 
     /**
      * Remove this bot when the botManager calls reset
@@ -689,6 +708,15 @@ export class PlayerBot<
             && this.getSquad() === who.getSquad();
     }
     // #endregion
+
+    isInCombat(): boolean {
+        const now = this.game.now;
+        return this.hasThreat() && this.player.inventory.weapons.some(
+            w => w !== undefined
+                && (w.category !== DefinitionType.Melee || !this._attackingHindrance)
+                && now - w.lastUse < 2e3
+        );
+    }
 
     /**
      * Can we break this?
@@ -865,85 +893,6 @@ export class PlayerBot<
         return weapon;
     }
 
-    /**
-     * @param preference If multiple guns are non-full, which should be picked? The options are:
-     * - `none`: Pick the first gun in the inventory
-     * - `absolute-count`: Pick the gun with the least amount of bullets remaining
-     * - `relative-count`: Pick the gun with the smallest percentage of ammo left
-     * - `reload-time-full`: Pick the gun which will be the fastest to reload *back to full*
-     * - `reload-time`: Pick the gun which will be the fastest to reload (not necessarily to full)
-     */
-    findNonFullGun(preference: "none" | "absolute-count" | "relative-count" | "reload-time" | "reload-time-full" = "none"): GunItem | undefined {
-        const ent = this.player;
-
-        const notFull = ent.inventory.weapons.filter(w => w?.isGun && w.ammoNotFull()) as GunItem[];
-        if (notFull.length < 2 || preference === "none") return notFull[0];
-
-        let functor: (a: GunItem, b: GunItem) => number;
-        switch (preference) {
-            case "absolute-count": {
-                functor = (a, b) => a.ammo - b.ammo;
-                break;
-            }
-            case "relative-count": {
-                functor = (a, b) => a.ammo / a.currentMaxCapacity() - b.ammo / b.currentMaxCapacity();
-                break;
-            }
-            case "reload-time-full": {
-                functor = (a, b) => {
-                    const defA = a.definition;
-                    const defB = b.definition;
-
-                    const reloadA = (
-                        defA.reloadFullOnEmpty && a.ammo <= 0
-                            ? defA.fullReloadTime
-                            : defA.shotsPerReload !== undefined
-                                ? defA.reloadTime * Math.ceil(
-                                    a.currentMaxCapacity() / ((defA.isDual ? 2 : 1) * defA.shotsPerReload)
-                                )
-                                : defA.reloadTime
-                    );
-
-                    const reloadB = (
-                        defB.reloadFullOnEmpty && b.ammo <= 0
-                            ? defB.fullReloadTime
-                            : defB.shotsPerReload !== undefined
-                                ? defB.reloadTime * Math.ceil(
-                                    b.currentMaxCapacity() / ((defB.isDual ? 2 : 1) * defB.shotsPerReload)
-                                )
-                                : defB.reloadTime
-                    );
-
-                    return reloadA - reloadB;
-                };
-                break;
-            }
-            case "reload-time": {
-                functor = (a, b) => {
-                    const defA = a.definition;
-                    const defB = b.definition;
-
-                    const reloadA = (
-                        defA.reloadFullOnEmpty && a.ammo <= 0
-                            ? defA.fullReloadTime
-                            : defA.reloadTime
-                    );
-
-                    const reloadB = (
-                        defB.reloadFullOnEmpty && b.ammo <= 0
-                            ? defB.fullReloadTime
-                            : defB.reloadTime
-                    );
-
-                    return reloadA - reloadB;
-                };
-                break;
-            }
-        }
-
-        return notFull.sort(functor)[0];
-    }
-
     hasLoadedWeapon(): boolean {
         return this.player.inventory.weapons.some(w => w?.isGun && !w.ammoEmpty());
     }
@@ -958,7 +907,8 @@ export class PlayerBot<
         return 28 * this.player.sizeMod;
     }
 
-    getMinAttackRange(weapon = this.player.activeItem): number {
+    getMinRangeForWeapon(weapon = this.player.activeItem): number { return PlayerBot.getMinRangeForWeapon(weapon); }
+    static getMinRangeForWeapon(weapon: InventoryItem): number {
         // TODO grenades
 
         if (weapon.isMelee) {
@@ -976,12 +926,13 @@ export class PlayerBot<
         return min;
     }
 
-    getDesiredAttackRange(weapon = this.player.activeItem): number {
+    getDesiredRangeForWeapon(weapon = this.player.activeItem): number { return PlayerBot.getDesiredRangeForWeapon(weapon); }
+    static getDesiredRangeForWeapon(weapon: InventoryItem): number {
         // TODO grenades
 
         if (weapon.isMelee) {
             // see comment in maxAttackRange
-            return weapon.definition.radius * 2 * this.player.sizeMod + 4;
+            return weapon.definition.radius * 2 * weapon.owner.sizeMod + 4;
         }
 
         if (weapon.isGun) {
@@ -993,14 +944,15 @@ export class PlayerBot<
         return 50;
     }
 
-    getMaxAttackRange(weapon = this.player.activeItem): number {
+    getMaxRangeForWeapon(weapon = this.player.activeItem): number { return PlayerBot.getMaxRangeForWeapon(weapon); }
+    static getMaxRangeForWeapon(weapon: InventoryItem): number {
         // TODO grenades
 
         if (weapon.isMelee) {
             // quick & dirty calc; take the diameter of the melee circle,
             // and add on some padding to account for the fact that melees are
             // offset
-            return weapon.definition.radius * 2 * this.player.sizeMod + 4;
+            return weapon.definition.radius * 2 * weapon.owner.sizeMod + 4;
         }
 
         if (weapon.isGun) {
@@ -1008,6 +960,41 @@ export class PlayerBot<
         }
 
         return 150;
+    }
+
+    static getDesiredRange(threat: GameplayEntity): number {
+        if (threat.isTFBuilding) {
+            if (threat.tag !== TFBuildingType.Sentry) return 0;
+
+            const sentry = threat as TFBuildingForType<TFBuildingType.Sentry>;
+            if (sentry.ammo === 0 && sentry.rockets === 0) return 0;
+
+            return sentry.isWrangled ? tfSentryBulletWrangled.range : TFSentryConstants.detectionRadius;
+        }
+
+        return PlayerBot.getDesiredRangeForWeapon(threat.activeItem);
+    }
+
+    static getLongestDesiredRange(threat: GameplayEntity): number {
+        if (threat.isTFBuilding) {
+            if (threat.tag !== TFBuildingType.Sentry) return 0;
+
+            const sentry = threat as TFBuildingForType<TFBuildingType.Sentry>;
+            if (sentry.ammo === 0 && sentry.rockets === 0) return 0;
+
+            return sentry.isWrangled ? tfSentryBulletWrangled.range : TFSentryConstants.detectionRadius;
+        }
+
+        let maxRange = 0;
+
+        for (const weapon of threat.inventory.weapons) {
+            if (weapon === undefined) continue;
+            if (weapon.isGun && weapon.ammoEmpty()) continue;
+
+            maxRange = Numeric.max(maxRange, this.getDesiredRangeForWeapon(weapon));
+        }
+
+        return maxRange;
     }
     // #endregion
 
@@ -1079,11 +1066,8 @@ export class PlayerBot<
             out.theirStrength = enemyStrength;
         }
 
-        // prevent bots from immediately cowering from the smallest disadvantage
-        const disadvantageMult = myStrength < enemyStrength ? enemyStrength : 1;
-
         return Numeric.clamp(
-            0.5 + disadvantageMult * (myStrength - enemyStrength) / (1 - enemyStrength),
+            0.5 + (myStrength - enemyStrength) / (1 - enemyStrength),
             0, 1
         );
     }
@@ -1130,8 +1114,6 @@ export class PlayerBot<
     updateLookingForEnemies(): void {
         if (!this._lookingAroundForEnemies) return;
 
-        const maxLookInterval = 1e3;
-
         const known = this.getVisionInterface().getPrimaryKnownThreat();
 
         if (known !== undefined) {
@@ -1150,73 +1132,22 @@ export class PlayerBot<
             }
 
             // i know you're around here somewhere…
-            if (this.isLosClearToTarget(target)) {
-                const toThreat = Vec.sub(target.position, this.player.position);
-                const threatRange = Vec.normalizeInPlace(toThreat);
+            const toThreat = Vec.sub(known.lastKnownPosition, this.player.position);
+            const threatRange = Vec.normalizeInPlace(toThreat);
 
-                const error = threatRange * 0.5; // === sin(π / 6);
-                const aimSpot = Vec.addInPlace(
-                    Vec.create(randomFloat(-error, error), randomFloat(-error, error)),
-                    target.position
-                );
-                this.getBodyInterface().aimTowards(
-                    aimSpot,
-                    LookAtPriorityType.Important,
-                    1e3,
-                    undefined,
-                    "Turning around to find threat behind us"
-                );
-                return;
-            }
-
-            const myArea = this.player.lastNavArea;
-            if (myArea !== undefined) {
-                // look towards the last area we saw the threat in
-                let closeArea: NavArea | undefined;
-                let closeRangeSq = Infinity;
-                const targetPos = target.position;
-
-                for (const area of myArea.navMesh.collectAreasInRadius(this.player.position, 50)) {
-                    const closestPt = area.getClosestPointOnArea(targetPos);
-
-                    const rangeSq = Geometry.distanceSquared(closestPt, targetPos);
-                    if (rangeSq < closeRangeSq) {
-                        closeArea = area;
-                        closeRangeSq = rangeSq;
-                    }
-                }
-
-                if (closeArea !== undefined) {
-                    const gazeSpot = Vec.create(0, 0);
-                    // try not to look into walls lol
-                    const vision = this.getVisionInterface();
-
-                    for (let i = 0; i < 10; ++i) {
-                        closeArea.getRandomPoint(gazeSpot);
-
-                        if (vision.isLineOfSightClear(gazeSpot)) {
-                            this.getBodyInterface().aimTowards(
-                                gazeSpot,
-                                LookAtPriorityType.Important,
-                                maxLookInterval,
-                                undefined,
-                                "Looking toward potentially visible area near known—but—hidden threat"
-                            );
-                            return;
-                        }
-                    }
-
-                    if (nb_debug_vision) {
-                        Logger.log(
-                            `${this.game.now}: ${this.id} can't find LoS to known—but—hidden entity`
-                        );
-                    }
-                } else if (nb_debug_vision) {
-                    Logger.log(
-                        `${this.game.now}: ${this.id} no potential area for known—but—hidden entity`
-                    );
-                }
-            }
+            const error = threatRange * 0.5; // === sin(π / 6);
+            const aimSpot = Vec.addComponent(
+                known.lastKnownPosition,
+                randomFloat(-error, error),
+                randomFloat(-error, error)
+            );
+            this.getBodyInterface().aimTowards(
+                aimSpot,
+                LookAtPriorityType.Important,
+                1e3,
+                undefined,
+                "Turning around to find threat behind us"
+            );
         }
     }
 
@@ -1232,15 +1163,14 @@ export class PlayerBot<
             || threatEnt.dead
             || (threatEnt.isPlayer && threatEnt.downed)
             || !threat.isVisibleRecently()
-            || !this.isLosClearToTarget(threatEnt)
+            || !this.targetHasLosToMe(threatEnt)
         ) return false;
 
-        const to = Vec.sub(this.getPosition(), threat.lastKnownPosition);
-        const threatRange = Vec.normalizeInPlace(to);
+        const threatRange = Geometry.distanceSquared(this.getPosition(), threat.lastKnownPosition);
 
         if (
             // very close—always dangerous
-            threatRange <= 20
+            threatRange <= 400
             // they're shooting at me!!!
             || this.isThreatFiringAtMe(threatEnt)
         ) {
@@ -1311,8 +1241,8 @@ export class PlayerBot<
         ) || (
             (target.isPlayer || false)
             && this.isLosClearAlongSegment(
-                PlayerBot.getWeaponOrigin(target),
-                target
+                PlayerBot.getWeaponOrigin(target, Angle.betweenPoints(target.position, this.player.position)),
+                this.player
             )
         );
     }
@@ -1322,9 +1252,10 @@ export class PlayerBot<
      * is the muzzle; for melees, it's the center of the hitarea; and for throwables, it's the origin
      * of the projectile
      * @param player    The player to query
+     * @param direction The rotation to use, can be used to pretend the player is aiming in a certain direction
      * @param writeInto Optional output to write into. Returned by reference
      */
-    static getWeaponOrigin(player: Player, writeInto = Vec.create(0, 0)): Vector {
+    static getWeaponOrigin(player: Player, direction = player.rotation, writeInto = Vec.create(0, 0)): Vector {
         const definition = player.activeItem.definition;
 
         switch (definition.defType) {
@@ -1339,11 +1270,12 @@ export class PlayerBot<
                     Vec.scaleInPlace(
                         Vec.rotate(
                             Vec.create(definition.length, offset),
-                            player.rotation
+                            direction
                         ),
                         player.sizeMod
                     )
                 );
+
                 break;
             }
             case DefinitionType.Melee: {
@@ -1351,7 +1283,7 @@ export class PlayerBot<
                     writeInto,
                     player.position,
                     Vec.scaleInPlace(
-                        Vec.rotate(definition.offset, player.rotation),
+                        Vec.rotate(definition.offset, direction),
                         player.sizeMod
                     )
                 );
@@ -1361,7 +1293,10 @@ export class PlayerBot<
                 Vec.addInto(
                     writeInto,
                     player.position,
-                    Vec.rotate(definition.animation.cook.rightFist, player.rotation)
+                    Vec.rotate(
+                        definition.animation.cook.rightFist,
+                        direction
+                    )
                 );
                 break;
             }
@@ -1380,8 +1315,9 @@ export class PlayerBot<
         if (target === undefined) return false;
 
         const origin = this.getBodyInterface().getEyePosition();
+        const pos = target instanceof BaseGameObject ? target.position : target;
 
-        PlayerBot.getWeaponOrigin(this.player, origin);
+        PlayerBot.getWeaponOrigin(this.player, Angle.betweenPoints(this.player.position, pos), origin);
 
         return this.isLosClearAlongSegment(
             origin,

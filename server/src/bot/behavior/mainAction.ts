@@ -1,8 +1,9 @@
 import { FireMode, Layers } from "@common/constants";
 import { Explosions } from "@common/definitions/explosions";
+import { TFBuildingType, TFSentryConstants } from "@common/definitions/tf/tfConstants";
 import { getMeleeHitbox, traceLine } from "@common/utils/gameHelpers";
 import { Logger } from "@common/utils/logging";
-import { Geometry } from "@common/utils/math";
+import { Geometry, Numeric } from "@common/utils/math";
 import { random, randomBoolean } from "@common/utils/random";
 import { tfBlockBullets } from "@common/utils/traceFilters";
 import { Vec, type Vector } from "@common/utils/vector";
@@ -10,11 +11,11 @@ import { NavDirType } from "@nav/direction";
 import type { GunItem } from "../../inventory/gunItem";
 import type { MeleeItem } from "../../inventory/meleeItem";
 import type { Player } from "../../objects/player";
+import type { TFBuildingForType } from "../../objects/tfBuilding";
 import { Action } from "../action";
 import { EventResultPriorityType, type ActionResult, type EventDesiredResult } from "../behavior";
-import type { PlayerBot } from "../bot";
-import { Difficulty } from "../bot";
-import { QueryResult } from "../contextQuery";
+import { Difficulty, PlayerBot } from "../bot";
+import { Defenses, QueryResult, type DefenseResult } from "../contextQuery";
 import { nb_debug_path } from "../debugControl";
 import type { PlayerDamageEvent, PlayerDeathEvent } from "../interfaces/botEventPropagator";
 import type { GameplayEntity, KnownEntity } from "../knownEntity";
@@ -125,6 +126,8 @@ export class MainAction extends Action<PlayerBot> {
             this._dodgeDirection = NavDirType.NumDirections;
             this._losTimer.invalidate();
         }
+
+        // console.log(me.downtime.currentHandle?.getDebugString());
 
         this.fireWeaponAtEnemy(me);
         this.dodge(me);
@@ -243,7 +246,7 @@ export class MainAction extends Action<PlayerBot> {
         if (!isCheater) {
             if (
                 body.isAimingOnTarget()
-                && threatRange < me.getMaxAttackRange()
+                && threatRange < me.getMaxRangeForWeapon()
                 && me.isLosClearToTarget(threatEnt)
             ) {
                 if (!this._losTimer.hasStarted()) {
@@ -362,53 +365,97 @@ export class MainAction extends Action<PlayerBot> {
         return QueryResult.Yes;
     }
 
-    override shouldHurry(me: PlayerBot): QueryResult {
-        return QueryResult.Undefined;
-    }
+    override shouldBeDefensive(me: PlayerBot): DefenseResult {
+        const threat = me.getVisionInterface().getPrimaryThreat();
+        if (threat === undefined) return Defenses.noOpinion();
 
-    override shouldRetreat(me: PlayerBot): QueryResult {
-        const selfEnt = me.player;
+        const ent = me.player;
+        const threatEnt = threat.target;
 
-        if (selfEnt.invulnerable) {
-            return QueryResult.No;
+        if (ent.invulnerable) return Defenses.dontDefend();
+        if (threatEnt.isPlayer && threatEnt.invulnerable) return Defenses.retreat();
+
+        const selfProtection = Numeric.clamp(
+            (ent.inventory.helmet?.damageReduction ?? 0) + (ent.inventory.vest?.damageReduction ?? 0),
+            0, 1
+        );
+
+        let threatProtection = 0;
+
+        if (threatEnt.isPlayer) {
+            threatProtection = Numeric.clamp(
+                (threatEnt.inventory.helmet?.damageReduction ?? 0) + (threatEnt.inventory.vest?.damageReduction ?? 0),
+                0, 1
+            );
+        } else {
+            threatProtection = threatEnt.tag === TFBuildingType.Sentry
+                && (threatEnt as TFBuildingForType<TFBuildingType.Sentry>).isWrangled
+                ? 1 - TFSentryConstants.wranglerDamageMod
+                : 0;
         }
 
-        if (!selfEnt.game.teamMode) return QueryResult.Undefined;
+        const selfEhp = ent.health / (1 - selfProtection);
+        const threatEhp = threatEnt.health / (1 - threatProtection);
 
-        // make a tally of our nearby friends & foes
-        let friendScore = 0;
-        let foeScore = 0;
+        const hpDisadvantage = (threatEhp - selfEhp) / selfEhp;
 
-        me.getVisionInterface().forEachKnownEntity(ent => {
-            const target = ent.target;
-            if (target.dead) return true;
+        const enemyDesiredRange = threatEnt.isPlayer
+            ? PlayerBot.getLongestDesiredRange(threatEnt)
+            : TFSentryConstants.detectionRadius;
 
-            const nearRange = 80;
+        const inEnemyRange = me.isRangeLessThan(threatEnt.position, enemyDesiredRange);
+        const enemyHasLos = me.targetHasLosToMe(threatEnt);
 
-            if (me.isRangeGreaterThan(target, nearRange)) {
-                // too far away to affect us
-                return true;
+        let disadvantageThreshold: number;
+        let advantageThreshold: number;
+        let ehpLowThreshold: number;
+        let ehpHighThreshold: number;
+
+        // heuristic magic numbers
+        if (inEnemyRange) {
+            if (enemyHasLos) {
+                disadvantageThreshold = 0.2;
+                advantageThreshold = -0.5;
+                ehpLowThreshold = 70;
+                ehpHighThreshold = 170;
+            } else {
+                disadvantageThreshold = 0.25;
+                advantageThreshold = -0.45;
+                ehpLowThreshold = 60;
+                ehpHighThreshold = 150;
             }
-
-            if (me.isFriend(target)) {
-                // friend!
-                friendScore += me.getThreatDanger(target);
-                return true;
+        } else {
+            if (enemyHasLos) {
+                disadvantageThreshold = 0.4;
+                advantageThreshold = -0.4;
+                ehpLowThreshold = 50;
+                ehpHighThreshold = 130;
+            } else {
+                disadvantageThreshold = 0.6;
+                advantageThreshold = -0.2;
+                ehpLowThreshold = 30;
+                ehpHighThreshold = 110;
             }
-
-            if (ent.wasEverVisible() && ent.timeSinceLastSeen < 3e3) {
-                // a foe that we've seen in the last 3 seconds
-                foeScore += me.getThreatDanger(target);
-            }
-
-            return true;
-        });
-
-        if (friendScore < foeScore) {
-            return QueryResult.Yes;
         }
 
-        return QueryResult.No;
+        // console.log(`${selfEhp.toFixed(2)} < ${ehpLowThreshold.toFixed(2)}: ${selfEhp < ehpLowThreshold ? styleText("red", "Yes") : styleText("green", "No")}`);
+        // console.log(`${hpDisadvantage.toFixed(2)} > ${disadvantageThreshold.toFixed(2)}: ${hpDisadvantage > disadvantageThreshold ? styleText("red", "Yes") : styleText("green", "No")}`);
+        // console.log(`${selfEhp.toFixed(2)} > ${ehpHighThreshold.toFixed(2)}: ${selfEhp > ehpHighThreshold ? styleText("green", "Yes") : styleText("red", "No")}`);
+        // console.log(`${hpDisadvantage.toFixed(2)} < ${advantageThreshold.toFixed(2)}: ${hpDisadvantage < advantageThreshold ? styleText("green", "Yes") : styleText("red", "No")}`);
+
+        let disadvantages = 0;
+        if (selfEhp < ehpLowThreshold) ++disadvantages;
+        if (hpDisadvantage > disadvantageThreshold) ++disadvantages;
+
+        if (disadvantages > 0) {
+            return { defend: QueryResult.Yes, retreat: disadvantages === 2 ? QueryResult.Yes : QueryResult.Undefined };
+        }
+
+        let advantages = 0;
+        if (selfEhp > ehpHighThreshold) ++advantages;
+        if (hpDisadvantage < advantageThreshold) ++advantages;
+
+        return { defend: advantages > 1 ? QueryResult.No : QueryResult.Undefined, retreat: QueryResult.No };
     }
 
     protected dodge(me: PlayerBot): void {
@@ -430,27 +477,30 @@ export class MainAction extends Action<PlayerBot> {
         const threatEnt = threat.target;
 
         if (threatEnt.isPlayer) {
-            if (!threatEnt.activeItem.isGun) {
+            if (
+                !threatEnt.activeItem.isGun // not using a gun
+                || threatEnt.activeItem.ammo <= 0 // no ammo
+            ) {
                 return;
-                // not using a gun
             }
-
-            if (threatEnt.activeItem.ammo === 0) {
-                // no ammo
+        } else {
+            if (
+                threatEnt.tag !== TFBuildingType.Sentry // not a sentry
+                || (threatEnt as TFBuildingForType<TFBuildingType.Sentry>).ammo <= 0 // no bullets
+            ) {
                 return;
             }
         }
 
-        const isShotClear = me.targetHasLosToMe(threatEnt);
-
-        if (!isShotClear && Math.random() > 0.9) return;
+        const hasLos = me.targetHasLosToMe(threatEnt);
+        if (!hasLos && Math.random() > 0.9) return;
         // can't hit me! (but sometimes, that's because our enemy is hiding behind a wall,
         // waiting to peek out… so leave a small chance to dodge)
 
         let dodgeChance = 0.05; // base 5% chance to dodge, just to make movement less predictable
         // but increase that chance if the threat is aiming and/or shooting at us
 
-        if (me.isThreatAimingAtMe(threatEnt)) {
+        if (hasLos && me.isThreatAimingAtMe(threatEnt)) {
             dodgeChance = 0.4;
 
             if (me.isThreatFiringAtMe(threatEnt)) {
@@ -468,7 +518,6 @@ export class MainAction extends Action<PlayerBot> {
 
             // TODO can make this slightly more advanced i.e. "dodging on reaction"
             const to = Vec.sub(threatEnt.position, selfEnt.position);
-            Vec.normalizeInPlace(to);
             const vertical = Math.abs(to.y) > Math.abs(to.x);
 
             // pick a random perpendicular direction at random

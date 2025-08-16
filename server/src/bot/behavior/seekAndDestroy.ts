@@ -1,16 +1,16 @@
+import { Logger } from "@common/utils/logging";
 import { pickRandomInArray } from "@common/utils/random";
 import type { NavArea } from "@nav/navArea";
 import { makePathCost } from "@nav/path/functors";
+import type { MoveToFailureReason, Path } from "@nav/path/path";
 import { PathFollower } from "@nav/path/pathFollow";
 import { RouteType } from "@nav/pathfind";
 import { Action } from "../action";
 import type { ActionResult, EventDesiredResult } from "../behavior";
 import { Difficulty, type PlayerBot } from "../bot";
+import { nb_debug_path } from "../debugControl";
 import { CountdownTimer } from "../util/countdownTimer";
 import { BotAttack } from "./botAttack";
-import { nb_debug_path } from "../debugControl";
-import { Logger } from "@common/utils/logging";
-import type { MoveToFailureReason, Path } from "@nav/path/path";
 
 export class SeekAndDestroy extends Action<PlayerBot> {
     protected _giveUpTimer: CountdownTimer;
@@ -69,16 +69,6 @@ export class SeekAndDestroy extends Action<PlayerBot> {
                 || me.isRangeLessThan(threat.lastKnownPosition, engageRange)
             ) {
                 return this.SuspendFor(new BotAttack(me), "Going after an enemy");
-            }
-        }
-
-        if (!me.isAttackingHindrance()) {
-            const toReload = me.findNonFullGun();
-            if (toReload === undefined) {
-                me.switchTo(2);
-            } else {
-                me.switchTo(toReload);
-                me.pressReloadButton();
             }
         }
 

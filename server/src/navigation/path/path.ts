@@ -960,6 +960,7 @@ export class Path {
      */
     protected computePathDetails(bot: PlayerBot, start: Vector): boolean {
         if (this._segmentCount <= 0) return false;
+        ASSERT(this._segmentCount === this._path.length);
 
         const fst = this._path[0];
 
@@ -1031,6 +1032,7 @@ export class Path {
      */
     protected postProcess(): void {
         this._ageTimer.start();
+        ASSERT(this._segmentCount === this._path.length);
 
         const segCnt = this._segmentCount;
         if (segCnt === 0) {

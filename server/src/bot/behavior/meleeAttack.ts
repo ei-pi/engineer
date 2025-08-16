@@ -1,7 +1,7 @@
 import { GameConstants } from "@common/constants";
 import { Geometry } from "@common/utils/math";
 import { DefinitionType } from "@common/utils/objectDefinitions";
-import { random, randomBoolean } from "@common/utils/random";
+import { random, randomBoolean, randomFloat } from "@common/utils/random";
 import { type Vector } from "@common/utils/vector";
 import { ChasePath } from "@nav/path/chasePath";
 import { makePathCost } from "@nav/path/functors";
@@ -11,8 +11,7 @@ import { RouteType } from "@nav/pathfind";
 import type { MeleeItem } from "../../inventory/meleeItem";
 import { Action } from "../action";
 import type { ActionResult } from "../behavior";
-import type { PlayerBot } from "../bot";
-import { Difficulty } from "../bot";
+import { Difficulty, PlayerBot } from "../bot";
 import type { GameplayEntity } from "../knownEntity";
 import { CountdownTimer } from "../util/countdownTimer";
 
@@ -87,7 +86,7 @@ export class MeleeAttack extends Action<PlayerBot> {
         if (this._dynamicRange) {
             if (this._currentWeapon !== selfMelee) {
                 this._currentWeapon = selfMelee;
-                this._giveUpRange = me.getDesiredAttackRange(selfMelee) * 2;
+                this._giveUpRange = PlayerBot.getDesiredRangeForWeapon(selfMelee) * 2;
             }
         }
 

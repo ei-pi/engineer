@@ -11,6 +11,54 @@ export const enum QueryResult {
     Undefined
 }
 
+// retreat is a form of defense
+export type DefenseResult = {
+    // if we are not defending, we should not be retreating
+    defend: QueryResult.No
+    retreat: QueryResult.No
+} | {
+    // no opinion on defense -> 'retreat' can't be yes
+    defend: QueryResult.Undefined
+    retreat: QueryResult.Undefined | QueryResult.No
+} | {
+    // should defend -> 'retreat' may be 'yes', 'no', or 'no opinion'
+    defend: QueryResult.Yes
+    retreat: QueryResult
+};
+
+/**
+ * Convenience functions for creating {@link DefenseResult}s
+ */
+export const Defenses = Object.freeze({
+    /* eslint-disable @stylistic/key-spacing */
+    /**
+     * - `defend`: {@linkcode QueryResult.No}
+     * - `retreat`: {@linkcode QueryResult.No}
+     */
+    dontDefend:    (): DefenseResult => ({ defend: QueryResult.No, retreat: QueryResult.No }),
+    /**
+     * - `defend`: {@linkcode QueryResult.Undefined}
+     * - `retreat`: {@linkcode QueryResult.Undefined}
+     */
+    noOpinion:     (): DefenseResult => ({ defend: QueryResult.Undefined, retreat: QueryResult.Undefined }),
+    /**
+     * - `defend`: {@linkcode QueryResult.Yes}
+     * - `retreat`: {@linkcode QueryResult.No}
+     */
+    hold:          (): DefenseResult => ({ defend: QueryResult.Yes, retreat: QueryResult.No }),
+    /**
+     * - `defend`: {@linkcode QueryResult.Yes}
+     * - `retreat`: {@linkcode QueryResult.Undefined}
+     */
+    maybeRetreat:  (): DefenseResult => ({ defend: QueryResult.Yes, retreat: QueryResult.Undefined }),
+    /**
+     * - `defend`: {@linkcode QueryResult.Yes}
+     * - `retreat`: {@linkcode QueryResult.Yes}
+     */
+    retreat:       (): DefenseResult => ({ defend: QueryResult.Yes, retreat: QueryResult.Yes })
+    /* eslint-enable @stylistic/key-spacing */
+});
+
 export const isContextQuery: unique symbol = Symbol("ContextualQuery");
 
 export interface ContextualQuery {
@@ -26,7 +74,14 @@ export interface ContextualQuery {
      */
     shouldHurry(me: PlayerBot): QueryResult
     /**
-     * Is it time to retreat?
+     * Should we be defensive, and if so, should we retreat (as opposed to holding our position)?
+     */
+    shouldBeDefensive(me: PlayerBot): DefenseResult
+    /**
+     * Should we retreat? If this is called, then a previous call to {@link shouldBeDefensive}
+     * returned `Yes` for defense but `Undefined` for retreat
+     *
+     * This query allows actions to refine the decision to retreat or not
      */
     shouldRetreat(me: PlayerBot): QueryResult
     /**

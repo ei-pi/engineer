@@ -6,7 +6,7 @@ import { Ammos } from "@common/definitions/items/ammos";
 import { Armors, ArmorType } from "@common/definitions/items/armors";
 import { Backpacks } from "@common/definitions/items/backpacks";
 import { Guns, Tier, type GunDefinition } from "@common/definitions/items/guns";
-import { HealingItems } from "@common/definitions/items/healingItems";
+import { HealingItems, type HealingItemDefinition } from "@common/definitions/items/healingItems";
 import { Melees, type MeleeDefinition } from "@common/definitions/items/melees";
 import { PerkCategories, PerkData, PerkIds, Perks, type PerkDefinition } from "@common/definitions/items/perks";
 import { DEFAULT_SCOPE, Scopes, type ScopeDefinition } from "@common/definitions/items/scopes";
@@ -3571,6 +3571,9 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
 
     isReloading(): boolean { return this.action?.type === PlayerActions.Reload; }
     isUsingHealingItem(): boolean { return this.action?.type === PlayerActions.UseItem; }
+
+    gunBeingReloaded(): GunItem | undefined { if (this.action instanceof ReloadAction) return this.action.item; }
+    healingItemBeingUsed(): HealingItemDefinition | undefined { if (this.action instanceof HealingAction) return this.action.item; }
 
     processInputs(packet: InputData): void {
         // for dead players, update the ping sequence and nothing else

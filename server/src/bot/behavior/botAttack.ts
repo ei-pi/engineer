@@ -7,12 +7,13 @@ import { RetreatPath } from "@nav/path/retreatPath";
 import { RouteType } from "@nav/pathfind";
 import { Action } from "../action";
 import type { ActionResult } from "../behavior";
-import { Difficulty, type PlayerBot } from "../bot";
+import { Difficulty, PlayerBot } from "../bot";
 import { QueryResult } from "../contextQuery";
 import { LookAtPriorityType } from "../interfaces/botBody";
 import { CountdownTimer } from "../util/countdownTimer";
+import { DowntimeActionType } from "./downtime/downtimeManager";
+import { DthRetryResult } from "./downtime/handlePool";
 import { MeleeAttack } from "./meleeAttack";
-import { RetreatReason, RetreatToCover } from "./retreatToCover";
 
 export class BotAttack extends Action<PlayerBot> {
     _path: PathFollower;
@@ -53,28 +54,6 @@ export class BotAttack extends Action<PlayerBot> {
         const attackingHindrance = me.isAttackingHindrance();
         const combatWeapon = attackingHindrance ? ent.activeItem : me.chooseBestWeaponForThreat(threat);
 
-        let aggressiveReload = false;
-        if (
-            ent.inventory.getWeapon(0)?.ammoEmpty() !== false
-            && ent.inventory.getWeapon(1)?.ammoEmpty() !== false
-        ) {
-            if (me.getIntentionInterface().shouldRetreat(me) !== QueryResult.No) {
-                return this.SuspendFor(
-                    new RetreatToCover(
-                        me,
-                        {
-                            hideFrom: me.getVisionInterface().getPrimaryKnownThreat()?.lastKnownPosition,
-                            reason: RetreatReason.Reload
-                        }
-                    ),
-                    "All our guns are empty! Retreating to cover to reload"
-                );
-            }
-
-            // reload whilst chasing
-            aggressiveReload = true;
-        }
-
         const threatEnt = threat.target;
         const position = threatEnt?.position;
 
@@ -82,7 +61,7 @@ export class BotAttack extends Action<PlayerBot> {
         const distToTarget = me.getRangeTo(position);
         const tooFar = distToTarget > Numeric.min(
             me.getVisionInterface().getMaxVisionRange(),
-            me.getDesiredAttackRange(combatWeapon)
+            PlayerBot.getDesiredRangeForWeapon(combatWeapon)
         );
         const noLos = !me.isLosClearToTarget(threatEnt);
 
@@ -94,38 +73,20 @@ export class BotAttack extends Action<PlayerBot> {
         ) {
             this._retreatPath.invalidate();
 
-            const notHealing = !ent.isUsingHealingItem();
-
-            if (!attackingHindrance && notHealing) {
-                // downtime (we are repathing/have lost the target)
-                // take the downtime to reload (we can cancel anyways)
-
-                if (combatWeapon === ent.activeItem) {
-                    // the item we have out right now is ideal
-                    // check if it needs reloading
-                    if (combatWeapon.isGun && combatWeapon.ammoNotFull()) {
-                        me.pressReloadButton();
-                    } else {
-                        // if the target is far enough away, check if anything else needs reloading
-                        if (aggressiveReload || distToTarget > (noLos ? 30 : 50)) {
-                            const reload = me.findNonFullGun("reload-time");
-
-                            if (tooFar && reload !== undefined) {
-                                me.switchTo(reload);
-                                me.pressReloadButton();
-                            } else {
-                                me.releaseFireButton();
-                                me.switchTo(combatWeapon);
-                            }
-                        }
+            if (
+                !attackingHindrance
+                && distToTarget > (noLos ? 30 : PlayerBot.getDesiredRangeForWeapon(ent.activeItem))
+            ) {
+                if (me.downtime.currentHandle === undefined) {
+                    if (me.downtime.startNextHandle("Downtime from pathing").handle !== undefined) {
+                        return this.Continue();
+                    }
+                } else if (me.downtime.currentHandle.valid) {
+                    if (me.downtime.currentHandle.retryIfStalled("Downtime from pathing, retrying") === DthRetryResult.WasntStalled) {
+                        me.downtime.invalidateIfDone();
                     }
                 } else {
-                    // either we're reloading the 'ideal' item or
-                    // we should switch to it
-                    if (!ent.isReloading()) {
-                        me.releaseFireButton();
-                        me.switchTo(combatWeapon);
-                    }
+                    me.switchTo(combatWeapon);
                 }
             }
 
@@ -149,7 +110,7 @@ export class BotAttack extends Action<PlayerBot> {
                     return this.Done("Lost target");
                 }
 
-                if (me.isRangeLessThan(threat.lastKnownPosition, me.getMaxAttackRange())) {
+                if (me.isRangeLessThan(threat.lastKnownPosition, me.getMaxRangeForWeapon())) {
                     me.getBodyInterface()
                         .aimTowards(
                             threat.lastKnownPosition,
@@ -173,6 +134,15 @@ export class BotAttack extends Action<PlayerBot> {
                 }
             }
         } else {
+            if (me.downtime.currentHandle?.isStarted()) {
+                if (
+                    me.downtime.currentHandle.type !== DowntimeActionType.Reload
+                    || distToTarget < PlayerBot.getDesiredRange(threatEnt)
+                ) {
+                    me.downtime.currentHandle.cancel("It's time to fight");
+                }
+            }
+
             if (!attackingHindrance) {
                 me.switchTo(combatWeapon);
             }
@@ -180,17 +150,19 @@ export class BotAttack extends Action<PlayerBot> {
             if (
                 combatWeapon.isMelee
                 && threat.isVisibleRecently()
-                && me.isRangeLessThan(threat.lastKnownPosition, 1.1 * me.getDesiredAttackRange())
+                && me.isRangeLessThan(threat.lastKnownPosition, 1.1 * me.getDesiredRangeForWeapon())
             ) {
+                me.downtime.invalidateDispatched("Switching to melee");
                 return this.ChangeTo(new MeleeAttack(me), "We're actually trying to melee the target");
             }
 
-            if (me.isRangeLessThan(threat.target?.position, me.getMinAttackRange())) {
+            if (me.isRangeLessThan(threat.target?.position, me.getMinRangeForWeapon())) {
                 if (!this._tooCloseTimer.hasStarted() || this._tooCloseTimer.isElapsed()) {
                     if (
                         me.isCheating
                         || Math.random() < BotAttack.meleeCollapseChance(me)
                     ) {
+                        me.downtime.invalidateDispatched("Switching to melee");
                         // melee time
                         return this.ChangeTo(new MeleeAttack(me), "Target too close for guns");
                     }

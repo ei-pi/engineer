@@ -300,18 +300,26 @@
     [x] Shift damage of explosive projectiles to be 100% based on the explosion
 [ ] Bot stuff
   [ ] Behaviors
-    [ ] Healing
-      [ ] Passive
-      [ ] Active
-    [ ] Maintaining opposition
-      [ ] Circles
-      [ ] Rectangles
+    [x] Healing
+      [x] Passive
+      [x] Active
+    [x] Maintaining opposition
+      [x] Circles
+      [x] Rectangles
+      [ ] Hide yourself in such a way that your body is not exposed (not just center mass)
+      [ ] Check trigger reaction stuff again
     [ ] Avoiding grenades
     [ ] Avoiding explosives
   [ ] Bugs
     [x] When in S&D, bots sometimes get stuck infinitely trying to repath
     [x] Bots shoot themselves through doors
     [ ] Bots spray at metal objects, hitting themselves
+    [ ] Infinite loop
+    [ ] RetreatPath crash (segment count mismatch)
+    [ ] Other path crash (A*)
+    [ ] Repath hell during S&D
+    [ ] Reload actions stall, never exiting
+    [ ] RTC for reloading guns usually doesn't work
 [ ] Sounds
   [ ] Weapons
     [ ] Primaries

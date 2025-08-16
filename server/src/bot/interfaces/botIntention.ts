@@ -7,10 +7,10 @@ import type { Action } from "../action";
 import { Behavior } from "../behavior";
 import { type PlayerBot } from "../bot";
 import { BotComponent } from "../botInterface";
-import { isContextQuery, QueryResult, type ContextualQuery } from "../contextQuery";
+import { Defenses, isContextQuery, QueryResult, type ContextualQuery, type DefenseResult } from "../contextQuery";
 import type { GameplayEntity, KnownEntity } from "../knownEntity";
-import type { EventPropagator } from "./botEventPropagator";
 import { dynamicCast } from "../util/misc";
+import type { EventPropagator } from "./botEventPropagator";
 
 /**
  * The interface for intentional thinking
@@ -54,6 +54,23 @@ export class BotIntention extends BotComponent implements ContextualQuery {
         }
 
         return QueryResult.Undefined;
+    }
+
+    shouldBeDefensive(me: PlayerBot): DefenseResult {
+        let sub = this.firstContainedResponder();
+
+        for (; sub !== undefined; sub = this.nextContainedResponder(sub)) {
+            const res = dynamicCast(isContextQuery)<ContextualQuery>(sub)?.shouldBeDefensive(me);
+            if (res !== undefined && res.defend !== QueryResult.Undefined) {
+                if (res.defend === QueryResult.Yes && res.retreat === QueryResult.Undefined) {
+                    res.retreat = this.shouldRetreat(me);
+                }
+
+                return res;
+            }
+        }
+
+        return Defenses.noOpinion();
     }
 
     shouldRetreat(me: PlayerBot): QueryResult {

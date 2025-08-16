@@ -336,7 +336,7 @@ export class BotBody extends BotComponent {
             }
         }
 
-        // sorry, our current target is more important than the incoming on
+        // sorry, our current target is more important than the incoming one
         if (this._lookAtPriority > priority && !this._lookAtExpireTimer.isElapsed()) {
             replyWhenAimed?.onFail(
                 this.bot,

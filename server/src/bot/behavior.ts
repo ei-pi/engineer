@@ -5,7 +5,7 @@ import type { Loot } from "../objects/loot";
 import type { Player } from "../objects/player";
 import type { Action } from "./action";
 import type { PlayerBot } from "./bot";
-import { type ContextualQuery, isContextQuery, QueryResult } from "./contextQuery";
+import { type ContextualQuery, type DefenseResult, isContextQuery, QueryResult } from "./contextQuery";
 import { BotEventPropagator, type EventPropagator } from "./interfaces/botEventPropagator";
 import type { KnownEntity } from "./knownEntity";
 
@@ -177,6 +177,7 @@ export class Behavior<Actor> extends BotEventPropagator implements ContextualQue
         this.deadActions.push(action);
     }
 
+    // #region ContextQuery
     shouldPickUp(me: PlayerBot, item: Loot): QueryResult {
         let result = QueryResult.Undefined;
 
@@ -215,6 +216,34 @@ export class Behavior<Actor> extends BotEventPropagator implements ContextualQue
                 }
 
                 action = containing;
+            }
+        }
+
+        return result;
+    }
+
+    shouldBeDefensive(me: PlayerBot): DefenseResult {
+        let result: DefenseResult = { defend: QueryResult.Undefined, retreat: QueryResult.Undefined };
+
+        if (this.action !== undefined) {
+            let action: Action<Actor> | undefined = this.action;
+            for (; action.child !== undefined; action = action.child);
+
+            while (action !== undefined && result.defend === QueryResult.Undefined) {
+                const containing: Action<Actor> | undefined = action.parent;
+
+                while (action !== undefined && result.defend === QueryResult.Undefined) {
+                    result = action.shouldBeDefensive(me);
+                    action = action.buriedUnderMe;
+                }
+
+                action = containing;
+            }
+
+            // our action tree has decided that we need to be defensive, but isn't sure
+            // on whether we should retreat; go back through the tree and ask
+            if (result.defend === QueryResult.Yes && result.retreat === QueryResult.Undefined) {
+                result.retreat = this.shouldRetreat(me);
             }
         }
 
@@ -353,8 +382,9 @@ export class Behavior<Actor> extends BotEventPropagator implements ContextualQue
 
         return result;
     }
+    // #endregion
 
-    destroy(): void {
+    override destroy(): void {
         if (this.actor !== undefined && this.action !== undefined) {
             this.action.invokeOnEnd(this);
             // @ts-expect-error destructor

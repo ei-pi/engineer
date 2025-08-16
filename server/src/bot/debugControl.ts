@@ -7,6 +7,11 @@
 */
 export const nb_debug_behavior = true;
 
+/**
+ * Print info about the downtime system
+ */
+export const nb_debug_downtime = true;
+
 // #endregion
 // #region Bot manager updates
 
