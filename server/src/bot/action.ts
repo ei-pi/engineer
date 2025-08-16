@@ -9,10 +9,12 @@ import type { Loot } from "../objects/loot";
 import type { Player } from "../objects/player";
 import { ActionResult, ActionResultType, type Behavior, EventDesiredResult, EventResultPriorityType } from "./behavior";
 import type { PlayerBot } from "./bot";
-import { type ContextualQuery, isContextQuery, QueryResult } from "./contextQuery";
+import type { ContextualQuery, DefenseResult } from "./contextQuery";
+import { Defenses, isContextQuery, QueryResult } from "./contextQuery";
 import { nb_debug_behavior } from "./debugControl";
 import { BotEventPropagator, type EventPropagator, type PlayerDamageEvent, type PlayerDeathEvent } from "./interfaces/botEventPropagator";
 import type { GameplayEntity, KnownEntity } from "./knownEntity";
+import { styleText } from "util";
 
 /* eslint-disable @typescript-eslint/prefer-return-this-type */
 // why is eslint trigger-happy about this rule
@@ -38,17 +40,17 @@ export abstract class Action<Actor> extends BotEventPropagator implements Contex
     /**
      * The {@link Behavior} this action is a part of
      */
-    behavior?: Behavior<Actor>;
+    behavior: Behavior<Actor> | undefined;
 
     /**
      * The {@link Action} that contains us
      */
-    parent?: Action<Actor>;
+    parent: Action<Actor> | undefined;
     /**
      * The ACTIVE {@link Action} we contain, top of the stack. Use {@linkcode buriedUnderMe},
      * {@linkcode coveringMe} on the child to traverse to other suspended children
      */
-    child?: Action<Actor>;
+    child: Action<Actor> | undefined;
 
     /**
      * The {@link Action} just "under" us in the stack that we will resume to when we finish
@@ -76,6 +78,9 @@ export abstract class Action<Actor> extends BotEventPropagator implements Contex
         super();
 
         this.actor = actor;
+        this.behavior = undefined;
+        this.parent = undefined;
+        this.child = undefined;
         this._buriedUnderMe = undefined;
         this._coveringMe = undefined;
     }
@@ -107,9 +112,15 @@ export abstract class Action<Actor> extends BotEventPropagator implements Contex
                 }
 
                 if (nb_debug_behavior) {
-                    Logger.log(
-                        `ChangeTo: ${this.getName()} -> ${newAction.getName()}${result.reason !== undefined ? ` (${result.reason})` : ""}`
-                    );
+                    if (this === newAction) {
+                        Logger.log(
+                            `${styleText("greenBright", "Start")}: ${this.getName()}${result.reason !== undefined ? ` (${result.reason})` : ""}`
+                        );
+                    } else {
+                        Logger.log(
+                            `${styleText("yellow", "ChangeTo")}: ${this.getName()} -> ${newAction.getName()}${result.reason !== undefined ? ` (${result.reason})` : ""}`
+                        );
+                    }
                 }
 
                 // we're done, start the new action
@@ -139,9 +150,15 @@ export abstract class Action<Actor> extends BotEventPropagator implements Contex
                 }
 
                 if (nb_debug_behavior) {
-                    Logger.log(
-                        `SuspendFor: ${this.getName()} made ${topAction.getName()} stop for ${newAction.getName()}${result.reason !== undefined ? ` (${result.reason})` : ""}`
-                    );
+                    if (this === topAction) {
+                        Logger.log(
+                            `${styleText("redBright", "SuspendFor")}: ${this.getName()} stopped itself for ${newAction.getName()}${result.reason !== undefined ? ` (${result.reason})` : ""}`
+                        );
+                    } else {
+                        Logger.log(
+                            `${styleText("redBright", "SuspendFor")}: ${this.getName()} made ${topAction.getName()} stop for ${newAction.getName()}${result.reason !== undefined ? ` (${result.reason})` : ""}`
+                        );
+                    }
                 }
 
                 // suspend the action we just covered up
@@ -158,9 +175,15 @@ export abstract class Action<Actor> extends BotEventPropagator implements Contex
                 this.invokeOnEnd(behavior, resumedAction);
 
                 if (nb_debug_behavior) {
-                    Logger.log(
-                        `Done: ${this.getName()} finished, continuing ${resumedAction?.getName()}${result.reason !== undefined ? ` (${result.reason})` : ""}`
-                    );
+                    if (resumedAction !== undefined) {
+                        Logger.log(
+                            `${styleText("cyanBright", "Done")}: ${this.getName()} finished, continuing ${resumedAction?.getName()}${result.reason !== undefined ? ` (${result.reason})` : ""}`
+                        );
+                    } else {
+                        Logger.log(
+                            `${styleText("cyanBright", "Done")}: ${this.getName()} finished ${result.reason !== undefined ? ` (${result.reason})` : ""}`
+                        );
+                    }
                 }
 
                 if (resumedAction === undefined) {
@@ -252,37 +275,22 @@ export abstract class Action<Actor> extends BotEventPropagator implements Contex
     update(interval: number): ActionResult<Actor> { return this.Continue(); }
 
     // #region ContextualQuery forwards
-    shouldPickUp(me: PlayerBot, item: Loot): QueryResult {
-        return QueryResult.Undefined;
-    }
-
-    shouldHurry(me: PlayerBot): QueryResult {
-        return QueryResult.Undefined;
-    }
-
-    shouldRetreat(me: PlayerBot): QueryResult {
-        return QueryResult.Undefined;
-    }
-
-    shouldAttack(me: PlayerBot, them: KnownEntity): QueryResult {
-        return QueryResult.Undefined;
-    }
-
-    isHindrance(me: PlayerBot, blocker?: GameObject): QueryResult {
-        return QueryResult.Undefined;
-    }
-
-    selectTargetPoint(me: PlayerBot, target: GameObject): Vector {
-        return target.position;
-    }
-
-    isPositionAllowed(me: PlayerBot, pos: Vector): QueryResult {
-        return QueryResult.Undefined;
-    }
-
-    selectMoreDangerousThreat(me: PlayerBot, subject: Player, threat1: KnownEntity, threat2: KnownEntity): KnownEntity | undefined {
-        return undefined;
-    }
+    /* eslint-disable @stylistic/no-multi-spaces */
+    shouldPickUp(me: PlayerBot, item: Loot):              QueryResult   { return QueryResult.Undefined; }
+    shouldHurry(me: PlayerBot):                           QueryResult   { return QueryResult.Undefined; }
+    shouldBeDefensive(me: PlayerBot):                     DefenseResult { return Defenses.noOpinion(); }
+    shouldRetreat(me: PlayerBot):                         QueryResult   { return QueryResult.Undefined; }
+    shouldAttack(me: PlayerBot, them: KnownEntity):       QueryResult   { return QueryResult.Undefined; }
+    isHindrance(me: PlayerBot, blocker?: GameObject):     QueryResult   { return QueryResult.Undefined; }
+    selectTargetPoint(me: PlayerBot, target: GameObject): Vector        { return target.position; }
+    isPositionAllowed(me: PlayerBot, pos: Vector):        QueryResult   { return QueryResult.Undefined; }
+    selectMoreDangerousThreat(
+        me: PlayerBot,
+        subject: Player,
+        threat1: KnownEntity,
+        threat2: KnownEntity
+    ): KnownEntity | undefined { return undefined; }
+    /* eslint-enable @stylistic/no-multi-spaces */
     // #endregion
 
     // #region Transition events
@@ -347,7 +355,7 @@ export abstract class Action<Actor> extends BotEventPropagator implements Contex
         this._coveringMe = undefined;
 
         this.child = this.initialContainedAction(this.actor);
-        if (this.child) {
+        if (this.child !== undefined) {
             this.child.parent = this;
             this.child = this.child.applyResult(behavior, this.ChangeTo(this.child, "Starting child action"));
         }
