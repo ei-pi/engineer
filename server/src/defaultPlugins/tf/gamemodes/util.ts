@@ -3,7 +3,9 @@ import { Ammos } from "@common/definitions/items/ammos";
 import { Armors } from "@common/definitions/items/armors";
 import { Backpacks } from "@common/definitions/items/backpacks";
 import { Guns, type GunDefinition } from "@common/definitions/items/guns";
+import type { HealingItemDefinition } from "@common/definitions/items/healingItems";
 import type { MeleeDefinition } from "@common/definitions/items/melees";
+import type { ScopeDefinition } from "@common/definitions/items/scopes";
 import { TFBuildings } from "@common/definitions/tf/tfBuildings";
 import { TFBuildingType, TFTeleporterState } from "@common/definitions/tf/tfConstants";
 import { Logger } from "@common/utils/logging";
@@ -16,11 +18,10 @@ import { Vec } from "@common/utils/vector";
 import type { GunItem } from "../../../inventory/gunItem";
 import { InventoryItemBase } from "../../../inventory/inventoryItem";
 import type { GameMap } from "../../../map";
+import type { ItemData } from "../../../objects/loot";
 import type { Player } from "../../../objects/player";
 import { TFBuilding, type TFBuildingForType } from "../../../objects/tfBuilding";
 import type { GamePlugin } from "../../../pluginManager";
-import type { HealingItemDefinition } from "@common/definitions/items/healingItems";
-import type { ScopeDefinition } from "@common/definitions/items/scopes";
 
 export function clampVector<V extends Vector>({ width, height }: GameMap, vector: V): V {
     vector.x = Numeric.clamp(vector.x, 0, width);
@@ -31,10 +32,18 @@ export function clampVector<V extends Vector>({ width, height }: GameMap, vector
 type TFBuildingSpawnOptions = {
     spawnRadiusMin?: number
     spawnRadiusMax?: number
-    forceLevel?: number
     rotation?: number
     mini?: boolean
-};
+} & ({
+    forceLevel?: undefined
+    redeployTarget?: undefined
+} | {
+    forceLevel?: number
+    redeployTarget?: number
+} | {
+    forceLevel?: undefined
+    redeployTarget: number
+});
 
 const generateSpawner = <O extends object, const T extends TFBuildingType>(
     tfBuildingType: T,
@@ -51,6 +60,7 @@ const generateSpawner = <O extends object, const T extends TFBuildingType>(
             spawnRadiusMax,
             forceLevel,
             rotation,
+            redeployTarget,
             mini
         } = opts;
 
@@ -88,6 +98,12 @@ const generateSpawner = <O extends object, const T extends TFBuildingType>(
             );
 
             if (building === undefined) return;
+            if (redeployTarget !== undefined) {
+                building.redeployData = {
+                    level: redeployTarget,
+                    health: building.health = building.definition.levels[redeployTarget].maxHealth
+                };
+            }
             postprocess?.(building, opts);
 
             return building;
@@ -97,7 +113,12 @@ const generateSpawner = <O extends object, const T extends TFBuildingType>(
 
 export const spawnSentry = generateSpawner<{ readonly infiniteAmmo: boolean }, TFBuildingType.Sentry>(
     TFBuildingType.Sentry,
-    (sentry, { infiniteAmmo }) => {
+    (sentry, { infiniteAmmo, redeployTarget }) => {
+        if (redeployTarget !== undefined) {
+            sentry.ammo = sentry.definition.levels[redeployTarget].capacity;
+            sentry.rockets = sentry.definition.levels[redeployTarget].rockets?.capacity ?? 0;
+        }
+
         if (infiniteAmmo) {
             sentry.ammo = Infinity;
             sentry.rockets = Infinity;
@@ -113,7 +134,7 @@ export const spawnDispenser = generateSpawner<{ readonly startMetal: number }, T
 export const spawnTeleEntrance = generateSpawner(TFBuildingType.TeleEntrance);
 export const spawnTeleExit = generateSpawner(TFBuildingType.TeleExit);
 
-export function spawnTelePair(...args: Parameters<ReturnType<typeof generateSpawner>>): [entrance: TFBuildingForType<TFBuildingType.TeleEntrance>, exit: TFBuildingForType<TFBuildingType.TeleExit>] | undefined {
+export function spawnTelePair(...args: Parameters<ReturnType<typeof generateSpawner<object, TFBuildingType>>>): [entrance: TFBuildingForType<TFBuildingType.TeleEntrance>, exit: TFBuildingForType<TFBuildingType.TeleExit>] | undefined {
     const entrance = spawnTeleEntrance(...args);
     if (entrance === undefined) return;
 
@@ -143,9 +164,10 @@ export function giveGun(
     options?: {
         preload?: boolean
         fillReserve?: number
+        data?: ItemData<GunDefinition>
     }
 ): void {
-    const primaryItem = player.inventory.getWeapon(player.inventory.appendWeapon(idString)) as GunItem;
+    const primaryItem = player.inventory.getWeapon(player.inventory.appendWeapon(idString, options?.data)) as GunItem;
     const primaryDefinition = primaryItem.definition;
 
     if (options?.preload) {
@@ -167,6 +189,7 @@ export function giveGunFromPool(
     options?: {
         preload?: boolean
         fillReserve?: number
+        data?: ItemData<GunDefinition>
     }
 ): void {
     giveGun(player, pickRandomInArray(pool), options);
@@ -194,6 +217,13 @@ export function giveItem(player: Player, item: ReferenceTo<HealingItemDefinition
     }
 
     player.inventory.items.setItem(item, amount);
+}
+
+export function giveStandardHealingItems(player: Player, amount: number | "max" = "max"): void {
+    giveItem(player, "gauze", amount);
+    giveItem(player, "medikit", amount);
+    giveItem(player, "cola", amount);
+    giveItem(player, "tablets", amount);
 }
 
 export function disableLootDrop(plugin: GamePlugin, allowedTypes = [DefinitionType.Gun, DefinitionType.Melee, DefinitionType.Throwable]): void {
@@ -297,3 +327,51 @@ export const standardMelees = [
     "kbar",
     "disciplinary_action"
 ];
+
+/* eslint-disable @stylistic/comma-dangle */
+export const botFriendlyWeapons = [
+    // ! pistols
+    "g19", "cz75a", "m1895", "deagle", "rsh12", "mp5k",
+    // ! smgs
+    "saf200", "micro_uzi", "mp40", "vector", "pp19",
+    // ! assault rifles
+    "ak47", "mcx_spear", "m16a2", "aug", "arx160", "acr", "shak12",
+    // ! lmgs
+    "lewis_gun", "stoner_63", "mg5", "negev", "mg36", "pk61",
+    // ! shotguns
+    "m3k", "model_37", "hp18", "flues", "usas12",
+    "vepr12", "dt11", "m590m", "mp153",
+    // ! snipers
+    "mosin_nagant", "tango_51", "cz600", "l115a1",
+    "rgs",
+    // ! dmrs
+    "vks", "vss", "sr25", "mini14", "m1_garand",
+    "model_89", "sks", "blr", "mk18",
+
+    // ! misc
+    // "radio",                 no airdrops
+    // "seedshot",              explosives don't work well
+    // "vaccinator",            cringe-ass gun
+    // "firework_launcher",     launchers are sketch
+    // "g17_scoped",            bots don't understand the speed boost
+    // "death_ray",             just unfun to play against
+    // "revitalizer",           bots don't understand the weapon gimmick and are perpetually defensive (when having)
+    //                          or perpetually aggressive (when fighting)
+
+    // ! tf weapons
+    "shotgun",
+    "panic_attack",
+    "frontier_justice",
+    "frontier_justice_aus",
+    "rescue_ranger",
+    // "widowmaker",            bots don't understand the weapon gimmick
+    // "pomson_6000",           piece of shit gun
+    "pistol",
+    // "wrangler",              bots don't understand the weapon
+    // "short_circuit",         bots don't understand the weapon
+    "flare_gun",
+    "crusaders_crossbow",
+    // "cow_mangler",           launchers are sketch
+    // "grenade_launcher"       bots don't understand this weapon
+];
+/* eslint-enable @stylistic/comma-dangle */

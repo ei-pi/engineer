@@ -11,7 +11,7 @@ import { BotLocomotion } from "../../../bot/interfaces/botLocomotion";
 import { BotVision } from "../../../bot/interfaces/botVision";
 import { Player } from "../../../objects/player";
 import type { TFDriver } from "../../tfDriver";
-import { disableLootDrop, giveGear, giveGunFromPool, giveItem, noAirdropGuns } from "./util";
+import { botFriendlyWeapons, disableLootDrop, giveGear, giveGunFromPool, giveItem, giveStandardHealingItems } from "./util";
 
 export function ffa(driver: TFDriver): void {
     const game = driver.game;
@@ -23,10 +23,9 @@ export function ffa(driver: TFDriver): void {
         // spawnDispenser(p, { forceLevel: 2, startMetal: 400 });
         // spawnTelePair(p, { forceLevel: 2 });
         // giveMeleeFromPool(p, engiMelees);
-        giveGunFromPool(p, noAirdropGuns, { preload: true });
-        giveGunFromPool(p, noAirdropGuns, { preload: true });
-        giveItem(p, "cola");
-        giveItem(p, "tablets");
+        giveGunFromPool(p, botFriendlyWeapons, { preload: true });
+        giveGunFromPool(p, botFriendlyWeapons, { preload: true });
+        giveStandardHealingItems(p);
 
         disableLootDrop(driver);
 
@@ -67,8 +66,10 @@ export function ffa(driver: TFDriver): void {
                 }
 
                 giveGear(player, 3);
-                giveGunFromPool(player, noAirdropGuns, { preload: true });
-                giveGunFromPool(player, noAirdropGuns, { preload: true });
+                giveGunFromPool(player, botFriendlyWeapons, { preload: true });
+                giveGunFromPool(player, botFriendlyWeapons, { preload: true });
+                giveItem(player, "gauze");
+                giveItem(player, "medikit");
                 giveItem(player, "cola");
                 giveItem(player, "tablets");
 
