@@ -27,7 +27,7 @@ export const tfBlockPlayers = <Mapping extends CommonObjectMapping>(
 
     return e =>
         isNot(e)
-        && (e.isObstacle || e.isBuilding || false)
+        && (e.isObstacle || e.isBuilding || e.isTFBuilding || false)
         && e.hitbox !== undefined
         && !e.definition.noCollisions
         && (
@@ -72,7 +72,7 @@ export const tfBlockBullets = <Mapping extends CommonObjectMapping>(
     }
     return e =>
         isNot(e)
-        && (e.isObstacle || e.isBuilding || (!ignorePlayers && e.isPlayer) || e.isProjectile || false)
+        && (e.isObstacle || e.isBuilding || e.isTFBuilding || (!ignorePlayers && e.isPlayer) || e.isProjectile || false)
         && (!(e.isObstacle || e.isBuilding) || !(e.definition.noCollisions || e.definition.noBulletCollision))
         && (!allowBreakables || !e.isObstacle || e.definition.indestructible || false)
         && (e.damageable || false)
