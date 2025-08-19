@@ -79,7 +79,7 @@ export class BotLocomotion extends BotComponent {
         this._stuckTimer.start();
 
         if (nb_debug_locomotion) {
-            console.log(`${this.game.now}: ClearStuckStatus: ${this.bot.id} ${reason}`);
+            console.log(`${this.game.now}: ClearStuckStatus: ${this.bot.botId} ${reason}`);
         }
     }
 
@@ -312,7 +312,7 @@ export class BotLocomotion extends BotComponent {
                     this._stillStuckTimer.start(1e3);
 
                     if (nb_debug_locomotion) {
-                        console.log(`${this.game.now}: ${this.bot.id} STILL STUCK`);
+                        console.log(`${this.game.now}: ${this.bot.botId} STILL STUCK`);
                     }
 
                     this.bot.onStuck();
@@ -333,7 +333,7 @@ export class BotLocomotion extends BotComponent {
                     this._isStuck = true;
 
                     if (nb_debug_locomotion) {
-                        console.log(`${this.game.now}: ${this.bot.id} STUCK at position (${this._stuckPos.x.toFixed(2)}, ${this._stuckPos.y.toFixed(2)})`);
+                        console.log(`${this.game.now}: ${this.bot.botId} STUCK at position (${this._stuckPos.x.toFixed(2)}, ${this._stuckPos.y.toFixed(2)})`);
                     }
 
                     this.bot.onStuck();

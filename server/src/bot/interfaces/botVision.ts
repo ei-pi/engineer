@@ -82,7 +82,7 @@ export class BotVision extends BotComponent {
                     && this._lastVisionUpdate - ent.timeWhenBecameVisible < recognizeTime
                 ) {
                     if (nb_debug_vision) {
-                        Logger.log(`${now}: ${this.bot.id} caught sight of '${target.constructor.name}' (${target.id})`);
+                        Logger.log(`${now}: ${this.bot.botId} caught sight of '${target.constructor.name}' (${target.id})`);
                     }
 
                     this.bot.onSight(target);
@@ -96,7 +96,7 @@ export class BotVision extends BotComponent {
                     ent.updateVisibilityStatus(false);
 
                     if (nb_debug_vision) {
-                        Logger.log(`${now}: ${this.bot.id} lost sight of '${target.constructor.name}' (${target.id})`);
+                        Logger.log(`${now}: ${this.bot.botId} lost sight of '${target.constructor.name}' (${target.id})`);
                     }
 
                     this.bot.onLostSight(target);
@@ -431,7 +431,7 @@ export class BotVision extends BotComponent {
      */
     isVisibleEntityNoticed(subject: GameObject): boolean {
         if (subject.isPlayer && this.bot.isEnemy(subject)) {
-            if (subject.action !== undefined) {
+            if (subject.hasAction()) {
                 // always notice players executing actions,
                 // since they make noise and/or emit visual cues (particles)
                 return true;

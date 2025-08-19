@@ -66,7 +66,7 @@ export class MainAction extends Action<PlayerBot> {
         if (nb_debug_path) {
             const myPos = me.getPosition();
             Logger.log(
-                `${me.game.now}: ${me.id} stuck at (${myPos.x.toFixed(4)}, ${myPos.y.toFixed(4)}) for ${me.getLocomotionInterface().getStuckDuration()}ms`
+                `${me.game.now}: ${me.botId} stuck at (${myPos.x.toFixed(4)}, ${myPos.y.toFixed(4)}) for ${me.getLocomotionInterface().getStuckDuration()}ms`
             );
         }
 

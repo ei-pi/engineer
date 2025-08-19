@@ -143,14 +143,14 @@ export class ChasePath extends PathFollower {
 
         if (subject === undefined) {
             if (nb_debug_path) {
-                Logger.log(`${this.navMesh.map.game.now} Bot #${bot.id}: ChasePath::refreshPath failed: No subject.`);
+                Logger.log(`${this.navMesh.map.game.now} Bot #${bot.botId}: ChasePath::refreshPath failed: No subject.`);
             }
             return;
         }
 
         if (this._failTimer.hasStarted() && !this._failTimer.isElapsed()) {
             if (nb_debug_path) {
-                Logger.log(`${this.navMesh.map.game.now} Bot #${bot.id}: ChasePath::refreshPath failed: Fail timer not elapsed.`);
+                Logger.log(`${this.navMesh.map.game.now} Bot #${bot.botId}: ChasePath::refreshPath failed: Fail timer not elapsed.`);
             }
 
             return;
@@ -162,7 +162,7 @@ export class ChasePath extends PathFollower {
 
             if (nb_debug_path) {
                 Logger.log(
-                    `${this.navMesh.map.game.now} Bot #${bot.id}: Chase path changed subject changed. (from ${this._lastPathSubject?.id} to ${subject.id})`
+                    `${this.navMesh.map.game.now} Bot #${bot.botId}: Chase path changed subject changed. (from ${this._lastPathSubject?.id} to ${subject.id})`
                 );
             }
 
@@ -202,7 +202,7 @@ export class ChasePath extends PathFollower {
             if (isPath) {
                 if (nb_debug_path) {
                     Logger.log(
-                        `${this.navMesh.map.game.now} Bot #${bot.id}: REPATH`
+                        `${this.navMesh.map.game.now} Bot #${bot.botId}: REPATH`
                     );
                 }
 
@@ -225,7 +225,7 @@ export class ChasePath extends PathFollower {
 
                 if (nb_debug_path) {
                     Logger.log(
-                        `${this.navMesh.map.game.now} Bot #${bot.id}: REPATH FAILED`
+                        `${this.navMesh.map.game.now} Bot #${bot.botId}: REPATH FAILED`
                     );
                 }
 

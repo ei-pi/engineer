@@ -116,7 +116,7 @@ export class SeekAndDestroy extends Action<PlayerBot> {
 
         if (this._goalArea !== undefined) {
             if (nb_debug_path) {
-                Logger.log(`${me.game.now}: ${me.id} repath from s&d (${why})`);
+                Logger.log(`${me.game.now}: ${me.botId} repath from s&d (${why})`);
             }
 
             this._path.computeToPos(
@@ -126,7 +126,7 @@ export class SeekAndDestroy extends Action<PlayerBot> {
             );
         } else {
             if (nb_debug_path) {
-                Logger.log(`${me.game.now}: ${me.id} repath from s&d FAILED (${why})`);
+                Logger.log(`${me.game.now}: ${me.botId} repath from s&d FAILED (${why})`);
             }
 
             this._path.invalidate();

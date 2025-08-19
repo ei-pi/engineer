@@ -72,7 +72,7 @@ export function makePathCost(
             // makes the bot choose new paths once in a while
             const timeFactor = ((Date.now() / 1e4) | 0) + 1;
 
-            jitter += 3 * Math.cos(me.id * cur.id * timeFactor);
+            jitter += 3 * Math.cos(me.botId * cur.id * timeFactor);
         }
 
         if (routeType === RouteType.Safest) {

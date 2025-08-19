@@ -38,7 +38,7 @@ export class RetreatPath extends PathFollower {
             // changed threat, repath immediately
             if (nb_debug_path) {
                 Logger.log(
-                    `${this.navMesh.map.game.now} Bot #${bot.id}: Chase path changed subject changed. (from ${this._threat?.id} to ${threat.id})`
+                    `${this.navMesh.map.game.now} Bot #${bot.botId}: Chase path changed subject changed. (from ${this._threat?.id} to ${threat.id})`
                 );
             }
 
@@ -58,7 +58,7 @@ export class RetreatPath extends PathFollower {
     protected refreshPath(bot: PlayerBot, threat?: GameplayEntity, range = Infinity): void {
         if (threat === undefined) {
             if (nb_debug_path) {
-                Logger.log(`${this.navMesh.map.game.now} Bot #${bot.id}: Retreat::refreshPath failed: No threat.`);
+                Logger.log(`${this.navMesh.map.game.now} Bot #${bot.botId}: Retreat::refreshPath failed: No threat.`);
             }
             return;
         }
@@ -74,7 +74,7 @@ export class RetreatPath extends PathFollower {
         ) {
             if (this._throttleTimer.hasStarted() && !this._throttleTimer.isElapsed()) {
                 if (nb_debug_path) {
-                    Logger.log(`${this.navMesh.map.game.now} Bot #${bot.id}: Retreat::refreshPath failed: Rate limited.`);
+                    Logger.log(`${this.navMesh.map.game.now} Bot #${bot.botId}: Retreat::refreshPath failed: Rate limited.`);
                 }
                 return;
             }

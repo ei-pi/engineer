@@ -1,4 +1,4 @@
-import { InputActions, Layers } from "@common/constants";
+import { type Layer, InputActions, Layers } from "@common/constants";
 import type { EmoteDefinition } from "@common/definitions/emotes";
 import type { HealingItemDefinition } from "@common/definitions/items/healingItems";
 import type { MeleeDefinition } from "@common/definitions/items/melees";
@@ -18,21 +18,23 @@ import { type Vector, Vec } from "@common/utils/vector";
 import { ASSERT } from "@nav/debug";
 import { NavDirType } from "@nav/direction";
 import type { NavArea } from "@nav/navArea";
-import type { Path } from "@nav/path/path";
+import type { MoveToFailureReason, Path } from "@nav/path/path";
 import type { PathFollower } from "@nav/path/pathFollow";
 import type { Game } from "../game";
 import type { GunItem } from "../inventory/gunItem";
 import type { InventoryItem } from "../inventory/inventory";
 import { type GameObject, BaseGameObject } from "../objects/gameObject";
-import type { Player } from "../objects/player";
+import type { Loot } from "../objects/loot";
+import { Player } from "../objects/player";
 import { type TFBuildingForType, TFBuilding } from "../objects/tfBuilding";
+import type { Team } from "../team";
 import { DowntimeManager } from "./behavior/downtime/downtimeManager";
 import { BotComponent } from "./botInterface";
 import type { BotManager } from "./botManager";
 import type { BotSquad } from "./botSquad";
 import type { BotBody } from "./interfaces/botBody";
 import { LookAtPriorityType } from "./interfaces/botBody";
-import { type EventPropagator, BotEventPropagator } from "./interfaces/botEventPropagator";
+import { type EventPropagator, type PlayerDamageEvent, type PlayerDeathEvent, implementEventPropagator } from "./interfaces/botEventPropagator";
 import type { BotIntention } from "./interfaces/botIntention";
 import type { BotLocomotion } from "./interfaces/botLocomotion";
 import type { BotVision } from "./interfaces/botVision";
@@ -66,21 +68,14 @@ export class PlayerBot<
     Body extends BotBody = BotBody,
     Intention extends BotIntention = BotIntention,
     Vision extends BotVision = BotVision
-> extends BotEventPropagator implements ExtendedPlayerInput {
+> extends Player implements EventPropagator, ExtendedPlayerInput {
     readonly [isSimplePlayerInput] = true;
     readonly [isExtendedPlayerInput] = true;
 
-    /**
-     * You should not have to read/modify this
-     */
-    _componentList: BotComponent | undefined;
+    protected readonly _botId: number;
+    get botId(): number { return this._botId; }
 
-    override firstContainedResponder(): EventPropagator | undefined { return this._componentList; }
-    override nextContainedResponder(current: EventPropagator): EventPropagator | undefined { if (current instanceof BotComponent) return current._nextComponent; }
-
-    protected readonly _id: number;
-    get id(): number { return this._id; }
-
+    // TODO get rid of this field cause PlayerBot extends Player (rn it's just assigned to itself)
     readonly player: Player;
     readonly game: Game; // convenience proxy
     readonly manager: BotManager;
@@ -116,6 +111,7 @@ export class PlayerBot<
     // #endregion
 
     // #region Update bookkeeping
+
     protected _flaggedForUpdate: boolean;
     isFlaggedForUpdate(): boolean { return this._flaggedForUpdate; }
     flagForUpdate(update = true): void { this._flaggedForUpdate = update; }
@@ -123,9 +119,11 @@ export class PlayerBot<
     protected _lastUpdateTime: number;
     getLastUpdateTime(): number { return this._lastUpdateTime; }
     setLastUpdateTime(tick: number): void { this._lastUpdateTime = tick; }
+
     // #endregion
 
     // #region Immobile
+
     protected _immobileAnchor: Vector;
     protected readonly _immobileCheckTimer: CountdownTimer;
     protected readonly _immobileTimer: IntervalTimer;
@@ -155,9 +153,11 @@ export class PlayerBot<
     getImmobileSpeedThreshold(): number {
         return 27.5;
     }
+
     // #endregion
 
     // #region Attention focus
+
     protected _attentionFocusEntity: GameplayEntity | undefined;
     setAttentionFocus(focusOn?: GameplayEntity): void { this._attentionFocusEntity = focusOn; }
     clearAttentionFocus(): void { this._attentionFocusEntity = undefined; }
@@ -167,9 +167,11 @@ export class PlayerBot<
             && who !== undefined
             && this._attentionFocusEntity === who;
     }
+
     // #endregion
 
     // #region Input
+
     protected _inputs = 0;
     protected _prevInputs = 0;
 
@@ -182,6 +184,7 @@ export class PlayerBot<
     protected readonly _downButton: ExtendedInputWrapper;
     protected readonly _leftButton: ExtendedInputWrapper;
     protected readonly _rightButton: ExtendedInputWrapper;
+
     // #endregion
 
     // #region Interfaces
@@ -211,6 +214,7 @@ export class PlayerBot<
     // #endregion
 
     // #region Path
+
     // const reference
     protected _currentPath: PathFollower | undefined;
     getCurrentPath(): PathFollower | undefined { return this._currentPath; }
@@ -221,6 +225,7 @@ export class PlayerBot<
     readonly downtime: DowntimeManager;
 
     // #region More events
+
     protected _attackingHindrance = false;
     /**
      * If this is true, then the bot is melee'ing an obstacle right now
@@ -330,7 +335,10 @@ export class PlayerBot<
             this.releaseFireButton();
         }
     }
+
     // #endregion
+
+    // #region Misc stuff
 
     protected readonly _delayedNotices: Array<{ readonly who: GameplayEntity, when: number }>;
 
@@ -344,6 +352,10 @@ export class PlayerBot<
     protected _lookingAroundForEnemies: boolean;
     startLookingForEnemies(): void { this._lookingAroundForEnemies = true; }
     stopLookingForEnemies(): void { this._lookingAroundForEnemies = false; }
+
+    // #endregion
+
+    // #region Strength
 
     /**
      * Multiplier
@@ -416,25 +428,33 @@ export class PlayerBot<
         return healthScore + adrenScore + aScore + bScore;
     }
 
+    // #endregion
+
+    // #region Constructor
+
     constructor(
-        player: Player,
+        game: Game,
+        position: Vector,
         interfaces: BotInterfaceSpecifier<Locomotion, Body, Intention, Vision>,
+        layer?: Layer,
+        team?: Team,
         difficulty: Difficulty = Difficulty.Normal
     ) {
-        super();
+        super(game, undefined, position, layer, team);
 
-        this.player = player;
+        this.game = game;
+        this.player = this;
         this._lastUpdateTime = -999;
-        this._id = -1;
+        this._botId = -1;
         this._componentList = undefined;
         this._flaggedForUpdate = false;
-        this.manager = player.game.botManager;
+        this.manager = game.botManager;
         this._immobileTimer = new IntervalTimer(this.manager.game);
         this._immobileCheckTimer = new CountdownTimer(this.manager.game);
         this._immobileAnchor = Vec.create(0, 0);
         this._currentPath = undefined;
 
-        this._id = this.manager.register(this);
+        this._botId = this.manager.register(this);
 
         this._locomotion = undefined;
         this._body = undefined;
@@ -446,16 +466,6 @@ export class PlayerBot<
         this._intentionSupplier = () => new interfaces.intention(this);
         this._visionSupplier = () => new interfaces.vision(this);
 
-        // holy fuck i love no multiple inheritance!!!
-        // but making PlayerBot inheriting from Player has its own, worse problems
-        // yes, doing this is also evil!
-        const updatePlayer = player.update.bind(player);
-        player.update = () => {
-            updatePlayer();
-            this.update();
-        };
-
-        this.game = player.game;
         this._fireButton = new ExtendedInputWrapper(this.game);
         this._altFireButton = new ExtendedInputWrapper(this.game);
         this._interactButton = new ExtendedInputWrapper(this.game);
@@ -480,6 +490,8 @@ export class PlayerBot<
 
         this.getVisionInterface().forgetAllKnownEntities();
     }
+
+    // #endregion
 
     // #region Update stuff
 
@@ -540,6 +552,8 @@ export class PlayerBot<
      * Update internal state
      */
     update(): void {
+        super.update();
+
         let inputs = 0;
 
         if (this.beginUpdate()) {
@@ -680,6 +694,7 @@ export class PlayerBot<
     }
 
     // #region Friend queries
+
     isEnemy(them?: GameObject): boolean {
         if (them === undefined || !("tfTeam" in them)) { return false; }
 
@@ -736,6 +751,7 @@ export class PlayerBot<
     }
 
     // #region Distance to target
+
     getDistanceBetween(other: GameObject | Vector): number {
         return Geometry.distance(
             this.player.position,
@@ -823,6 +839,7 @@ export class PlayerBot<
     // #endregion
 
     // #region Inventory & weapons
+
     /**
      * Precondition: If `target` is an `InventoryItem`, it needs to be in the
      * inventory
@@ -903,6 +920,7 @@ export class PlayerBot<
     // #endregion
 
     // #region Ranges
+
     getDesiredPathLookaheadRange(): number {
         return 28 * this.player.sizeMod;
     }
@@ -999,6 +1017,7 @@ export class PlayerBot<
     // #endregion
 
     // #region Threats
+
     hasThreat(): boolean { return this.getVisionInterface().getPrimaryThreat() !== undefined; }
 
     /**
@@ -1204,6 +1223,7 @@ export class PlayerBot<
     // #endregion
 
     // #region Line-of-sight
+
     /**
      * Whether this bot has line-of-sight from the given position to the target. For the
      * purposes of this method, _all_ players are ignored, whereas breakable obstacles are not—
@@ -1402,6 +1422,7 @@ export class PlayerBot<
     // #endregion
 
     // #region Movement
+
     /**
      * @param force Decides what to do if the randomly-picked key(s) conflicts (aka is opposite) to a currently-pressed key.
      *              `true` overwrites, `false` cancels the keypress
@@ -1518,6 +1539,37 @@ export class PlayerBot<
     }
     // #endregion
 
+    // #region EventPropagator stuff
+
+    _componentList: BotComponent | undefined;
+
+    firstContainedResponder(): EventPropagator | undefined { return this._componentList; }
+    nextContainedResponder(current: EventPropagator): EventPropagator | undefined { if (current instanceof BotComponent) return current._nextComponent; }
+
+    // death death death
+    declare ["onMoveToSuccess"]: (path: Path) => void;
+    declare ["onMoveToFailure"]: (path: Path, reason: MoveToFailureReason) => void;
+    declare ["onStuck"]: () => void;
+    declare ["onUnStuck"]: () => void;
+    declare ["onIgnite"]: () => void;
+    declare ["onInjured"]: (info: PlayerDamageEvent) => void;
+    declare ["onKilled"]: (info: PlayerDeathEvent) => void;
+    declare ["onOtherKilled"]: (victim: Player, info: PlayerDeathEvent) => void;
+    declare ["onSight"]: (subject: GameplayEntity) => void;
+    declare ["onLostSight"]: (subject: GameplayEntity) => void;
+    declare ["onWeaponFired"]: (whoFired: Player, weapon: InventoryItem) => void;
+    declare ["onNavAreaChanged"]: (newArea?: NavArea, oldArea?: NavArea) => void;
+    declare ["onPickUp"]: (item: Loot) => void;
+    declare ["onDrop"]: (item: Loot) => void;
+    declare ["onCommandAttack"]: (victim: GameplayEntity) => void;
+    declare ["onCommandApproach"]: (pos: Vector, range?: number) => void;
+    declare ["onCommandRetreat"]: (threat: GameplayEntity, range?: number) => void;
+    declare ["onCommandPause"]: (duration?: number) => void;
+    declare ["onCommandResume"]: () => void;
+    declare ["onCommandString"]: (command: string) => void;
+
+    // #endregion
+
     destroy(): void {
         this.manager.unregister(this);
 
@@ -1530,5 +1582,49 @@ export class PlayerBot<
         this._locomotion = undefined;
         this._body = undefined;
         this._vision = undefined;
+
+        // @ts-expect-error destructor
+        this.player = undefined;
+        // @ts-expect-error destructor
+        this.game = undefined;
+        // @ts-expect-error destructor
+        this.manager = undefined;
+        this._squad = undefined;
+        // @ts-expect-error destructor
+        this._immobileAnchor = undefined;
+        // @ts-expect-error destructor
+        this._immobileCheckTimer = undefined;
+        // @ts-expect-error destructor
+        this._immobileTimer = undefined;
+        this._attentionFocusEntity = undefined;
+        // @ts-expect-error destructor
+        this._fireButton = undefined;
+        // @ts-expect-error destructor
+        this._altFireButton = undefined;
+        // @ts-expect-error destructor
+        this._interactButton = undefined;
+        // @ts-expect-error destructor
+        this._c4Button = undefined;
+        // @ts-expect-error destructor
+        this._reloadButton = undefined;
+        // @ts-expect-error destructor
+        this._upButton = undefined;
+        // @ts-expect-error destructor
+        this._downButton = undefined;
+        // @ts-expect-error destructor
+        this._leftButton = undefined;
+        // @ts-expect-error destructor
+        this._rightButton = undefined;
+        this._currentPath = undefined;
+        // @ts-expect-error destructor
+        this.downtime = undefined;
+        for (const notice of this._delayedNotices) {
+            // @ts-expect-error destructor
+            notice.who = undefined;
+        }
+        this._delayedNotices.length = 0;
+        this._componentList = undefined;
     }
 }
+
+implementEventPropagator(PlayerBot);

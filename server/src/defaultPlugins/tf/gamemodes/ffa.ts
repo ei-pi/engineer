@@ -9,7 +9,6 @@ import { BotBody } from "../../../bot/interfaces/botBody";
 import { createIntentionInterface } from "../../../bot/interfaces/botIntention";
 import { BotLocomotion } from "../../../bot/interfaces/botLocomotion";
 import { BotVision } from "../../../bot/interfaces/botVision";
-import { Player } from "../../../objects/player";
 import type { TFDriver } from "../../tfDriver";
 import { botFriendlyWeapons, disableLootDrop, giveGear, giveGunFromPool, giveItem, giveStandardHealingItems } from "./util";
 
@@ -39,21 +38,19 @@ export function ffa(driver: TFDriver): void {
 
             const count = 1 as number;
             for (let i = 0; i < count; ++i) {
-                const player = new Player(
+                const bot = new PlayerBot(
                     game,
-                    undefined,
                     Vec.create(
                         random(0, game.map.width),
                         random(0, game.map.height)
-                    )
+                    ),
+                    {
+                        locomotion: BotLocomotion,
+                        body: BotBody,
+                        intention: createIntentionInterface(MainAction),
+                        vision: BotVision
+                    }
                 );
-
-                const bot = new PlayerBot(player, {
-                    locomotion: BotLocomotion,
-                    body: BotBody,
-                    intention: createIntentionInterface(MainAction),
-                    vision: BotVision
-                });
 
                 if (count === 1) {
                     setInterval(() => {
@@ -65,13 +62,13 @@ export function ffa(driver: TFDriver): void {
                     }, 25);
                 }
 
-                giveGear(player, 3);
-                giveGunFromPool(player, botFriendlyWeapons, { preload: true });
-                giveGunFromPool(player, botFriendlyWeapons, { preload: true });
-                giveItem(player, "gauze");
-                giveItem(player, "medikit");
-                giveItem(player, "cola");
-                giveItem(player, "tablets");
+                giveGear(bot, 3);
+                giveGunFromPool(bot, botFriendlyWeapons, { preload: true });
+                giveGunFromPool(bot, botFriendlyWeapons, { preload: true });
+                giveItem(bot, "gauze");
+                giveItem(bot, "medikit");
+                giveItem(bot, "cola");
+                giveItem(bot, "tablets");
 
                 /* const intention =  */bot.getIntentionInterface();
                 /* const locomotion =  */bot.getLocomotionInterface();
@@ -79,7 +76,7 @@ export function ffa(driver: TFDriver): void {
                 /* const vision =  */bot.getVisionInterface();
 
                 game.activatePlayer(
-                    player,
+                    bot,
                     {
                         name: "BOT",
                         protocolVersion: GameConstants.protocolVersion,

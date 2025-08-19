@@ -180,23 +180,39 @@ const createEventPropagator = <K extends EventNames>(eventName: K) =>
         }
     };
 
-BotEventPropagator.prototype.onMoveToSuccess = createEventPropagator("onMoveToSuccess");
-BotEventPropagator.prototype.onMoveToFailure = createEventPropagator("onMoveToFailure");
-BotEventPropagator.prototype.onStuck = createEventPropagator("onStuck");
-BotEventPropagator.prototype.onUnStuck = createEventPropagator("onUnStuck");
-BotEventPropagator.prototype.onIgnite = createEventPropagator("onIgnite");
-BotEventPropagator.prototype.onInjured = createEventPropagator("onInjured");
-BotEventPropagator.prototype.onKilled = createEventPropagator("onKilled");
-BotEventPropagator.prototype.onOtherKilled = createEventPropagator("onOtherKilled");
-BotEventPropagator.prototype.onSight = createEventPropagator("onSight");
-BotEventPropagator.prototype.onLostSight = createEventPropagator("onLostSight");
-BotEventPropagator.prototype.onWeaponFired = createEventPropagator("onWeaponFired");
-BotEventPropagator.prototype.onNavAreaChanged = createEventPropagator("onNavAreaChanged");
-BotEventPropagator.prototype.onPickUp = createEventPropagator("onPickUp");
-BotEventPropagator.prototype.onDrop = createEventPropagator("onDrop");
-BotEventPropagator.prototype.onCommandAttack = createEventPropagator("onCommandAttack");
-BotEventPropagator.prototype.onCommandApproach = createEventPropagator("onCommandApproach");
-BotEventPropagator.prototype.onCommandRetreat = createEventPropagator("onCommandRetreat");
-BotEventPropagator.prototype.onCommandPause = createEventPropagator("onCommandPause");
-BotEventPropagator.prototype.onCommandResume = createEventPropagator("onCommandResume");
-BotEventPropagator.prototype.onCommandString = createEventPropagator("onCommandString");
+/**
+ * Convenience function to implement {@link EventPropagator} onto a class. The implementation for each method is as
+ * follows:
+ *
+ * 1. Let `n` be the first responder (as returned by {@link EventPropagator.firstContainedResponder})
+ * 2. If `n` is undefined, exit
+ * 3. Dispatch the event to that responder
+ * 4. Make `n` be the next responder (as returned by {@link EventPropagator.nextContainedResponder})
+ * 5. Return to step 2
+ *
+ * @param target The class object to implement the interface on
+ */
+export function implementEventPropagator<T extends EventPropagator>(target: { prototype: T }): void {
+    target.prototype.onMoveToSuccess = createEventPropagator("onMoveToSuccess");
+    target.prototype.onMoveToFailure = createEventPropagator("onMoveToFailure");
+    target.prototype.onStuck = createEventPropagator("onStuck");
+    target.prototype.onUnStuck = createEventPropagator("onUnStuck");
+    target.prototype.onIgnite = createEventPropagator("onIgnite");
+    target.prototype.onInjured = createEventPropagator("onInjured");
+    target.prototype.onKilled = createEventPropagator("onKilled");
+    target.prototype.onOtherKilled = createEventPropagator("onOtherKilled");
+    target.prototype.onSight = createEventPropagator("onSight");
+    target.prototype.onLostSight = createEventPropagator("onLostSight");
+    target.prototype.onWeaponFired = createEventPropagator("onWeaponFired");
+    target.prototype.onNavAreaChanged = createEventPropagator("onNavAreaChanged");
+    target.prototype.onPickUp = createEventPropagator("onPickUp");
+    target.prototype.onDrop = createEventPropagator("onDrop");
+    target.prototype.onCommandAttack = createEventPropagator("onCommandAttack");
+    target.prototype.onCommandApproach = createEventPropagator("onCommandApproach");
+    target.prototype.onCommandRetreat = createEventPropagator("onCommandRetreat");
+    target.prototype.onCommandPause = createEventPropagator("onCommandPause");
+    target.prototype.onCommandResume = createEventPropagator("onCommandResume");
+    target.prototype.onCommandString = createEventPropagator("onCommandString");
+}
+
+implementEventPropagator(BotEventPropagator);

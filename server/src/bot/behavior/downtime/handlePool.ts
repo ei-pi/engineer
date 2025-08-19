@@ -386,7 +386,7 @@ export abstract class DowntimeActionHandle<T extends DowntimeActionType = Downti
             this.state = HandleState.Started;
 
             if (nb_debug_downtime) {
-                Logger.log(`${this.actor.id}: Started dth '${this.getName()}'${reason !== undefined ? ` (${reason})` : ""}`);
+                Logger.log(`${this.actor.botId}: Started dth '${this.getName()}'${reason !== undefined ? ` (${reason})` : ""}`);
             }
         }
         return started;
@@ -409,7 +409,7 @@ export abstract class DowntimeActionHandle<T extends DowntimeActionType = Downti
             this.state = HandleState.Started;
 
             if (nb_debug_downtime) {
-                Logger.log(`${this.actor.id}: Resumed dth '${this.getName()}'${reason !== undefined ? ` (${reason})` : ""}`);
+                Logger.log(`${this.actor.botId}: Resumed dth '${this.getName()}'${reason !== undefined ? ` (${reason})` : ""}`);
             }
         }
         return started;
@@ -436,7 +436,7 @@ export abstract class DowntimeActionHandle<T extends DowntimeActionType = Downti
             this.state = HandleState.Started;
 
             if (nb_debug_downtime) {
-                Logger.log(`${this.actor.id}: Restarted dth '${this.getName()}'${reason !== undefined ? ` (${reason})` : ""}`);
+                Logger.log(`${this.actor.botId}: Restarted dth '${this.getName()}'${reason !== undefined ? ` (${reason})` : ""}`);
             }
         }
         return started;
@@ -463,7 +463,7 @@ export abstract class DowntimeActionHandle<T extends DowntimeActionType = Downti
         this.state = HandleState.Cancelled;
 
         if (nb_debug_downtime) {
-            Logger.log(`${this.actor.id}: Cancelled dth '${this.getName()}'${reason !== undefined ? ` (${reason})` : ""}`);
+            Logger.log(`${this.actor.botId}: Cancelled dth '${this.getName()}'${reason !== undefined ? ` (${reason})` : ""}`);
         }
     }
 
@@ -476,7 +476,7 @@ export abstract class DowntimeActionHandle<T extends DowntimeActionType = Downti
         this.startTime = -1;
 
         if (nb_debug_downtime) {
-            Logger.log(`${this.actor.id}: Invalidated dth '${this.getName()}'${reason !== undefined ? ` (${reason})` : ""}`);
+            Logger.log(`${this.actor.botId}: Invalidated dth '${this.getName()}'${reason !== undefined ? ` (${reason})` : ""}`);
         }
     }
 
