@@ -116,7 +116,7 @@ export class GunItem extends InventoryItemBase.derive(DefinitionType.Gun) {
             return;
         }
 
-        owner.action?.cancel();
+        owner.cancelAction();
         clearTimeout(this._burstTimeout);
 
         owner.animation = definition.ballistics.lastShotFX && this.ammo === 1
@@ -452,7 +452,7 @@ export class GunItem extends InventoryItemBase.derive(DefinitionType.Gun) {
             || this.ammo >= (this.owner.hasPerk(PerkIds.ExtendedMags) ? definition.extendedCapacity ?? definition.capacity : definition.capacity)
             || (!owner.inventory.items.hasItem(definition.ammoType) && !this.owner.hasPerk(PerkIds.InfiniteAmmo))
             || owner.tfIsHauling
-            || owner.action !== undefined
+            || owner.hasAction()
             || owner.activeItem !== this
             || (!skipFireDelayCheck && owner.game.now - this.lastUse < definition.fireDelay)
             || owner.downed

@@ -921,7 +921,7 @@ export class Game implements GameData {
                     if (!team.players.length) this.teams.delete(team);
                 }
                 player.teamWipe();
-                player.beingRevivedBy?.action?.cancel();
+                player.beingRevivedBy?.cancelAction();
             }
         } else {
             player.rotation = 0;

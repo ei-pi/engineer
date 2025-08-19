@@ -66,7 +66,7 @@ export class MeleeItem extends InventoryItemBase.derive(DefinitionType.Melee) {
         owner.animation = AnimationType.Melee;
         owner.setPartialDirty();
 
-        owner.action?.cancel();
+        owner.cancelAction();
 
         const hitDelay = definition.hitDelay ?? 50;
         this.owner.game.addTimeout((): void => {

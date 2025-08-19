@@ -5,35 +5,62 @@ import { Loots } from "@common/definitions/loots";
 import { Numeric } from "@common/utils/math";
 import type { Timeout } from "@common/utils/misc";
 import type { ReifiableDef } from "@common/utils/objectDefinitions";
+import type { Game } from "../game";
 import type { Player } from "../objects/player";
 import type { GunItem } from "./gunItem";
 
+export const enum ActionState {
+    Started,
+    Done,
+    Cancelled
+}
+
 export abstract class Action {
-    readonly player: Player;
-
-    private readonly _timeout: Timeout;
-
     abstract get type(): PlayerActions;
 
+    readonly player: Player;
+    protected readonly game: Game; // === this.player.game
+
+    protected readonly _timeout: Timeout;
     readonly speedMultiplier: number = 1;
+
+    readonly startTime: number;
+    state: ActionState;
+
+    /**
+     * ms
+     */
+    readonly time: number;
 
     protected constructor(player: Player, time: number) {
         this.player = player;
-        this._timeout = player.game.addTimeout(this.execute.bind(this), time * 1000);
+        this.game = player.game;
+        this.time = time * 1e3;
+        this._timeout = this.player.game.addTimeout(this.execute.bind(this), this.time);
+        this.state = ActionState.Started;
+        this.startTime = this.player.game.now;
         this.player.setPartialDirty();
     }
 
     cancel(): void {
         this._timeout.kill();
-        this.player.action = undefined;
+        this.state = ActionState.Cancelled;
+        this.player.clearAction();
         this.player.setPartialDirty();
     }
 
+    protected abstract doExecute(): void;
+
     execute(): void {
         if (this.player.downed) return;
-        this.player.action = undefined;
+        this.doExecute();
+
+        this.state = ActionState.Done;
+        this.player.clearAction();
         this.player.setPartialDirty();
     }
+
+    abstract clone(): Action;
 }
 
 export class ReviveAction extends Action {
@@ -46,9 +73,7 @@ export class ReviveAction extends Action {
         super(reviver, GameConstants.player.reviveTime / reviver.mapPerkOrDefault(PerkIds.FieldMedic, ({ usageMod }) => usageMod, 1));
     }
 
-    override execute(): void {
-        super.execute();
-
+    override doExecute(): void {
         this.target.revive();
         this.player.animation = AnimationType.None;
         this.player.setDirty();
@@ -62,6 +87,10 @@ export class ReviveAction extends Action {
 
         this.player.animation = AnimationType.None;
         this.player.setDirty();
+    }
+
+    override clone(): ReviveAction {
+        return new ReviveAction(this.player, this.target);
     }
 }
 
@@ -80,9 +109,7 @@ export class ReloadAction extends Action {
         this.fullReload = !!fullReload;
     }
 
-    override execute(): void {
-        super.execute();
-
+    override doExecute(): void {
         const items = this.player.inventory.items;
         const definition = this.item.definition;
 
@@ -117,6 +144,10 @@ export class ReloadAction extends Action {
         this.player.dirty.weapons = true;
         this.player.dirty.items = true;
     }
+
+    override clone(): ReloadAction {
+        return new ReloadAction(this.player, this.item);
+    }
 }
 
 export class HealingAction extends Action {
@@ -135,9 +166,7 @@ export class HealingAction extends Action {
         this.item = itemDef;
     }
 
-    override execute(): void {
-        super.execute();
-
+    override doExecute(): void {
         this.player.inventory.items.decrementItem(this.item.idString);
         switch (this.item.healType) {
             case HealType.Health:
@@ -168,4 +197,18 @@ export class HealingAction extends Action {
         }
         this.player.dirty.items = true;
     }
+
+    override clone(): HealingAction {
+        return new HealingAction(this.player, this.item);
+    }
 }
+
+export interface ActionMap {
+    [PlayerActions.None]: Action & { readonly type: PlayerActions.None }
+    [PlayerActions.Reload]: ReloadAction
+    [PlayerActions.UseItem]: HealingAction
+    [PlayerActions.Revive]: ReviveAction
+};
+
+export type ActionForType<T extends PlayerActions> = ActionMap[T];
+export type PlayerAction = ActionForType<PlayerActions>;

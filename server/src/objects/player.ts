@@ -46,7 +46,7 @@ import { randomBytes } from "crypto";
 import type { WebSocket } from "uWebSockets.js";
 import { Config } from "../config";
 import type { Game } from "../game";
-import { HealingAction, ReloadAction, ReviveAction, type Action } from "../inventory/action";
+import { ReloadAction, ReviveAction, type PlayerAction } from "../inventory/action";
 import type { GunItem } from "../inventory/gunItem";
 import { Inventory, type InventoryItem, type InventoryItemMapping } from "../inventory/inventory";
 import { CountableInventoryItem, InventoryItemBase } from "../inventory/inventoryItem";
@@ -410,13 +410,13 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
 
     readonly socket: WebSocket<PlayerSocketData> | undefined;
 
-    private readonly _action: { type?: Action, dirty: boolean } = {
+    protected readonly _action: { type?: PlayerAction, dirty: boolean } = {
         type: undefined,
         dirty: true
     };
 
-    get action(): Action | undefined { return this._action.type; }
-    set action(value: Action | undefined) {
+    getAction(): PlayerAction | undefined { return this._action.type; }
+    setAction(value?: PlayerAction): void {
         const action = this._action;
         const wasReload = action.type?.type === PlayerActions.Reload;
 
@@ -434,9 +434,11 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
             // The action slot is now free, meaning our player isn't doing anything
             // Let's try reloading our empty gun then, unless we just cancelled a reload
             action.type = new ReloadAction(this, this.activeItem);
-            action.dirty = true;
         }
     }
+
+    clearAction(): void { this.setAction(); }
+    hasAction(): boolean { return this._action.type !== undefined; }
 
     spectating?: Player;
     startedSpectating = false;
@@ -905,8 +907,6 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
 
         const spawnable = modeRestricted ? this.game.spawnableLoots : allWeapons;
 
-        console.log(allWeapons);
-
         const { inventory } = this;
         const { items, backpack: { maxCapacity }, throwableItemMap } = inventory;
         const type = GameConstants.player.inventorySlotTypings[slot];
@@ -931,7 +931,7 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
 
         switch (chosenItem.defType) { // chosenItem.defType === type, but the former helps ts narrow chosenItem's type
             case DefinitionType.Gun: {
-                this.action?.cancel();
+                this.cancelAction();
 
                 const { capacity, ammoType, ammoSpawnAmount, summonAirdrop } = chosenItem;
 
@@ -1419,17 +1419,18 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
         this.velocity = movementVector;
         this.oldPosition = this.position;
 
+        const action = this.getAction();
         // Cancel reviving when out of range
-        if (this.action instanceof ReviveAction) {
+        if (action?.type === PlayerActions.Revive) {
             if (
                 Vec.squaredLength(
                     Vec.sub(
                         this.position,
-                        this.action.target.position
+                        action.target.position
                     )
                 ) >= 7 ** 2
             ) {
-                this.action.cancel();
+                action.cancel();
             }
         }
 
@@ -1898,7 +1899,7 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
             * (FloorTypes[this.floor].speedMultiplier ?? 1)                          // Speed multiplier from floor player is standing in
             * recoilMultiplier                                                       // Recoil from items
             * perkSpeedMod                                                           // See above
-            * (this.action?.speedMultiplier ?? 1)                                    // Speed modifier from performing actions
+            * (this.getAction()?.speedMultiplier ?? 1)                               // Speed modifier from performing actions
             * (this.tfHaulingBuilding !== undefined ? 0.9 : 1)                       // Penalty for hauling
             * adrenSpeedMod                                                          // Speed boost from adrenaline
             * (this.downed ? 0.5 : (this.activeItemDefinition.speedMultiplier ?? 1)) // Active item/knocked out speed modifier
@@ -2023,8 +2024,7 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
 
         this.tfHaulingMini = def === target.mini;
 
-        this.action?.cancel();
-        this.action = undefined;
+        this.cancelAction();
 
         this.dirty.tfPlacing = true;
         this.dirty.tfPlacementValid = true;
@@ -2050,8 +2050,7 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
 
     deployTFPda(buildPda: boolean): void {
         if (!this.tfIsHauling && !this.tfEurekaEffectTeleporting) {
-            this.action?.cancel();
-            this.action = undefined;
+            this.cancelAction();
             this.tfBuildPdaActive = buildPda;
             this.tfDestroyPdaActive = !buildPda;
             this.cancelReload();
@@ -3082,8 +3081,8 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
         this._team?.setDirty();
         this.tfBleedSources.clear();
 
-        const action = this.beingRevivedBy?.action;
-        if (action instanceof ReviveAction) {
+        const action = this.beingRevivedBy?.getAction();
+        if (action?.type === PlayerActions.Revive) {
             action.cancel();
         }
 
@@ -3272,7 +3271,7 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
         this.game.aliveCountDirty = true;
         this.adrenaline = 0;
         this.dirty.items = true;
-        this.action?.cancel();
+        this.cancelAction();
         this.sendEmote(this.loadout.emotes[5], true);
 
         this.game.livingPlayers.delete(this);
@@ -3499,7 +3498,7 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
         this.exitTFHaulingState();
         this.canDespawn = false;
         this.downed = true;
-        this.action?.cancel();
+        this.cancelAction();
         this.activeItem.stopUse();
         this.health = 100;
         this.adrenaline = this.minAdrenaline;
@@ -3565,15 +3564,28 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
     }
 
     cancelReload(): void {
-        if (this.action?.type !== PlayerActions.Reload) return;
-        this.action.cancel();
+        const action = this.getAction();
+        if (action?.type !== PlayerActions.Reload) return;
+        action.cancel();
     }
 
-    isReloading(): boolean { return this.action?.type === PlayerActions.Reload; }
-    isUsingHealingItem(): boolean { return this.action?.type === PlayerActions.UseItem; }
+    cancelAction(): void {
+        const action = this.getAction();
+        action?.cancel();
+    }
 
-    gunBeingReloaded(): GunItem | undefined { if (this.action instanceof ReloadAction) return this.action.item; }
-    healingItemBeingUsed(): HealingItemDefinition | undefined { if (this.action instanceof HealingAction) return this.action.item; }
+    isReloading(): boolean { return this.getAction()?.type === PlayerActions.Reload; }
+    isUsingHealingItem(): boolean { return this.getAction()?.type === PlayerActions.UseItem; }
+
+    gunBeingReloaded(): GunItem | undefined {
+        const action = this.getAction();
+        if (action?.type === PlayerActions.Reload) return action.item;
+    }
+
+    healingItemBeingUsed(): HealingItemDefinition | undefined {
+        const action = this.getAction();
+        if (action?.type === PlayerActions.UseItem) return action.item;
+    }
 
     processInputs(packet: InputData): void {
         // for dead players, update the ping sequence and nothing else
@@ -3651,12 +3663,13 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
                         ? action.slot
                         : inventory.lastWeaponIndex;
 
+                    const currentAction = this.getAction();
                     // If a user is reloading the gun in slot 2, then we don't cancel the reload if they "switch" to slot 2
                     if (
-                        this.action?.type !== PlayerActions.Reload
+                        currentAction?.type !== PlayerActions.Reload
                         || (target !== this.activeItemIndex && inventory.hasWeapon(target))
                     ) {
-                        this.action?.cancel();
+                        currentAction?.cancel();
                     }
 
                     inventory.setActiveWeaponIndex(target);
@@ -3665,7 +3678,7 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
                 case InputActions.DropWeapon: {
                     if (eeTeleporting) break;
 
-                    this.action?.cancel();
+                    this.cancelAction();
                     if (action.slot !== 2 || !this.tfIsHauling) {
                         inventory.dropWeapon(action.slot)?.destroy();
                     }
@@ -3794,7 +3807,7 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
                         this.stowTFPdas();
                     }
 
-                    this.action?.cancel();
+                    this.cancelAction();
                     break;
                 }
                 case InputActions.Emote: {
@@ -3923,10 +3936,10 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
         }
     }
 
-    executeAction(action: Action): void {
-        if (this.downed || this.tfIsHauling || this.tfPdaActive) return;
-        this.action?.cancel();
-        this.action = action;
+    executeAction(action: PlayerAction): void {
+        if (this.dead || this.downed || this.tfIsHauling || this.tfPdaActive || this.tfEurekaEffectTeleporting || this.tfChargingShot) return;
+        this.cancelAction();
+        this.setAction(action);
     }
 
     override get data(): FullData<ObjectCategory.Player> {
@@ -3975,9 +3988,10 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
         }
 
         if (this._action.dirty) {
-            data.action = this.action instanceof HealingAction
-                ? { type: PlayerActions.UseItem, item: this.action.item }
-                : { type: (this.action?.type ?? PlayerActions.None) as Exclude<PlayerActions, PlayerActions.UseItem> };
+            const action = this.getAction();
+            data.action = action?.type === PlayerActions.UseItem
+                ? { type: PlayerActions.UseItem, item: action.item }
+                : { type: action?.type ?? PlayerActions.None };
         }
 
         return data;

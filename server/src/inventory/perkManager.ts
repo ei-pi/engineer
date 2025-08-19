@@ -1,11 +1,11 @@
-import { GameConstants, PlayerActions } from "@common/constants";
-import { Obstacles } from "@common/definitions/obstacles";
+import { GameConstants } from "@common/constants";
 import { PerkData, PerkIds, Perks, type PerkDefinition } from "@common/definitions/items/perks";
 import { Skins } from "@common/definitions/items/skins";
+import { Obstacles } from "@common/definitions/obstacles";
+import type { ReifiableDef } from "@common/utils/objectDefinitions";
 import { PerkManager } from "@common/utils/perkManager";
 import { weightedRandom } from "@common/utils/random";
 import type { Player } from "../objects/player";
-import type { ReifiableDef } from "@common/utils/objectDefinitions";
 
 export type UpdatablePerkDefinition = PerkDefinition & { readonly updateInterval: number };
 
@@ -118,7 +118,7 @@ export class ServerPerkManager extends PerkManager {
             case PerkIds.Lycanthropy: {
                 [this._selfData["Lycanthropy::old_skin"], owner.loadout.skin] = [owner.loadout.skin, Skins.fromString("werewolf")];
                 owner.setDirty();
-                owner.action?.cancel();
+                owner.cancelAction();
                 const inventory = owner.inventory;
                 inventory.dropWeapon(0, true)?.destroy();
                 inventory.dropWeapon(1, true)?.destroy();
@@ -156,7 +156,7 @@ export class ServerPerkManager extends PerkManager {
                 break;
             }
             case PerkIds.CombatExpert: {
-                if (owner.action?.type === PlayerActions.Reload) owner.action?.cancel();
+                owner.cancelReload();
                 break;
             }
             case PerkIds.PrecisionRecycling: {
@@ -215,7 +215,7 @@ export class ServerPerkManager extends PerkManager {
                 break;
             }
             case PerkIds.CombatExpert: {
-                if (owner.action?.type === PlayerActions.Reload) owner.action?.cancel();
+                owner.cancelReload();
                 break;
             }
             case PerkIds.PrecisionRecycling: {

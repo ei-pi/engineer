@@ -59,7 +59,7 @@ export class ThrowableItem extends CountableInventoryItem.derive(DefinitionType.
         owner.animation = AnimationType.ThrowableCook;
         owner.setPartialDirty();
 
-        owner.action?.cancel();
+        owner.cancelAction();
 
         this._cook();
     }

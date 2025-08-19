@@ -464,7 +464,7 @@ export class TFDriver extends GamePlugin {
                         break;
                     }
 
-                    player.action?.cancel();
+                    player.cancelAction();
                     player.tfChargingShot = true;
                     player.setDirty();
 
@@ -532,8 +532,7 @@ export class TFDriver extends GamePlugin {
                         break;
                     }
 
-                    player.action?.cancel();
-                    player.action = undefined;
+                    player.cancelAction();
                     player.tfEurekaEffectTeleporting = true;
                     player.movement.up = false;
                     player.movement.left = false;
@@ -631,11 +630,12 @@ export class TFDriver extends GamePlugin {
         this.on("player_update", player => {
             if (!wranglerReloads.delete(player)) return;
 
+            const action = player.getAction();
             if (
-                player.action instanceof ReloadAction
-                && player.action.item.definition.idString === wranglerId
+                action instanceof ReloadAction
+                && action.item.definition.idString === wranglerId
             ) {
-                player.action.cancel();
+                action.cancel();
             }
 
             for (const item of player.inventory.weapons) {

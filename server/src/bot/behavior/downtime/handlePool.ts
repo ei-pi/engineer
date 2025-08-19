@@ -646,7 +646,7 @@ abstract class ItemHandler<T extends DowntimeActionType.Heal | DowntimeActionTyp
 
         protected override doCancel(): boolean {
             if (this.actor.player.healingItemBeingUsed() !== this.action.item) return false;
-            this.actor.player.action?.cancel();
+            this.actor.player.cancelAction();
             return true;
         }
 
@@ -951,7 +951,7 @@ export class ReloadHandler extends ManyHandlePool<DowntimeActionType.Reload> {
 
         protected override doCancel(): boolean {
             if (this.actor.player.gunBeingReloaded() !== this.action.item) return false;
-            this.actor.player.action?.cancel();
+            this.actor.player.cancelAction();
             return true;
         }
 

@@ -580,7 +580,7 @@ export class Inventory {
             || this.owner.tfEurekaEffectTeleporting
         ) return;
 
-        this.owner.action?.cancel();
+        this.owner.cancelAction();
 
         switch (defType) {
             case DefinitionType.HealingItem:
@@ -800,7 +800,7 @@ export class Inventory {
             case DefinitionType.HealingItem: {
                 if (
                     // Already consuming something else
-                    this.owner.action instanceof HealingAction
+                    this.owner.isUsingHealingItem()
                     || (
                         definition.healType === HealType.Health
                         && this.owner.health >= this.owner.maxHealth

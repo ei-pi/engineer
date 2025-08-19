@@ -314,8 +314,7 @@ export class Loot<Def extends LootDefinition = LootDefinition> extends BaseGameO
                         player.dirty.weapons = true;
                         player.setDirty();
 
-                        const action = player.action;
-
+                        const action = player.getAction();
                         const wasReloading = action?.type === PlayerActions.Reload;
                         if (wasReloading) action.cancel();
 
@@ -341,9 +340,7 @@ export class Loot<Def extends LootDefinition = LootDefinition> extends BaseGameO
                         weapon, which must be a different gun (dual weapons are already handled when we get here, so we ignore them)
                     */
                     if (inventory.activeWeapon.isGun && definition !== inventory.activeWeapon.definition) {
-                        if (player.action?.type === PlayerActions.Reload) {
-                            player.action.cancel();
-                        }
+                        player.cancelReload();
 
                         // Let's replace the active item then
                         // This operation is safe because if the active item is a gun, then the current slot must be a gun slot
