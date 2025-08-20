@@ -78,7 +78,7 @@ export class BotAttack extends Action<PlayerBot> {
                 && distToTarget > (noLos ? 30 : PlayerBot.getDesiredRangeForWeapon(ent.activeItem))
             ) {
                 if (me.downtime.currentHandle === undefined) {
-                    if (me.downtime.startNextHandle("Downtime from pathing").handle !== undefined) {
+                    if (me.downtime.startNextHandle("Downtime from pathing", h => h.type === DowntimeActionType.Reload).handle !== undefined) {
                         return this.Continue();
                     }
                 } else if (me.downtime.currentHandle.valid) {

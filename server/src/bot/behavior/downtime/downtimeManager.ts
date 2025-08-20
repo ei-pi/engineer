@@ -278,13 +278,32 @@ export class DowntimeManager {
         const reloadHandle = this.reloadHandler.firstAvailableHandle();
         const reviveHandle = this.reviveHandler.firstAvailableHandle();
 
+        return this.pickHandle(healHandle, reloadHandle, adrenHandle, reviveHandle);
+    }
+
+    takeNextHandleWhere(matches: (handle: DowntimeActionHandle) => boolean): DowntimeActionHandle | undefined {
+        ASSERT(this.currentHandle === undefined, `Handle already dispatched (${this.currentHandle?.getDebugString()})`);
+
+        const healHandle = this.healHandler.firstAvailableHandleWhere(matches);
+        const adrenHandle = this.adrenHandler.firstAvailableHandleWhere(matches);
+        const reloadHandle = this.reloadHandler.firstAvailableHandleWhere(matches);
+        const reviveHandle = this.reviveHandler.firstAvailableHandleWhere(matches);
+
+        return this.pickHandle(healHandle, reloadHandle, adrenHandle, reviveHandle);
+    }
+
+    protected pickHandle(
+        healHandle: DowntimeActionHandle<DowntimeActionType.Heal> | undefined,
+        reloadHandle: DowntimeActionHandle<DowntimeActionType.Reload> | undefined,
+        adrenHandle: DowntimeActionHandle<DowntimeActionType.Adren> | undefined,
+        reviveHandle: DowntimeActionHandle<DowntimeActionType.Revive> | undefined
+    ): DowntimeActionHandle | undefined {
         let handle: DowntimeActionHandle | undefined;
         if (healHandle !== undefined) {
             // health always takes priority
             handle = healHandle;
         } else {
             // otherwise it depends on whether we're in combat or not
-
             let firstPick: DowntimeActionHandle | undefined;
             let secondPick: DowntimeActionHandle | undefined;
 
@@ -308,13 +327,16 @@ export class DowntimeManager {
      * If this manager does not have a dispatched handle, dispatch the one
      * with the highest priority
      *
+     * @param filter Optional filter to eliminate/pick handles
      * @returns The newly-dispatched handle. If the manager already dispatched a handle at the
      *          time of calling, `undefined` is returned
      */
-    takeHandleIfNotDispatched(): DowntimeActionHandle | undefined {
+    takeHandleIfNotDispatched(filter?: (handle: DowntimeActionHandle) => boolean): DowntimeActionHandle | undefined {
         if (this.currentHandle !== undefined) return;
 
-        return this.takeNextHandle();
+        return filter === undefined
+            ? this.takeNextHandle()
+            : this.takeNextHandleWhere(filter);
     }
 
     /**
@@ -322,6 +344,7 @@ export class DowntimeManager {
      * with highest priority, if one exists. If this manager does have a dispatched handle,
      * this method does nothing
      *
+     * @param filter Optional filter to eliminate/pick handles
      * @returns An empty pair is returned if
      * - This manager had a dispatched handle at the time of calling
      * - There was no dispatched handle, but also no 'next' handle to take
@@ -338,10 +361,13 @@ export class DowntimeManager {
      *     // this trick also works in reverse, using 'if started !== undefined'
      * }
      */
-    startNextHandle(reason?: string): { handle: DowntimeActionHandle, started: boolean } | { handle?: never, started?: never } {
+    startNextHandle(reason?: string, filter?: (handle: DowntimeActionHandle) => boolean): { handle: DowntimeActionHandle, started: boolean } | { handle?: never, started?: never } {
         if (this.currentHandle !== undefined) return {};
 
-        const handle = this.takeNextHandle();
+        const handle = filter === undefined
+            ? this.takeNextHandle()
+            : this.takeNextHandleWhere(filter);
+
         if (handle === undefined) return {};
 
         return { handle, started: handle.start(reason) };

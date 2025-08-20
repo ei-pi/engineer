@@ -114,8 +114,8 @@ export class HoldPosition extends Action<PlayerBot> {
 
             return this.Done("Nothing to hide from, dth invalid");
         }
-        const threatEnt = threat.target;
 
+        const threatEnt = threat.target;
         const { defend: shouldDefend, retreat: shouldRetreat } = me.getIntentionInterface().shouldBeDefensive(me);
 
         if (shouldRetreat === QueryResult.Yes) {
@@ -194,19 +194,87 @@ export class HoldPosition extends Action<PlayerBot> {
             }
         }
 
+        const grid = selfEnt.game.grid;
+        const losFilter = tfBlockBullets<ObjectMapping>(undefined, false, true);
         const blockingLos = traceLine(
-            selfEnt.game.grid,
+            grid,
             selfEnt.position,
             threatEnt.position,
-            tfBlockBullets(undefined, false, true),
+            losFilter,
             selfEnt.layer,
             Layers.Adjacent
         )?.object;
-        const notBlockedByBlocker = blockingLos === undefined
-            || !this._blocker?.entities.includes(blockingLos);
+
+        let blockedByBlocker = blockingLos !== undefined
+            && this._blocker?.entities.includes(blockingLos);
+
+        if (blockedByBlocker) {
+            // the line connecting the two centers is blocked by the blocker
+            // so now we have to double-check using lines that graze our hitbox
+            // do some math to figure out the start/end point of such lines
+
+            const { x: x0, y: y0 } = selfEnt.position;
+            const { x: x1, y: y1 } = threatEnt.position;
+
+            /*
+                for the nerds: consider the line L passing through (x0, y0) and (x1, y1)
+                now draw a line M perpendicular to M at (x0, y0)
+                this segment intersects the circle at two points which are approximations
+                of the points we want. this approximation gets better as the distance between
+                the two increases
+                https://www.desmos.com/calculator/r0eval26tb
+
+                you can math out how to get the exact points
+                https://www.desmos.com/calculator/srn11td9cq
+
+                but it's sorta overkill
+            */
+
+            const dx = x1 - x0;
+            const dy = y1 - y0;
+            const d = Math.sqrt(dx ** 2 + dy ** 2);
+            const r = selfEnt.sizeMod * GameConstants.player.radius;
+
+            const fx = r * dx / d;
+            const fy = r * dy / d;
+
+            const ptA = Vec.create(x0 + fy, y0 - fx);
+            const ptB = Vec.create(x0 - fy, y0 + fx);
+
+            // pick one arbitrarily
+            const traceA = traceLine(
+                grid,
+                ptA,
+                threatEnt.position,
+                losFilter,
+                selfEnt.layer,
+                Layers.Adjacent
+            )?.object;
+
+            blockedByBlocker = traceA !== undefined
+                && this._blocker?.entities.includes(traceA);
+
+            if (blockedByBlocker) {
+                // if that one is also registering as 'blocked', then check the third
+                const traceB = traceLine(
+                    grid,
+                    ptB,
+                    threatEnt.position,
+                    losFilter,
+                    selfEnt.layer,
+                    Layers.Adjacent
+                )?.object;
+
+                blockedByBlocker = traceB !== undefined
+                    && this._blocker?.entities.includes(traceB);
+
+                // if blockedByBlocker is still true, then we can be certain that the opponent has no way
+                // to see our hitbox; thus we veritably are blocked
+            }
+        }
 
         if (
-            notBlockedByBlocker
+            !blockedByBlocker
             || Geometry.distanceSquared(selfEnt.position, this._oppositionPath.getEndPosition()) > 9
         ) {
             this._oppositionPath.update(me);
@@ -216,7 +284,7 @@ export class HoldPosition extends Action<PlayerBot> {
             me.equipBestWeaponForThreat(threat);
         }
 
-        if (notBlockedByBlocker && me.isThreatFiringAtMe(threatEnt)) {
+        if (!blockedByBlocker && me.isThreatFiringAtMe(threatEnt)) {
             if (me.downtime.currentHandle?.isStarted()) {
                 me.downtime.currentHandle.cancel("Immediate danger");
             }
@@ -239,7 +307,7 @@ export class HoldPosition extends Action<PlayerBot> {
                     "Current blocker compromised"
                 );
             }
-        } else if (!notBlockedByBlocker) {
+        } else if (blockedByBlocker) {
             if (me.downtime.currentHandle === undefined) {
                 if (me.downtime.startNextHandle("Reached desired blocker").handle !== undefined) {
                     return this.Continue();
@@ -301,6 +369,11 @@ export class HoldPosition extends Action<PlayerBot> {
             let padded: Hitbox;
             switch (hitbox.type) {
                 case HitboxType.Circle: {
+                    if (hitbox.radius < 0.4 * pad) {
+                        // diameter of hitbox < 80% player size, reject because too small
+                        return true;
+                    }
+
                     padded = hitbox.clone();
                     padded.radius += pad;
                     break;
@@ -316,6 +389,13 @@ export class HoldPosition extends Action<PlayerBot> {
                     ASSERT(padded.type === HitboxType.Rect);
                     ASSERT(padded !== hitbox);
 
+                    const width = padded.min.x - padded.max.x;
+                    const height = padded.min.y - padded.max.y;
+                    if (width < 0.8 * pad || height < 0.8 * pad) {
+                        // width/height < 80% of player size, reject because too small
+                        return true;
+                    }
+
                     padded.min.x -= pad;
                     padded.min.y -= pad;
                     padded.max.x += pad;
@@ -324,7 +404,8 @@ export class HoldPosition extends Action<PlayerBot> {
                 }
             }
 
-            return grid.test(padded,
+            return grid.test(
+                padded,
                 object => object.hitbox !== undefined
                     && object.layer === selfEnt.layer
                     && !ignoreList.includes(object as WithHitbox<ObjectMapping>)
@@ -336,9 +417,10 @@ export class HoldPosition extends Action<PlayerBot> {
         const potentialBlockers = grid.intersectsHitbox(this._scanHitbox, selfEnt.layer).filter(o => o.hitbox !== undefined) as Array<WithHitbox<ObjectMapping>>;
         for (const obj of potentialBlockers) {
             if (
-                !(obj.isObstacle || obj.isTFBuilding) // not an obstacle
-                || !HoldPosition.blockerFilter(obj)   // doesn't block players
-                || doesHitLine(                       // we can't reach blocker
+                !(obj.isObstacle || obj.isTFBuilding)                         // not an obstacle
+                || !HoldPosition.blockerFilter(obj)                           // doesn't block players
+                || (obj.isObstacle && obj.definition.explosion !== undefined) // explodes
+                || doesHitLine(                                               // we can't reach blocker
                     grid,
                     selfEnt.position,
                     obj.position,
@@ -346,7 +428,7 @@ export class HoldPosition extends Action<PlayerBot> {
                     selfEnt.layer,
                     Layers.Equal
                 )
-                || checkPaddedArea(obj.hitbox, [obj]) // path around the obstacle is blocked
+                || checkPaddedArea(obj.hitbox, [obj])                         // path around the obstacle is blocked
             ) continue;
             const sqDist = Geometry.distanceSquared(obj.position, selfEnt.position);
 

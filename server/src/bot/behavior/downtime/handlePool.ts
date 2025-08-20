@@ -23,6 +23,13 @@ export abstract class HandlePool<T extends DowntimeActionType> {
     abstract firstAvailableHandle(): DowntimeActionHandle<T> | undefined;
 
     /**
+     * Get the first available handle satisfying a certain condition, or
+     * `undefined` if no such handle exists. Doesn't transfer ownership
+     * @param filter Function deciding whether to accept a handle or not
+     */
+    abstract firstAvailableHandleWhere(filter: (handle: DowntimeActionHandle<T>) => boolean): DowntimeActionHandle<T> | undefined;
+
+    /**
      * How many handles are currently available
      */
     abstract availableHandleCount(): number;
@@ -77,6 +84,16 @@ abstract class SingleHandlePool<T extends DowntimeActionType> extends HandlePool
 
     override firstAvailableHandle(): DowntimeActionHandle<T> | undefined {
         return this.handleDispatched ? undefined : this.handle;
+    }
+
+    override firstAvailableHandleWhere(filter: (handle: DowntimeActionHandle<T>) => boolean): DowntimeActionHandle<T> | undefined {
+        return (
+            !this.handleDispatched
+            && this.handle !== undefined
+            && filter(this.handle)
+        )
+            ? this.handle
+            : undefined;
     }
 
     override upkeep(): void {
@@ -186,13 +203,35 @@ abstract class ManyHandlePool<T extends DowntimeActionType> extends HandlePool<T
      */
     protected dispatched: DowntimeActionHandle<T> | undefined;
 
+    protected readonly comparator: (a: DowntimeActionHandle<T>, b: DowntimeActionHandle<T>) => number;
+    protected _unsorted = false;
+
     override availableHandleCount(): number { return this.handles.length; }
     override hasDispatchedHandle(): boolean { return this.dispatched !== undefined; }
 
-    constructor(actor: PlayerBot, type: T) {
+    override firstAvailableHandle(): DowntimeActionHandle<T> | undefined {
+        if (this._unsorted) {
+            this._unsorted = true;
+            this.handles.sort(this.comparator);
+        }
+
+        return this.handles[0];
+    }
+
+    override firstAvailableHandleWhere(filter: (handle: DowntimeActionHandle<T>) => boolean): DowntimeActionHandle<T> | undefined {
+        if (this._unsorted) {
+            this._unsorted = true;
+            this.handles.sort(this.comparator);
+        }
+
+        return this.handles.find(filter);
+    }
+
+    constructor(actor: PlayerBot, type: T, comparator: (a: DowntimeActionHandle<T>, b: DowntimeActionHandle<T>) => number) {
         super(actor, type);
         this.handles = [];
         this.dispatched = undefined;
+        this.comparator = comparator;
     }
 
     override upkeep(): void {
@@ -215,6 +254,7 @@ abstract class ManyHandlePool<T extends DowntimeActionType> extends HandlePool<T
 
     override update(): void {
         const newActions = this.getActions();
+        this._unsorted = true;
 
         if (newActions === undefined || newActions.length === 0) {
             const dispatched = this.dispatched;
@@ -818,12 +858,7 @@ export class AdrenHandler extends ItemHandler<DowntimeActionType.Adren> {
 
 export class ReloadHandler extends ManyHandlePool<DowntimeActionType.Reload> {
     constructor(actor: PlayerBot) {
-        super(actor, DowntimeActionType.Reload);
-    }
-
-    override firstAvailableHandle(): DowntimeActionHandle<DowntimeActionType.Reload> | undefined {
-        this.handles.sort((a, b) => b.action.loadedPerT - a.action.loadedPerT);
-        return this.handles[0];
+        super(actor, DowntimeActionType.Reload, (a, b) => b.action.loadedPerT - a.action.loadedPerT);
     }
 
     override getActions(): Array<DowntimeActionForType<DowntimeActionType.Reload>> | undefined {
@@ -1047,16 +1082,16 @@ export class ReloadHandler extends ManyHandlePool<DowntimeActionType.Reload> {
 
 export class ReviveHandler extends ManyHandlePool<DowntimeActionType.Revive> {
     constructor(actor: PlayerBot) {
-        super(actor, DowntimeActionType.Revive);
-    }
-
-    override firstAvailableHandle(): DowntimeActionHandle<DowntimeActionType.Revive> | undefined {
-        // this.handles.sort((a, b) => b.action.loadedPerT - a.action.loadedPerT);
-        return this.handles[0];
+        super(
+            actor, DowntimeActionType.Revive,
+            // TODO
+            (a, b) => a.action.target.id - b.action.target.id
+        );
     }
 
     override getActions(): Array<DowntimeActionForType<DowntimeActionType.Revive>> | undefined {
         // const ent = this.actor.player;
+        // TODO
         return [];
     }
 
