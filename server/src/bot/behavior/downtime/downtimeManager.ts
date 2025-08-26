@@ -144,7 +144,7 @@ export class DowntimeManager {
                     const oldName = this.currentHandle.getName();
                     this.invalidateDispatched(`Overridden by '${currentAction.constructor.name}'`);
                     this.currentHandle = this.handleFromAction(currentAction);
-                    this.currentHandle.onDispatched();
+                    this.currentHandle.overrideCurrent();
                     this.currentHandle.startTime = currentAction.startTime;
                     this.currentHandle.state = HandleState.Started;
 
@@ -159,7 +159,7 @@ export class DowntimeManager {
             if (currentAction !== undefined) {
                 // mismatch
                 this.currentHandle = this.handleFromAction(currentAction);
-                this.currentHandle.onDispatched();
+                this.currentHandle.overrideCurrent();
                 this.currentHandle.startTime = currentAction.startTime;
                 this.currentHandle.state = HandleState.Started;
 

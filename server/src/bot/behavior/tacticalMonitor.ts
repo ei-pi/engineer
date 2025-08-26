@@ -70,7 +70,7 @@ export class TacticalMonitor extends Action<PlayerBot> {
     }
 
     override onSuspend(interruptingAction?: Action<PlayerBot>): ActionResult<PlayerBot> {
-        this.actor.downtime.invalidateDispatched("interrupted");
+        this.actor.downtime.invalidateIfTerminated("interrupted");
         return this.Continue();
     }
 

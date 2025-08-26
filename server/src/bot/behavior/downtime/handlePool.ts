@@ -400,6 +400,10 @@ export abstract class DowntimeActionHandle<T extends DowntimeActionType = Downti
      */
     abstract onDispatched(): void;
     /**
+     * Dispatch this handle and override the pool's currently-dispatched handle (if any) with this one
+     */
+    abstract overrideCurrent(): void;
+    /**
      * Give this handle back so that it may be re-dispatched to someone else.
      * You should have already performed any relevant cleanup, this method will only reset
      * the handle to the {@link HandleState.Idle idle} state and unmark itself as dispatched
@@ -652,6 +656,16 @@ abstract class ItemHandler<T extends DowntimeActionType.Heal | DowntimeActionTyp
             ASSERT(!this.This.handleDispatched, "Pool already dispatched a handle");
             ASSERT(this.This.handle === this, `Pool's handle (${this.This.handle?.getDebugString()}) is not me (${this.getDebugString()})`);
 
+            this.This.handleDispatched = true;
+        }
+
+        override overrideCurrent(): void {
+            if (this.This.handle !== this) {
+                if (this.This.handleDispatched) {
+                    this.This.handle?.invalidate(`Overridden by ${this.getName()}`);
+                }
+                this.This.handle = this;
+            }
             this.This.handleDispatched = true;
         }
 
@@ -929,6 +943,13 @@ export class ReloadHandler extends ManyHandlePool<DowntimeActionType.Reload> {
             removeFrom(this.This.handles, this);
         }
 
+        override overrideCurrent(): void {
+            if (this.This.dispatched !== this) {
+                this.This.dispatched?.invalidate(`Overridden by ${this.getName()}`);
+                this.This.dispatched = this;
+            }
+        }
+
         override giveBack(): void {
             ASSERT(this.This.dispatched !== undefined, "Manager hasn't dispatched a handle");
 
@@ -1111,6 +1132,13 @@ export class ReviveHandler extends ManyHandlePool<DowntimeActionType.Revive> {
 
             this.This.dispatched = this;
             removeFrom(this.This.handles, this);
+        }
+
+        override overrideCurrent(): void {
+            if (this.This.dispatched !== this) {
+                this.This.dispatched?.invalidate(`Overridden by ${this.getName()}`);
+                this.This.dispatched = this;
+            }
         }
 
         override giveBack(): void {

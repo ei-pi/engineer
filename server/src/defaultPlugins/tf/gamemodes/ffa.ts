@@ -36,7 +36,7 @@ export function ffa(driver: TFDriver): void {
                 return;
             }
 
-            const count = 0 as number;
+            const count = 1 as number;
             for (let i = 0; i < count; ++i) {
                 const bot = new PlayerBot(
                     game,
