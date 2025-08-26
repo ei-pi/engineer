@@ -53,11 +53,12 @@ export abstract class Action {
 
     execute(): void {
         if (this.player.downed) return;
-        this.doExecute();
 
-        this.state = ActionState.Done;
         this.player.clearAction();
         this.player.setPartialDirty();
+
+        this.doExecute();
+        this.state = ActionState.Done;
     }
 
     abstract clone(): Action;

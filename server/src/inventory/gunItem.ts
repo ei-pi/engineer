@@ -449,7 +449,7 @@ export class GunItem extends InventoryItemBase.derive(DefinitionType.Gun) {
 
         if (
             definition.infiniteAmmo
-            || this.ammo >= (this.owner.hasPerk(PerkIds.ExtendedMags) ? definition.extendedCapacity ?? definition.capacity : definition.capacity)
+            || this.ammo >= this.currentMaxCapacity()
             || (!owner.inventory.items.hasItem(definition.ammoType) && !this.owner.hasPerk(PerkIds.InfiniteAmmo))
             || owner.tfIsHauling
             || owner.hasAction()
