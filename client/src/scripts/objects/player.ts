@@ -2644,21 +2644,18 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
                     }
                 } = weaponDef;
 
-                if (anim === AnimationType.LastShot) {
-                    this.playSound(
-                        `${idString}_fire_last`,
-                        {
-                            falloff: 0.5
-                        }
-                    );
-                } else {
-                    this.playSound(
-                        `${idString}_fire`,
-                        {
-                            falloff: 0.5
-                        }
-                    );
-                }
+                const sound = ({
+                    [AnimationType.GunFire]: `${idString}_fire`,
+                    [AnimationType.GunFireAlt]: `${idString}_fire_alt`,
+                    [AnimationType.LastShot]: `${idString}_fire_last`
+                })[anim];
+
+                this.playSound(
+                    sound,
+                    {
+                        falloff: 0.5
+                    }
+                );
 
                 const isAltFire = weaponDef.isDual
                     ? anim === AnimationType.GunFireAlt

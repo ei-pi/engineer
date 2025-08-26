@@ -68,7 +68,7 @@ export class GameSound {
         this.stereoFilter = new PixiSound.filters.StereoFilter(0);
 
         if (!PixiSound.sound.exists(id)) {
-            // console.warn(`Unknown sound with name ${id}`);
+            console.warn(`Unknown sound with name ${id}`);
             return;
         }
 

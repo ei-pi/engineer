@@ -379,6 +379,10 @@ export class TFDriver extends GamePlugin {
 
                     player.tfMetal -= TFConstants.shortCircuitNrgBallCost;
 
+                    player.disableInvulnerability();
+                    player.animation = AnimationType.GunFireAlt;
+                    player.setPartialDirty();
+
                     const proj = new TFScNrgBall(
                         player.game,
                         determineProjectileSpawn(item as GunItem, player),
@@ -447,6 +451,9 @@ export class TFDriver extends GamePlugin {
                             }
 
                             building.interact();
+                            player.disableInvulnerability();
+                            player.animation = AnimationType.GunFireAlt;
+                            player.setPartialDirty();
                             player.tfYoinkTarget = building.position;
                             break;
                         }
@@ -465,6 +472,7 @@ export class TFDriver extends GamePlugin {
                     }
 
                     player.cancelAction();
+                    player.disableInvulnerability();
                     player.tfChargingShot = true;
                     player.setDirty();
 

@@ -2910,7 +2910,7 @@ export const Guns = new InventoryItemDefinitions<GunDefinition>(([
         moveSpread: 14,
         casingParticles: [{
             position: Vec.create(4, 0.6),
-            ejectionDelay: 450
+            ejectionDelay: 300
         }],
         gasParticles: gasParticlePresets.shotgun,
         shotsPerReload: 1,
@@ -2953,7 +2953,7 @@ export const Guns = new InventoryItemDefinitions<GunDefinition>(([
         moveSpread: 22,
         casingParticles: [{
             position: Vec.create(4, 0.6),
-            ejectionDelay: 450
+            ejectionDelay: 300
         }],
         gasParticles: gasParticlePresets.shotgun,
         shotsPerReload: 1,
@@ -2999,7 +2999,7 @@ export const Guns = new InventoryItemDefinitions<GunDefinition>(([
         tfTeamSensitive: true,
         casingParticles: [{
             position: Vec.create(4, 0.6),
-            ejectionDelay: 450
+            ejectionDelay: 300
         }],
         gasParticles: gasParticlePresets.shotgun,
         shotsPerReload: 1,
@@ -3045,7 +3045,7 @@ export const Guns = new InventoryItemDefinitions<GunDefinition>(([
         moveSpread: 14,
         casingParticles: [{
             position: Vec.create(4, 0.6),
-            ejectionDelay: 450
+            ejectionDelay: 300
         }],
         gasParticles: gasParticlePresets.shotgun,
         shotsPerReload: 1,
