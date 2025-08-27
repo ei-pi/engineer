@@ -91,6 +91,11 @@ export class RetreatToCover extends Action<PlayerBot> {
         return this.Continue();
     }
 
+    override onSuspend(interruptingAction?: Action<PlayerBot>): ActionResult<PlayerBot> {
+        this._path.invalidate();
+        return super.onSuspend(interruptingAction);
+    }
+
     override update(): ActionResult<PlayerBot> {
         const me = this.actor;
         const ent = me.player;

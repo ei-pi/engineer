@@ -142,9 +142,9 @@ export class PathFollower extends Path {
         if (this._hindrance !== undefined) {
             // notify the bot that the hindrance is no longer applicable
             this._hinderedBot?.onPassedHindrance(this._hindrance, this);
-            this._hinderedBot = undefined;
             this._hindrance = undefined;
         }
+        this._hinderedBot = undefined;
     }
 
     /**
@@ -203,17 +203,17 @@ export class PathFollower extends Path {
         this._hinderedBot = bot;
         if (this._hindrance === undefined) {
             this._hindranceTimer.start(300);
-            this._hindrance = res.object;
+            this._hindrance = obj;
 
             // inform the bot that it's come into contact
             // with a potential hindrance
-            bot.onTouchedPotentialHindrance(res.object, this);
-        } else if (this._hindrance === res.object) {
+            bot.onTouchedPotentialHindrance(obj, this);
+        } else if (this._hindrance === obj) {
             // if we've been stuck on this thing for too long,
             // then clearly our logic isn't working
             // ask the bot what to do
             if (this._hindranceTimer.isElapsed()) {
-                bot.onHindered(res.object, this);
+                bot.onHindered(obj, this);
                 this._avoidTimer.invalidate();
                 return;
             }
@@ -221,6 +221,7 @@ export class PathFollower extends Path {
             // new hindrance, reset timer
             // FIXME what if we rapidly swap between two hindrances?
             this._hindrance = obj;
+            bot.onTouchedPotentialHindrance(obj, this);
             this._hindranceTimer.reset();
         }
 

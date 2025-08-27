@@ -38,6 +38,13 @@ export class BotAttack extends Action<PlayerBot> {
         return super.onEnd(nextAction);
     }
 
+    override onSuspend(interruptingAction?: Action<PlayerBot>): ActionResult<PlayerBot> {
+        this._path.invalidate();
+        this._chasePath.invalidate();
+        this._retreatPath.invalidate();
+        return super.onSuspend(interruptingAction);
+    }
+
     override update(): ActionResult<PlayerBot> {
         const me = this.actor;
         const ent = me.player;

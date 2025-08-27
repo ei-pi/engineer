@@ -72,6 +72,11 @@ export class HoldPosition extends Action<PlayerBot> {
         return super.onStart(priorAction);
     }
 
+    override onSuspend(interruptingAction?: Action<PlayerBot>): ActionResult<PlayerBot> {
+        this._oppositionPath.invalidate();
+        return super.onSuspend(interruptingAction);
+    }
+
     /**
      * @returns
      * - `true`: Blocker found

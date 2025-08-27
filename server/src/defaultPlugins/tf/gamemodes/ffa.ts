@@ -4,7 +4,7 @@ import { PacketType } from "@common/packets/packet";
 import { random } from "@common/utils/random";
 import { Vec } from "@common/utils/vector";
 import { MainAction } from "../../../bot/behavior/mainAction";
-import { PlayerBot } from "../../../bot/bot";
+import { Difficulty, PlayerBot } from "../../../bot/bot";
 import { BotBody } from "../../../bot/interfaces/botBody";
 import { createIntentionInterface } from "../../../bot/interfaces/botIntention";
 import { BotLocomotion } from "../../../bot/interfaces/botLocomotion";
@@ -51,6 +51,7 @@ export function ffa(driver: TFDriver): void {
                         vision: BotVision
                     }
                 );
+                bot.difficulty = Difficulty.Normal;
 
                 if (count === 1) {
                     setInterval(() => {
