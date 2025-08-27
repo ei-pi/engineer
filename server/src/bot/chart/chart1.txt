@@ -1,0 +1,45 @@
+┬│┐─└├┌┘↓
+
+raw logs:
+
+Start: MainAction (Starting action)
+Start: TacticalMonitor (Starting child action)
+Start: ScenarioMonitor (Starting child action)
+Start: SeekAndDestroy (Starting child action)
+SuspendFor: SeekAndDestroy stopped itself for BotAttack (Going after an enemy)
+SuspendFor: TacticalMonitor stopped itself for RetreatToCover (Retreating to use 'Gauze')
+ChangeTo: RetreatToCover -> HoldPosition (I'm now covered)
+Done: HoldPosition finished, continuing TacticalMonitor (Finished healing)
+SuspendFor: TacticalMonitor stopped itself for HoldPosition (Need to be defensive)
+ChangeTo: HoldPosition -> RetreatToCover (Current blocker compromised)
+
+diagram:
+
+MainAction
+│ │
+│ └─ TacticalMonitor
+│    │ │
+│    │ └─ ScenarioMonitor
+│    │    │ │
+│    │    │ └─ SeekAndDestroy
+│    │    │    │
+│    │    │    — — — — — — — — — — — Suspended
+│    │    │    └────┐
+│    │    │         BotAttack
+│    │    │         │
+│    — — — — — — — — — — — Suspended
+│    └─┐
+│      RetreatToCover
+│      ↓
+│      HoldPosition
+│    ┌─┘
+│    — — — — — — — — — — — Resumed
+│    │    │         │
+│    — — — — — — — — — — — Suspended
+│    └─┐
+│      HoldPosition
+│      ↓
+│      RetreatToCover
+│    ┌─┘
+│    — — — — — — — — — — — Resumed
+│    │              │

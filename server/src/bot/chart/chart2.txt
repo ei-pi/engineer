@@ -1,0 +1,85 @@
+┬│┐─└├┌┘↓
+
+raw logs:
+
+Start: MainAction (Starting action)
+Start: TacticalMonitor (Starting child action)
+Start: ScenarioMonitor (Starting child action)
+Start: SeekAndDestroy (Starting child action)
+SuspendFor: SeekAndDestroy stopped itself for BotAttack (Going after an enemy)
+SuspendFor: TacticalMonitor stopped itself for HoldPosition (Need to be defensive)
+ChangeTo: HoldPosition -> RetreatToCover (Current blocker compromised)
+Done: RetreatToCover finished, continuing TacticalMonitor (Couldn't find new cover after getting stuck)
+SuspendFor: TacticalMonitor stopped itself for RetreatToCover (Retreating…)
+Done: RetreatToCover finished, continuing TacticalMonitor (Been in cover long enough)
+SuspendFor: TacticalMonitor stopped itself for RetreatToCover (Retreating…)
+Done: RetreatToCover finished, continuing TacticalMonitor (Been in cover long enough)
+SuspendFor: TacticalMonitor stopped itself for RetreatToCover (Retreating…)
+Done: RetreatToCover finished, continuing TacticalMonitor (No cover available)
+ChangeTo: BotAttack -> MeleeAttack (Target too close for guns)
+SuspendFor: TacticalMonitor stopped itself for RetreatToCover (Retreating…)
+Done: RetreatToCover finished, continuing TacticalMonitor (No cover available)
+Done: MeleeAttack finished, continuing SeekAndDestroy (Aborting chase due to possibility of getting shot)
+SuspendFor: TacticalMonitor stopped itself for RetreatToCover (Retreating…)
+Done: RetreatToCover finished, continuing TacticalMonitor (No cover available)
+SuspendFor: SeekAndDestroy stopped itself for BotAttack (Going after an enemy)
+SuspendFor: TacticalMonitor stopped itself for RetreatToCover (Retreating…)
+Done: RetreatToCover finished, continuing TacticalMonitor (No cover available)
+
+diagram:
+
+MainAction
+│ │
+│ └─ TacticalMonitor
+│    │ │
+│    │ └─ ScenarioMonitor
+│    │    │ │
+│    │    │ └─ SeekAndDestroy
+│    │    │    │
+│    │    │    — — — — — — — — — — — Suspended
+│    │    │    └─┐
+│    │    │      BotAttack
+│    │    │      │
+│    — — — — — — — — — — — Suspended
+│    └─┐
+│      HoldPosition
+│      ↓
+│      RetreatToCover
+│    ┌─┘
+│    — — — — — — — — — — — Resumed
+│    │    │      │
+│    — — — — — — — — — — — Suspended
+│    └─┐
+│      RetreatToCover
+│    ┌─┘
+│    — — — — — — — — — — — Resumed
+│    │    │      │
+│    — — — — — — — — — — — Suspended
+│    └─┐
+│      RetreatToCover
+│    ┌─┘
+│    — — — — — — — — — — — Resumed
+│    │    │      │
+│    — — — — — — — — — — — Suspended
+│    └─┐
+│      RetreatToCover
+│    ┌─┘
+│    — — — — — — — — — — — Resumed
+│    │    │      ↓
+│    │    │      MeleeAttack
+│    │    │      │
+│    — — — — — — — — — — — Suspended
+│    └─┐
+│      RetreatToCover
+│    ┌─┘
+│    — — — — — — — — — — — Resumed
+│    │    │      │
+│    │    │    ┌─┘
+│    │    │    — — — — — — — — — — — Resumed
+│    │    │    │
+│    — — — — — — — — — — — Suspended
+│    └─┐
+│      RetreatToCover
+│    ┌─┘
+│    — — — — — — — — — — — Resumed
+│    │    │    │

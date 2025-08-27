@@ -1,0 +1,78 @@
+┬│┐─└├┌┘↓
+
+raw logs:
+
+Start: MainAction (Starting action)
+Start: TacticalMonitor (Starting child action)
+Start: ScenarioMonitor (Starting child action)
+Start: SeekAndDestroy (Starting child action)
+SuspendFor: SeekAndDestroy stopped itself for BotAttack (Going after an enemy)
+SuspendFor: TacticalMonitor stopped itself for RetreatToCover (Retreating to use 'Gauze')
+ChangeTo: RetreatToCover -> HoldPosition (I'm now covered)
+ChangeTo: HoldPosition -> RetreatToCover (Current blocker compromised)
+ChangeTo: RetreatToCover -> HoldPosition (I'm now covered)
+Done: HoldPosition finished, continuing TacticalMonitor (Finished healing)
+SuspendFor: TacticalMonitor stopped itself for RetreatToCover (Retreating to use 'Gauze')
+ChangeTo: RetreatToCover -> HoldPosition (I'm now covered)
+Done: HoldPosition finished, continuing TacticalMonitor (Finished healing)
+SuspendFor: TacticalMonitor stopped itself for RetreatToCover (Retreating to use 'Gauze')
+ChangeTo: RetreatToCover -> HoldPosition (I'm now covered)
+Done: HoldPosition finished, continuing TacticalMonitor (No need to be defensive anymore)
+SuspendFor: TacticalMonitor stopped itself for RetreatToCover (Retreating to use 'Gauze')
+ChangeTo: RetreatToCover -> HoldPosition (I'm now covered)
+Done: HoldPosition finished, continuing TacticalMonitor (Finished healing)
+SuspendFor: TacticalMonitor stopped itself for RetreatToCover (All our guns are empty! Retreating to cover to reload)
+Done: RetreatToCover finished, continuing TacticalMonitor (Been in cover long enough)
+SuspendFor: TacticalMonitor stopped itself for RetreatToCover (All our guns are empty! Retreating to cover to reload)
+
+diagram:
+
+MainAction
+│ │
+│ └─ TacticalMonitor
+│    │ │
+│    │ └─ ScenarioMonitor
+│    │    │ │
+│    │    │ └─ SeekAndDestroy
+│    │    │    │
+│    │    │    — — — — — — — — — — — Suspended
+│    │    │    └─┐
+│    │    │      BotAttack
+│    │    │      │
+│    — — — — — — — — — — — Suspended
+│    └─┐
+│      RetreatToCover
+│      ↓
+│      HoldPosition
+│      ↓
+│      RetreatToCover
+│      ↓
+│      HoldPosition
+│    ┌─┘
+│    — — — — — — — — — — — Resumed
+│    │    │      │
+│    — — — — — — — — — — — Suspended
+│    └─┐
+│      RetreatToCover
+│      ↓
+│      HoldPosition
+│    ┌─┘
+│    — — — — — — — — — — — Resumed
+│    │    │      │
+│    — — — — — — — — — — — Suspended
+│    └─┐
+│      RetreatToCover
+│      ↓
+│      HoldPosition
+│    ┌─┘
+│    — — — — — — — — — — — Resumed
+│    │    │      │
+│    — — — — — — — — — — — Suspended
+│    └─┐
+│      RetreatToCover
+│    ┌─┘
+│    — — — — — — — — — — — Resumed
+│    │    │      │
+│    — — — — — — — — — — — Suspended
+│    └─┐
+│      RetreatToCover
