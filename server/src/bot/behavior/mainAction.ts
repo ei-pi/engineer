@@ -127,8 +127,6 @@ export class MainAction extends Action<PlayerBot> {
             this._losTimer.invalidate();
         }
 
-        // console.log(me.downtime.currentHandle?.getDebugString());
-
         this.fireWeaponAtEnemy(me);
         this.dodge(me);
 
@@ -204,7 +202,11 @@ export class MainAction extends Action<PlayerBot> {
         const isCheater = me.isCheating;
 
         if (!me.isLosClearToTarget(threatEnt)) {
-            this._losTimer.reset();
+            if (this._losTimer.hasStarted()) {
+                this._losTimer.reset();
+            } else {
+                this._losTimer.start(vision.getTriggerReactionTime());
+            }
             return;
         }
 
@@ -249,8 +251,9 @@ export class MainAction extends Action<PlayerBot> {
                 && threatRange < me.getMaxRangeForWeapon()
                 && me.isLosClearToTarget(threatEnt)
             ) {
+                const triggerTime = vision.getTriggerReactionTime();
                 if (!this._losTimer.hasStarted()) {
-                    this._losTimer.start(vision.getTriggerReactionTime());
+                    this._losTimer.start(triggerTime);
                 }
             } else {
                 this._losTimer.invalidate();
