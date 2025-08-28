@@ -1275,12 +1275,8 @@ const maps = {
             map.generateBuilding(targetBuildingIdString, Vec.create(this.width / 2, this.height / 2), 0);
 
             const buildings = {
-                red_house: ~~Math.random(),
-                blue_house: ~~Math.random(),
-                green_house: ~~Math.random(),
-                red_house_v2: ~~Math.random(),
-                mobile_home: ~~(Math.random() * 5) + 3,
-                porta_potty: ~~(Math.random() * 5) + 3,
+                mobile_home: random(3, 8),
+                porta_potty: random(3, 8),
                 warehouse: 1,
                 container_3: 1,
                 container_4: 1,

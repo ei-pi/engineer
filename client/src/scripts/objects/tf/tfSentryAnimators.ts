@@ -478,7 +478,7 @@ export class TFSentryConstructor extends TFSentryUpgradeAnimator {
 
         if (interp < 0.727) {
             const frameInterp = Numeric.remap(interp, 0.689, 0.727, 0, 1);
-            const frame = ~~Numeric.lerp(4, 8, frameInterp);
+            const frame = Numeric.lerp(4, 8, frameInterp) | 0;
             if (frame !== 4) {
                 this.body
                     .setFrame(this.withMiniTeam(`tf_sentry_ua_0_body_${frame}`));
@@ -522,7 +522,7 @@ export class TFSentryConstructor extends TFSentryUpgradeAnimator {
 
         if (interp < 0.759) {
             const frameInterp = Numeric.remap(interp, 0.747, 0.759, 0, 1);
-            const frame = ~~Numeric.lerp(9, 11, frameInterp);
+            const frame = Numeric.lerp(9, 11, frameInterp) | 0;
 
             if (frame !== 9) {
                 this.body
@@ -865,7 +865,7 @@ export class TFSentrySingleToGatlingAdapter extends TFSentryUpgradeAnimator {
                 this.cap.position.x = EaseFunctions.circOut(capInterp) * -160;
                 this.cap
                     .setFrame(
-                        this.withTeamName(`tf_sentry_ua_cap_${~~(EaseFunctions.cubicOut(capInterp) * (1.5 * sgCapFrameCount + 1)) % sgCapFrameCount}`)
+                        this.withTeamName(`tf_sentry_ua_cap_${((EaseFunctions.cubicOut(capInterp) * (1.5 * sgCapFrameCount + 1)) | 0) % sgCapFrameCount}`)
                     )
                     .setScale(
                         Numeric.lerp(1, 0.8, EaseFunctions.circOut(capInterp))
@@ -885,7 +885,7 @@ export class TFSentrySingleToGatlingAdapter extends TFSentryUpgradeAnimator {
                 }
 
                 if (interp < 0.5) {
-                    const frameIndex = ~~Numeric.remap(interp, 0.35, 0.5, 0, sgWiringPivots.length);
+                    const frameIndex = Numeric.remap(interp, 0.35, 0.5, 0, sgWiringPivots.length) | 0;
                     this.wiring
                         .setFrame(`tf_sentry_ua_wires_1_${frameIndex}`)
                         .setPivot(sgWiringPivots[frameIndex]);
@@ -917,7 +917,7 @@ export class TFSentrySingleToGatlingAdapter extends TFSentryUpgradeAnimator {
                 this.housingLhs.pivot.x = this.housingRhs.pivot.x = targetX;
                 this.housingLhs.pivot.y = this.housingRhs.pivot.y = targetY;
 
-                const frame = `tf_sentry_ua_housing_half_1_${~~(splitInterp * sgHousingFrames)}`;
+                const frame = `tf_sentry_ua_housing_half_1_${(splitInterp * sgHousingFrames) | 0}`;
                 this.housingLhs.setFrame(frame);
                 this.housingRhs.setFrame(frame);
             } else if (this._finishSplit) {
@@ -999,7 +999,7 @@ export class TFSentrySingleToGatlingAdapter extends TFSentryUpgradeAnimator {
                     this.bottomBelt.visible = true;
                 }
 
-                const frameIndex = ~~Numeric.remap(interp, 0.8, 0.95, 0, sgBottomBeltXPivots.length);
+                const frameIndex = Numeric.remap(interp, 0.8, 0.95, 0, sgBottomBeltXPivots.length) | 0;
                 this.bottomBelt.setFrame(`tf_sentry_ua_belt_1_${frameIndex}`);
                 this.bottomBelt.pivot.x = sgBottomBeltXPivots[frameIndex];
             } else {

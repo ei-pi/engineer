@@ -863,7 +863,7 @@ export class TFSentryRocketAdapter extends TFSentryGatlingAdapter {
             duration,
             onUpdate: () => {
                 const i = (Date.now() - start) / duration;
-                const interp = ~~Numeric.remap(i, 0.1, 1, 0, reloadFrames);
+                const interp = Numeric.remap(i, 0.1, 1, 0, reloadFrames) | 0;
 
                 if (i < 0.1) {
                     this.rocketLauncher.x = refX - 20 * (1 - ((i / 0.05) - 1) ** 2);
