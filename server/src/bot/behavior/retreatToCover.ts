@@ -19,7 +19,7 @@ import { QueryResult } from "../contextQuery";
 import { default_cover_wait_time } from "../debugControl";
 import type { BotVision } from "../interfaces/botVision";
 import { CountdownTimer } from "../util/countdownTimer";
-import { DthRetryResult } from "./downtime/handlePool";
+import { DthRetryResult } from "../util/downtime/handlePool";
 import { HoldPosition } from "./holdPosition";
 
 export class RetreatToCover extends Action<PlayerBot> {

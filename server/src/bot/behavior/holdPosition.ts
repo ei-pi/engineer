@@ -18,7 +18,7 @@ import { Difficulty, type PlayerBot } from "../bot";
 import { QueryResult } from "../contextQuery";
 import type { GameplayEntity } from "../knownEntity";
 import { CountdownTimer } from "../util/countdownTimer";
-import { DthRetryResult } from "./downtime/handlePool";
+import { DthRetryResult } from "../util/downtime/handlePool";
 import { MeleeAttack } from "./meleeAttack";
 import { RetreatToCover } from "./retreatToCover";
 

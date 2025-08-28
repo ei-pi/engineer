@@ -480,6 +480,10 @@ export class DowntimeManager {
         // @ts-expect-error destructor
         this.reloadHandler = undefined;
 
+        this.reviveHandler.destroy();
+        // @ts-expect-error destructor
+        this.reviveHandler = undefined;
+
         this.currentHandle = undefined;
     }
 }

@@ -11,8 +11,8 @@ import { Difficulty, PlayerBot } from "../bot";
 import { QueryResult } from "../contextQuery";
 import { LookAtPriorityType } from "../interfaces/botBody";
 import { CountdownTimer } from "../util/countdownTimer";
-import { DowntimeActionType } from "./downtime/downtimeManager";
-import { DthRetryResult } from "./downtime/handlePool";
+import { DowntimeActionType } from "../util/downtime/downtimeManager";
+import { DthRetryResult } from "../util/downtime/handlePool";
 import { MeleeAttack } from "./meleeAttack";
 
 export class BotAttack extends Action<PlayerBot> {

@@ -28,7 +28,6 @@ import type { Loot } from "../objects/loot";
 import { Player } from "../objects/player";
 import { type TFBuildingForType, TFBuilding } from "../objects/tfBuilding";
 import type { Team } from "../team";
-import { DowntimeManager } from "./behavior/downtime/downtimeManager";
 import { BotComponent } from "./botInterface";
 import type { BotManager } from "./botManager";
 import type { BotSquad } from "./botSquad";
@@ -42,6 +41,7 @@ import type { GameplayEntity, KnownEntity } from "./knownEntity";
 import { type ExtendedPlayerInput, ExtendedInputWrapper, InputButtons, isExtendedPlayerInput, isSimplePlayerInput } from "./playerInput";
 import { CountdownTimer } from "./util/countdownTimer";
 import { IntervalTimer } from "./util/intervalTimer";
+import { DowntimeManager } from "./util/downtime/downtimeManager";
 
 export type BotInterfaceSpecifier<
     Locomotion extends BotLocomotion,
@@ -1620,6 +1620,8 @@ export class PlayerBot<
         // @ts-expect-error destructor
         this._rightButton = undefined;
         this._currentPath = undefined;
+
+        this.downtime.destroy();
         // @ts-expect-error destructor
         this.downtime = undefined;
         for (const notice of this._delayedNotices) {
