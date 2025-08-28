@@ -657,7 +657,7 @@ export class Path {
             this._path.push(segment);
             ++this._segmentCount;
         }
-        ASSERT(this._segmentCount === this._path.length);
+        ASSERT(this._segmentCount === this._path.length, `Path#computeToPos: segmentCount ≠ path length (${this._segmentCount} ≠ ${this._path.length})`);
 
         if (!this.computePathDetails(bot, start)) {
             this.invalidate();
@@ -960,7 +960,7 @@ export class Path {
      */
     protected computePathDetails(bot: PlayerBot, start: Vector): boolean {
         if (this._segmentCount <= 0) return false;
-        ASSERT(this._segmentCount === this._path.length);
+        ASSERT(this._segmentCount === this._path.length, `Path#computePathDetails: segmentCount ≠ path length (${this._segmentCount} ≠ ${this._path.length})`);
 
         const fst = this._path[0];
 
@@ -1020,7 +1020,7 @@ export class Path {
                 }
                 this._segmentCount -= toRemove.length;
 
-                ASSERT(this._segmentCount === this._path.length);
+                ASSERT(this._segmentCount === this._path.length, `Path#optimize: segmentCount ≠ path length (${this._segmentCount} ≠ ${this._path.length})`);
             }
 
             ++anchor;
@@ -1032,7 +1032,7 @@ export class Path {
      */
     protected postProcess(): void {
         this._ageTimer.start();
-        ASSERT(this._segmentCount === this._path.length);
+        ASSERT(this._segmentCount === this._path.length, `Path#postProcess: segmentCount ≠ path length (${this._segmentCount} ≠ ${this._path.length})`);
 
         const segCnt = this._segmentCount;
         if (segCnt === 0) {
@@ -1092,12 +1092,12 @@ export class Path {
     protected findNextOccludedNode(bot: PlayerBot, anchorIdx: number): number {
         const move = bot.getLocomotionInterface();
         const anchor = this._path[anchorIdx];
-        ASSERT(anchor !== undefined);
+        ASSERT(anchor !== undefined, `Path#findNextOccludedNode: Bad index '${anchorIdx}' (path length: ${this._path.length})`);
         const anchorIsWater = anchor.area.isWater;
 
         for (let i = anchorIdx + 1; i < this._segmentCount; ++i) {
             const to = this._path[i];
-            ASSERT(to !== undefined);
+            ASSERT(to !== undefined, `Path#findNextOccludedNode: While following path, met bad index '${i}' (path length: ${this._path.length})`);
             // don't optimize through 'water boundaries'
             if (to.area.isWater !== anchorIsWater) return i;
 

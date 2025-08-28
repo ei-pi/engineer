@@ -162,7 +162,7 @@ export class NavMesh {
         const cellSize = this.cellSize;
 
         if (cellSize !== this._generatedGridCellSize) {
-            ASSERT(cellSize > 0);
+            ASSERT(cellSize > 0, `Cell size is smaller or equal to 0 (${cellSize})`);
             const { width, height } = this.map;
             let cols = (width / cellSize) | 0;
             let rows = (height / cellSize) | 0;
@@ -177,8 +177,8 @@ export class NavMesh {
                 ++rows;
             }
 
-            ASSERT(cols > 0);
-            ASSERT(rows > 0);
+            ASSERT(cols > 0, `Navmesh grid generated a bad number of columns (${cols})`);
+            ASSERT(rows > 0, `Navmesh grid generated a bad number of rows (${rows})`);
 
             this._rows = rows;
             this._cols = cols;
@@ -1151,7 +1151,7 @@ export class NavMesh {
     }
 
     getClosestNavArea(position: Vector): NavArea | undefined {
-        ASSERT(this._initialized);
+        ASSERT(this._initialized, "Called NavMesh#getClosestNavArea on an uninitialized navmesh");
 
         const gridX = this.worldToGridX(position.x);
         const gridY = this.worldToGridY(position.y);

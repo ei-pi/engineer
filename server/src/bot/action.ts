@@ -3,6 +3,7 @@ import type { Vector } from "@common/utils/vector";
 import { ASSERT } from "@nav/debug";
 import type { NavArea } from "@nav/navArea";
 import type { MoveToFailureReason, Path } from "@nav/path/path";
+import { styleText } from "util";
 import type { InventoryItem } from "../inventory/inventory";
 import type { GameObject } from "../objects/gameObject";
 import type { Loot } from "../objects/loot";
@@ -14,7 +15,6 @@ import { Defenses, isContextQuery, QueryResult } from "./contextQuery";
 import { nb_debug_behavior } from "./debugControl";
 import { BotEventPropagator, type EventPropagator, type PlayerDamageEvent, type PlayerDeathEvent } from "./interfaces/botEventPropagator";
 import type { GameplayEntity, KnownEntity } from "./knownEntity";
-import { styleText } from "util";
 
 /* eslint-disable @typescript-eslint/prefer-return-this-type */
 // why is eslint trigger-happy about this rule
@@ -537,13 +537,18 @@ type TransitionNames = {
         : never
 }[keyof Action<unknown>];
 
-ASSERT(Object.getPrototypeOf(Action.prototype) === BotEventPropagator.prototype);
+ASSERT(Object.getPrototypeOf(Action.prototype) === BotEventPropagator.prototype, "Action does not directly extend BotEventPropagator");
 
 const makeEventDelegator = <K extends EventNames>(eventName: K) => {
     // holy fuck :3
     const transitionName = eventName.replace("on", "invoke") as TransitionNames;
 
-    ASSERT(transitionName in Action.prototype && typeof Action.prototype[transitionName] === "function");
+    ASSERT(
+        transitionName in Action.prototype && typeof Action.prototype[transitionName] === "function",
+        transitionName in Action.prototype
+            ? `Action.prototype.${transitionName} is '${typeof Action.prototype[transitionName]}' (expected 'function)`
+            : `Action.prototype does not have property '${transitionName}' (expected from transforming '${eventName}')`
+    );
 
     return function<Actor>(this: Action<Actor>, ...args: Parameters<Action<Actor>[K]>): void {
         if (!this.isStarted) return;

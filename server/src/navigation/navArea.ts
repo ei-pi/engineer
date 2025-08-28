@@ -129,9 +129,13 @@ export class NavArea {
     isClosed(): boolean { return this._marker === NavArea._masterMarker && this._openMarker !== NavArea._masterMarker; }
 
     static popHeadFromList(list: Deque<NavArea>): NavArea {
-        ASSERT(list.head !== undefined && list.tail !== undefined);
-
         const head = list.head;
+
+        const hasHead = head !== undefined;
+        const hasTail = list.tail !== undefined;
+
+        ASSERT(hasHead === hasTail, "Corruption: list head's nullness doesn't match list tail's");
+        ASSERT(hasHead && hasTail, "Asked to pop the head of an empty list");
 
         if (head.prev !== undefined) {
             head.prev.next = head.next;
@@ -163,15 +167,15 @@ export class NavArea {
         self.prev = undefined;
         self.next = undefined;
 
-        ASSERT(list.head?.prev === undefined);
-        ASSERT(list.tail?.next === undefined);
+        ASSERT(list.head?.prev === undefined, "Corruption: List's head has a 'prev' node");
+        ASSERT(list.tail?.next === undefined, "Corruption: List's tail has a 'next' node");
 
         if (list.head === undefined) {
             list.head = list.tail = self;
             return;
         }
 
-        ASSERT(list.tail !== undefined);
+        ASSERT(list.tail !== undefined, "Corruption: List has non-null head, but null tail");
 
         // insert self in ascending cost order
         let node: DoublyLinkedList<NavArea> | undefined;
@@ -212,14 +216,14 @@ export class NavArea {
         const self = this._selfNode;
 
         // only makes sense to update if we're already on the list
-        ASSERT(this.isOpen());
+        ASSERT(this.isOpen(), `Cannot update a node which isn't open (${this._openMarker} ≠ ${NavArea._masterMarker})`);
 
         if (list.head === undefined) {
             list.head = list.tail = self;
             return;
         }
 
-        ASSERT(list.tail !== undefined);
+        ASSERT(list.tail !== undefined, "Corruption: List has non-null head but null tail");
 
         // we're alone… already sorted :3
         if (list.head === list.tail) return;
@@ -443,7 +447,7 @@ export class NavArea {
     }
 
     removeBlocker(who: Obstacle): void {
-        ASSERT(this.blockedBy !== undefined);
+        ASSERT(this.blockedBy !== undefined, `removeBlocker called (id: ${who.id}, '${who.definition.name}'), but this area wasn't blocked by anything`);
 
         this.blockedBy.delete(who);
         const unblock = this.blockedBy.size === 0;
@@ -452,8 +456,8 @@ export class NavArea {
         const nw = this.nodes[NavCornerType.NorthWest];
         const se = this.nodes[NavCornerType.SouthEast];
 
-        ASSERT(nw !== undefined);
-        ASSERT(se !== undefined);
+        ASSERT(nw !== undefined, "Navarea's north-west node is 'undefined'");
+        ASSERT(se !== undefined, "Navarea's south-east node is 'undefined'");
 
         const rightGridX = se.gridPos.x;
         const bottomGridY = se.gridPos.y;
@@ -465,11 +469,20 @@ export class NavArea {
             for (let y = nw.gridPos.y; y <= bottomGridY; ++y) {
                 const node = col[y];
 
-                ASSERT(node !== undefined);
-                ASSERT(node.blockedBy !== undefined);
+                ASSERT(
+                    node !== undefined,
+                    `removeBlocker (id: ${who.id}, '${who.definition.name}'): Found 'undefined' node while traversing this area`
+                );
+                ASSERT(
+                    node.blockedBy !== undefined,
+                    `removeBlocker (id: ${who.id}, '${who.definition.name}'): Found unblocked node while traversing this area`
+                );
                 node.blockedBy.delete(who);
 
-                ASSERT(node.blockedBy.size === this.blockedBy.size);
+                ASSERT(
+                    node.blockedBy.size === this.blockedBy.size,
+                    `removeBlocker (id: ${who.id}, '${who.definition.name}'): Blocked set mismatch between node & area (${node.blockedBy.size} ≠ ${this.blockedBy.size})`
+                );
                 if (unblock) {
                     node.blockedBy = undefined;
                     node.isBlocked = false;
@@ -577,7 +590,7 @@ export class NavArea {
      * @returns New vector object describing the coordinate
      */
     getCorner(corner: NavCornerType): Vector {
-        ASSERT(corner !== NavCornerType.NumCorners);
+        ASSERT(corner !== NavCornerType.NumCorners, "getCorner: invalid corner type 'NavCornerType.NumCorners'");
 
         switch (corner) {
             case NavCornerType.NorthWest: {
@@ -622,10 +635,10 @@ export class NavArea {
      * @param adjArea The adjacent area that has been merged
      */
     finishMerge(adjArea: NavArea, timingHelper?: TimingHelper): void {
-        ASSERT(this.nodes[NavCornerType.NorthWest] !== undefined);
-        ASSERT(this.nodes[NavCornerType.NorthEast] !== undefined);
-        ASSERT(this.nodes[NavCornerType.SouthEast] !== undefined);
-        ASSERT(this.nodes[NavCornerType.SouthWest] !== undefined);
+        ASSERT(this.nodes[NavCornerType.NorthWest] !== undefined, "finishMerge: north-west corner is 'undefined'");
+        ASSERT(this.nodes[NavCornerType.NorthEast] !== undefined, "finishMerge: north-east corner is 'undefined'");
+        ASSERT(this.nodes[NavCornerType.SouthEast] !== undefined, "finishMerge: south-east corner is 'undefined'");
+        ASSERT(this.nodes[NavCornerType.SouthWest] !== undefined, "finishMerge: south-west corner is 'undefined'");
 
         this._nwCorner = this.nodes[NavCornerType.NorthWest].position;
         this._seCorner = Vec.addInPlace(Vec.create(this.navMesh.cellSize, this.navMesh.cellSize), this.nodes[NavCornerType.SouthEast].position);
@@ -663,8 +676,8 @@ export class NavArea {
         const nw = this.nodes[NavCornerType.NorthWest];
         const se = this.nodes[NavCornerType.SouthEast];
 
-        ASSERT(nw !== undefined);
-        ASSERT(se !== undefined);
+        ASSERT(nw !== undefined, "assignNodes: Navarea's north-west node is 'undefined'");
+        ASSERT(se !== undefined, "assignNodes: Navarea's south-east node is 'undefined'");
 
         const rightGridX = se.gridPos.x;
         const bottomGridY = se.gridPos.y;
@@ -676,7 +689,7 @@ export class NavArea {
             for (let y = nw.gridPos.y; y <= bottomGridY; ++y) {
                 const node = col[y];
 
-                ASSERT(node !== undefined);
+                ASSERT(node !== undefined, `assignNodes: found 'undefined' node while traversing area (id: ${area.id}, assigned from ${this.id})`);
                 node.area = area;
             }
         }
@@ -697,7 +710,7 @@ export class NavArea {
                 const connect = connections[i];
 
                 if (connect.area !== adjArea && connect.area !== this) {
-                    ASSERT(!connect.area.destroyed);
+                    ASSERT(!connect.area.destroyed, "mergeAdjacentConnections: found destroyed area in outgoing connection");
                     this.connectTo(connect.area, dir);
                 }
             }
@@ -712,7 +725,7 @@ export class NavArea {
                 const area: NavArea = con.area;
                 if (area === this) continue;
 
-                ASSERT(!area.destroyed);
+                ASSERT(!area.destroyed, "mergeAdjacentConnections: found destroyed area in incoming connection");
                 area.disconnect(adjArea);
                 area.disconnect(this);
                 area.connectTo(this, opp);
@@ -902,7 +915,7 @@ export class NavArea {
     }
 
     isEdge(dir: NavDirType): boolean {
-        ASSERT(dir !== NavDirType.NumDirections);
+        ASSERT(dir !== NavDirType.NumDirections, "isEdge: invalid direction 'NavDirType.NumDirections'");
 
         for (const con of this.connect[dir]) {
             if (con.area.isConnected(this, oppositeDirection(dir))) {

@@ -141,14 +141,6 @@ export function navAreaBuildPath(
     while (list.tail !== undefined) {
         const area = NavArea.popHeadFromList(list);
 
-        // bots often get themselves into blocked areas; without this,
-        // they're unable to leave them. this is a temporary mesure until
-        // I make the real system for obstacle navigation
-        //  vvvvvvvvvvvvvvvvvv
-        // if (area !== startArea && area.isBlocked && !ignoreBlockers) {
-        //     continue;
-        // }
-
         if (
             area === goalArea
             || (
@@ -188,7 +180,7 @@ export function navAreaBuildPath(
             const length = con.length;
             ++searchIdx;
 
-            ASSERT(newArea !== undefined);
+            ASSERT(newArea !== undefined, "A-star: NavConnect had 'undefined' area");
             if (newArea === area.getParent()) {
                 continue;
             }
@@ -197,10 +189,6 @@ export function navAreaBuildPath(
                 // damn you messed up somewhere
                 continue;
             }
-            // if (newArea.isBlocked && !ignoreBlockers) {
-            //     continue;
-            // }
-
             let newCostSoFar = costFunc(newArea, area, length);
             if (Number.isNaN(newCostSoFar) || !Number.isFinite(newCostSoFar)) {
                 // bruh
@@ -217,7 +205,7 @@ export function navAreaBuildPath(
 
             // make sure the cost function isn't trolling us
             // A -> B -> C should always cost at least as much as A -> B
-            ASSERT(newCostSoFar >= area.costSoFar);
+            ASSERT(newCostSoFar >= area.costSoFar, `A-star: non-transitive cost (${newCostSoFar} < ${area.costSoFar})`);
 
             // okay, now that we're not being trolled, make sure that the very
             // action of "moving to a new nav area" incurs a cost.

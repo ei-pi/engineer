@@ -460,8 +460,8 @@ export function traceRectOrtho<
 ): RaycastResponse<WithHitbox<Mapping>> | null {
     filter = toTraceFilterFn(filter);
 
-    ASSERT(len > 0 && Number.isFinite(len));
-    ASSERT(dir !== NavDirType.NumDirections);
+    ASSERT(len > 0 && Number.isFinite(len), `Invalid length ${len}`);
+    ASSERT(dir !== NavDirType.NumDirections, "Invalid direction 'NavDirType.NumDirections'");
 
     min = Vec.add(min, start);
     max = Vec.add(max, start);

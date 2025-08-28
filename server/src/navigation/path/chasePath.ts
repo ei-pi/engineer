@@ -139,18 +139,18 @@ export class ChasePath extends PathFollower {
         cost?: PathCost,
         predictedSubjectPos?: Vector
     ): void {
-        ASSERT(cost !== undefined);
+        ASSERT(cost !== undefined, "Cannot refresh a ChasePath with an 'undefined' cost function");
 
         if (subject === undefined) {
             if (nb_debug_path) {
-                Logger.log(`${this.navMesh.map.game.now} Bot #${bot.botId}: ChasePath::refreshPath failed: No subject.`);
+                Logger.log(`${this.navMesh.map.game.now} Bot #${bot.botId}: ChasePath#refreshPath failed: No subject.`);
             }
             return;
         }
 
         if (this._failTimer.hasStarted() && !this._failTimer.isElapsed()) {
             if (nb_debug_path) {
-                Logger.log(`${this.navMesh.map.game.now} Bot #${bot.botId}: ChasePath::refreshPath failed: Fail timer not elapsed.`);
+                Logger.log(`${this.navMesh.map.game.now} Bot #${bot.botId}: ChasePath#refreshPath failed: Fail timer not elapsed.`);
             }
 
             return;
@@ -263,8 +263,8 @@ export class DirectChasePath extends ChasePath {
         cost?: PathCost,
         predictedSubjectPos?: Vector
     ): void {
-        ASSERT(predictedSubjectPos === undefined);
-        ASSERT(subject !== undefined);
+        ASSERT(predictedSubjectPos === undefined, "DirectChasePath#update: 'predictedSubjectPos' isn't 'undefined'");
+        ASSERT(subject !== undefined, "DirectChasePath#update: 'subject' is 'undefined'");
 
         const [pathClear, predictedPos] = this.tryDirectChase(bot, subject);
 

@@ -845,11 +845,15 @@ export class PlayerBot<
      * inventory
      */
     switchTo(target: number | InventoryItem): void {
-        ASSERT(typeof target === "number" || this.player.inventory.weapons.includes(target));
+        const isSlotIdx = typeof target === "number";
+        ASSERT(
+            isSlotIdx || this.player.inventory.weapons.includes(target),
+            `switchTo: ${this.botId}'s inventory doesn't contain item '${isSlotIdx ? "<never happens>" : target.definition.name}'`
+        );
         const ent = this.player;
         const inventory = ent.inventory;
 
-        if (typeof target === "number") {
+        if (isSlotIdx) {
             if (target !== inventory.activeWeaponIndex) {
                 ent.cancelReload();
                 inventory.setActiveWeaponIndex(target);
