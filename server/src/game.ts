@@ -498,12 +498,16 @@ export class Game implements GameData {
         // Update gas
         this.gas.tick();
 
+        // first bot loop, allow bots to set up actions for Player#update to then instantly pick up on
         this.botManager.update();
 
         // First loop over players: movement, animations, & actions
         for (const player of this.livingPlayers) {
             player.update();
         }
+
+        // second bot loop, allow bots to instantly react to changes in themselves
+        this.botManager.lateUpkeep();
 
         // Serialize dirty objects
         for (const partialObject of this.partialDirtyObjects) {

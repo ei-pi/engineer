@@ -11,7 +11,7 @@ import type { GameplayEntity } from "../knownEntity";
 import { isSimplePlayerInput, type SimplePlayerInput } from "../playerInput";
 import { CountdownTimer } from "../util/countdownTimer";
 import { IntervalTimer } from "../util/intervalTimer";
-import { dynamicCast } from "../util/misc";
+import { applyError, Bias, dynamicCast } from "../util/misc";
 
 export const enum LookAtPriorityType {
     /**
@@ -444,19 +444,14 @@ export class BotBody extends BotComponent {
     }
 
     /**
-     * Apply this bot's timing error to a timing event. Biased towards overshooting
-     *
-     * For an error `e`, the relative error is `[1 - e/4, 1 + 3e/4]`.
-     * Example: 10% -> 0.1 -> `[92.5%, 107.5%]`
-     * @param interval The timing
-     * @param err      The error to apply. Defaults to the result of {@link getTimingError}
+     * Apply this bot's timing error to a timing event. Uses the result of {@link getTimingError}
+     * as an error (non-configurable) and {@link Bias.split Bias.split(3, 1)} as a bias (configurable)
+     * @param timing The timing
+     * @param bias   Alternate bias to use. See {@link applyError} and/or {@link Bias}
      */
-    applyTimingError(timing: number, err = this.getTimingError()): number {
+    applyTimingError(timing: number, bias = Bias.split(3, 1)): number {
         if (this.bot.isCheating) return timing;
-
-        const qerr = err / 4;
-
-        return randomFloat(1 - qerr, 1 + 3 * qerr) * timing;
+        return applyError(timing, this.getTimingError(), bias);
     }
 
     /**

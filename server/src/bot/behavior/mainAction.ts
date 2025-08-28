@@ -269,7 +269,9 @@ export class MainAction extends Action<PlayerBot> {
         ) {
             if (myWeapon.definition.fireMode !== FireMode.Single) {
                 // spray for a bit
-                me.pressFireButton(random(100, 600));
+                if (me.noslow.noWeaponDelaysActive()) {
+                    me.pressFireButton(random(100, 600));
+                }
             } else {
                 const onHitExplosion = myWeapon.definition.ballistics.onHitExplosion;
                 if (onHitExplosion !== undefined) {
@@ -303,11 +305,15 @@ export class MainAction extends Action<PlayerBot> {
                 }
 
                 if (
-                    !this._nextAttack.hasStarted()
-                    || this._nextAttack.isElapsed()
+                    (
+                        !this._nextAttack.hasStarted()
+                        || this._nextAttack.isElapsed()
+                    )
+                    && !me.noslow.executingNoslow
+                    && me.noslow.noWeaponDelaysActive()
                 ) {
                     this._nextAttack.start(body.applyTimingError(myWeapon.definition.fireDelay));
-                    me.pressFireButton();
+                    me.noslow.fireNoslowWeapon();
                 }
             }
         }

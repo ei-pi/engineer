@@ -37,7 +37,6 @@ import { nb_debug_update, nb_update_frequency, nb_update_max_slide, nb_update_ti
     of ticks, the manager grants the request if the frame is below 200% of
     its budget.
     in all other cases, the update request is rejected.
-
 */
 
 // or: ideal ms-per-tick (40 tps => 25ms, 100 tps => 1ms, etc)
@@ -196,6 +195,15 @@ export class BotManager {
                     --targetsToRun;
                 }
             }
+        }
+    }
+
+    /**
+     * Dispatch upkeep _after_ `Player#update` (referred to as "late upkeep")
+     */
+    lateUpkeep(): void {
+        for (const bot of this.bots) {
+            bot.lateUpkeep();
         }
     }
 

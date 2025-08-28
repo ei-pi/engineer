@@ -59,7 +59,7 @@ export class MeleeAttack extends Action<PlayerBot> {
     override onStart(priorAction?: Action<PlayerBot>): ActionResult<PlayerBot> {
         this._chasePath.setMinLookaheadRange(this.actor.getDesiredPathLookaheadRange());
         this.actor.releaseFireButton();
-        this.actor.switchTo(2);
+        this.actor.switchTo(2, true);
 
         return super.onStart(priorAction);
     }

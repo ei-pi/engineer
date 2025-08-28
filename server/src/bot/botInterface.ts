@@ -77,6 +77,10 @@ export abstract class BotComponent extends BotEventPropagator {
         /* does nothing by default */
     }
 
+    lateUpkeep(): void {
+        /* does nothing by default */
+    }
+
     destroy(): void {
         /* does nothing by default */
     }

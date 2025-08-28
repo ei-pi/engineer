@@ -131,7 +131,9 @@ export class DowntimeManager {
         this.adrenHandler.upkeep();
         this.reloadHandler.upkeep();
         this.reviveHandler.upkeep();
+    }
 
+    lateUpkeep(): void {
         // double-check what we _want_ to be doing vs what the bot is _actually_ doing
         const currentAction = this.actor.getAction();
 

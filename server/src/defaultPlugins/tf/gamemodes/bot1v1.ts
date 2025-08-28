@@ -51,7 +51,7 @@ export function bot1v1(driver: TFDriver): void {
                         vision: BotVision
                     }
                 );
-                bot.difficulty = Difficulty.Normal;
+                bot.difficulty = Difficulty.Hard;
 
                 if (count === 1) {
                     setInterval(() => {

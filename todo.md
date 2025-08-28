@@ -306,8 +306,11 @@
     [x] Maintaining opposition
       [x] Circles
       [x] Rectangles
-      [ ] Hide yourself in such a way that your body is not exposed (not just center mass)
-      [ ] Check trigger reaction stuff again
+      [x] Hide yourself in such a way that your body is not exposed (not just center mass)
+      [x] Check trigger reaction stuff again
+      [ ] Healing makes bots give up opposition because they are slow
+    [ ] Noslow
+    [ ] One shots, kill intervals
     [ ] Avoiding grenades
     [ ] Avoiding explosives
   [ ] Bugs
@@ -318,8 +321,8 @@
     [ ] RetreatPath crash (segment count mismatch)
     [ ] Other path crash (A*)
     [ ] Repath hell during S&D
-    [ ] Reload actions stall, never exiting
-    [ ] RTC for reloading guns usually doesn't work
+    [x] Reload actions stall, never exiting
+    [x] RTC for reloading guns usually doesn't work
 [ ] Sounds
   [ ] Weapons
     [ ] Primaries

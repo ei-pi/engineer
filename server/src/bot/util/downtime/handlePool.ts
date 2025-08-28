@@ -999,7 +999,7 @@ export class ReloadHandler extends ManyHandlePool<DowntimeActionType.Reload> {
 
             actor.stopAttackingHindrance();
 
-            actor.switchTo(this.action.item);
+            actor.switchTo(this.action.item, true);
             this.action.item.reload(/* if we want to cheat, we can put true here to skip the fire delay check lol */);
             // reloads ignore switch delay
             return player.gunBeingReloaded() === action.item;

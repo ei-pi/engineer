@@ -15,7 +15,6 @@ import { random, randomFloat } from "@common/utils/random";
 import { areFriendlyPlayers, areFriendlyTeams } from "@common/utils/tfTeam";
 import { tfBlockBullets } from "@common/utils/traceFilters";
 import { type Vector, Vec } from "@common/utils/vector";
-import { ASSERT } from "@nav/debug";
 import { NavDirType } from "@nav/direction";
 import type { NavArea } from "@nav/navArea";
 import type { MoveToFailureReason, Path } from "@nav/path/path";
@@ -40,8 +39,34 @@ import type { BotVision } from "./interfaces/botVision";
 import type { GameplayEntity, KnownEntity } from "./knownEntity";
 import { type ExtendedPlayerInput, ExtendedInputWrapper, InputButtons, isExtendedPlayerInput, isSimplePlayerInput } from "./playerInput";
 import { CountdownTimer } from "./util/countdownTimer";
-import { IntervalTimer } from "./util/intervalTimer";
 import { DowntimeManager } from "./util/downtime/downtimeManager";
+import { IntervalTimer } from "./util/intervalTimer";
+import { NoslowManager } from "./util/noslowManager";
+
+/*
+
+update ordering:
+
+- upkeep
+  - Components
+  - downtime
+  - noslow
+- PlayerBot update
+  - Components
+    - Action tree
+  - Inputs
+  - Player update (superclass)
+- lateUpkeep
+  - Components
+  - downtime
+  - noslow
+
+This means that if components do things (like set inputs) in
+their update methods, those inputs are acted upon _immediately_.
+It also means components can react instantly to state changes within
+their lateUpkeep methods
+
+*/
 
 export type BotInterfaceSpecifier<
     Locomotion extends BotLocomotion,
@@ -223,6 +248,7 @@ export class PlayerBot<
     // #endregion
 
     readonly downtime: DowntimeManager;
+    readonly noslow: NoslowManager;
 
     // #region More events
 
@@ -475,7 +501,9 @@ export class PlayerBot<
         this._downButton = new ExtendedInputWrapper(this.game);
         this._leftButton = new ExtendedInputWrapper(this.game);
         this._rightButton = new ExtendedInputWrapper(this.game);
+
         this.downtime = new DowntimeManager(this, { updateRate: 200 });
+        this.noslow = new NoslowManager(this);
 
         this._difficulty = difficulty;
         this.difficulty = difficulty;
@@ -552,8 +580,6 @@ export class PlayerBot<
      * Update internal state
      */
     update(): void {
-        super.update();
-
         let inputs = 0;
 
         if (this.beginUpdate()) {
@@ -657,16 +683,30 @@ export class PlayerBot<
         this._inputs = 0;
 
         this.downtime.update();
+
+        super.update();
     }
 
     /**
-     * Lightweight update guaranteed to occur every server tick
+     * Lightweight update guaranteed to occur every server tick, _before_ `Player#update`
      */
     upkeep(): void {
         for (let comp = this._componentList; comp !== undefined; comp = comp._nextComponent) {
             comp.upkeep();
         }
         this.downtime.upkeep();
+        this.noslow.upkeep();
+    }
+
+    /**
+     * Lightweight update guaranteed to occur every server tick, _after_ `Player#update`
+     */
+    lateUpkeep(): void {
+        for (let comp = this._componentList; comp !== undefined; comp = comp._nextComponent) {
+            comp.lateUpkeep();
+        }
+        this.downtime.lateUpkeep();
+        this.noslow.lateUpkeep();
     }
     // #endregion
 
@@ -843,27 +883,13 @@ export class PlayerBot<
     /**
      * Precondition: If `target` is an `InventoryItem`, it needs to be in the
      * inventory
+     *
+     * @param force If `true`, cancel any ongoing noslow and switch. If `false`, only switch
+     *              if not currently executing noslow. Defaults to `false`
      */
-    switchTo(target: number | InventoryItem): void {
-        const isSlotIdx = typeof target === "number";
-        ASSERT(
-            isSlotIdx || this.player.inventory.weapons.includes(target),
-            `switchTo: ${this.botId}'s inventory doesn't contain item '${isSlotIdx ? "<never happens>" : target.definition.name}'`
-        );
-        const ent = this.player;
-        const inventory = ent.inventory;
-
-        if (isSlotIdx) {
-            if (target !== inventory.activeWeaponIndex) {
-                ent.cancelReload();
-                inventory.setActiveWeaponIndex(target);
-            }
-            return;
-        }
-
-        if (target !== inventory.activeWeapon) {
-            ent.cancelReload();
-            inventory.setActiveWeaponIndex(inventory.weapons.indexOf(target));
+    switchTo(target: number | InventoryItem, force = false): void {
+        if (force || !this.noslow.executingNoslow) {
+            this.noslow.switchTo(target);
         }
     }
 
@@ -908,9 +934,15 @@ export class PlayerBot<
         return primary ?? secondary ?? melee;
     }
 
-    equipBestWeaponForThreat(who?: KnownEntity): InventoryItem {
+    /**
+     * @param force If `true`, disregard noslow. If `false`, only switch if not currently executing noslow.
+     *              Defaults to `false`
+     */
+    equipBestWeaponForThreat(who?: KnownEntity, force = false): InventoryItem {
         const weapon = this.chooseBestWeaponForThreat(who);
-        this.switchTo(weapon);
+        if (force || !this.noslow.executingNoslow) {
+            this.noslow.switchTo(weapon);
+        }
         return weapon;
     }
 
@@ -1624,6 +1656,11 @@ export class PlayerBot<
         this.downtime.destroy();
         // @ts-expect-error destructor
         this.downtime = undefined;
+
+        this.noslow.destroy();
+        // @ts-expect-error destructor
+        this.noslow = undefined;
+
         for (const notice of this._delayedNotices) {
             // @ts-expect-error destructor
             notice.who = undefined;
