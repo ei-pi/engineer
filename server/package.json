@@ -5,10 +5,8 @@
   "main": "index.js",
   "type": "module",
   "scripts": {
-    "build": "tsc --project tsconfig.json && tsc-alias -p tsconfig.json",
-    "start": "NODE_ENV=production node dist/server/src/server.js",
-    "moderation": "node dist/server/src/moderation.js",
-    "validateDefinitions": "node dist/server/src/validateDefinitions.js",
+    "build": "tsx src/build.ts",
+    "start": "NODE_ENV=production node dist/server.js",
     "dev": "tsx watch --include \"./src/*\" --include \"../common/*\" src/server.ts"
   },
   "keywords": [],

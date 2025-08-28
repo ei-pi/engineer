@@ -7,7 +7,7 @@
     "build": "pnpm -r build",
     "build:client": "cd client && pnpm build",
     "build:server": "cd server && pnpm build",
-    "start": "node --enable-source-maps server/dist/server/src/server.js",
+    "start": "node --enable-source-maps server/dist/server.js",
     "warn": "pnpm moderation warn",
     "ban": "pnpm moderation ban",
     "unban": "pnpm moderation unban",
@@ -41,7 +41,8 @@
     "@types/node": "^24.3.0",
     "eslint": "^9.34.0",
     "typescript": "^5.9.2",
-    "typescript-eslint": "^8.41.0"
+    "typescript-eslint": "^8.41.0",
+    "esbuild": "^0.25.9"
   },
   "packageManager": "pnpm@10.14.0+sha512.ad27a79641b49c3e481a16a805baa71817a04bbe06a38d17e60e2eaee83f6a146c6a688125f5792e48dd5ba30e7da52a5cda4c3992b9ccf333f9ce223af84748"
 }
