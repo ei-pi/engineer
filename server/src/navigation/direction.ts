@@ -65,7 +65,7 @@ export function makeNavCornerMap<T>(valueFn: () => T): NavCornerMap<T> {
  * @returns The cardinal direction opposed to `dir`
  */
 export function oppositeDirection(dir: NavDirType): NavDirType {
-    ASSERT(dir !== NavDirType.NumDirections, "Invalid direction 'NavDirType.NumDirections'");
+    DEBUG: ASSERT(dir !== NavDirType.NumDirections, "Invalid direction 'NavDirType.NumDirections'");
     switch (dir) {
         case NavDirType.North: return NavDirType.South;
         case NavDirType.South: return NavDirType.North;
@@ -84,7 +84,7 @@ export function oppositeDirection(dir: NavDirType): NavDirType {
  * @returns The cardinal direction opposed to `dir`
  */
 export function directionLeft(dir: NavDirType): NavDirType {
-    ASSERT(dir !== NavDirType.NumDirections, "Invalid direction 'NavDirType.NumDirections'");
+    DEBUG: ASSERT(dir !== NavDirType.NumDirections, "Invalid direction 'NavDirType.NumDirections'");
     switch (dir) {
         case NavDirType.North: return NavDirType.West;
         case NavDirType.South: return NavDirType.East;
@@ -100,7 +100,7 @@ export function directionLeft(dir: NavDirType): NavDirType {
  * @returns The cardinal direction opposed to `dir`
  */
 export function directionRight(dir: NavDirType): NavDirType {
-    ASSERT(dir !== NavDirType.NumDirections, "Invalid direction 'NavDirType.NumDirections'");
+    DEBUG: ASSERT(dir !== NavDirType.NumDirections, "Invalid direction 'NavDirType.NumDirections'");
     switch (dir) {
         case NavDirType.North: return NavDirType.East;
         case NavDirType.South: return NavDirType.West;
@@ -125,8 +125,8 @@ export function directionRight(dir: NavDirType): NavDirType {
  * @param amount The scalar value to add
  */
 export function addDirectionVector(v: Vector, dir: NavDirType, amount: number): void {
-    ASSERT(dir !== NavDirType.NumDirections, "Invalid direction 'NavDirType.NumDirections'");
-    ASSERT(!Number.isNaN(amount), "NaN amount");
+    DEBUG: ASSERT(dir !== NavDirType.NumDirections, "Invalid direction 'NavDirType.NumDirections'");
+    DEBUG: ASSERT(!Number.isNaN(amount), "NaN amount");
     switch (dir) {
         case NavDirType.North: v.y -= amount; return;
         case NavDirType.South: v.y += amount; return;
@@ -146,7 +146,7 @@ export function addDirectionVector(v: Vector, dir: NavDirType, amount: number): 
  * @returns The corresponding angle *in degrees*
  */
 export function directionToAngle(dir: NavDirType): number {
-    ASSERT(dir !== NavDirType.NumDirections, "Invalid direction 'NavDirType.NumDirections'");
+    DEBUG: ASSERT(dir !== NavDirType.NumDirections, "Invalid direction 'NavDirType.NumDirections'");
     return -Angle.normalize(dir * HALF_PI);
 }
 
@@ -160,7 +160,7 @@ export function directionToAngle(dir: NavDirType): number {
  * @param angle The angle to convert to a direction
  */
 export function angleToDirection(angle: number): NavDirType {
-    ASSERT(!Number.isNaN(angle), "NaN angle received");
+    DEBUG: ASSERT(!Number.isNaN(angle), "NaN angle received");
     angle = Angle.normalize(angle);
 
     if (angle < 45 || angle > 315) { return NavDirType.East; }
@@ -175,7 +175,7 @@ export function angleToDirection(angle: number): NavDirType {
  * @returns The corresponding unit vector
  */
 export function directionToVec(dir: NavDirType): Vector {
-    ASSERT(dir !== NavDirType.NumDirections, "Invalid direction 'NavDirType.NumDirections'");
+    DEBUG: ASSERT(dir !== NavDirType.NumDirections, "Invalid direction 'NavDirType.NumDirections'");
     switch (dir) {
         case NavDirType.North: return Vec.create(0, -1);
         case NavDirType.South: return Vec.create(0, 1);
@@ -190,7 +190,7 @@ export function directionToVec(dir: NavDirType): Vector {
  * @param dir The corner direction to convert
  */
 export function cornerToVector2D(dir: NavCornerType): Vector {
-    ASSERT(dir !== NavCornerType.NumCorners);
+    DEBUG: ASSERT(dir !== NavCornerType.NumCorners);
     switch (dir) {
         case NavCornerType.NorthWest: return Vec.create(-1, -1);
         case NavCornerType.NorthEast: return Vec.create(1, -1);
@@ -205,7 +205,7 @@ export function cornerToVector2D(dir: NavCornerType): Vector {
  * @returns The two off-axis directions neighboring it, in an arbitrary order
  */
 export function getCornerTypesInDirection(dir: NavDirType): [first: NavCornerType, second: NavCornerType] {
-    ASSERT(dir !== NavDirType.NumDirections, "Invalid direction 'NavDirType.NumDirections'");
+    DEBUG: ASSERT(dir !== NavDirType.NumDirections, "Invalid direction 'NavDirType.NumDirections'");
     switch (dir) {
         case NavDirType.North: return [NavCornerType.NorthWest, NavCornerType.NorthEast];
         case NavDirType.South: return [NavCornerType.SouthWest, NavCornerType.SouthEast];
@@ -221,8 +221,8 @@ export function getCornerTypesInDirection(dir: NavDirType): [first: NavCornerTyp
  * @returns The value, rounded to the nearest multiple of `unit`
  */
 export function roundToUnits(val: number, unit: number): number {
-    ASSERT(!Number.isNaN(val), "NaN value received");
-    ASSERT(!Number.isNaN(unit), "NaN unit received");
+    DEBUG: ASSERT(!Number.isNaN(val), "NaN value received");
+    DEBUG: ASSERT(!Number.isNaN(unit), "NaN unit received");
     val = val + ((val < 0.0) ? -unit * 0.5 : unit * 0.5);
     return unit * (((val | 0) / (unit | 0)) | 0);
 }

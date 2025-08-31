@@ -193,9 +193,9 @@ export class DowntimeManager {
     }
 
     protected handleFromAction(action: PlayerAction): DowntimeActionHandle {
-        ASSERT(action.type !== PlayerActions.None, "Invalid action of type 'None'");
+        DEBUG: ASSERT(action.type !== PlayerActions.None, "Invalid action of type 'None'");
         const actor = action.player;
-        ASSERT(actor === this.actor.player, "Mismatched actors");
+        DEBUG: ASSERT(actor === this.actor.player, "Mismatched actors");
 
         switch (action.type) {
             case PlayerActions.Reload: {
@@ -230,7 +230,7 @@ export class DowntimeManager {
             }
             case PlayerActions.UseItem: {
                 const item = action.item;
-                ASSERT(item.healType !== HealType.Special, "cringe ahhh");
+                DEBUG: ASSERT(item.healType !== HealType.Special, "cringe ahhh");
 
                 if (item.healType === HealType.Health) {
                     return this.healHandler.createHandle({
@@ -273,7 +273,7 @@ export class DowntimeManager {
      * method if no dispatched handle currently exists
      */
     takeNextHandle(): DowntimeActionHandle | undefined {
-        ASSERT(this.currentHandle === undefined, `Handle already dispatched (${this.currentHandle?.getDebugString()})`);
+        DEBUG: ASSERT(this.currentHandle === undefined, `Handle already dispatched (${this.currentHandle?.getDebugString()})`);
 
         const healHandle = this.healHandler.firstAvailableHandle();
         const adrenHandle = this.adrenHandler.firstAvailableHandle();
@@ -284,7 +284,7 @@ export class DowntimeManager {
     }
 
     takeNextHandleWhere(matches: (handle: DowntimeActionHandle) => boolean): DowntimeActionHandle | undefined {
-        ASSERT(this.currentHandle === undefined, `Handle already dispatched (${this.currentHandle?.getDebugString()})`);
+        DEBUG: ASSERT(this.currentHandle === undefined, `Handle already dispatched (${this.currentHandle?.getDebugString()})`);
 
         const healHandle = this.healHandler.firstAvailableHandleWhere(matches);
         const adrenHandle = this.adrenHandler.firstAvailableHandleWhere(matches);

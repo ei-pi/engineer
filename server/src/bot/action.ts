@@ -537,13 +537,13 @@ type TransitionNames = {
         : never
 }[keyof Action<unknown>];
 
-ASSERT(Object.getPrototypeOf(Action.prototype) === BotEventPropagator.prototype, "Action does not directly extend BotEventPropagator");
+DEBUG: ASSERT(Object.getPrototypeOf(Action.prototype) === BotEventPropagator.prototype, "Action does not directly extend BotEventPropagator");
 
 const makeEventDelegator = <K extends EventNames>(eventName: K) => {
     // holy fuck :3
     const transitionName = eventName.replace("on", "invoke") as TransitionNames;
 
-    ASSERT(
+    DEBUG: ASSERT(
         transitionName in Action.prototype && typeof Action.prototype[transitionName] === "function",
         transitionName in Action.prototype
             ? `Action.prototype.${transitionName} is '${typeof Action.prototype[transitionName]}' (expected 'function)`

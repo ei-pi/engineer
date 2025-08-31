@@ -391,8 +391,8 @@ export class HoldPosition extends Action<PlayerBot> {
                 // eslint-disable-next-line no-fallthrough
                 case HitboxType.Rect: {
                     padded ??= hitbox.clone() as RectangleHitbox;
-                    ASSERT(padded.type === HitboxType.Rect, `checkPaddedArea: padder is not rectangular ('${HitboxType[padded.type]}')`);
-                    ASSERT(padded !== hitbox, "checkPaddedArea: padded === hitbox");
+                    DEBUG: ASSERT(padded.type === HitboxType.Rect, `checkPaddedArea: padder is not rectangular ('${HitboxType[padded.type]}')`);
+                    DEBUG: ASSERT(padded !== hitbox, "checkPaddedArea: padded === hitbox");
 
                     const width = padded.min.x - padded.max.x;
                     const height = padded.min.y - padded.max.y;

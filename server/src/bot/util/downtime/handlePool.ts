@@ -114,7 +114,7 @@ abstract class SingleHandlePool<T extends DowntimeActionType> extends HandlePool
         if (newAction === undefined) {
             if (this.handleDispatched) {
                 const dispatched = this.handle;
-                ASSERT(dispatched !== undefined, "Coherence issue: 'handleDispatched' is true, but 'dispatched' is undefined");
+                DEBUG: ASSERT(dispatched !== undefined, "Coherence issue: 'handleDispatched' is true, but 'dispatched' is undefined");
 
                 if (!dispatched.valid) {
                     // the dispatched handle was invalidated, discard everything
@@ -146,7 +146,7 @@ abstract class SingleHandlePool<T extends DowntimeActionType> extends HandlePool
             const dispatched = this.handle;
             // potential conflict: we want to do 'newAction', but we
             // previously told someone else to do 'dispatchedAction'
-            ASSERT(dispatched !== undefined, "Coherence issue: 'handleDispatched' is true, but 'dispatched' is undefined");
+            DEBUG: ASSERT(dispatched !== undefined, "Coherence issue: 'handleDispatched' is true, but 'dispatched' is undefined");
 
             if (!dispatched.valid) {
                 // the dispatched handle was invalidated, replace with new one
@@ -421,8 +421,8 @@ export abstract class DowntimeActionHandle<T extends DowntimeActionType = Downti
      * Returns whether the action was started successfully
      */
     start(reason?: string): boolean {
-        ASSERT(this.valid, `Handle '${this.getName()}' invalid`);
-        ASSERT(this.state === HandleState.Idle, `Handle '${this.getName()}' in state ${DowntimeActionHandle.stateName(this.state)}`);
+        DEBUG: ASSERT(this.valid, `Handle '${this.getName()}' invalid`);
+        DEBUG: ASSERT(this.state === HandleState.Idle, `Handle '${this.getName()}' in state ${DowntimeActionHandle.stateName(this.state)}`);
 
         const started = this.doStart();
         if (started) {
@@ -443,8 +443,8 @@ export abstract class DowntimeActionHandle<T extends DowntimeActionType = Downti
      * {@link HandleState.idle idle} state
      */
     resume(reason?: string): boolean {
-        ASSERT(this.valid, `Handle '${this.getName()}' invalid`);
-        ASSERT(this.isCancelled(), `Handle '${this.getName()}' not cancelled`);
+        DEBUG: ASSERT(this.valid, `Handle '${this.getName()}' invalid`);
+        DEBUG: ASSERT(this.isCancelled(), `Handle '${this.getName()}' not cancelled`);
 
         this.state = HandleState.Idle;
         const started = this.doStart();
@@ -470,8 +470,8 @@ export abstract class DowntimeActionHandle<T extends DowntimeActionType = Downti
      * {@link HandleState.idle idle} state
      */
     restart(reason?: string): boolean {
-        ASSERT(this.valid, "Handle invalid");
-        ASSERT(this.isFailed(), "Handle not failed");
+        DEBUG: ASSERT(this.valid, "Handle invalid");
+        DEBUG: ASSERT(this.isFailed(), "Handle not failed");
 
         this.state = HandleState.Idle;
         const started = this.doRestart();
@@ -500,8 +500,8 @@ export abstract class DowntimeActionHandle<T extends DowntimeActionType = Downti
      * Assumes the action is {@link HandleState.Started started}.
      */
     cancel(reason?: string): void {
-        ASSERT(this.valid, "Handle invalid");
-        ASSERT(this.isStarted(), "Handle not started");
+        DEBUG: ASSERT(this.valid, "Handle invalid");
+        DEBUG: ASSERT(this.isStarted(), "Handle not started");
 
         this.doCancel();
         this.state = HandleState.Cancelled;
@@ -531,13 +531,13 @@ export abstract class DowntimeActionHandle<T extends DowntimeActionType = Downti
      *          is called on a handle in the Done state, for example)
      */
     retryIfStalled(reason?: string): DthRetryResult {
-        ASSERT(this.valid, "Handle invalid");
+        DEBUG: ASSERT(this.valid, "Handle invalid");
 
         if (this.isIdle()) return this.start(reason ?? "Retrying") ? DthRetryResult.NowStarted : DthRetryResult.StillStalled;
         if (this.isCancelled()) return this.resume(reason ?? "Retrying") ? DthRetryResult.NowStarted : DthRetryResult.StillStalled;
         if (this.isFailed()) return this.restart(reason ?? "Retrying") ? DthRetryResult.NowStarted : DthRetryResult.StillStalled;
 
-        ASSERT(
+        DEBUG: ASSERT(
             this.isDone() || this.isStarted(),
             "Handle state is none of Idle, Cancelled, Failed, Done, or Started; did you add a new state and " +
             `forget to update retryIfStalled? (current state is '${DowntimeActionHandle.stateName(this.state)}')`
@@ -607,7 +607,7 @@ export abstract class DowntimeActionHandle<T extends DowntimeActionType = Downti
             /* eslint-enable @stylistic/no-multi-spaces */
         }
 
-        ASSERT(
+        DEBUG: ASSERT(
             false,
             "Did you add a new state and forget to update DowntimeActionHandle.stateName?"
         );
@@ -653,8 +653,8 @@ abstract class ItemHandler<T extends DowntimeActionType.Heal | DowntimeActionTyp
         }
 
         override onDispatched(): void {
-            ASSERT(!this.This.handleDispatched, "Pool already dispatched a handle");
-            ASSERT(this.This.handle === this, `Pool's handle (${this.This.handle?.getDebugString()}) is not me (${this.getDebugString()})`);
+            DEBUG: ASSERT(!this.This.handleDispatched, "Pool already dispatched a handle");
+            DEBUG: ASSERT(this.This.handle === this, `Pool's handle (${this.This.handle?.getDebugString()}) is not me (${this.getDebugString()})`);
 
             this.This.handleDispatched = true;
         }
@@ -670,8 +670,8 @@ abstract class ItemHandler<T extends DowntimeActionType.Heal | DowntimeActionTyp
         }
 
         override giveBack(): void {
-            ASSERT(this.This.handleDispatched, "Pool hasn't dispatched a handle");
-            ASSERT(this.This.handle === this, `Pool's handle (${this.This.handle?.getDebugString()}) is not me (${this.getDebugString()})`);
+            DEBUG: ASSERT(this.This.handleDispatched, "Pool hasn't dispatched a handle");
+            DEBUG: ASSERT(this.This.handle === this, `Pool's handle (${this.This.handle?.getDebugString()}) is not me (${this.getDebugString()})`);
 
             this.This.handleDispatched = false;
             this.startTime = -1;
@@ -681,8 +681,8 @@ abstract class ItemHandler<T extends DowntimeActionType.Heal | DowntimeActionTyp
         override invalidate(reason?: string): void {
             super.invalidate(reason);
 
-            ASSERT(this.This.handleDispatched, "Invalidate called, but pool hasn't dispatched a handle");
-            ASSERT(this.This.handle === this, `Pool's handle (${this.This.handle?.getDebugString()}) is not me (${this.getDebugString()})`);
+            DEBUG: ASSERT(this.This.handleDispatched, "Invalidate called, but pool hasn't dispatched a handle");
+            DEBUG: ASSERT(this.This.handle === this, `Pool's handle (${this.This.handle?.getDebugString()}) is not me (${this.getDebugString()})`);
 
             this.This.handle = undefined;
             this.This.handleDispatched = false;
@@ -705,8 +705,8 @@ abstract class ItemHandler<T extends DowntimeActionType.Heal | DowntimeActionTyp
         }
 
         override updateState(): void {
-            ASSERT(this.valid, `Handle '${this.getName()}' invalid`);
-            ASSERT(this.isStarted(), `Handle '${this.getName()}' not started`);
+            DEBUG: ASSERT(this.valid, `Handle '${this.getName()}' invalid`);
+            DEBUG: ASSERT(this.isStarted(), `Handle '${this.getName()}' not started`);
 
             const { action, actor } = this;
             const ent = actor.player;
@@ -937,7 +937,7 @@ export class ReloadHandler extends ManyHandlePool<DowntimeActionType.Reload> {
         }
 
         override onDispatched(): void {
-            ASSERT(this.This.dispatched === undefined, `Manager already dispatched a handle (${this.This.dispatched?.getName()})`);
+            DEBUG: ASSERT(this.This.dispatched === undefined, `Manager already dispatched a handle (${this.This.dispatched?.getName()})`);
 
             this.This.dispatched = this;
             removeFrom(this.This.handles, this);
@@ -951,7 +951,7 @@ export class ReloadHandler extends ManyHandlePool<DowntimeActionType.Reload> {
         }
 
         override giveBack(): void {
-            ASSERT(this.This.dispatched !== undefined, "Manager hasn't dispatched a handle");
+            DEBUG: ASSERT(this.This.dispatched !== undefined, "Manager hasn't dispatched a handle");
 
             this.This.dispatched = undefined;
             this.startTime = -1;
@@ -985,7 +985,7 @@ export class ReloadHandler extends ManyHandlePool<DowntimeActionType.Reload> {
         override invalidate(reason?: string): void {
             super.invalidate(reason);
 
-            ASSERT(this.This.dispatched === this, `Pool's handle (${this.This.dispatched?.getDebugString()}) is not me (${this.getDebugString()})`);
+            DEBUG: ASSERT(this.This.dispatched === this, `Pool's handle (${this.This.dispatched?.getDebugString()}) is not me (${this.getDebugString()})`);
 
             this.This.dispatched = undefined;
         }
@@ -1012,8 +1012,8 @@ export class ReloadHandler extends ManyHandlePool<DowntimeActionType.Reload> {
         }
 
         override updateState(): void {
-            ASSERT(this.valid, `Handle '${this.getName()}' invalid`);
-            ASSERT(this.isStarted(), `Handle '${this.getName()}' not started`);
+            DEBUG: ASSERT(this.valid, `Handle '${this.getName()}' invalid`);
+            DEBUG: ASSERT(this.isStarted(), `Handle '${this.getName()}' not started`);
 
             const { action, actor } = this;
             const ent = actor.player;
@@ -1128,7 +1128,7 @@ export class ReviveHandler extends ManyHandlePool<DowntimeActionType.Revive> {
         }
 
         override onDispatched(): void {
-            ASSERT(this.This.dispatched === undefined, `Manager already dispatched a handle (${this.This.dispatched?.getName()})`);
+            DEBUG: ASSERT(this.This.dispatched === undefined, `Manager already dispatched a handle (${this.This.dispatched?.getName()})`);
 
             this.This.dispatched = this;
             removeFrom(this.This.handles, this);
@@ -1142,7 +1142,7 @@ export class ReviveHandler extends ManyHandlePool<DowntimeActionType.Revive> {
         }
 
         override giveBack(): void {
-            ASSERT(this.This.dispatched !== undefined, "Manager hasn't dispatched a handle");
+            DEBUG: ASSERT(this.This.dispatched !== undefined, "Manager hasn't dispatched a handle");
 
             this.This.dispatched = undefined;
             this.startTime = -1;
@@ -1176,7 +1176,7 @@ export class ReviveHandler extends ManyHandlePool<DowntimeActionType.Revive> {
         override invalidate(reason?: string): void {
             super.invalidate(reason);
 
-            ASSERT(this.This.dispatched === this, `Pool's handle (${this.This.dispatched?.getDebugString()}) is not me (${this.getDebugString()})`);
+            DEBUG: ASSERT(this.This.dispatched === this, `Pool's handle (${this.This.dispatched?.getDebugString()}) is not me (${this.getDebugString()})`);
 
             this.This.dispatched = undefined;
         }
@@ -1196,8 +1196,8 @@ export class ReviveHandler extends ManyHandlePool<DowntimeActionType.Revive> {
         }
 
         override updateState(): void {
-            ASSERT(this.valid, `Handle '${this.getName()}' invalid`);
-            ASSERT(this.isStarted(), `Handle '${this.getName()}' not started`);
+            DEBUG: ASSERT(this.valid, `Handle '${this.getName()}' invalid`);
+            DEBUG: ASSERT(this.isStarted(), `Handle '${this.getName()}' not started`);
 
             // const { action, actor } = this;
             // const ent = actor.player;

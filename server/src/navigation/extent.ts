@@ -115,7 +115,7 @@ export class Extent {
      *                  left, right), it is still considered 'encompassed'. `0` by default
      */
     isEncompassing(other: Extent, tolerance = 0): boolean {
-        ASSERT(tolerance >= 0, `isEncompassing: invalid negative tolerance '${tolerance}'`);
+        DEBUG: ASSERT(tolerance >= 0, `isEncompassing: invalid negative tolerance '${tolerance}'`);
         return this.lo.x <= other.lo.x + tolerance && this.hi.x >= other.hi.x - tolerance
             && this.lo.y <= other.lo.y + tolerance && this.hi.y >= other.hi.y - tolerance;
     }

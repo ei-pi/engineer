@@ -228,7 +228,7 @@ export class PathFollower extends Path {
         // always open doors in our way
         if (obj.isObstacle && obj.isDoor) {
             const definition = obj.definition;
-            ASSERT(definition.isDoor === true, "Met a door that wasn't really a door…?");
+            DEBUG: ASSERT(definition.isDoor === true, "Met a door that wasn't really a door…?");
 
             const doorCenter = obj.hitbox.getCenter();
             const toBlocker = Vec.sub(selfEnt.position, doorCenter);
@@ -400,7 +400,7 @@ export class PathFollower extends Path {
      * if not, finish the path (return `false`)
      */
     protected checkProgress(bot: PlayerBot): boolean {
-        ASSERT(this._goal !== undefined, "PathFollow#checkProgress called on 'undefined' goal");
+        DEBUG: ASSERT(this._goal !== undefined, "PathFollow#checkProgress called on 'undefined' goal");
 
         const mover = bot.getLocomotionInterface();
 
@@ -471,7 +471,7 @@ export class PathFollower extends Path {
 
     protected isAtGoal(bot: PlayerBot): boolean {
         const goal = this._goal;
-        ASSERT(goal !== undefined, "PathFollow#isAtGoal called on 'undefined' goal");
+        DEBUG: ASSERT(goal !== undefined, "PathFollow#isAtGoal called on 'undefined' goal");
 
         const mover = bot.getLocomotionInterface();
 

@@ -180,7 +180,7 @@ export function navAreaBuildPath(
             const length = con.length;
             ++searchIdx;
 
-            ASSERT(newArea !== undefined, "A-star: NavConnect had 'undefined' area");
+            DEBUG: ASSERT(newArea !== undefined, "A-star: NavConnect had 'undefined' area");
             if (newArea === area.getParent()) {
                 continue;
             }
@@ -205,7 +205,7 @@ export function navAreaBuildPath(
 
             // make sure the cost function isn't trolling us
             // A -> B -> C should always cost at least as much as A -> B
-            ASSERT(newCostSoFar >= area.costSoFar, `A-star: non-transitive cost (${newCostSoFar} < ${area.costSoFar})`);
+            DEBUG: ASSERT(newCostSoFar >= area.costSoFar, `A-star: non-transitive cost (${newCostSoFar} < ${area.costSoFar})`);
 
             // okay, now that we're not being trolled, make sure that the very
             // action of "moving to a new nav area" incurs a cost.

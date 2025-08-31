@@ -139,7 +139,7 @@ export class ChasePath extends PathFollower {
         cost?: PathCost,
         predictedSubjectPos?: Vector
     ): void {
-        ASSERT(cost !== undefined, "Cannot refresh a ChasePath with an 'undefined' cost function");
+        DEBUG: ASSERT(cost !== undefined, "Cannot refresh a ChasePath with an 'undefined' cost function");
 
         if (subject === undefined) {
             if (nb_debug_path) {
@@ -263,8 +263,8 @@ export class DirectChasePath extends ChasePath {
         cost?: PathCost,
         predictedSubjectPos?: Vector
     ): void {
-        ASSERT(predictedSubjectPos === undefined, "DirectChasePath#update: 'predictedSubjectPos' isn't 'undefined'");
-        ASSERT(subject !== undefined, "DirectChasePath#update: 'subject' is 'undefined'");
+        DEBUG: ASSERT(predictedSubjectPos === undefined, "DirectChasePath#update: 'predictedSubjectPos' isn't 'undefined'");
+        DEBUG: ASSERT(subject !== undefined, "DirectChasePath#update: 'subject' is 'undefined'");
 
         const [pathClear, predictedPos] = this.tryDirectChase(bot, subject);
 

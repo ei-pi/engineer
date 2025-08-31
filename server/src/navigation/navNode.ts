@@ -92,7 +92,7 @@ export class NavNode {
      * @param node The node in question. `undefined` severs the connection to an existing node
      */
     connectTo(dir: NavDirType, node?: NavNode): void {
-        ASSERT(dir !== NavDirType.NumDirections, "Node#connectTo: Cannot connect using direction 'NavDirType.NumDirections'");
+        DEBUG: ASSERT(dir !== NavDirType.NumDirections, "Node#connectTo: Cannot connect using direction 'NavDirType.NumDirections'");
 
         this.to[dir] = node;
     }

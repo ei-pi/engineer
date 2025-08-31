@@ -106,6 +106,11 @@ const createOptions = name => ({
         ["no-return-assign"]: "off",
 
         /**
+         * Used for esbuild to reliably drop debug constructs
+         */
+        ["no-unused-labels"]: "off",
+
+        /**
          * Rule is a bit too aggressive, and writing `void foo()`
          * conflicts with `@typescript-eslint/no-meaningless-void-operator`
          */

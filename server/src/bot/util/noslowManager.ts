@@ -134,7 +134,7 @@ export class NoslowManager {
             return;
         }
 
-        ASSERT(this._swapOnTimer.hasStarted(), "Noslow: neither swap-off nor swap-on are active");
+        DEBUG: ASSERT(this._swapOnTimer.hasStarted(), "Noslow: neither swap-off nor swap-on are active");
         if (this._swapOnTimer.isElapsed()) {
             inventory.setActiveWeaponIndex(inventory.weapons.indexOf(this._desiredWeapon));
             this._swapOnTimer.invalidate();
@@ -157,7 +157,7 @@ export class NoslowManager {
      */
     switchTo(target: number | InventoryItem): void {
         const isSlotIdx = typeof target === "number";
-        ASSERT(
+        DEBUG: ASSERT(
             isSlotIdx || this.actor.player.inventory.weapons.includes(target),
             `switchTo: ${this.actor.botId}'s inventory doesn't contain item '${isSlotIdx ? "<never happens>" : target.definition.name}'`
         );
@@ -196,10 +196,10 @@ export class NoslowManager {
     fireNoslowWeapon(): void {
         if (this._executingNoslow) return;
 
-        ASSERT(!this._executingNoslow, "Already executing noslow");
+        DEBUG: ASSERT(!this._executingNoslow, "Already executing noslow");
         const item = this._desiredWeapon;
 
-        ASSERT(item.category === DefinitionType.Gun, `Expected desiredWeapon to be of type 'Gun' (got ${DefinitionType[this._desiredWeapon.category]})`);
+        DEBUG: ASSERT(item.category === DefinitionType.Gun, `Expected desiredWeapon to be of type 'Gun' (got ${DefinitionType[this._desiredWeapon.category]})`);
 
         const actor = this.actor;
         actor.pressFireButton();
