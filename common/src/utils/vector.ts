@@ -354,6 +354,6 @@ export const Vec = Object.freeze({
                 yOffset = position2.x;
                 break;
         }
-        return Vec.add(position1, Vec.create(xOffset, yOffset));
+        return Vec.addComponent(position1, xOffset, yOffset);
     }
 });

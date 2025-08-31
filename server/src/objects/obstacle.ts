@@ -3,7 +3,7 @@ import { PerkIds, Perks } from "@common/definitions/items/perks";
 import { Obstacles, type ObstacleDefinition } from "@common/definitions/obstacles";
 import type { Orientation, Variation } from "@common/typings";
 import { calculateDoorHitboxes, resolveStairInteraction } from "@common/utils/gameHelpers";
-import { CircleHitbox, RectangleHitbox, type Hitbox } from "@common/utils/hitbox";
+import { CircleHitbox, RectangleHitbox, type Hitbox, type NavMeshHitbox } from "@common/utils/hitbox";
 import { Angle } from "@common/utils/math";
 import { DefinitionType, NullString, type ReifiableDef } from "@common/utils/objectDefinitions";
 import type { FullData } from "@common/utils/objectsSerializations";
@@ -66,7 +66,7 @@ export class Obstacle extends BaseGameObject.derive(ObjectCategory.Obstacle) {
     scale = 1;
 
     override hitbox: Hitbox;
-    readonly navMeshHitbox?: Hitbox;
+    readonly navMeshHitbox?: NavMeshHitbox;
 
     readonly blockedAreas: Set<NavArea>;
 
@@ -124,7 +124,9 @@ export class Obstacle extends BaseGameObject.derive(ObjectCategory.Obstacle) {
 
         this.hitbox = (definition.hitbox).transform(this.position, this.scale, hitboxRotation);
         this.spawnHitbox = (definition.spawnHitbox ?? definition.hitbox).transform(this.position, this.scale, hitboxRotation);
-        this.navMeshHitbox = definition.navMeshHitbox?.transform(this.position, this.scale, hitboxRotation);
+
+        const defNmh = definition.navMeshHitbox;
+        this.navMeshHitbox = defNmh?.transform(this.position, this.scale, hitboxRotation) as NavMeshHitbox;
 
         this.blockedAreas = new Set();
 

@@ -1,7 +1,7 @@
 import { FlyoverPref, ObjectCategory } from "@common/constants";
 import { Buildings, type BuildingDefinition } from "@common/definitions/buildings";
 import type { Orientation } from "@common/typings";
-import type { Hitbox } from "@common/utils/hitbox";
+import type { Hitbox, NavMeshHitbox } from "@common/utils/hitbox";
 import { Angle } from "@common/utils/math";
 import type { Timeout } from "@common/utils/misc";
 import type { ReifiableDef } from "@common/utils/objectDefinitions";
@@ -21,7 +21,7 @@ export class Building extends BaseGameObject.derive(ObjectCategory.Building) {
     readonly scopeHitbox?: Hitbox;
     readonly spawnHitbox: Hitbox;
     readonly hitbox?: Hitbox;
-    readonly navMeshHitbox?: Hitbox;
+    readonly navMeshHitbox?: NavMeshHitbox;
 
     readonly collidable: boolean;
 
@@ -72,7 +72,9 @@ export class Building extends BaseGameObject.derive(ObjectCategory.Building) {
         this.spawnHitbox = this.definition.spawnHitbox.transform(this.position, 1, orientation);
         this.hitbox = this.definition.hitbox?.transform(this.position, 1, orientation);
         this.collidable = this.damageable = !!this.definition.hitbox;
-        this.navMeshHitbox = this.definition.navMeshHitbox?.transform(this.position, 1, orientation);
+
+        const defNmh = this.definition.navMeshHitbox;
+        this.navMeshHitbox = defNmh?.transform(this.position, 1, orientation) as NavMeshHitbox;
 
         if (this.definition.ceilingHitbox !== undefined && !this.definition.noCeilingScopeEffect) {
             this.scopeHitbox = this.definition.ceilingHitbox.transform(this.position, 1, orientation);

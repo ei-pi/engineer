@@ -79,7 +79,7 @@ export interface BuildingDefinition extends ObjectDefinition {
 
     readonly hitbox?: Hitbox
     readonly spawnHitbox: Hitbox
-    readonly navMeshHitbox?: Hitbox
+    readonly navMeshHitbox?: RectangleHitbox | GroupHitbox<RectangleHitbox[]>
     readonly ceilingHitbox?: Hitbox
     /**
      * @default {FlyoverPref.Never}
@@ -5604,6 +5604,10 @@ export const Buildings = new ObjectDefinitions<BuildingDefinition>([
                     ];
                 }).flat();
             }).flat()
+        ),
+        navMeshHitbox: new GroupHitbox(
+            RectangleHitbox.fromRect(1.02, 56, Vec.create(6.39, 0)),
+            RectangleHitbox.fromRect(1.02, 56, Vec.create(-6.39, 0))
         ),
         spawnHitbox: RectangleHitbox.fromRect(20, 62),
         bridgeHitbox: new GroupHitbox(

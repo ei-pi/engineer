@@ -561,20 +561,11 @@ class MapManagerClass {
         gphx.fill({ color: 0x0000ff, alpha: 0.6 });
         gphx.beginPath();
 
-        const limit = 1.1 * CameraManager.zoom ** 2;
+        const limit = 1.1 * CameraManager.zoom;
         const cameraPos = Vec.scale(CameraManager.position, 1 / PIXI_SCALE);
 
         for (const navArea of this._navAreas) {
             const selfHitbox = navArea.hitbox;
-            if (
-                Geometry.distanceSquared(
-                    selfHitbox.getCenter(),
-                    cameraPos
-                ) > limit
-            ) continue;
-
-            drawHitbox(selfHitbox, HITBOX_COLORS.navArea, gphx, 0.3);
-            gphx.fill({ color: (navArea.isWater ? 0x0000ff : 0x00ff00) + (navArea.isBlocked ? 0xff0000 : 0), alpha: 0.1 });
 
             const selfMinX = selfHitbox.min.x;
             const selfMaxX = selfHitbox.max.x;
@@ -583,6 +574,16 @@ class MapManagerClass {
 
             const selfWidth = selfMaxX - selfMinX;
             const selfHeight = selfMaxY - selfMaxX;
+
+            if (
+                Geometry.distanceSquared(
+                    selfHitbox.getCenter(),
+                    cameraPos
+                ) > (limit + Numeric.max(selfWidth, selfHeight) / 2) ** 2
+            ) continue;
+
+            drawHitbox(selfHitbox, HITBOX_COLORS.navArea, gphx, 0.3);
+            gphx.fill({ color: (navArea.isWater ? 0x0000ff : 0x00ff00) + (navArea.isBlocked ? 0xff0000 : 0), alpha: 0.1 });
 
             if (navArea.isBlocked) {
                 gphx.beginPath()

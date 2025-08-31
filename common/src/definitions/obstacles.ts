@@ -1,6 +1,7 @@
+import { ASSERT } from "../../../server/src/utils/debug";
 import { FlyoverPref, Layers, MapObjectSpawnMode, RotationMode, ZIndexes } from "../constants";
 import type { Orientation, Variation } from "../typings";
-import { CircleHitbox, GroupHitbox, RectangleHitbox, type Hitbox } from "../utils/hitbox";
+import { CircleHitbox, GroupHitbox, HitboxType, RectangleHitbox, type Hitbox, type NavMeshHitbox } from "../utils/hitbox";
 import type { Mutable } from "../utils/misc";
 import { DefinitionType, ObjectDefinitions, type ObjectDefinition, type ReferenceOrRandom, type ReferenceTo } from "../utils/objectDefinitions";
 import { Vec, type Vector } from "../utils/vector";
@@ -30,7 +31,6 @@ type CommonObstacleDefinition = ObjectDefinition & {
     }
     readonly hitbox: Hitbox
     readonly spawnHitbox?: Hitbox
-    readonly navMeshHitbox?: Hitbox
     readonly noCollisions?: boolean
     readonly noCollisionAfterDestroyed?: boolean
     readonly pallet?: boolean
@@ -847,9 +847,12 @@ type RawObstacleDefinition = CommonObstacleDefinition & {
     readonly variations?: Exclude<Variation, 0>
     readonly variationBits?: never
     readonly winterVariations?: Exclude<Variation, 0>
+    readonly navMeshHitbox?: NavMeshHitbox | "copy-hitbox" | "rect-hitbox"
 };
 
-export type ObstacleDefinition = CommonObstacleDefinition & VariationMixin;
+export type ObstacleDefinition = CommonObstacleDefinition & VariationMixin & {
+    readonly navMeshHitbox?: NavMeshHitbox
+};
 
 export const Obstacles = new ObjectDefinitions<ObstacleDefinition>(([
     {
@@ -1499,6 +1502,7 @@ export const Obstacles = new ObjectDefinitions<ObstacleDefinition>(([
             RectangleHitbox.fromRect(1, 9, Vec.create(4, 0)),
             RectangleHitbox.fromRect(1, 9, Vec.create(-4, 0))
         ),
+        navMeshHitbox: "copy-hitbox",
         noResidue: true,
         rotationMode: RotationMode.Limited,
         frames: {
@@ -3833,6 +3837,10 @@ export const Obstacles = new ObjectDefinitions<ObstacleDefinition>(([
             RectangleHitbox.fromRect(1.6, 1.75, Vec.create(4.2, 5.53)), // Pipe between 2 bottommost circles
             RectangleHitbox.fromRect(1.9, -2.6, Vec.create(4.05, -6.65)) // Pipe connected to topmost circle
         ),
+        navMeshHitbox: new GroupHitbox(
+            RectangleHitbox.fromRect(28.8, 10.7, Vec.create(0, -4.7)),
+            RectangleHitbox.fromRect(17, 20.2, Vec.create(5.9, 0.05))
+        ),
         rotationMode: RotationMode.Limited,
         allowFlyover: FlyoverPref.Never,
         reflectBullets: true,
@@ -4139,6 +4147,10 @@ export const Obstacles = new ObjectDefinitions<ObstacleDefinition>(([
             RectangleHitbox.fromRect(1.2, 31.75, Vec.create(-2.2, -2.8)),
             RectangleHitbox.fromRect(2, 5, Vec.create(-2.3, 15.4)),
             RectangleHitbox.fromRect(4.71, 6.59, Vec.create(0.95, 15.4))
+        ),
+        navMeshHitbox: new GroupHitbox(
+            RectangleHitbox.fromRect(1.2, 31.75, Vec.create(-2.2, -2.8)),
+            RectangleHitbox.fromRect(6.6, 6.59, Vec.create(0, 15.4))
         ),
         rotationMode: RotationMode.Limited,
         frames: {
@@ -5678,8 +5690,33 @@ export const Obstacles = new ObjectDefinitions<ObstacleDefinition>(([
     // #endregion
 ] satisfies readonly RawObstacleDefinition[] as readonly RawObstacleDefinition[]).flatMap((def: Mutable<RawObstacleDefinition>) => {
     if (def.variations !== undefined) (def as Mutable<ObstacleDefinition>).variationBits = Math.ceil(Math.log2(def.variations));
-    if (def.allowFlyover === undefined) def.allowFlyover = FlyoverPref.Sometimes;
-    if (def.visibleFromLayers === undefined) def.visibleFromLayers = Layers.Adjacent;
+    def.allowFlyover ??= FlyoverPref.Sometimes;
+    def.visibleFromLayers ??= Layers.Adjacent;
+
+    if (typeof def.navMeshHitbox === "string") {
+        switch (def.navMeshHitbox) {
+            case "copy-hitbox": {
+                def.navMeshHitbox = def.hitbox.clone() as NavMeshHitbox;
+                const nmhType = def.navMeshHitbox.type;
+
+                DEBUG: {
+                    ASSERT(nmhType === HitboxType.Rect || nmhType === HitboxType.Group, `${def.idString}: Invalid navmesh hitbox of type '${HitboxType[nmhType]}'`);
+                    if (nmhType === HitboxType.Group) {
+                        ASSERT(def.navMeshHitbox.hitboxes.every(h => h.type === HitboxType.Rect), `${def.idString}: Found non-rectangular hitbox in navmesh hitbox`);
+                    }
+                }
+                break;
+            }
+            case "rect-hitbox": {
+                def.navMeshHitbox = def.hitbox.toRectangle();
+                break;
+            }
+            default: {
+                // eslint-disable-next-line @typescript-eslint/restrict-template-expressions
+                DEBUG: ASSERT(false, `Forgot to implement preprocessor navMeshHitbox value '${def.navMeshHitbox}'`);
+            }
+        }
+    }
 
     const winterVariations = def.winterVariations;
     return winterVariations

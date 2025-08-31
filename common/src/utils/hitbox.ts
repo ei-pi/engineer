@@ -43,6 +43,8 @@ export interface HitboxMapping {
 
 export type Hitbox = HitboxMapping[HitboxType];
 
+export type NavMeshHitbox = RectangleHitbox | GroupHitbox<RectangleHitbox[]>;
+
 const intersectionFunctions: Array<
     Array<{
         checkFn: (a: Hitbox, b: Hitbox) => boolean
