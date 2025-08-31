@@ -600,7 +600,7 @@ export class Queue<T> implements DeepCloneable<Queue<T>>, Cloneable<Queue<T>> {
 
         const value = this._head.value;
         // eslint-disable-next-line @typescript-eslint/no-unused-expressions
-        (this._head = this._head.next) ?? delete this._tail;
+        (this._head = this._head.next) ?? (this._tail = undefined);
 
         return value;
     }
