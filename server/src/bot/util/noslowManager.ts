@@ -89,7 +89,11 @@ export class NoslowManager {
         this._swapOnTimer = new CountdownTimer(owner.game);
     }
 
-    upkeep(): void { /* nothing */ }
+    upkeep(): void {
+        if (this.actor.dead) {
+            this.abortNoslow();
+        }
+    }
 
     lateUpkeep(): void {
         if (!this._executingNoslow) return;
@@ -121,7 +125,7 @@ export class NoslowManager {
             if (this._swapOffTimer.isElapsed()) {
                 // swap-off to another gun, schedule swap-back
 
-                inventory.setActiveWeaponIndex(1 - inventory.activeWeaponIndex);
+                inventory.setActiveWeaponIndex((inventory.activeWeaponIndex + 1) % inventory.weapons.length);
                 this._swapOffTimer.invalidate();
                 this._swapOnTimer.start(
                     this.actor.getBodyInterface().applyTimingError(
