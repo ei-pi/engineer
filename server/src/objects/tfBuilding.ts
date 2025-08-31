@@ -16,9 +16,9 @@ import { randomFloat } from "@common/utils/random";
 import { areFriendlyPlayers, idxOfTeam, type TFTeamObj } from "@common/utils/tfTeam";
 import { Vec, type Vector } from "@common/utils/vector";
 import type { Game } from "../game";
+import type { NavArea } from "../navigation/navArea";
 import { BaseGameObject, itemToDamageSource, type DamageParams, type GameObject } from "./gameObject";
 import { type Player } from "./player";
-import type { NavArea } from "../navigation/navArea";
 
 export interface TFBuildingSvData {
     [TFBuildingType.TeleEntrance]: {
@@ -1363,27 +1363,25 @@ class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
             return;
         }
 
-        const targets = [
-            ...this.game.grid.intersectsHitbox(this._detectionHitbox, this.layer)
-        ].filter(
-            // keep only enemy players & buildings
-            (
-                cand => (cand.isPlayer || cand.isTFBuilding)
-                    && !cand.dead
-                    && !areFriendlyPlayers(this.owner, cand.isPlayer ? cand : cand.owner)
-            ) as (cand: GameObject) => cand is Player | TFBuilding
-        ).map(
-            cand => [cand, Geometry.distanceSquared(cand.position, this.position)] as const
-        ).filter(
-            // filter targets by those which are in-range
-            ([, dist]) => dist <= this._sqDetection
-        ).filter(([cand]) => {
-            // do a second filtration to remove any targets which we don't have line-of-sight to
+        const targets: Array<readonly [Player | TFBuilding, number]> = [];
+
+        candidateLoop:
+        for (const cand of this.game.grid.intersectsHitbox(this._detectionHitbox, this.layer)) {
+            if (
+                !(cand.isPlayer || cand.isTFBuilding)
+                || cand.dead
+                || areFriendlyPlayers(this.owner, cand.isPlayer ? cand : cand.owner)
+            ) continue;
+
+            const sqDist = Geometry.distanceSquared(cand.position, this.position);
+            if (sqDist > this._sqDetection) continue;
+
+            // remove any targets which we don't have line-of-sight to
 
             // check all the objects between us and the target
-            // now for each of those objects…
-            for (const object of this.game.grid.intersectsLine(this.position, cand.position)) {
-                if (                        // …remove the target from the list if the object in question…
+            if (
+                this.game.grid.testOnLine(this.position, cand.position, object => (
+                    // remove the target from the list if the object in question…
                     !object.dead                                                           // isn't dead
                     && object.hitbox !== undefined                                         // has a hitbox
                     && (                                                                   // is one of the following:
@@ -1394,15 +1392,20 @@ class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
                             && areFriendlyPlayers(this.owner, object.owner)                // which is friendly
                             && object !== this                                             // but not us
                         )
+                        || false
                     )
                     && adjacentOrEqualLayer(this.layer, object.layer)                      // is on an adjacent or equal layer
                     && !object.definition.noCollisions                                     // has collisions
                     && object.hitbox.intersectsLine(this.position, cand.position) !== null // and blocks our line-of-sight
-                ) return false;
+                ))
+            ) {
+                continue candidateLoop;
             }
 
-            return true;
-        }).sort(([candA, distA], [candB, distB]) => {
+            targets.push([cand, sqDist]);
+        }
+
+        targets.sort(([candA, distA], [candB, distB]) => {
             // prioritize players over everything
             if (candA.isPlayer && !candB.isPlayer) return -Infinity;
             if (!candA.isPlayer && candB.isPlayer) return Infinity;
@@ -1449,11 +1452,13 @@ class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
             this._target = targets[0];
         }
 
+        DEBUG:
         if (this.specificData.state === TFSentryState.Attacking && this._aimPoint === undefined) {
             Logger.warn("Sentry set to Attacking state with no aim point");
             this.specificData.state = TFSentryState.Targeting;
         }
 
+        DEBUG:
         if (this.specificData.state === TFSentryState.Targeting && this._target === undefined) {
             Logger.warn("Sentry set to Targeting state with no target");
             this.specificData.state = TFSentryState.Idle;
@@ -1499,17 +1504,16 @@ class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
                 // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
                 const [obj, sqDist] = this._target!;
                 const targetCenter = obj.position;
-                const distToTarget = Math.sqrt(sqDist);
 
                 // buildings don't move, so don't shot-lead them
                 const target = obj.isTFBuilding
                     ? targetCenter
-                    : Vec.add(
-                        targetCenter,
+                    : Vec.addInPlace(
                         Vec.scale(
                             obj.velocity,
-                            distToTarget / tfSentryBullet.speed
-                        )
+                            Math.sqrt(sqDist) / tfSentryBullet.speed
+                        ),
+                        targetCenter
                     );
 
                 this._angleTarget = Math.atan2(target.y - this.position.y, target.x - this.position.x) - this.rotation;

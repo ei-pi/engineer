@@ -298,6 +298,69 @@ export class Grid<
     }
 
     /**
+     * Mix of {@link test} and {@link intersectsLine}; tests whether one of the objects along the hit
+     * area satisfies a given predicate. Predicates should still verify `intersectsLine` (if applicable)
+     * @param start     The start of the line
+     * @param end       The end of the line
+     * @param predicate Predicate. Return `true` to stop the search
+     * @returns Whether any invocation of `predicate` returned `true`
+     */
+    testOnLine(start: Vector, end: Vector, predicate: (obj: Mapping[ObjectCategory]) => boolean): boolean {
+        const queryId = ++this._queryId;
+
+        const diff = Vec.sub(end, start);
+
+        const gridDeltaX = end.x >= start.x ? 1 : -1;
+        const gridDeltaY = end.y >= start.y ? 1 : -1;
+
+        const deltaX = Math.abs(diff.x) > 1e-5
+            ? (gridDeltaX * this.cellSize) / diff.x
+            : Number.MAX_VALUE;
+        const deltaY = Math.abs(diff.y) > 1e-5
+            ? (gridDeltaY * this.cellSize) / diff.y
+            : Number.MAX_VALUE;
+
+        const relativeX = (start.x / this.cellSize) % 1;
+        const relativeY = (start.y / this.cellSize) % 1;
+
+        let x = deltaX * (gridDeltaX > 0 ? 1 - relativeX : relativeX);
+        let y = deltaY * (gridDeltaY > 0 ? 1 - relativeY : relativeY);
+
+        const current = this._roundToCells(start);
+        while (true) {
+            const cell = this._grid[current.x][current.y];
+
+            if (cell !== undefined) {
+                for (const [, object] of cell) {
+                    if (object._gridQueryId === queryId) continue;
+                    object._gridQueryId = queryId;
+                    if (predicate(object)) return true;
+                }
+            }
+
+            if (x >= 1 && y >= 1) {
+                break;
+            }
+
+            if (x < y) {
+                x += deltaX;
+                current.x += gridDeltaX;
+                if (current.x < 0 || current.x >= this.width) {
+                    break;
+                }
+            } else {
+                y += deltaY;
+                current.y += gridDeltaY;
+                if (current.y < 0 || current.y >= this.height) {
+                    break;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    /**
      * Rounds a position to this grid cells
      */
     protected _roundToCells(vector: Vector): Vector {
