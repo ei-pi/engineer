@@ -1,6 +1,6 @@
 import { Vec, type Vector } from "@common/utils/vector";
 import type { Obstacle } from "../objects/obstacle";
-import { ASSERT } from "./debug";
+import { ASSERT } from "../utils/debug";
 import { NavDirType, oppositeDirection, type NavDirMap } from "./direction";
 import type { NavArea } from "./navArea";
 import type { NavMesh } from "./navMesh";

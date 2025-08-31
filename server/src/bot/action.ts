@@ -1,6 +1,5 @@
 import { Logger } from "@common/utils/logging";
 import type { Vector } from "@common/utils/vector";
-import { ASSERT } from "@nav/debug";
 import type { NavArea } from "@nav/navArea";
 import type { MoveToFailureReason, Path } from "@nav/path/path";
 import { styleText } from "util";
@@ -8,6 +7,7 @@ import type { InventoryItem } from "../inventory/inventory";
 import type { GameObject } from "../objects/gameObject";
 import type { Loot } from "../objects/loot";
 import type { Player } from "../objects/player";
+import { ASSERT } from "../utils/debug";
 import { ActionResult, ActionResultType, type Behavior, EventDesiredResult, EventResultPriorityType } from "./behavior";
 import type { PlayerBot } from "./bot";
 import type { ContextualQuery, DefenseResult } from "./contextQuery";

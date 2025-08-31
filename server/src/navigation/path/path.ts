@@ -5,7 +5,7 @@ import type { PlayerBot } from "../../bot/bot";
 import { nb_path_segment_influenced_rad } from "../../bot/debugControl";
 import type { GameplayEntity } from "../../bot/knownEntity";
 import { IntervalTimer } from "../../bot/util/intervalTimer";
-import { ASSERT } from "../debug";
+import { ASSERT } from "../../utils/debug";
 import type { NavDirType } from "../direction";
 import { NavTraverseType } from "../direction";
 import { NavArea } from "../navArea";

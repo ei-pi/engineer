@@ -3,10 +3,10 @@ import { HealType, type HealingItemDefinition } from "@common/definitions/items/
 import { PerkIds } from "@common/definitions/items/perks";
 import { Logger } from "@common/utils/logging";
 import { Numeric } from "@common/utils/math";
-import { ASSERT } from "@nav/debug";
 import type { PlayerAction } from "../../../inventory/action";
 import type { GunItem } from "../../../inventory/gunItem";
 import type { Player } from "../../../objects/player";
+import { ASSERT } from "../../../utils/debug";
 import type { PlayerBot } from "../../bot";
 import { nb_debug_downtime } from "../../debugControl";
 import { CountdownTimer } from "../../util/countdownTimer";

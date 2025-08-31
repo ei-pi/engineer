@@ -1,7 +1,7 @@
 import { FireMode } from "@common/constants";
 import { DefinitionType } from "@common/utils/objectDefinitions";
-import { ASSERT } from "@nav/debug";
 import type { InventoryItem } from "../../inventory/inventory";
+import { ASSERT } from "../../utils/debug";
 import { Difficulty, type PlayerBot } from "../bot";
 import { CountdownTimer } from "./countdownTimer";
 import { Bias } from "./misc";

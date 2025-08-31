@@ -1,7 +1,7 @@
 import type { RectangleHitbox } from "@common/utils/hitbox";
 import { Numeric } from "@common/utils/math";
 import { Vec, type Vector } from "@common/utils/vector";
-import { ASSERT } from "./debug";
+import { ASSERT } from "../utils/debug";
 
 export class Extent {
     /**

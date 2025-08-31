@@ -7,7 +7,7 @@ import { Vec, type Vector } from "@common/utils/vector";
 import type { PlayerBot } from "../../bot/bot";
 import { CountdownTimer } from "../../bot/util/countdownTimer";
 import type { GameObject } from "../../objects/gameObject";
-import { ASSERT } from "../debug";
+import { ASSERT } from "../../utils/debug";
 import type { NavMesh } from "../navMesh";
 import { MoveToFailureReason, Path, PathResultType, type Segment } from "./path";
 

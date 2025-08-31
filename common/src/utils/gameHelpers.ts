@@ -1,5 +1,5 @@
-import { ASSERT } from "../../../server/src/navigation/debug";
 import { NavDirType, addDirectionVector } from "../../../server/src/navigation/direction";
+import { ASSERT } from "../../../server/src/utils/debug";
 import { Layer, Layers, type ObjectCategory } from "../constants";
 import type { MeleeDefinition } from "../definitions/items/melees";
 import type { ObstacleDefinition } from "../definitions/obstacles";

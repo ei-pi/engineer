@@ -2,15 +2,15 @@ import { Logger } from "@common/utils/logging";
 import { Geometry } from "@common/utils/math";
 import { Vec, type Vector } from "@common/utils/vector";
 import type { PlayerBot } from "../../bot/bot";
+import { nb_debug_path } from "../../bot/debugControl";
 import type { GameplayEntity } from "../../bot/knownEntity";
 import { CountdownTimer } from "../../bot/util/countdownTimer";
-import { ASSERT } from "../debug";
+import { ASSERT } from "../../utils/debug";
 import type { NavDirType } from "../direction";
 import type { NavArea } from "../navArea";
 import type { NavMesh } from "../navMesh";
 import { MoveToFailureReason, type PathCost } from "./path";
 import { PathFollower } from "./pathFollow";
-import { nb_debug_path } from "../../bot/debugControl";
 
 /**
  * Extension of a {@link PathFollower} that periodically recomputes itself

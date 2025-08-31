@@ -2,7 +2,7 @@ import { Logger } from "@common/utils/logging";
 import { Geometry, Numeric } from "@common/utils/math";
 import type { DoublyLinkedList } from "@common/utils/misc";
 import type { Vector } from "@common/utils/vector";
-import { ASSERT } from "./debug";
+import { ASSERT } from "../utils/debug";
 import type { NavTraverseType } from "./direction";
 import { NavDirType } from "./direction";
 import { NavArea } from "./navArea";

@@ -1,6 +1,6 @@
 import { Angle, HALF_PI } from "@common/utils/math";
 import { Vec, type Vector } from "@common/utils/vector";
-import { ASSERT } from "./debug";
+import { ASSERT } from "../utils/debug";
 
 /* eslint-disable @stylistic/no-multi-spaces */
 
