@@ -20,15 +20,18 @@ export function bootleg5050(driver: TFDriver): void {
     disableLootDrop(driver);
 
     driver.on("player_did_connect", p => {
-        const { width, height } = game.map;
+        const { width, height, oceanSize } = game.map;
+        const availableWidth = width - 2 * oceanSize;
+        const availableHeight = height - 2 * oceanSize;
+
         const getSpawnPos = (isRed: boolean): Vector => {
             const spawnExtents = isRed
                 ? { min: Vec.create(0, 0), max: Vec.create(0.5, 0.5) }
                 : { min: Vec.create(0.5, 0.5), max: Vec.create(1, 1) };
 
             const getPos = (): Vector => Vec.create(
-                random(spawnExtents.min.x * width, spawnExtents.max.x * width),
-                random(spawnExtents.min.x * height, spawnExtents.max.x * height)
+                random(spawnExtents.min.x * availableWidth + oceanSize, spawnExtents.max.x * availableWidth - oceanSize),
+                random(spawnExtents.min.x * availableHeight + oceanSize, spawnExtents.max.x * availableHeight - oceanSize)
             );
 
             return game.map.getRandomPosition(
