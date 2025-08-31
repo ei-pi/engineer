@@ -21,7 +21,7 @@ export class BotDead extends Action<PlayerBot> {
     }
 
     override update(): ActionResult<PlayerBot> {
-        if (!this.actor.player.dead) {
+        if (!this.actor.dead) {
             // what
             return this.ChangeTo(new MainAction(this.actor), "This should not happen!");
         }

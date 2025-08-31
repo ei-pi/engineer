@@ -159,13 +159,12 @@ export class PathFollower extends Path {
         }
 
         const botPos = bot.getPosition();
-        const selfEnt = bot.player;
 
         const mover = bot.getLocomotionInterface();
         const body = bot.getBodyInterface();
 
         const size = body.getHullWidth() / 2;
-        const range = (mover.isMoving() ? 4.5 : 2.75) * selfEnt.sizeMod;
+        const range = (mover.isMoving() ? 4.5 : 2.75) * bot.sizeMod;
 
         this._hullMin = Vec.create(-size, -size);
         this._hullMax = Vec.create(size, size);
@@ -176,13 +175,13 @@ export class PathFollower extends Path {
         const scanDir = Vec.scale(forward, range);
 
         const res = traceRect(
-            selfEnt.game.grid,
+            bot.game.grid,
             botPos,
             Vec.add(botPos, scanDir),
             this._hullMin,
             this._hullMax,
-            tfBlockPlayers(selfEnt, false),
-            selfEnt.layer,
+            tfBlockPlayers(bot, false),
+            bot.layer,
             Layers.Equal
         );
 
@@ -231,19 +230,19 @@ export class PathFollower extends Path {
             DEBUG: ASSERT(definition.isDoor === true, "Met a door that wasn't really a door…?");
 
             const doorCenter = obj.hitbox.getCenter();
-            const toBlocker = Vec.sub(selfEnt.position, doorCenter);
-            const alongPath = Vec.sub(selfEnt.position, goalPos);
+            const toBlocker = Vec.sub(bot.position, doorCenter);
+            const alongPath = Vec.sub(bot.position, goalPos);
 
             // verify that they're actually in our way (and not to the side/behind us)
             if (Vec.dotProduct(toBlocker, alongPath) > 0) {
-                if (obj.canInteract(selfEnt)) {
+                if (obj.canInteract(bot)) {
                     // don't spam-interact doors
                     if (
                         !this._doorInteractCooldown.hasStarted()
                         || this._doorInteractCooldown.isElapsed()
                     ) {
                         // interact with doors
-                        obj.interact(selfEnt);
+                        obj.interact(bot);
                         this._avoidTimer.invalidate();
                         this._doorInteractCooldown.start(200);
 
@@ -303,23 +302,23 @@ export class PathFollower extends Path {
         */
 
         const resLeft = traceRect(
-            selfEnt.game.grid,
+            bot.game.grid,
             this._leftFrom,
             this._leftTo,
             this._hullMin,
             this._hullMax,
-            tfBlockPlayers(selfEnt, false),
+            tfBlockPlayers(bot, false),
             Layer.Ground,
             Layers.Equal
         );
 
         const resRight = traceRect(
-            selfEnt.game.grid,
+            bot.game.grid,
             this._rightTo,
             this._rightFrom,
             this._hullMin,
             this._hullMax,
-            tfBlockPlayers(selfEnt, false),
+            tfBlockPlayers(bot, false),
             Layer.Ground,
             Layers.Equal
         );

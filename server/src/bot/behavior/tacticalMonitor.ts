@@ -31,7 +31,7 @@ export class TacticalMonitor extends Action<PlayerBot> {
         const me = this.actor;
 
         this._c4CheckTimer.start(randomFloat(300, 1e3));
-        const c4s = me.player.c4s;
+        const c4s = me.c4s;
 
         if (c4s.size === 0) return;
         const knownVector = me.getVisionInterface().collectKnownEntities();
@@ -78,7 +78,7 @@ export class TacticalMonitor extends Action<PlayerBot> {
         const me = this.actor;
         const intent = me.getIntentionInterface();
 
-        const ent = me.player;
+        const ent = me;
         const currentThreat = me.getVisionInterface().getPrimaryThreat();
 
         const { defend: shouldDefend, retreat: shouldRetreat } = intent.shouldBeDefensive(me);

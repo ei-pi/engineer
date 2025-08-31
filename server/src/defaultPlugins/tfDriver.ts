@@ -1430,7 +1430,7 @@ export class TFDriver extends GamePlugin {
             }
         });
 
-        const gamemode: TFGamemode = gamemodes.ffa;
+        const gamemode: TFGamemode = gamemodes.bot1v1;
         Logger.log(`${styleText("[TFDriver]", ColorStyles.foreground.yellow.bright)} Loading gamemode '${gamemode.name}'`);
         gamemode(this);
     }

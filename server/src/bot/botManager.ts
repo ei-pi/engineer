@@ -54,22 +54,6 @@ export class BotManager {
     deselectAll(): void { this._selectedBot = undefined; }
     getSelected(): PlayerBot | undefined { return this._selectedBot; }
 
-    protected readonly _playerToBot = new Map<Player, PlayerBot>();
-
-    /**
-     * Get the bot associated to a player, or `undefined` if none exists
-     */
-    forPlayer(player: Player): PlayerBot | undefined {
-        return this._playerToBot.get(player);
-    }
-
-    /**
-     * Whether the given player has a bot associated to it
-     */
-    hasAssociatedBot(player: Player): boolean {
-        return this._playerToBot.has(player);
-    }
-
     constructor(
         public readonly game: Game
     ) {
@@ -80,7 +64,7 @@ export class BotManager {
     }
 
     private static _isDead(bot: PlayerBot): boolean {
-        const entity = bot.player;
+        const entity = bot;
         if (entity === undefined) return false;
         return entity.dead || entity.disconnected;
     }
@@ -213,7 +197,7 @@ export class BotManager {
 
         for (const object of this.bots) {
             if (
-                object.player.hitbox.isPointInside(aimPoint)
+                object.hitbox.isPointInside(aimPoint)
             ) return object;
         }
     }
@@ -282,13 +266,11 @@ export class BotManager {
 
     register(bot: PlayerBot): number {
         this.bots.add(bot);
-        this._playerToBot.set(bot.player, bot);
         return this.bots.size;
     }
 
     unregister(bot: PlayerBot): void {
         this.bots.delete(bot);
-        this._playerToBot.delete(bot.player);
 
         if (bot === this._selectedBot) {
             this._selectedBot = undefined;
@@ -303,12 +285,10 @@ export class BotManager {
             }
         }
 
-        this._playerToBot.clear();
         this._selectedBot = undefined;
     }
 
     destroy(): void {
-        this._playerToBot.clear();
         this._selectedBot = undefined;
         this.bots.clear();
     }

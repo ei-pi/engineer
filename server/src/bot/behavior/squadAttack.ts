@@ -38,7 +38,6 @@ export class SquadAttack extends Action<PlayerBot> {
         }
 
         const leader = this.getSquadLeader(me);
-        const leaderEnt = leader?.player;
 
         if (this._victim === undefined || this._victimConsider.isElapsed()) {
             this._victimConsider.start(3e3);
@@ -65,10 +64,10 @@ export class SquadAttack extends Action<PlayerBot> {
 
             if (
                 !iAmLeader
-                && me.isRangeGreaterThan(leaderEnt, 1.25 * nb_squad_radius)
+                && me.isRangeGreaterThan(leader, 1.25 * nb_squad_radius)
             ) {
                 // return to leader
-                this._chasePath.update(me, leader?.player, cost);
+                this._chasePath.update(me, leader, cost);
             }
         }
 

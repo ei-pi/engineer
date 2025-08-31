@@ -98,7 +98,7 @@ export class RetreatToCover extends Action<PlayerBot> {
 
     override update(): ActionResult<PlayerBot> {
         const me = this.actor;
-        const ent = me.player;
+        const ent = me;
 
         if (ent.invulnerable) {
             return this.Done("I'm invulnerable!!");
@@ -270,7 +270,7 @@ export class RetreatToCover extends Action<PlayerBot> {
 
     private findCoverArea(me: PlayerBot, hideFrom?: Vector, maxRange = 92): NavArea | undefined {
         const search = new SearchForCover(me, hideFrom, maxRange);
-        searchSurroundingAreas(me.player.lastNavArea, search);
+        searchSurroundingAreas(me.lastNavArea, search);
 
         const coverAreas = search.candidates;
         if (coverAreas.length === 0) {
@@ -335,7 +335,7 @@ class SearchForCover extends SearchSurroundingAreas {
         super();
         this.me = me;
         this.vision = me.getVisionInterface();
-        this.myPos = me.player.position;
+        this.myPos = me.position;
 
         this._minExposureCount = Number.MAX_SAFE_INTEGER;
         this.maxRange = maxRange;

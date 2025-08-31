@@ -689,18 +689,18 @@ abstract class ItemHandler<T extends DowntimeActionType.Heal | DowntimeActionTyp
         }
 
         protected override doStart(): boolean {
-            if (this.actor.player.isUsingHealingItem()) return false;
+            if (this.actor.isUsingHealingItem()) return false;
 
             this.actor.stopAttackingHindrance();
 
             const { action, actor } = this;
             actor.useHealingItem(action.item);
-            return actor.player.healingItemBeingUsed() === action.item;
+            return actor.healingItemBeingUsed() === action.item;
         }
 
         protected override doCancel(): boolean {
-            if (this.actor.player.healingItemBeingUsed() !== this.action.item) return false;
-            this.actor.player.cancelAction();
+            if (this.actor.healingItemBeingUsed() !== this.action.item) return false;
+            this.actor.cancelAction();
             return true;
         }
 
@@ -709,7 +709,7 @@ abstract class ItemHandler<T extends DowntimeActionType.Heal | DowntimeActionTyp
             DEBUG: ASSERT(this.isStarted(), `Handle '${this.getName()}' not started`);
 
             const { action, actor } = this;
-            const ent = actor.player;
+            const ent = actor;
 
             const currentQty = this.This.getQuantity();
             if (currentQty >= this._targetQty) {
@@ -788,7 +788,7 @@ abstract class ItemHandler<T extends DowntimeActionType.Heal | DowntimeActionTyp
     };
 
     override getAction(): DowntimeActionForType<T> | undefined {
-        const ent = this.actor.player;
+        const ent = this.actor;
         const quantity = this.getQuantity();
         const deficit = this.getDeficit();
 
@@ -852,8 +852,8 @@ export class HealHandler extends ItemHandler<DowntimeActionType.Heal> {
         return HealHandler._healingItems ??= HealingItems.definitions.filter(def => def.healType === HealType.Health);
     }
 
-    override getDeficit(): number { return this.actor.player.maxHealth - this.actor.player.health; }
-    override getQuantity(): number { return this.actor.player.health; }
+    override getDeficit(): number { return this.actor.maxHealth - this.actor.health; }
+    override getQuantity(): number { return this.actor.health; }
 }
 
 export class AdrenHandler extends ItemHandler<DowntimeActionType.Adren> {
@@ -866,8 +866,8 @@ export class AdrenHandler extends ItemHandler<DowntimeActionType.Adren> {
         return AdrenHandler._healingItems ??= HealingItems.definitions.filter(def => def.healType === HealType.Adrenaline);
     }
 
-    override getDeficit(): number { return this.actor.player.maxAdrenaline - this.actor.player.adrenaline; }
-    override getQuantity(): number { return this.actor.player.adrenaline; }
+    override getDeficit(): number { return this.actor.maxAdrenaline - this.actor.adrenaline; }
+    override getQuantity(): number { return this.actor.adrenaline; }
 }
 
 export class ReloadHandler extends ManyHandlePool<DowntimeActionType.Reload> {
@@ -876,7 +876,7 @@ export class ReloadHandler extends ManyHandlePool<DowntimeActionType.Reload> {
     }
 
     override getActions(): Array<DowntimeActionForType<DowntimeActionType.Reload>> | undefined {
-        const ent = this.actor.player;
+        const ent = this.actor;
 
         const guns = ent.inventory.weapons.filter(
             (w => w?.category === DefinitionType.Gun && w.ammoNotFull()) as (w?: InventoryItem) => w is GunItem
@@ -992,7 +992,7 @@ export class ReloadHandler extends ManyHandlePool<DowntimeActionType.Reload> {
 
         protected override doStart(): boolean {
             const { action, actor } = this;
-            const player = actor.player;
+            const player = actor;
 
             if (player.isReloading()) return false;
             if (!player.inventory.weapons.includes(action.item)) return false;
@@ -1006,8 +1006,8 @@ export class ReloadHandler extends ManyHandlePool<DowntimeActionType.Reload> {
         }
 
         protected override doCancel(): boolean {
-            if (this.actor.player.gunBeingReloaded() !== this.action.item) return false;
-            this.actor.player.cancelAction();
+            if (this.actor.gunBeingReloaded() !== this.action.item) return false;
+            this.actor.cancelAction();
             return true;
         }
 
@@ -1016,7 +1016,7 @@ export class ReloadHandler extends ManyHandlePool<DowntimeActionType.Reload> {
             DEBUG: ASSERT(this.isStarted(), `Handle '${this.getName()}' not started`);
 
             const { action, actor } = this;
-            const ent = actor.player;
+            const ent = actor;
 
             const currentQty = this.action.item.ammo;
             if (currentQty >= this._targetQty) {
@@ -1111,7 +1111,7 @@ export class ReviveHandler extends ManyHandlePool<DowntimeActionType.Revive> {
     }
 
     override getActions(): Array<DowntimeActionForType<DowntimeActionType.Revive>> | undefined {
-        // const ent = this.actor.player;
+        // const ent = this.actor;
         // TODO
         return [];
     }
@@ -1183,15 +1183,15 @@ export class ReviveHandler extends ManyHandlePool<DowntimeActionType.Revive> {
 
         protected override doStart(): boolean {
             // const { action, actor } = this;
-            // const player = actor.player;
+            // const player = actor;
 
             // TODO
             return false;
         }
 
         protected override doCancel(): boolean {
-            // if (this.actor.player.gunBeingReloaded() !== this.action.item) return false;
-            this.actor.player.cancelAction();
+            // if (this.actor.gunBeingReloaded() !== this.action.item) return false;
+            this.actor.cancelAction();
             return true;
         }
 
@@ -1200,7 +1200,7 @@ export class ReviveHandler extends ManyHandlePool<DowntimeActionType.Revive> {
             DEBUG: ASSERT(this.isStarted(), `Handle '${this.getName()}' not started`);
 
             // const { action, actor } = this;
-            // const ent = actor.player;
+            // const ent = actor;
             // TODO
         }
 

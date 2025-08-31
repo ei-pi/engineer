@@ -98,7 +98,7 @@ export class MainAction extends Action<PlayerBot> {
     override onStart(): ActionResult<PlayerBot> {
         this._isWaitingForFullReload = false;
 
-        if (this.actor.player.dead) {
+        if (this.actor.dead) {
             return this.ChangeTo(new BotDead(this.actor), "I'm actually dead");
         }
 
@@ -109,8 +109,8 @@ export class MainAction extends Action<PlayerBot> {
         const me = this.actor;
 
         if (
-            me.player.lastNavArea === undefined
-            && me.player.game.map.navMesh.getClosestNavArea(me.player.position) === undefined
+            me.lastNavArea === undefined
+            && me.game.map.navMesh.getClosestNavArea(me.position) === undefined
         ) {
             return this.SuspendFor(new SeekNavArea(me), "Outside nav mesh, with no previous area to fall back to");
         }
@@ -134,7 +134,7 @@ export class MainAction extends Action<PlayerBot> {
     }
 
     override selectTargetPoint(me: PlayerBot, target: GameplayEntity): Vector {
-        const ent = me.player;
+        const ent = me;
 
         const myWeapon = ent.activeItem;
         if (!myWeapon.isGun) return target.position;
@@ -158,14 +158,12 @@ export class MainAction extends Action<PlayerBot> {
     }
 
     protected fireWeaponAtEnemy(me: PlayerBot): void {
-        const selfEnt = me.player;
-
         if (
-            selfEnt.dead
-            || selfEnt.downed
+            me.dead
+            || me.downed
         ) return;
 
-        const myWeapon = selfEnt.activeItem;
+        const myWeapon = me.activeItem;
 
         // TODO teach them to use grenades
         if (myWeapon.isThrowable) return;
@@ -221,7 +219,7 @@ export class MainAction extends Action<PlayerBot> {
             }
 
             if (
-                getMeleeHitbox(selfEnt, myWeapon.definition)
+                getMeleeHitbox(me, myWeapon.definition)
                     .collidesWith(threatEnt.hitbox)
             ) {
                 if (
@@ -240,7 +238,7 @@ export class MainAction extends Action<PlayerBot> {
             return;
         }
 
-        const threatRange = Geometry.distance(threatEnt.position, selfEnt.position);
+        const threatRange = Geometry.distance(threatEnt.position, me.position);
 
         // actual head aiming is handled elsewhere, our job is to see if we're on-target
 
@@ -278,16 +276,16 @@ export class MainAction extends Action<PlayerBot> {
                     // try not to blow ourselves up on walls & things
                     const res = traceLine(
                         me.game.grid,
-                        selfEnt.position,
+                        me.position,
                         Vec.addInPlace(
                             Vec.rotate(
                                 Vec.create(1.1 * threatRange, 0),
-                                selfEnt.rotation
+                                me.rotation
                             ),
-                            selfEnt.position
+                            me.position
                         ),
-                        tfBlockBullets(selfEnt),
-                        selfEnt.layer,
+                        tfBlockBullets(me),
+                        me.layer,
                         Layers.Equal
                     );
 
@@ -378,14 +376,13 @@ export class MainAction extends Action<PlayerBot> {
         const threat = me.getVisionInterface().getPrimaryThreat();
         if (threat === undefined) return Defenses.noOpinion();
 
-        const ent = me.player;
         const threatEnt = threat.target;
 
-        if (ent.invulnerable) return Defenses.dontDefend();
+        if (me.invulnerable) return Defenses.dontDefend();
         if (threatEnt.isPlayer && threatEnt.invulnerable) return Defenses.retreat();
 
         const selfProtection = Numeric.clamp(
-            (ent.inventory.helmet?.damageReduction ?? 0) + (ent.inventory.vest?.damageReduction ?? 0),
+            (me.inventory.helmet?.damageReduction ?? 0) + (me.inventory.vest?.damageReduction ?? 0),
             0, 1
         );
 
@@ -403,7 +400,7 @@ export class MainAction extends Action<PlayerBot> {
                 : 0;
         }
 
-        const selfEhp = ent.health / (1 - selfProtection);
+        const selfEhp = me.health / (1 - selfProtection);
         const threatEhp = threatEnt.health / (1 - threatProtection);
 
         const hpDisadvantage = (threatEhp - selfEhp) / selfEhp;
@@ -471,9 +468,7 @@ export class MainAction extends Action<PlayerBot> {
         if (me.difficulty <= Difficulty.Easy) return;
         // too stupid to dodge
 
-        const selfEnt = me.player;
-
-        if (selfEnt.invulnerable) return;
+        if (me.invulnerable) return;
         // mwahaha
 
         if (me.getIntentionInterface().shouldHurry(me) === QueryResult.Yes) return;
@@ -526,7 +521,7 @@ export class MainAction extends Action<PlayerBot> {
             this._primaryThreat = threat;
 
             // TODO can make this slightly more advanced i.e. "dodging on reaction"
-            const to = Vec.sub(threatEnt.position, selfEnt.position);
+            const to = Vec.sub(threatEnt.position, me.position);
             const vertical = Math.abs(to.y) > Math.abs(to.x);
 
             // pick a random perpendicular direction at random

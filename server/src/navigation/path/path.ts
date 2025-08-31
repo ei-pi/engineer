@@ -574,7 +574,7 @@ export class Path {
         this.invalidate();
 
         const start = bot.getPosition();
-        const startArea = bot.player.lastNavArea;
+        const startArea = bot.lastNavArea;
         if (startArea === undefined) {
             this.onPathChanged(bot, PathResultType.NoPath);
             return false;
@@ -704,7 +704,7 @@ export class Path {
         goalSelector: PathOpenGoalSelector,
         maxSearchRadius = 0
     ): boolean {
-        const startArea = bot.player.lastNavArea;
+        const startArea = bot.lastNavArea;
 
         if (startArea === undefined) {
             return false;
@@ -729,7 +729,7 @@ export class Path {
         startArea.totalCost = initialCost;
         startArea.addToList(list);
 
-        const startPos = bot.player.position;
+        const startPos = bot.position;
         const hasSearchRad = maxSearchRadius > 0;
         const sqMaxRad = maxSearchRadius ** 2;
 

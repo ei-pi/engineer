@@ -195,7 +195,7 @@ export class DowntimeManager {
     protected handleFromAction(action: PlayerAction): DowntimeActionHandle {
         DEBUG: ASSERT(action.type !== PlayerActions.None, "Invalid action of type 'None'");
         const actor = action.player;
-        DEBUG: ASSERT(actor === this.actor.player, "Mismatched actors");
+        DEBUG: ASSERT(actor === this.actor, "Mismatched actors");
 
         switch (action.type) {
             case PlayerActions.Reload: {

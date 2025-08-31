@@ -94,7 +94,6 @@ export class HoldPosition extends Action<PlayerBot> {
 
     override update(): ActionResult<PlayerBot> {
         const me = this.actor;
-        const selfEnt = this.actor.player;
         const threat = me.getVisionInterface().getPrimaryThreat();
 
         if (threat?.target === undefined) {
@@ -199,14 +198,14 @@ export class HoldPosition extends Action<PlayerBot> {
             }
         }
 
-        const grid = selfEnt.game.grid;
+        const grid = me.game.grid;
         const losFilter = tfBlockBullets<ObjectMapping>(undefined, false, true);
         const blockingLos = traceLine(
             grid,
-            selfEnt.position,
+            me.position,
             threatEnt.position,
             losFilter,
-            selfEnt.layer,
+            me.layer,
             Layers.Adjacent
         )?.object;
 
@@ -218,7 +217,7 @@ export class HoldPosition extends Action<PlayerBot> {
             // so now we have to double-check using lines that graze our hitbox
             // do some math to figure out the start/end point of such lines
 
-            const { x: x0, y: y0 } = selfEnt.position;
+            const { x: x0, y: y0 } = me.position;
             const { x: x1, y: y1 } = threatEnt.position;
 
             /*
@@ -238,7 +237,7 @@ export class HoldPosition extends Action<PlayerBot> {
             const dx = x1 - x0;
             const dy = y1 - y0;
             const d = Math.sqrt(dx ** 2 + dy ** 2);
-            const r = selfEnt.sizeMod * GameConstants.player.radius;
+            const r = me.sizeMod * GameConstants.player.radius;
 
             const fx = r * dx / d;
             const fy = r * dy / d;
@@ -252,7 +251,7 @@ export class HoldPosition extends Action<PlayerBot> {
                 ptA,
                 threatEnt.position,
                 losFilter,
-                selfEnt.layer,
+                me.layer,
                 Layers.Adjacent
             )?.object;
 
@@ -266,7 +265,7 @@ export class HoldPosition extends Action<PlayerBot> {
                     ptB,
                     threatEnt.position,
                     losFilter,
-                    selfEnt.layer,
+                    me.layer,
                     Layers.Adjacent
                 )?.object;
 
@@ -280,7 +279,7 @@ export class HoldPosition extends Action<PlayerBot> {
 
         if (
             !blockedByBlocker
-            || Geometry.distanceSquared(selfEnt.position, this._oppositionPath.getEndPosition()) > 9
+            || Geometry.distanceSquared(me.position, this._oppositionPath.getEndPosition()) > 9
         ) {
             this._oppositionPath.update(me);
         }
@@ -294,10 +293,10 @@ export class HoldPosition extends Action<PlayerBot> {
                 me.downtime.currentHandle.cancel("Immediate danger");
             }
 
-            if (me.isDistanceLessThan(threatEnt, me.getDesiredRangeForWeapon(selfEnt.inventory.weapons[2]))) {
+            if (me.isDistanceLessThan(threatEnt, me.getDesiredRangeForWeapon(me.inventory.weapons[2]))) {
                 return this.SuspendFor(new MeleeAttack(me), "Enemy too close");
             } else if (
-                Geometry.distanceSquared(selfEnt.position, threatEnt.position) < 225
+                Geometry.distanceSquared(me.position, threatEnt.position) < 225
                 && !this.forceReevaluateBlocker()
             ) {
                 me.downtime.reclaimDispatched("Running away because blocker compromised");
@@ -340,7 +339,7 @@ export class HoldPosition extends Action<PlayerBot> {
     }
 
     protected findBlocker(out?: BlockerData): BlockerData | undefined {
-        const selfEnt = this.actor.player;
+        const selfEnt = this.actor;
 
         let closestSqDist = Number.MAX_VALUE;
         let blocker: WithHitbox<ObjectMapping> | undefined;
@@ -498,7 +497,7 @@ class OppositionPath extends PathFollower {
         this.invalidate();
         deleteAndDestroy(this._path);
 
-        const startArea = me.player.lastNavArea;
+        const startArea = me.lastNavArea;
         if (startArea === undefined) {
             this.onPathChanged(me, PathResultType.NoPath);
             return false;
@@ -553,13 +552,12 @@ class OppositionPath extends PathFollower {
         startArea: NavArea,
         hitbox: CircleHitbox
     ): boolean {
-        const selfEnt = me.player;
-        const origin = selfEnt.position;
+        const origin = me.position;
         const threatPos = threatEnt.position;
         const blockerPos = hitbox.position;
 
         const threatToBlocker = Vec.sub(threatPos, blockerPos);
-        const dist = hitbox.radius + selfEnt.sizeMod * GameConstants.player.radius;
+        const dist = hitbox.radius + me.sizeMod * GameConstants.player.radius;
         const target = Vec.addInPlace(Vec.scale(threatToBlocker, -dist / Vec.length(threatToBlocker)), blockerPos);
 
         const angStart = Angle.betweenPoints(origin, blockerPos);
@@ -617,11 +615,10 @@ class OppositionPath extends PathFollower {
         startArea: NavArea,
         hitbox: RectangleHitbox
     ): boolean {
-        const selfEnt = me.player;
-        const origin = selfEnt.position;
+        const origin = me.position;
         const threatPos = threatEnt.position;
 
-        const padding = selfEnt.sizeMod * GameConstants.player.radius;
+        const padding = me.sizeMod * GameConstants.player.radius;
 
         const {
             min: { x: minX, y: minY },

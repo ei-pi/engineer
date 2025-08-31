@@ -96,7 +96,7 @@ export class BotLocomotion extends BotComponent {
         this._stillStuckTimer = new CountdownTimer(game);
         this._moveRequestTimer = new IntervalTimer(game);
 
-        this._player = bot.player;
+        this._player = bot;
 
         this._isStuck = false;
         this._stuckPos = Vec.create(0, 0);
@@ -220,7 +220,7 @@ export class BotLocomotion extends BotComponent {
             to,
             probeMins,
             probeMaxs,
-            tfBlockPlayers(this.bot.player, canBreak),
+            tfBlockPlayers(this.bot, canBreak),
             Layer.Ground,
             Layers.Equal
         );
@@ -243,7 +243,7 @@ export class BotLocomotion extends BotComponent {
             to,
             probeMins,
             probeMaxs,
-            tfBlockPlayers(this.bot.player, canBreak),
+            tfBlockPlayers(this.bot, canBreak),
             Layer.Ground,
             Layers.Equal
         );

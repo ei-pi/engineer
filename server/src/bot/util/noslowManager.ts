@@ -162,10 +162,10 @@ export class NoslowManager {
     switchTo(target: number | InventoryItem): void {
         const isSlotIdx = typeof target === "number";
         DEBUG: ASSERT(
-            isSlotIdx || this.actor.player.inventory.weapons.includes(target),
+            isSlotIdx || this.actor.inventory.weapons.includes(target),
             `switchTo: ${this.actor.botId}'s inventory doesn't contain item '${isSlotIdx ? "<never happens>" : target.definition.name}'`
         );
-        const ent = this.actor.player;
+        const ent = this.actor;
         const inventory = ent.inventory;
 
         if (isSlotIdx) {

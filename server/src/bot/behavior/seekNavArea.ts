@@ -9,9 +9,8 @@ export class SeekNavArea extends Action<PlayerBot> {
 
     override onStart(): ActionResult<PlayerBot> {
         const me = this.actor;
-        const selfEnt = me.player;
-        const selfPos = selfEnt.position;
-        const navMesh = selfEnt.game.map.navMesh;
+        const selfPos = me.position;
+        const navMesh = me.game.map.navMesh;
 
         const areaList = navMesh.areasAtWorldPos(selfPos);
 
@@ -23,7 +22,7 @@ export class SeekNavArea extends Action<PlayerBot> {
             const area = areaList[i];
 
             if (area.contains(selfPos)) {
-                selfEnt.lastNavArea = area;
+                me.lastNavArea = area;
                 return this.Done("We are in a nav area");
             }
 
@@ -47,7 +46,7 @@ export class SeekNavArea extends Action<PlayerBot> {
     override update(): ActionResult<PlayerBot> {
         this.actor.getLocomotionInterface().approach(this.target, 1e10);
 
-        const selfEnt = this.actor.player;
+        const selfEnt = this.actor;
 
         if (
             selfEnt.lastNavArea !== undefined

@@ -7,8 +7,7 @@ import { TFTeam, type TFTeamObj, type TFTeams } from "@common/utils/tfTeam";
 import { tfBlockBullets } from "@common/utils/traceFilters";
 import { Vec, type Vector } from "@common/utils/vector";
 import { type GameObject } from "../../objects/gameObject";
-import type { PlayerBot } from "../bot";
-import { Difficulty } from "../bot";
+import { Difficulty, PlayerBot } from "../bot";
 import { BotComponent } from "../botInterface";
 import { nb_debug_vision, nb_ignore_non_bots } from "../debugControl";
 import { KnownEntity, type GameplayEntity } from "../knownEntity";
@@ -47,7 +46,7 @@ export class BotVision extends BotComponent {
     private updateKnownEntities(): void {
         const potentiallyVisible = this.collectPotentiallyVisibleEntities();
         const recognized: GameplayEntity[] = [];
-        const selfEnt = this.bot.player;
+        const selfEnt = this.bot;
 
         for (const pv of potentiallyVisible) {
             if (
@@ -211,7 +210,7 @@ export class BotVision extends BotComponent {
         }
 
         // ok, we found a threat; now can we find a larger one?
-        const player = this.bot.player;
+        const player = this.bot;
         const intent = this.bot.getIntentionInterface();
 
         for (++i; i < length; ++i) {
@@ -369,7 +368,7 @@ export class BotVision extends BotComponent {
             if (!e.isPlayer) return true;
             if (e.disconnected) return false;
             if (nb_ignore_non_bots) {
-                return this.bot.manager.hasAssociatedBot(e);
+                return PlayerBot.isBot(e);
             }
             return true;
         });
@@ -449,7 +448,7 @@ export class BotVision extends BotComponent {
             this.game.grid,
             this.bot.getBodyInterface().getEyePosition(),
             target,
-            tfBlockBullets(this.bot.player, false, ignorePlayers),
+            tfBlockBullets(this.bot, false, ignorePlayers),
             layer
         );
     }
@@ -458,7 +457,7 @@ export class BotVision extends BotComponent {
      * Whether the ray between our position & subject is unobstructed
      */
     isLineOfSightClearToEntity(subject: GameObject, ignorePlayers = false): boolean {
-        const self = this.bot.player;
+        const self = this.bot;
         if (
             (self.layer < Layer.Ground)
             !== (subject.layer < Layer.Ground)

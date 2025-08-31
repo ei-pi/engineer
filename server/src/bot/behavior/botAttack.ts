@@ -47,7 +47,7 @@ export class BotAttack extends Action<PlayerBot> {
 
     override update(): ActionResult<PlayerBot> {
         const me = this.actor;
-        const ent = me.player;
+        const ent = me;
         const threat = me.getVisionInterface().getPrimaryKnownThreat();
 
         if (

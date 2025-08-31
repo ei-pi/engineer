@@ -100,10 +100,22 @@ export class PlayerBot<
     protected readonly _botId: number;
     get botId(): number { return this._botId; }
 
-    // TODO get rid of this field cause PlayerBot extends Player (rn it's just assigned to itself)
-    readonly player: Player;
     readonly game: Game; // convenience proxy
     readonly manager: BotManager;
+
+    /**
+     * Return `player` if it is a {@link PlayerBot}, `undefined` otherwise
+     */
+    static asBot(player: Player): PlayerBot | undefined {
+        return player instanceof PlayerBot ? player : undefined;
+    }
+
+    /**
+     * Whether the given player is a bot
+     */
+    static isBot(player: Player): player is PlayerBot {
+        return player instanceof PlayerBot;
+    }
 
     // #region Squad
     protected _squad: BotSquad | undefined;
@@ -169,7 +181,7 @@ export class PlayerBot<
 
     clearImmobileStatus(): void {
         this._immobileTimer.invalidate();
-        this._immobileAnchor = Vec.clone(this.player.position);
+        this._immobileAnchor = Vec.clone(this.position);
     }
 
     /**
@@ -265,7 +277,7 @@ export class PlayerBot<
     onPursuedBy(chaser: PlayerBot): void { /* does nothing by default */ }
 
     onTouchedPotentialHindrance(hindrance: GameObject, path?: Path): void {
-        if (this.player.isUsingHealingItem()) return;
+        if (this.isUsingHealingItem()) return;
         if (!hindrance.isObstacle) return;
 
         if (hindrance.isDoor) {
@@ -273,13 +285,12 @@ export class PlayerBot<
                 // if we bump into a door while following a path, the path
                 // will handle opening the door
                 // otherwise, if we just bump into it "out-of-context", open it
-                hindrance.interact(this.player);
+                hindrance.interact(this);
             }
             return;
         }
 
-        const selfEnt = this.player;
-        const selfMelee = selfEnt.inventory.getWeapon(2);
+        const selfMelee = this.inventory.getWeapon(2);
 
         const definition = hindrance.definition;
         if (
@@ -318,23 +329,21 @@ export class PlayerBot<
                 // we'll stop attacking whatever we're attacking
 
                 this._attackingHindrance = true;
-                const selfEnt = this.player;
                 this.switchTo(2);
                 this.spamTapFireButton(
-                    (selfEnt.activeItemDefinition as MeleeDefinition).cooldown
+                    (this.activeItemDefinition as MeleeDefinition).cooldown
                 );
             }
         }
     }
 
     onHindered(hindrance: GameObject, path?: Path): void {
-        if (this.player.isUsingHealingItem()) return;
+        if (this.isUsingHealingItem()) return;
         if (!hindrance.isObstacle) return;
 
         this.getBodyInterface().aimTowards(hindrance.position, LookAtPriorityType.Important);
 
-        const selfEnt = this.player;
-        const selfMelee = selfEnt.inventory.getWeapon(2);
+        const selfMelee = this.inventory.getWeapon(2);
 
         const definition = hindrance.definition;
         if (
@@ -469,7 +478,6 @@ export class PlayerBot<
         super(game, undefined, position, layer, team);
 
         this.game = game;
-        this.player = this;
         this._lastUpdateTime = -999;
         this._botId = -1;
         this._componentList = undefined;
@@ -527,7 +535,7 @@ export class PlayerBot<
         if (this._immobileCheckTimer.isElapsed()) {
             this._immobileCheckTimer.start(1000);
 
-            const position = this.player.position;
+            const position = this.position;
             if (Geometry.distanceSquared(
                 position,
                 this._immobileAnchor
@@ -664,7 +672,7 @@ export class PlayerBot<
             actions.push({ type: InputActions.ExplodeC4 });
         }
 
-        this.player.processInputs(
+        this.processInputs(
             InputPacket.create({
                 isMobile: false,
                 movement: {
@@ -719,7 +727,7 @@ export class PlayerBot<
      * Returns reference (and not a clone) to internal player position
      */
     getPosition(): Vector {
-        return this.player.position;
+        return this.position;
     }
 
     setPosition(pos: Vector): boolean {
@@ -728,7 +736,7 @@ export class PlayerBot<
             return body.setPosition(pos);
         }
 
-        this.player.teleportTo(Vec.clone(pos));
+        this.teleportTo(Vec.clone(pos));
 
         return true;
     }
@@ -738,7 +746,7 @@ export class PlayerBot<
     isEnemy(them?: GameObject): boolean {
         if (them === undefined || !("tfTeam" in them)) { return false; }
 
-        const player = this.player;
+        const player = this;
         return them.isPlayer
             ? !areFriendlyPlayers(player, them)
             : !areFriendlyTeams(player.tfTeam, them.tfTeam);
@@ -747,14 +755,14 @@ export class PlayerBot<
     isFriend(them?: GameObject): boolean {
         if (them === undefined || !("tfTeam" in them)) { return false; }
 
-        const player = this.player;
+        const player = this;
         return them.isPlayer
             ? areFriendlyPlayers(player, them)
             : areFriendlyTeams(player.tfTeam, them.tfTeam);
     }
 
     isSelf(them?: GameObject | PlayerBot): boolean {
-        return them !== undefined && this.player === them;
+        return them !== undefined && this === them;
     }
 
     isSquadmate(who?: PlayerBot): boolean {
@@ -766,7 +774,7 @@ export class PlayerBot<
 
     isInCombat(): boolean {
         const now = this.game.now;
-        return this.hasThreat() && this.player.inventory.weapons.some(
+        return this.hasThreat() && this.inventory.weapons.some(
             w => w !== undefined
                 && (w.category !== DefinitionType.Melee || !this._attackingHindrance)
                 && now - w.lastUse < 2e3
@@ -794,21 +802,21 @@ export class PlayerBot<
 
     getDistanceBetween(other: GameObject | Vector): number {
         return Geometry.distance(
-            this.player.position,
+            this.position,
             other instanceof BaseGameObject ? other.position : other
         );
     }
 
     isDistanceLessThan(other: GameObject | Vector, dist: number): boolean {
         return Geometry.distanceSquared(
-            this.player.position,
+            this.position,
             other instanceof BaseGameObject ? other.position : other
         ) < dist ** 2;
     }
 
     isDistanceMoreThan(other: GameObject | Vector, dist: number): boolean {
         return Geometry.distanceSquared(
-            this.player.position,
+            this.position,
             other instanceof BaseGameObject ? other.position : other
         ) > dist ** 2;
     }
@@ -816,7 +824,7 @@ export class PlayerBot<
     isRangeLessThan(target: GameObject | Vector | undefined, range: number): boolean {
         if (target === undefined) return false;
 
-        const bot = this.player;
+        const bot = this;
         const hitbox = bot.hitbox;
         if (target instanceof BaseGameObject) {
             if (bot === undefined || target.hitbox === undefined) {
@@ -832,7 +840,7 @@ export class PlayerBot<
     isRangeGreaterThan(target: GameObject | Vector | undefined, range: number): boolean {
         if (target === undefined) return false;
 
-        const bot = this.player;
+        const bot = this;
         const hitbox = bot.hitbox;
         if (target instanceof BaseGameObject) {
             if (bot === undefined || target.hitbox === undefined) {
@@ -848,7 +856,7 @@ export class PlayerBot<
     getRangeTo(target?: GameObject | Vector): number {
         if (target === undefined) return 0;
 
-        const bot = this.player;
+        const bot = this;
         const hitbox = bot.hitbox;
         if (target instanceof BaseGameObject) {
             if (bot === undefined || target.hitbox === undefined) {
@@ -864,7 +872,7 @@ export class PlayerBot<
     getRangeSquaredTo(target?: GameObject | Vector): number {
         if (target === undefined) return 0;
 
-        const bot = this.player;
+        const bot = this;
         const hitbox = bot.hitbox;
         if (target instanceof BaseGameObject) {
             if (bot === undefined || target.hitbox === undefined) {
@@ -894,7 +902,7 @@ export class PlayerBot<
     }
 
     chooseBestWeaponForThreat(who?: KnownEntity): InventoryItem {
-        const ent = this.player;
+        const ent = this;
         let primary = ent.inventory.getWeapon(0);
         let secondary = ent.inventory.getWeapon(1);
         // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
@@ -947,21 +955,21 @@ export class PlayerBot<
     }
 
     hasLoadedWeapon(): boolean {
-        return this.player.inventory.weapons.some(w => w?.isGun && !w.ammoEmpty());
+        return this.inventory.weapons.some(w => w?.isGun && !w.ammoEmpty());
     }
 
     hasNonFullGun(): boolean {
-        return this.player.inventory.weapons.some(w => w?.isGun && w.ammoNotFull());
+        return this.inventory.weapons.some(w => w?.isGun && w.ammoNotFull());
     }
     // #endregion
 
     // #region Ranges
 
     getDesiredPathLookaheadRange(): number {
-        return 28 * this.player.sizeMod;
+        return 28 * this.sizeMod;
     }
 
-    getMinRangeForWeapon(weapon = this.player.activeItem): number { return PlayerBot.getMinRangeForWeapon(weapon); }
+    getMinRangeForWeapon(weapon = this.activeItem): number { return PlayerBot.getMinRangeForWeapon(weapon); }
     static getMinRangeForWeapon(weapon: InventoryItem): number {
         // TODO grenades
 
@@ -980,7 +988,7 @@ export class PlayerBot<
         return min;
     }
 
-    getDesiredRangeForWeapon(weapon = this.player.activeItem): number { return PlayerBot.getDesiredRangeForWeapon(weapon); }
+    getDesiredRangeForWeapon(weapon = this.activeItem): number { return PlayerBot.getDesiredRangeForWeapon(weapon); }
     static getDesiredRangeForWeapon(weapon: InventoryItem): number {
         // TODO grenades
 
@@ -998,7 +1006,7 @@ export class PlayerBot<
         return 50;
     }
 
-    getMaxRangeForWeapon(weapon = this.player.activeItem): number { return PlayerBot.getMaxRangeForWeapon(weapon); }
+    getMaxRangeForWeapon(weapon = this.activeItem): number { return PlayerBot.getMaxRangeForWeapon(weapon); }
     static getMaxRangeForWeapon(weapon: InventoryItem): number {
         // TODO grenades
 
@@ -1106,7 +1114,7 @@ export class PlayerBot<
      * modified
      */
     aggressionVsTarget(player: Player, out?: { selfStrength?: number, theirStrength?: number }): number {
-        const ent = this.player;
+        const ent = this;
 
         if (ent.dead || ent.disconnected || player.dead || player.disconnected) return -1;
 
@@ -1187,7 +1195,7 @@ export class PlayerBot<
             }
 
             // i know you're around here somewhere…
-            const toThreat = Vec.sub(known.lastKnownPosition, this.player.position);
+            const toThreat = Vec.sub(known.lastKnownPosition, this.position);
             const threatRange = Vec.normalizeInPlace(toThreat);
 
             const error = threatRange * 0.5; // === sin(π / 6);
@@ -1213,7 +1221,7 @@ export class PlayerBot<
             (
                 threatEnt.isPlayer
                 && this.game.teamMode
-                && this.player.team === threatEnt.team
+                && this.team === threatEnt.team
             )
             || threatEnt.dead
             || (threatEnt.isPlayer && threatEnt.downed)
@@ -1254,7 +1262,7 @@ export class PlayerBot<
             rotation += (who as TFBuildingForType<TFBuildingType.Sentry>).specificData.angle;
         }
 
-        return Math.abs(rotation - Angle.betweenPoints(this.player.position, who.position)) < tolerance;
+        return Math.abs(rotation - Angle.betweenPoints(this.position, who.position)) < tolerance;
     }
     // #endregion
 
@@ -1272,7 +1280,7 @@ export class PlayerBot<
     isLosClearAlongSegment(from: Vector, target?: Vector | GameObject): boolean {
         if (target === undefined) return false;
 
-        const self = this.player;
+        const self = this;
         return !doesHitLine(
             this.game.grid,
             from,
@@ -1293,12 +1301,12 @@ export class PlayerBot<
     targetHasLosToMe(target: GameplayEntity): boolean {
         return this.isLosClearAlongSegment(
             target.position,
-            this.player
+            this
         ) || (
             (target.isPlayer || false)
             && this.isLosClearAlongSegment(
-                PlayerBot.getWeaponOrigin(target, Angle.betweenPoints(target.position, this.player.position)),
-                this.player
+                PlayerBot.getWeaponOrigin(target, Angle.betweenPoints(target.position, this.position)),
+                this
             )
         );
     }
@@ -1373,13 +1381,13 @@ export class PlayerBot<
         const origin = this.getBodyInterface().getEyePosition();
         const pos = target instanceof BaseGameObject ? target.position : target;
 
-        PlayerBot.getWeaponOrigin(this.player, Angle.betweenPoints(this.player.position, pos), origin);
+        PlayerBot.getWeaponOrigin(this, Angle.betweenPoints(this.position, pos), origin);
 
         return this.isLosClearAlongSegment(
             origin,
             target
         ) && this.isLosClearAlongSegment(
-            this.player.position,
+            this.position,
             target
         );
     }
@@ -1445,15 +1453,15 @@ export class PlayerBot<
     overrideRightButton(duration?: number): void { this.releaseLeftButton(); this.pressRightButton(duration); }
     isRightButtonPressed(): boolean { return this._rightButton.isActiveRightNow(); }
 
-    useHealingItem(item: HealingItemDefinition): void { this.player.inventory.useItem(item); }
-    setScope(scope: ScopeDefinition): void { this.player.inventory.useItem(scope); }
-    emote(emote: EmoteDefinition): void { this.player.sendEmote(emote, true); }
-    dropItem(item: (InputAction & { type: InputActions.DropItem })["item"]): void { this.player.inventory.dropItem(item); }
-    sendPing(type: PlayerPing, where: Vector): void { this.player.sendMapPing(type, where); }
-    tfDeployBuildPDA(): void { this.player.deployTFPda(true); }
-    tfDeployDestroyPDA(): void { this.player.deployTFPda(false); }
-    tfStartConstruct(target: TFBuildingDefinition): void { this.player.enterTFConstruction(target); }
-    tfDestruct(target: TFBuildingDefinition): void { this.player.destroyTFBuilding(target.idString); }
+    useHealingItem(item: HealingItemDefinition): void { this.inventory.useItem(item); }
+    setScope(scope: ScopeDefinition): void { this.inventory.useItem(scope); }
+    emote(emote: EmoteDefinition): void { this.sendEmote(emote, true); }
+    dropItem(item: (InputAction & { type: InputActions.DropItem })["item"]): void { this.inventory.dropItem(item); }
+    sendPing(type: PlayerPing, where: Vector): void { this.sendMapPing(type, where); }
+    tfDeployBuildPDA(): void { this.deployTFPda(true); }
+    tfDeployDestroyPDA(): void { this.deployTFPda(false); }
+    tfStartConstruct(target: TFBuildingDefinition): void { this.enterTFConstruction(target); }
+    tfDestruct(target: TFBuildingDefinition): void { this.destroyTFBuilding(target.idString); }
 
     // #endregion
 
@@ -1619,8 +1627,6 @@ export class PlayerBot<
         this._body = undefined;
         this._vision = undefined;
 
-        // @ts-expect-error destructor
-        this.player = undefined;
         // @ts-expect-error destructor
         this.game = undefined;
         // @ts-expect-error destructor

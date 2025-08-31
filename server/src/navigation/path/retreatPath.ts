@@ -128,7 +128,7 @@ class RetreatPathBuilder {
     }
 
     computePath(): NavArea | undefined {
-        const selfEnt = this._me.player;
+        const selfEnt = this._me;
         const startArea = selfEnt.lastNavArea;
         const selfPos = selfEnt.position;
 
@@ -229,7 +229,7 @@ class RetreatPathBuilder {
                 cost = 10 * dangerDensity;
             } else {
                 // danger proportional to range
-                const rangeToThreat = Geometry.distance(this._threat.position, this._me.player.position);
+                const rangeToThreat = Geometry.distance(this._threat.position, this._me.position);
 
                 if (rangeToThreat < maxRange) {
                     cost = dangerDensity * (1 - rangeToThreat / maxRange);

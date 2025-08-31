@@ -77,8 +77,7 @@ export class MeleeAttack extends Action<PlayerBot> {
 
         if (threat === undefined) return this.Done("No threat");
 
-        const selfEnt = me.player;
-        const selfMelee = selfEnt.inventory.getWeapon(2);
+        const selfMelee = me.inventory.getWeapon(2);
         if (selfMelee === undefined) {
             return this.Done("We don't actually have a melee weapon");
         }
@@ -111,15 +110,15 @@ export class MeleeAttack extends Action<PlayerBot> {
 
                 const definition = threatEnt.activeItem.definition;
                 const effectiveLength = definition.length * threatEnt.sizeMod;
-                const selfRadius = selfEnt.sizeMod * GameConstants.player.radius;
+                const selfRadius = me.sizeMod * GameConstants.player.radius;
 
                 if (
-                    Geometry.distanceSquared(selfEnt.position, threatEnt.position) >= (effectiveLength + selfRadius) ** 2
+                    Geometry.distanceSquared(me.position, threatEnt.position) >= (effectiveLength + selfRadius) ** 2
                 ) {
                     // we are in front of the muzzle
                     // flip a coin to abort, or if they're faster than us
 
-                    if (threatEnt.calculateSpeed() > selfEnt.calculateSpeed() || randomBoolean()) {
+                    if (threatEnt.calculateSpeed() > me.calculateSpeed() || randomBoolean()) {
                         return this.Done("Aborting chase due to possibility of getting shot");
                     }
                 }
