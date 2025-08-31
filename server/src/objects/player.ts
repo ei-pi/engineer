@@ -2098,9 +2098,14 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
             for (const tfb of game.grid.pool.getCategory(ObjectCategory.TFBuilding)) {
                 switch (tfb.tag) {
                     case TFBuildingType.Sentry: {
+                        const sentry = tfb as TFBuildingForType<TFBuildingType.Sentry>;
                         // always send wrangled sentry guns to everyone because we need the laser
                         // to be visible from anywhere
-                        if ((tfb as TFBuildingForType<TFBuildingType.Sentry>).activeWranglerShield) {
+                        // if the sentry is targeting us, also send it so that the sound cue gets played
+                        if (
+                            sentry.activeWranglerShield
+                            || sentry.getTarget() === this
+                        ) {
                             newVisibleObjects.add(tfb);
                         }
                         break;

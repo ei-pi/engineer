@@ -1258,9 +1258,13 @@ export class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
         if (noMovementSmoothing || isNew) adapter.bodyContainer.rotation = adapter.rotation;
 
         const isWrangled = this.specificData.isWrangled;
-        if (this.specificData.state === TFSentryState.Targeting && oldState === TFSentryState.Idle && !isWrangled) {
+        if (
+            this.specificData.state === TFSentryState.Targeting
+            && (oldState === TFSentryState.Idle || isNew)
+            && !isWrangled
+        ) {
             this.playSound(
-                "sentry_detection",
+                this.specificData.targetId === Game.activePlayerID ? "sentry_detection_client" : "sentry_detection",
                 {
                     falloff: 0.2,
                     maxRange: 300

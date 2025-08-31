@@ -23,6 +23,7 @@ export interface TFBuildingDataMap {
         isWrangled: boolean
         animations?: TFSentryAnimation[]
         aimPoint?: Vector
+        targetId?: number
         ammo: number // decimal
         rockets?: number // decimal
         kills: number

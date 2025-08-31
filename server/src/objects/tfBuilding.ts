@@ -35,7 +35,6 @@ export interface TFBuildingSvData {
     [TFBuildingType.Sentry]: {
         state: TFSentryState
         angle: number
-        target?: Player
         aimPoint?: Vector
     }
     [TFBuildingType.Dispenser]: {
@@ -1093,6 +1092,7 @@ class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
     protected _target?: readonly [Player | TFBuilding, number];
     //                            ^^^^^^^^^^^^^^^^^^^  ^^^^^^
     //                          target obj              sq. dist.
+    getTarget(): Player | TFBuilding | undefined { return this._target?.[0]; }
 
     protected _angleTarget = 0;
     protected _reachedAngleTarget = false;
@@ -1212,7 +1212,6 @@ class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
         this._attacking = false;
         this.specificData.state = TFSentryState.Disabled;
         this.specificData.aimPoint = undefined;
-        this.specificData.target = undefined;
         this.setPartialDirty();
     }
 
@@ -1271,7 +1270,6 @@ class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
         this.owner.dirty.tfHudDirty = true;
         this.specificData.state = TFSentryState.Idle;
         this.specificData.aimPoint = undefined;
-        this.specificData.target = undefined;
         this._attacking = false;
 
         this.doWranglerAttack = false;
@@ -1315,7 +1313,6 @@ class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
 
             this.specificData.angle = 0;
             this.specificData.aimPoint = undefined;
-            this.specificData.target = undefined;
         }
 
         super.doInitialConstruct();
@@ -1335,7 +1332,6 @@ class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
 
         this.specificData.state = TFSentryState.Idle;
         this.specificData.aimPoint = undefined;
-        this.specificData.target = undefined;
         this._attacking = false;
 
         this.doWranglerAttack = false;
@@ -1772,6 +1768,9 @@ class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
             activeWranglerShield: this.activeWranglerShield,
             isWrangled: this.isWrangled,
             aimPoint: this._aimPoint,
+            targetId: this.specificData.state === TFSentryState.Targeting
+                ? this._target?.[0].id
+                : undefined,
             angleTarget: this._angleTarget,
             doBeep: this.doBeep,
             ammo: Numeric.clamp(this.ammo / this.levelData.capacity, 0, 1),

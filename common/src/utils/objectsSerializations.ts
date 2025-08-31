@@ -1087,6 +1087,9 @@ export const ObjectSerializations: { [K in ObjectCategory]: ObjectSerialization<
                     const rockets = specificData.rockets;
                     const hasRockets = rockets !== undefined;
 
+                    const targetId = specificData.targetId;
+                    const hasTarget = targetId !== undefined;
+
                     strm.writeBooleanGroup(
                         specificData.isMini,
                         hasAimPoint,
@@ -1094,7 +1097,8 @@ export const ObjectSerializations: { [K in ObjectCategory]: ObjectSerialization<
                         specificData.activeWranglerShield,
                         specificData.isWrangled,
                         hasRockets,
-                        specificData.doBeep
+                        specificData.doBeep,
+                        hasTarget
                     );
 
                     if (hasAimPoint) {
@@ -1104,6 +1108,10 @@ export const ObjectSerializations: { [K in ObjectCategory]: ObjectSerialization<
                     strm.writeFloat(specificData.ammo, 0, 1, 1);
                     if (hasRockets) {
                         strm.writeFloat(rockets, 0, 1, 1);
+                    }
+
+                    if (hasTarget) {
+                        strm.writeObjectId(targetId);
                     }
 
                     strm.writeRotation2(specificData.angleTarget)
@@ -1209,7 +1217,8 @@ export const ObjectSerializations: { [K in ObjectCategory]: ObjectSerialization<
                         activeShield,
                         wrangled,
                         hasRockets,
-                        doBeep
+                        doBeep,
+                        hasTarget
                     ] = stream.readBooleanGroup();
 
                     specificData.isMini = isMini;
@@ -1224,6 +1233,10 @@ export const ObjectSerializations: { [K in ObjectCategory]: ObjectSerialization<
                     specificData.ammo = stream.readFloat(0, 1, 1);
                     if (hasRockets) {
                         specificData.rockets = stream.readFloat(0, 1, 1);
+                    }
+
+                    if (hasTarget) {
+                        specificData.targetId = stream.readObjectId();
                     }
 
                     specificData.angleTarget = stream.readRotation2();
