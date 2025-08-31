@@ -5680,12 +5680,16 @@ export const Obstacles = new ObjectDefinitions<ObstacleDefinition>(([
     if (def.variations !== undefined) (def as Mutable<ObstacleDefinition>).variationBits = Math.ceil(Math.log2(def.variations));
     if (def.allowFlyover === undefined) def.allowFlyover = FlyoverPref.Sometimes;
     if (def.visibleFromLayers === undefined) def.visibleFromLayers = Layers.Adjacent;
+
     const winterVariations = def.winterVariations;
     return winterVariations
         ? [
             def,
             {
                 ...def,
+                lootTable: def.hasLoot
+                    ? def.lootTable ?? def.idString
+                    : undefined,
                 idString: `${def.idString}_winter`,
                 variations: winterVariations === 1 ? undefined : winterVariations,
                 winterVariations: undefined
