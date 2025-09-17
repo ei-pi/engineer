@@ -12,7 +12,7 @@
   "keywords": [],
   "license": "GPL-3.0",
   "devDependencies": {
-    "@types/node": "^24.3.0",
+    "@types/node": "^24.5.1",
     "@types/sanitize-html": "^2.16.0",
     "regenerator-runtime": "^0.14.1",
     "tsc-alias": "^1.8.16",
