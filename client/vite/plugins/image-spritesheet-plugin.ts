@@ -17,9 +17,7 @@ const compilerOpts = {
     margin: 8,
     maximumSize: 4096,
     renderOptions: {
-        // @ts-expect-error no typings for the msaa property for some reason
         low: { msaa: false },
-        // @ts-expect-error no typings for the msaa property for some reason
         high: { msaa: false }
     },
     packerOptions: {}
