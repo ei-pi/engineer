@@ -18,9 +18,12 @@ import { Difficulty, type PlayerBot } from "../bot";
 import { QueryResult } from "../contextQuery";
 import type { GameplayEntity } from "../knownEntity";
 import { CountdownTimer } from "../util/countdownTimer";
+import { DowntimeActionType } from "../util/downtime/downtimeManager";
 import { DthRetryResult } from "../util/downtime/handlePool";
 import { MeleeAttack } from "./meleeAttack";
 import { RetreatToCover } from "./retreatToCover";
+import { nb_debug_downtime } from "../debugControl";
+import { Logger } from "@common/utils/logging";
 
 interface BlockerData {
     hitbox: Hitbox
@@ -37,6 +40,7 @@ export class HoldPosition extends Action<PlayerBot> {
     _stopDefending: CountdownTimer;
 
     protected static readonly blockerFilter = tfBlockPlayers<ObjectMapping>();
+    protected static readonly losFilter = tfBlockBullets<ObjectMapping>(undefined, false, true);
 
     static getRepathDuration(bot: PlayerBot): number {
         if (bot.isCheating) return 0;
@@ -97,17 +101,18 @@ export class HoldPosition extends Action<PlayerBot> {
         const threat = me.getVisionInterface().getPrimaryThreat();
 
         if (threat?.target === undefined) {
-            if (me.downtime.currentHandle === undefined) {
-                const handle = me.downtime.takeNextHandle();
+            const currentHandle = me.downtime.currentHandle;
+            if (currentHandle === undefined) {
+                const nextHandle = me.downtime.takeNextHandle();
 
-                if (handle !== undefined) {
-                    handle.start("Nothing to hide from");
+                if (nextHandle !== undefined) {
+                    nextHandle.start("Nothing to hide from");
                     return this.Continue();
                 } else {
                     return this.Done("Nothing to hide from, no pending downtime actions");
                 }
-            } else if (me.downtime.currentHandle.valid) {
-                me.downtime.currentHandle.retryIfStalled("Nothing to hide from");
+            } else if (currentHandle.valid) {
+                currentHandle.retryIfStalled("Nothing to hide from");
 
                 if (!me.downtime.invalidateIfTerminated()) {
                     return this.Continue();
@@ -135,7 +140,7 @@ export class HoldPosition extends Action<PlayerBot> {
         } else if (shouldDefend !== QueryResult.Yes) {
             if (shouldDefend === QueryResult.Undefined) {
                 if (!this._stopDefending.hasStarted()) {
-                    this._stopDefending.start(random(200, 500));
+                    this._stopDefending.start(random(700, 1500));
                 }
             }
 
@@ -143,19 +148,47 @@ export class HoldPosition extends Action<PlayerBot> {
                 shouldDefend === QueryResult.No
                 || this._stopDefending.isElapsed()
             ) {
-                if (me.downtime.currentHandle === undefined) {
-                    if (me.downtime.startNextHandle("No need to be defensive").handle === undefined) {
+                const currentHandle = me.downtime.currentHandle;
+
+                if (currentHandle === undefined) {
+                    const nextHandle = me.downtime.peekNextHandle();
+
+                    if (nextHandle === undefined) {
                         return this.Done("No need to be defensive anymore");
                     }
-                } else if (me.downtime.currentHandle.valid) {
-                    if (
-                        me.downtime.currentHandle.retryIfStalled("No longer need to defend") === DthRetryResult.WasntStalled
-                        && me.downtime.invalidateIfTerminated()
-                    ) {
-                        return this.Done("No longer need to defend, dth done");
+
+                    const out = { minRange: 0 };
+                    if (me.shouldExecuteDowntimeHandle(nextHandle.handle, threatEnt, out)) {
+                        nextHandle.take();
+                        return this.Continue();
                     }
+
+                    return this.ChangeTo(
+                        new RetreatToCover(
+                            me,
+                            {
+                                hideFrom: threat.lastKnownPosition,
+                                minRange: out.minRange
+                            }
+                        ),
+                        "Retreating to use dth at acceptable range"
+                    );
                 } else {
-                    return this.Done("No need to defend, dth invalid");
+                    if (!currentHandle.valid) {
+                        return this.Done("No need to defend, dth invalid");
+                    }
+
+                    if (currentHandle.isStalled()) {
+                        const out = { minRange: 0 };
+                        if (me.shouldExecuteDowntimeHandle(currentHandle, threatEnt, out)) {
+                            currentHandle.retryIfStalled("Target far enough away");
+                        }
+                    } else {
+                        if (me.downtime.invalidateIfDone()) {
+                            return this.Done("No need to defend, dth done");
+                        }
+                        return this.Continue();
+                    }
                 }
             }
         }
@@ -199,12 +232,11 @@ export class HoldPosition extends Action<PlayerBot> {
         }
 
         const grid = me.game.grid;
-        const losFilter = tfBlockBullets<ObjectMapping>(undefined, false, true);
         const blockingLos = traceLine(
             grid,
             me.position,
             threatEnt.position,
-            losFilter,
+            HoldPosition.losFilter,
             me.layer,
             Layers.Adjacent
         )?.object;
@@ -250,7 +282,7 @@ export class HoldPosition extends Action<PlayerBot> {
                 grid,
                 ptA,
                 threatEnt.position,
-                losFilter,
+                HoldPosition.losFilter,
                 me.layer,
                 Layers.Adjacent
             )?.object;
@@ -264,7 +296,7 @@ export class HoldPosition extends Action<PlayerBot> {
                     grid,
                     ptB,
                     threatEnt.position,
-                    losFilter,
+                    HoldPosition.losFilter,
                     me.layer,
                     Layers.Adjacent
                 )?.object;
@@ -279,7 +311,7 @@ export class HoldPosition extends Action<PlayerBot> {
 
         if (
             !blockedByBlocker
-            || Geometry.distanceSquared(me.position, this._oppositionPath.getEndPosition()) > 9
+            || Geometry.distanceSquared(me.position, this._oppositionPath.getEndPosition()) > 9 // < magic
         ) {
             this._oppositionPath.update(me);
         }
@@ -288,41 +320,106 @@ export class HoldPosition extends Action<PlayerBot> {
             me.equipBestWeaponForThreat(threat);
         }
 
-        if (!blockedByBlocker && me.isThreatFiringAtMe(threatEnt)) {
-            if (me.downtime.currentHandle?.isStarted()) {
-                me.downtime.currentHandle.cancel("Immediate danger");
-            }
+        if (blockedByBlocker) {
+            const currentHandle = me.downtime.currentHandle;
 
-            if (me.isDistanceLessThan(threatEnt, me.getDesiredRangeForWeapon(me.inventory.weapons[2]))) {
-                return this.SuspendFor(new MeleeAttack(me), "Enemy too close");
-            } else if (
-                Geometry.distanceSquared(me.position, threatEnt.position) < 225
-                && !this.forceReevaluateBlocker()
-            ) {
-                me.downtime.reclaimDispatched("Running away because blocker compromised");
+            if (currentHandle === undefined) {
+                const nextHandle = me.downtime.peekNextHandle();
+
+                if (nextHandle === undefined) {
+                    return this.Continue();
+                }
+
+                const out = { minRange: 0, minFlyTime: 0 };
+                if (me.shouldExecuteDowntimeHandle(nextHandle.handle, threatEnt, out)) {
+                    nextHandle.take();
+                    return this.Continue();
+                } else if (nb_debug_downtime) {
+                    Logger.log(`Refusing to start handle ${nextHandle.handle.getName()}`);
+                }
 
                 return this.ChangeTo(
                     new RetreatToCover(
                         me,
                         {
-                            hideFrom: threat?.lastKnownPosition
+                            hideFrom: threat.lastKnownPosition,
+                            minRange: out.minRange,
+                            minFlyTime: out.minFlyTime
                         }
                     ),
-                    "Current blocker compromised"
+                    "Blocked, but retreating to use dth at acceptable range"
                 );
-            }
-        } else if (blockedByBlocker) {
-            if (me.downtime.currentHandle === undefined) {
-                if (me.downtime.startNextHandle("Reached desired blocker").handle !== undefined) {
-                    return this.Continue();
+            } else {
+                DEBUG: ASSERT(currentHandle.valid, "Invalid handle");
+                if (currentHandle.isStalled()) {
+                    const out = { minRange: 0, minFlyTime: 0 };
+                    if (me.shouldExecuteDowntimeHandle(currentHandle, threatEnt, out)) {
+                        currentHandle.retryIfStalled("No longer need to defend");
+                        return this.Continue();
+                    }
+                    return this.ChangeTo(
+                        new RetreatToCover(
+                            me,
+                            {
+                                hideFrom: threat.lastKnownPosition,
+                                minRange: out.minRange,
+                                minFlyTime: out.minFlyTime
+                            }
+                        ),
+                        "Blocked, but retreating to restart dth at acceptable range"
+                    );
+                } else if (me.downtime.invalidateIfTerminated()) {
+                    return this.Done("No longer need to defend, dth terminated");
                 }
-            } else if (me.downtime.currentHandle.valid) {
+
                 if (
-                    me.downtime.currentHandle.retryIfStalled("Reached desired blocker") === DthRetryResult.WasntStalled
+                    threatEnt.isPlayer
+                    && threatEnt.activeItem.isGun
+                    && threatEnt.activeItem.ammo > 0
+                ) {
+                    const timeLeft = me.game.now - currentHandle.startTime + currentHandle.duration;
+
+                    if (
+                        currentHandle.isStarted()
+                        && currentHandle.type !== DowntimeActionType.Reload
+                    ) {
+                        const timeDiff = timeLeft - me.getFlyTimeForTarget(threatEnt);
+
+                        if (timeDiff > 100 && timeDiff / timeLeft < 0.2) {
+                            currentHandle.cancel("Target too close");
+                        }
+                    }
+                } else if (
+                    currentHandle.retryIfStalled("Reached desired blocker") === DthRetryResult.WasntStalled
                     && me.downtime.invalidateIfDone()
                 ) {
                     // we are still holding this position, so pick a new downtime action
                     me.downtime.startNextHandle("Still holding, taking next dth");
+                }
+            }
+        } else {
+            if (me.isThreatFiringAtMe(threatEnt)) {
+                if (me.downtime.currentHandle?.isStarted()) {
+                    me.downtime.currentHandle.cancel("Immediate danger");
+                }
+
+                if (me.isDistanceLessThan(threatEnt, me.getDesiredRangeForWeapon(me.inventory.weapons[2]))) {
+                    return this.SuspendFor(new MeleeAttack(me), "Enemy too close");
+                } else if (
+                    Geometry.distanceSquared(me.position, threatEnt.position) < 225
+                    && !this.forceReevaluateBlocker()
+                ) {
+                    me.downtime.reclaimDispatched("Running away because blocker compromised");
+
+                    return this.ChangeTo(
+                        new RetreatToCover(
+                            me,
+                            {
+                                hideFrom: threat?.lastKnownPosition
+                            }
+                        ),
+                        "Current blocker compromised"
+                    );
                 }
             }
         }

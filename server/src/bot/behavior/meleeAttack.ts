@@ -1,4 +1,4 @@
-import { GameConstants } from "@common/constants";
+import { GameConstants, PlayerActions } from "@common/constants";
 import { Geometry } from "@common/utils/math";
 import { DefinitionType } from "@common/utils/objectDefinitions";
 import { random, randomBoolean, randomFloat } from "@common/utils/random";
@@ -8,6 +8,7 @@ import { makePathCost } from "@nav/path/functors";
 import { type PathCost } from "@nav/path/path";
 import { PathFollower } from "@nav/path/pathFollow";
 import { RouteType } from "@nav/pathfind";
+import type { PlayerAction } from "../../inventory/action";
 import type { MeleeItem } from "../../inventory/meleeItem";
 import { Action } from "../action";
 import type { ActionResult } from "../behavior";
@@ -99,11 +100,17 @@ export class MeleeAttack extends Action<PlayerBot> {
             const threatEnt = threat.target;
             // for players with guns, we should consider aborting if there's a chance of us getting shot
             // namely, if we are in front of the muzzle and the gun has ammo
+            let reload: PlayerAction | undefined;
             if (
                 threatEnt.isPlayer
                 && threatEnt.activeItem.category === DefinitionType.Gun
                 // check ammo
                 && !threatEnt.activeItem.ammoEmpty()
+                && (
+                    // reloading and will finish doing so in less than 800 (heuristic) ms
+                    ((reload = threatEnt.getAction()), reload?.type === PlayerActions.Reload)
+                    && (reload.startTime + reload.time - me.game.now < 800)
+                )
             ) {
                 // check muzzle
                 // to simplify, ignore left/right offset, and pretend the target is aiming at us
@@ -116,9 +123,9 @@ export class MeleeAttack extends Action<PlayerBot> {
                     Geometry.distanceSquared(me.position, threatEnt.position) >= (effectiveLength + selfRadius) ** 2
                 ) {
                     // we are in front of the muzzle
-                    // flip a coin to abort, or if they're faster than us
+                    // flip a coin to abort, or if they're quite faster than us
 
-                    if (threatEnt.calculateSpeed() > me.calculateSpeed() || randomBoolean()) {
+                    if (threatEnt.calculateSpeed() >= 1.1 * me.calculateSpeed() || randomBoolean()) {
                         return this.Done("Aborting chase due to possibility of getting shot");
                     }
                 }

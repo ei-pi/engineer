@@ -5,12 +5,12 @@
 /**
  * Print info about transitions between bot actions
 */
-export const nb_debug_behavior = false;
+export const nb_debug_behavior = true;
 
 /**
  * Print info about the downtime system
  */
-export const nb_debug_downtime = false;
+export const nb_debug_downtime = true;
 
 // #endregion
 // #region Bot manager updates

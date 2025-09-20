@@ -39,9 +39,11 @@ import type { BotVision } from "./interfaces/botVision";
 import type { GameplayEntity, KnownEntity } from "./knownEntity";
 import { type ExtendedPlayerInput, ExtendedInputWrapper, InputButtons, isExtendedPlayerInput, isSimplePlayerInput } from "./playerInput";
 import { CountdownTimer } from "./util/countdownTimer";
-import { DowntimeManager } from "./util/downtime/downtimeManager";
+import { DowntimeActionType, DowntimeManager } from "./util/downtime/downtimeManager";
 import { IntervalTimer } from "./util/intervalTimer";
 import { NoslowManager } from "./util/noslowManager";
+import type { DowntimeActionHandle } from "./util/downtime/handlePool";
+import { ASSERT } from "../utils/debug";
 
 /*
 
@@ -741,6 +743,39 @@ export class PlayerBot<
         return true;
     }
 
+    /**
+     * Evaluate whether we can undertake `handle` right now. If not, writes the required range
+     * and flytime into `out` if it is supplied
+     * @param handle    The handle
+     * @param threatEnt The current threat, if any
+     * @returns Whether the handle should be taken
+     */
+    shouldExecuteDowntimeHandle(
+        handle: DowntimeActionHandle,
+        threatEnt?: GameplayEntity,
+        out?: { minRange?: number, minFlyTime?: number }
+    ): boolean {
+        let doTake = !threatEnt?.isPlayer || handle.type === DowntimeActionType.Reload;
+        if (!doTake) {
+            // somehow, ts loses track of the assertion with just a little bit of indirection
+            DEBUG: ASSERT(threatEnt?.isPlayer === true);
+
+            const distToTarget = Geometry.distance(this.position, threatEnt.position);
+            const targetSpeed = threatEnt.calculateSpeed();
+            const flyTime = distToTarget / targetSpeed;
+            const paddedDuration = 1.1 * handle.duration;
+
+            if (flyTime >= paddedDuration) {
+                doTake = true;
+            } else if (out !== undefined) {
+                out.minRange = distToTarget;
+                out.minFlyTime = paddedDuration;
+            }
+        }
+
+        return doTake;
+    }
+
     // #region Friend queries
 
     isEnemy(them?: GameObject): boolean {
@@ -1058,6 +1093,27 @@ export class PlayerBot<
 
         return maxRange;
     }
+
+    /**
+     * Get the time it would take this bot to reach `target`, if it could move in a straight line
+     * without collisions, at its current speed
+     * @param target The target
+     * @returns Time in ms
+     */
+    getFlyTimeToTarget(target: Vector): number {
+        return Geometry.distance(this.position, target) / this.calculateSpeed();
+    }
+
+    /**
+     * Get the time it would take the given actor to reach us, if they could move
+     * at us in a straight line without collisions, at their current speed
+     * @param whom The player
+     * @returns Time in ms
+     */
+    getFlyTimeForTarget(whom: Player): number {
+        return Geometry.distance(this.position, whom.position) / whom.calculateSpeed();
+    }
+
     // #endregion
 
     // #region Threats

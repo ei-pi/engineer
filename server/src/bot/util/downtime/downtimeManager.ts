@@ -67,14 +67,14 @@ export const enum DowntimeActionType {
 interface DtaSpecificMap {
     [DowntimeActionType.Heal]: { item: HealingItemDefinition, qty: number, waste: number }
     [DowntimeActionType.Adren]: { item: HealingItemDefinition, qty: number, waste: number }
-    [DowntimeActionType.Reload]: { item: GunItem, ammo: number, restored: number, time: number, loadedPerT: number }
+    [DowntimeActionType.Reload]: { item: GunItem, ammo: number, restored: number, loadedPerT: number }
     [DowntimeActionType.Revive]: { target: Player }
 };
 
 export type DowntimeActionForType<T extends DowntimeActionType> =
     DowntimeActionType extends T
-        ? { [U in DowntimeActionType]: DtaSpecificMap[U] & { readonly type: U } }[T]
-        : DtaSpecificMap[T] & { readonly type: T };
+        ? { [U in DowntimeActionType]: DtaSpecificMap[U] & { readonly type: U, time: number } }[T]
+        : DtaSpecificMap[T] & { readonly type: T, time: number };
 
 export type DowntimeAction = DowntimeActionForType<DowntimeActionType>;
 
@@ -237,21 +237,24 @@ export class DowntimeManager {
                         type: DowntimeActionType.Heal,
                         item,
                         qty: actor.health,
-                        waste: Numeric.max(0, item.restoreAmount - actor.maxHealth + actor.health)
+                        waste: Numeric.max(0, item.restoreAmount - actor.maxHealth + actor.health),
+                        time: action.time
                     });
                 } else {
                     return this.adrenHandler.createHandle({
                         type: DowntimeActionType.Adren,
                         item,
                         qty: actor.adrenaline,
-                        waste: Numeric.max(0, item.restoreAmount - actor.maxHealth + actor.health)
+                        waste: Numeric.max(0, item.restoreAmount - actor.maxHealth + actor.health),
+                        time: action.time
                     });
                 }
             }
             case PlayerActions.Revive: {
                 return this.reviveHandler.createHandle({
                     type: DowntimeActionType.Revive,
-                    target: action.target
+                    target: action.target,
+                    time: action.time
                 });
             }
         }
@@ -273,14 +276,10 @@ export class DowntimeManager {
      * method if no dispatched handle currently exists
      */
     takeNextHandle(): DowntimeActionHandle | undefined {
-        DEBUG: ASSERT(this.currentHandle === undefined, `Handle already dispatched (${this.currentHandle?.getDebugString()})`);
+        const res = this.peekNextHandle();
+        res?.take();
 
-        const healHandle = this.healHandler.firstAvailableHandle();
-        const adrenHandle = this.adrenHandler.firstAvailableHandle();
-        const reloadHandle = this.reloadHandler.firstAvailableHandle();
-        const reviveHandle = this.reviveHandler.firstAvailableHandle();
-
-        return this.pickHandle(healHandle, reloadHandle, adrenHandle, reviveHandle);
+        return res?.handle;
     }
 
     takeNextHandleWhere(matches: (handle: DowntimeActionHandle) => boolean): DowntimeActionHandle | undefined {
@@ -291,7 +290,22 @@ export class DowntimeManager {
         const reloadHandle = this.reloadHandler.firstAvailableHandleWhere(matches);
         const reviveHandle = this.reviveHandler.firstAvailableHandleWhere(matches);
 
-        return this.pickHandle(healHandle, reloadHandle, adrenHandle, reviveHandle);
+        const pick = this.pickHandle(healHandle, reloadHandle, adrenHandle, reviveHandle);
+        if (pick !== undefined) this.takeHandle(pick);
+        return pick;
+    }
+
+    /**
+     * If `handle` is `undefined`, this function does nothing
+     */
+    protected takeHandle<T extends DowntimeActionHandle | undefined>(handle: T): T {
+        DEBUG: ASSERT(this.currentHandle === undefined, `Handle already dispatched (${this.currentHandle?.getDebugString()})`);
+
+        if (handle !== undefined) {
+            handle.onDispatched();
+            this.currentHandle = handle;
+        }
+        return handle;
     }
 
     protected pickHandle(
@@ -320,8 +334,6 @@ export class DowntimeManager {
             handle = firstPick ?? secondPick ?? reviveHandle;
         }
 
-        handle?.onDispatched();
-        this.currentHandle = handle;
         return handle;
     }
 
@@ -373,6 +385,43 @@ export class DowntimeManager {
         if (handle === undefined) return {};
 
         return { handle, started: handle.start(reason) };
+    }
+
+    /**
+     * Whether this manager could potentially dispatch a handle. Does not
+     * take into account whether this manager has a currently dispatched handle
+     */
+    canDispatchHandle(): boolean {
+        return this.healHandler.firstAvailableHandle() !== undefined
+            || this.adrenHandler.firstAvailableHandle() !== undefined
+            || this.reloadHandler.firstAvailableHandle() !== undefined
+            || this.reviveHandler.firstAvailableHandle() !== undefined;
+    }
+
+    peekNextHandle(): { handle: DowntimeActionHandle, take(): void } | undefined {
+        DEBUG: ASSERT(this.currentHandle === undefined, `Handle already dispatched (${this.currentHandle?.getDebugString()})`);
+
+        const healHandle = this.healHandler.firstAvailableHandle();
+        const adrenHandle = this.adrenHandler.firstAvailableHandle();
+        const reloadHandle = this.reloadHandler.firstAvailableHandle();
+        const reviveHandle = this.reviveHandler.firstAvailableHandle();
+
+        const handle = this.pickHandle(healHandle, reloadHandle, adrenHandle, reviveHandle);
+        if (handle === undefined) return;
+
+        let called = false;
+
+        return {
+            handle,
+            take: () => {
+                DEBUG: {
+                    ASSERT(!called, "take() already called");
+                    called = true;
+                }
+
+                this.takeHandle(handle);
+            }
+        };
     }
 
     /**

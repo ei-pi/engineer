@@ -18,45 +18,64 @@ import type { PlayerBot } from "../bot";
 import { QueryResult } from "../contextQuery";
 import { default_cover_wait_time } from "../debugControl";
 import type { BotVision } from "../interfaces/botVision";
+import type { GameplayEntity } from "../knownEntity";
 import { CountdownTimer } from "../util/countdownTimer";
-import { DthRetryResult } from "../util/downtime/handlePool";
+import { type DowntimeActionHandle } from "../util/downtime/handlePool";
 import { HoldPosition } from "./holdPosition";
 
 export class RetreatToCover extends Action<PlayerBot> {
     hideDuration: number;
 
-    // ownership is weird; we only own the action if we didn't change to it
-    _whenCoveredDispatched = false;
-    whenCovered?: Action<PlayerBot>;
+    /**
+     * Don't switch to defense whilst distance to the active threat is reached. Optional
+     */
+    protected _minRange: number;
+    protected _sqMinRange: number;
+    protected _hasMinRange: boolean;
+    get minRange(): number { return this._minRange; }
+    set minRange(val: number) {
+        this._minRange = val;
 
-    // ditto
-    _retreatUnnecessaryDispatched = false;
-    retreatUnnecessary?: Action<PlayerBot>;
+        if (this._hasMinRange = val > 0) {
+            this._sqMinRange = val ** 2;
+        }
+    }
 
+    protected _minFlyTime: number;
+    protected _hasMinFlyTime: boolean;
+    get minFlyTime(): number { return this._minFlyTime; }
+    set minFlyTime(val: number) {
+        this._minFlyTime = val;
+        this._hasMinFlyTime = val > 0;
+    }
+
+    /**
+     * Only path out to this length
+     */
     maxRange: number;
+
     hideFrom?: Vector;
 
-    _path: PathFollower;
-    _repathTimer: CountdownTimer;
+    protected _path: PathFollower;
+    protected _repathTimer: CountdownTimer;
 
-    _coverArea?: NavArea;
-    _waitInCoverTimer: CountdownTimer;
+    protected _coverArea?: NavArea;
+    protected _waitInCoverTimer: CountdownTimer;
 
-    _didReload = false;
-    _stuckTimer: CountdownTimer;
+    protected _stuckTimer: CountdownTimer;
 
     constructor(
         actor: PlayerBot,
         {
             hideDuration,
-            whenCovered,
-            retreatUnnecessary,
+            minRange,
+            minFlyTime,
             maxRange,
             hideFrom
         }: {
             hideDuration?: number
-            whenCovered?: Action<PlayerBot>
-            retreatUnnecessary?: Action<PlayerBot>
+            minRange?: number
+            minFlyTime?: number
             maxRange?: number
             hideFrom?: Vector
         } = {}
@@ -64,8 +83,16 @@ export class RetreatToCover extends Action<PlayerBot> {
         super(actor);
 
         this.hideDuration = hideDuration ?? -1;
-        this.retreatUnnecessary = retreatUnnecessary;
-        this.whenCovered = whenCovered;
+
+        this._sqMinRange = 0;
+        this._hasMinRange = false;
+        this._minRange = minRange ?? -1;
+        this.minRange = this._minRange;
+
+        this._minFlyTime = minFlyTime ?? -1;
+        this._hasMinFlyTime = false;
+        this.minFlyTime = this._minFlyTime;
+
         this.maxRange = maxRange ?? 92;
         this.hideFrom = hideFrom;
 
@@ -86,8 +113,6 @@ export class RetreatToCover extends Action<PlayerBot> {
             this.hideDuration = resolveNumericSpecifier(default_cover_wait_time);
         }
 
-        this._waitInCoverTimer.start(this.hideDuration);
-
         return this.Continue();
     }
 
@@ -96,56 +121,132 @@ export class RetreatToCover extends Action<PlayerBot> {
         return super.onSuspend(interruptingAction);
     }
 
+    protected shouldExecuteHandle(handle: DowntimeActionHandle, threatEnt?: GameplayEntity): boolean {
+        return this.actor.shouldExecuteDowntimeHandle(handle, threatEnt, this);
+    }
+
+    /**
+     * Manage the bot's downtime, returning an answer on what to do with this action if it
+     * has an opinion. Meant to be called from {@link update}
+     *
+     * @param threatEnt The current threat entity
+     * @param messages  Optional set of messages to give for {@link ActionResult} instances
+     * @returns An answer for what the calling {@link update} method should do. If an
+     * {@link ActionResult} is returned, it's intended to be used; if `undefined` is returned,
+     * then this method has no opinion, and `update` should continue with its normal processing
+     */
+    private manageDowntime(
+        threatEnt?: GameplayEntity,
+        messages?: {
+            /**
+             * {@link Done} because we have no handle right now, and the downtime manager has no handle to give us
+             */
+            noNextHandle?: string
+            /**
+             * {@link Done} because our current handle is invalid
+             */
+            handleInvalid?: string
+            /**
+             * For {@link DowntimeActionHandle.retryIfStalled}, why are we retrying the handle?
+             */
+            whyRestarting?: string
+            /**
+             * {@link Done} because our current handle is terminated
+             */
+            handleTerminated?: string
+        }
+    ): ActionResult<PlayerBot> | undefined {
+        const downtime = this.actor.downtime;
+        const currentHandle = downtime.currentHandle;
+
+        if (currentHandle === undefined) {
+            const nextHandle = downtime.peekNextHandle();
+
+            if (nextHandle === undefined) {
+                return this.Done(messages?.noNextHandle);
+            }
+
+            if (this.shouldExecuteHandle(nextHandle.handle, threatEnt)) {
+                nextHandle.take();
+            }
+
+            return;
+        }
+
+        if (!currentHandle.valid) {
+            return this.Done(messages?.handleInvalid);
+        }
+
+        if (currentHandle.isStalled()) {
+            if (this.shouldExecuteHandle(currentHandle, threatEnt)) {
+                currentHandle.retryIfStalled(messages?.whyRestarting);
+            }
+        } else {
+            if (downtime.invalidateIfTerminated()) {
+                return this.Done(messages?.handleTerminated);
+            }
+            return;
+        }
+    }
+
     override update(): ActionResult<PlayerBot> {
         const me = this.actor;
-        const ent = me;
 
-        if (ent.invulnerable) {
+        if (me.invulnerable) {
             return this.Done("I'm invulnerable!!");
         }
 
         const { defend: shouldDefend, retreat: shouldRetreat } = me.getIntentionInterface().shouldBeDefensive(me);
+        const threat = me.getVisionInterface().getPrimaryKnownThreat();
+        const threatEnt = threat?.target;
 
         if (shouldRetreat !== QueryResult.Yes) {
+            const reachedThresholds = threatEnt === undefined || (
+                (
+                    !this._hasMinRange
+                    || me.getRangeSquaredTo(threatEnt) > this._sqMinRange
+                ) && (
+                    !this._hasMinFlyTime
+                    || !threatEnt.isPlayer
+                    || me.getFlyTimeForTarget(threatEnt) > this._minFlyTime
+                )
+            );
+
             if (shouldDefend === QueryResult.Yes) {
-                return this.ChangeTo(
-                    new HoldPosition(me),
-                    "No longer need to retreat, but still need to defend"
-                );
-            }
-
-            if (this.retreatUnnecessary !== undefined) {
-                this._retreatUnnecessaryDispatched = true;
-                return this.ChangeTo(this.retreatUnnecessary, "Threat danger sufficiently low");
-            }
-
-            if (me.downtime.currentHandle === undefined) {
-                if (me.downtime.startNextHandle("No longer need to retreat").handle !== undefined) {
-                    return this.Continue();
-                } else {
-                    return this.Done("No longer need to retreat, no pending downtime actions");
+                if (reachedThresholds) {
+                    return this.ChangeTo(
+                        new HoldPosition(me),
+                        "No longer need to retreat, but still need to defend"
+                    );
                 }
-            } else if (me.downtime.currentHandle.valid) {
-                me.downtime.currentHandle.retryIfStalled("No longer need to retreat");
+            } else {
+                if (reachedThresholds) {
+                    const dtResult = this.manageDowntime(
+                        threatEnt,
+                        {
+                            noNextHandle: "No longer need to retreat, dth pool exhausted",
+                            handleInvalid: "No longer need to retreat, dth invalid",
+                            whyRestarting: "No longer need to retreat",
+                            handleTerminated: "No longer need to retreat, dth done"
+                        }
+                    );
 
-                if (!me.downtime.invalidateIfTerminated()) {
-                    return this.Continue();
+                    if (dtResult !== undefined) {
+                        return dtResult;
+                    }
                 }
-
-                return this.Done("No longer need to retreat, dth done");
             }
-
-            return this.Done("No longer need to retreat, dth invalid");
         }
-
-        const threat = me.getVisionInterface().getPrimaryKnownThreat();
 
         if (me.downtime.currentHandle === undefined) {
             me.equipBestWeaponForThreat(threat);
         }
 
         if (
-            ent.lastNavArea === this._coverArea
+            (
+                me.lastNavArea === this._coverArea
+                && Geometry.distanceSquared(me.position, this._path.getEndPosition()) < 64 // < magic
+            )
             || threat === undefined
         ) {
             // we are now in cover
@@ -154,47 +255,36 @@ export class RetreatToCover extends Action<PlayerBot> {
                 if (me.targetHasLosToMe(threat.target)) {
                     // they can shoot me!
 
-                    if (!this.findNewCover(me, threat.lastKnownPosition)) {
+                    if (this.findNewCover(me, threat.lastKnownPosition)) {
+                        return this.Continue();
+                    } else {
                         return this.Done("My cover is exposed, and no other cover exists");
                     }
                 }
             }
 
-            if (shouldRetreat === QueryResult.Yes) {
-                // but we still want to retreat
-                this.findNewCover(me, threat?.lastKnownPosition);
-                return this.Continue();
-            }
-
-            if (this.whenCovered !== undefined) {
-                this._whenCoveredDispatched = true;
-                return this.ChangeTo(this.whenCovered, "I'm now covered");
-            }
-
-            if (this._waitInCoverTimer.isElapsed()) {
-                if (me.downtime.currentHandle === undefined) {
-                    if (me.downtime.startNextHandle("Been in cover long enough").started) {
-                        return this.Continue();
-                    } else {
-                        return this.Done("Been in cover long enough, no pending downtime actions");
+            const waitInCoverTimer = this._waitInCoverTimer;
+            if (!waitInCoverTimer.hasStarted()) {
+                waitInCoverTimer.start(this.hideDuration);
+            } else if (waitInCoverTimer.isElapsed()) {
+                const dtResult = this.manageDowntime(
+                    threatEnt,
+                    {
+                        noNextHandle: "Been in cover long enough, no pending downtime actions",
+                        handleInvalid: "Been in cover long enough, dth invalid",
+                        whyRestarting: "Been in cover long enough",
+                        handleTerminated: "Been in cover long enough, dth done"
                     }
-                } else if (me.downtime.currentHandle.valid) {
-                    if (
-                        me.downtime.currentHandle.retryIfStalled("Been in cover long enough") === DthRetryResult.WasntStalled
-                    ) {
-                        if (!me.downtime.invalidateIfTerminated()) {
-                            return this.Continue();
-                        }
-                        return this.Done("Been in cover long enough, dth done");
-                    }
+                );
+
+                if (dtResult !== undefined) {
+                    return dtResult;
                 }
 
-                return this.Done("Been in cover long enough, dth invalid");
+                return this.Done("Been in cover long enough");
             }
         } else {
             // not in cover yet
-            this._waitInCoverTimer.reset();
-
             me.downtime.invalidateIfTerminated("Seeking cover");
 
             if (!this._repathTimer.hasStarted()) {
@@ -204,11 +294,11 @@ export class RetreatToCover extends Action<PlayerBot> {
 
                 if (
                     !doesHitLine(
-                        ent.game.grid,
+                        me.game.grid,
                         threat.lastKnownPosition,
                         this._path.getEndPosition(),
                         tfBlockBullets(undefined, false, true),
-                        ent.layer,
+                        me.layer,
                         Layers.Adjacent
                     )
                 ) {
@@ -232,7 +322,7 @@ export class RetreatToCover extends Action<PlayerBot> {
                     me,
                     // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
                     this._coverArea!.center,
-                    makePathCost(me, RouteType.Retreat, { min: 4 })
+                    makePathCost(me, RouteType.Retreat, { min: 4 /* < magic */ })
                 );
             }
 
@@ -283,16 +373,6 @@ export class RetreatToCover extends Action<PlayerBot> {
 
     override destroy(): void {
         super.destroy();
-
-        if (!this._whenCoveredDispatched) {
-            this.whenCovered?.destroy();
-        }
-        this.whenCovered = undefined;
-
-        if (!this._retreatUnnecessaryDispatched) {
-            this.retreatUnnecessary?.destroy();
-        }
-        this.retreatUnnecessary = undefined;
 
         this._coverArea = undefined;
         this.hideFrom = undefined;

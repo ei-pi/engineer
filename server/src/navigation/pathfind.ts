@@ -370,14 +370,14 @@ export function makeSearchFunctor(
 export function searchSurroundingAreas(
     startArea: NavArea | undefined,
     functor: SearchSurroundingAreas,
-    travelDistanceLimit = -1
+    costLimit = -1
 ): void {
     if (startArea === undefined) {
         functor.postSearch();
         return;
     }
 
-    if (travelDistanceLimit < 0) travelDistanceLimit = Infinity;
+    if (costLimit < 0) costLimit = Infinity;
 
     NavArea.makeNewMarker();
     functor.clearSearchList();
@@ -392,7 +392,7 @@ export function searchSurroundingAreas(
     while (list.tail !== undefined) {
         const area = NavArea.popHeadFromList(list);
 
-        if (area.costSoFar > travelDistanceLimit) continue;
+        if (area.costSoFar > costLimit) continue;
         if (!functor.evaluateArea(area, area.getParent(), area.costSoFar)) {
             // search aborted
             break;

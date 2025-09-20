@@ -382,6 +382,8 @@ export abstract class DowntimeActionHandle<T extends DowntimeActionType = Downti
      */
     readonly type: T;
 
+    readonly duration: number;
+
     /**
      * Only valid if this action is {@link HandleState.Started started} and {@link DowntimeActionHandle.valid valid}
      */
@@ -393,6 +395,7 @@ export abstract class DowntimeActionHandle<T extends DowntimeActionType = Downti
         this.actor = actor;
         this.action = action;
         this.type = action.type;
+        this.duration = action.time;
     }
 
     /**
@@ -593,6 +596,10 @@ export abstract class DowntimeActionHandle<T extends DowntimeActionType = Downti
      * Whether this handle has finished. Tests for one of {@link HandleState.Done}, {@link HandleState.Cancelled}, and {@link HandleState.Failed}
      */
     isTerminated(): boolean { return this.state === HandleState.Cancelled || this.state === HandleState.Failed || this.state === HandleState.Done; }
+    /**
+     * Whether this handle could be restarted using {@link retryIfStalled}
+     */
+    isStalled(): boolean { return this.state === HandleState.Cancelled || this.state === HandleState.Failed || this.state === HandleState.Idle; }
 
     abstract getName(): string;
 
@@ -643,7 +650,11 @@ abstract class ItemHandler<T extends DowntimeActionType.Heal | DowntimeActionTyp
         protected _restoredQty = 0;
 
         protected readonly This: ItemHandler<T>;
-        constructor(containing: ItemHandler<T>, actor: PlayerBot, action: DowntimeActionForType<T>) {
+        constructor(
+            containing: ItemHandler<T>,
+            actor: PlayerBot,
+            action: DowntimeActionForType<T>
+        ) {
             super(actor, action);
             this.This = containing;
 
@@ -831,7 +842,8 @@ abstract class ItemHandler<T extends DowntimeActionType.Heal | DowntimeActionTyp
             item: bestPick,
             qty: quantity,
             waste,
-            type: this.type
+            type: this.type,
+            time: bestPick.useTime * 1e3
         };
 
         return action;
@@ -915,7 +927,7 @@ export class ReloadHandler extends ManyHandlePool<DowntimeActionType.Reload> {
                 loadedPerT: loadCount / timeTaken,
                 ammo: gun.ammo,
                 restored: loadCount,
-                time: timeTaken,
+                time: timeTaken * 1e3,
                 type: DowntimeActionType.Reload
             } satisfies DowntimeActionForType<DowntimeActionType.Reload>;
         }).sort((a, b) => b.loadedPerT - a.loadedPerT);
@@ -927,7 +939,11 @@ export class ReloadHandler extends ManyHandlePool<DowntimeActionType.Reload> {
         protected _restoredQty = 0;
 
         protected readonly This: ReloadHandler;
-        constructor(containing: ReloadHandler, actor: PlayerBot, action: DowntimeActionForType<DowntimeActionType.Reload>) {
+        constructor(
+            containing: ReloadHandler,
+            actor: PlayerBot,
+            action: DowntimeActionForType<DowntimeActionType.Reload>
+        ) {
             super(actor, action);
             this.This = containing;
 
@@ -1122,7 +1138,11 @@ export class ReviveHandler extends ManyHandlePool<DowntimeActionType.Revive> {
         protected _restoredQty = 0;
 
         protected readonly This: ReviveHandler;
-        constructor(containing: ReviveHandler, actor: PlayerBot, action: DowntimeActionForType<DowntimeActionType.Revive>) {
+        constructor(
+            containing: ReviveHandler,
+            actor: PlayerBot,
+            action: DowntimeActionForType<DowntimeActionType.Revive>
+        ) {
             super(actor, action);
             this.This = containing;
         }
