@@ -717,7 +717,7 @@ export class GameMap {
                 continue;
             }
 
-            this.generateObstacle(def, position, { layer: Layer.Ground, scale, variation });
+            this.generateObstacle(def, position, { layer: Layer.Ground, scale, variation, rotation });
         }
     }
 
