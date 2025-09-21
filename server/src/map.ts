@@ -990,25 +990,25 @@ export class GameMap {
 
             const hitbox = initialHitbox.transform(position, scale, orientation);
 
-            collided = this.game.grid.test(
-                hitbox,
-                object => {
-                    let objectHitbox: Hitbox | undefined;
-                    if ("spawnHitbox" in object) {
-                        objectHitbox = object.spawnHitbox;
-                    } else {
-                        objectHitbox = object.hitbox;
+            if (
+                collided = this.game.grid.test(
+                    hitbox,
+                    object => {
+                        let objectHitbox: Hitbox | undefined;
+                        if ("spawnHitbox" in object) {
+                            objectHitbox = object.spawnHitbox;
+                        } else {
+                            objectHitbox = object.hitbox;
+                        }
+
+                        return objectHitbox !== undefined
+                            && (collidableObjects[object.type] || false)
+                            && !object.dead
+                            && equalLayer(object.layer, params?.layer ?? Layer.Ground)
+                            && hitbox.collidesWith(objectHitbox);
                     }
-
-                    return objectHitbox !== undefined
-                        && (collidableObjects[object.type] || false)
-                        && !object.dead
-                        && equalLayer(object.layer, params?.layer ?? Layer.Ground)
-                        && hitbox.collidesWith(objectHitbox);
-                }
-            );
-
-            if (collided) continue;
+                )
+            ) continue;
 
             switch (spawnMode) {
                 case MapObjectSpawnMode.Grass:

@@ -4450,7 +4450,7 @@ export const Obstacles = new ObjectDefinitions<ObstacleDefinition>(([
             spawnMax: 1,
             destroy: 0.7
         },
-        hitbox: RectangleHitbox.fromRect(10.65, 7.42, Vec.create(0, 0.43)),
+        hitbox: RectangleHitbox.fromRect(10.65, 7.42, Vec.create(0, -0.43)),
         rotationMode: RotationMode.Limited,
         allowFlyover: FlyoverPref.Always,
         hasLoot: true
