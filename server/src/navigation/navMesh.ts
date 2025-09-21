@@ -217,11 +217,11 @@ export class NavMesh {
         const flat: NavNode[] = [];
 
         const hitbox = RectangleHitbox.fromRect(cellSize, cellSize);
-        for (let x = 0; x < _rows; ++x) {
+        for (let x = 0; x < _cols; ++x) {
             hitbox.min.x = x * cellSize;
             hitbox.max.x = (x + 1) * cellSize;
 
-            for (let y = 0; y < _cols; ++y) {
+            for (let y = 0; y < _rows; ++y) {
                 hitbox.min.y = y * cellSize;
                 hitbox.max.y = (y + 1) * cellSize;
 
