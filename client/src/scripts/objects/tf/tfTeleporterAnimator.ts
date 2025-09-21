@@ -2,11 +2,11 @@ import { ZIndexes } from "@common/constants";
 import type { TFBuildingType } from "@common/definitions/tf/tfConstants";
 import { HALF_PI, Numeric, π } from "@common/utils/math";
 import type { TFTeamObj } from "@common/utils/tfTeam";
+import { withTeamName } from "@common/utils/tfTeam";
 import { Vec } from "@common/utils/vector";
 import { Container } from "pixi.js";
 import { SuroiSprite } from "../../utils/pixi";
 import { type TFBuildingForType, type TFTeleporter } from "../tfBuilding";
-import { withTeamName } from "@common/utils/tfTeam";
 import { TFBuildingAnimator } from "./tfAnimator";
 import { TFToolbox } from "./tfToolbox";
 
@@ -151,12 +151,12 @@ export class TFTeleporterConstructor<Type extends TFBuildingType.TeleEntrance | 
 
         if (this._partiallyOpenToolbox) {
             this._partiallyOpenToolbox = false;
-            this.owner.image.visible
-                = this.frame.visible
-                = this.legTL.visible
-                = this.legTR.visible
-                = this.legBL.visible
-                = this.legBR.visible = true;
+            this.owner.image.visible = true;
+            this.frame.visible = true;
+            this.legTL.visible = true;
+            this.legTR.visible = true;
+            this.legBL.visible = true;
+            this.legBR.visible = true;
         }
 
         if (interp < 0.58 / 21) {
@@ -256,18 +256,17 @@ export class TFTeleporterConstructor<Type extends TFBuildingType.TeleEntrance | 
                 .setFrame(this.withTeamName("tf_teleporter_ua_0_frame_full"))
                 .position.y += 6.41;
 
-            this.spokeN.miniFrameLhs.visible
-            = this.spokeN.miniFrameRhs.visible
+            this.spokeN.miniFrameLhs.visible = false;
+            this.spokeN.miniFrameRhs.visible = false;
 
-            = this.spokeE.miniFrameLhs.visible
-            = this.spokeE.miniFrameRhs.visible
+            this.spokeE.miniFrameLhs.visible = false;
+            this.spokeE.miniFrameRhs.visible = false;
 
-            = this.spokeS.miniFrameLhs.visible
-            = this.spokeS.miniFrameRhs.visible
+            this.spokeS.miniFrameLhs.visible = false;
+            this.spokeS.miniFrameRhs.visible = false;
 
-            = this.spokeW.miniFrameLhs.visible
-            = this.spokeW.miniFrameRhs.visible
-            = false;
+            this.spokeW.miniFrameLhs.visible = false;
+            this.spokeW.miniFrameRhs.visible = false;
         }
 
         if (interp < 20.5 / 21) {

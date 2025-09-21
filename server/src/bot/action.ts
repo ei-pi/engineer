@@ -16,9 +16,6 @@ import { nb_debug_behavior } from "./debugControl";
 import { BotEventPropagator, type EventPropagator, type PlayerDamageEvent, type PlayerDeathEvent } from "./interfaces/botEventPropagator";
 import type { GameplayEntity, KnownEntity } from "./knownEntity";
 
-/* eslint-disable @typescript-eslint/prefer-return-this-type */
-// why is eslint trigger-happy about this rule
-
 export abstract class Action<Actor> extends BotEventPropagator implements ContextualQuery {
     [isContextQuery] = true;
 

@@ -290,9 +290,12 @@ export class TFDispenserConstructor extends TFBuildingAnimator<TFBuildingType.Di
             this._extendTopside = false;
             this.topsideLhs.pivot.x = this.topsideRhs.pivot.x = -32.67;
 
-            this.sidePanelLhs0.visible = this.sidePanelRhs0.visible
-            = this.sidePanelLhs1.visible = this.sidePanelRhs1.visible
-            = this.sidePanelLhs2.visible = this.sidePanelRhs2.visible = false;
+            this.sidePanelLhs0.visible = false;
+            this.sidePanelRhs0.visible = false;
+            this.sidePanelLhs1.visible = false;
+            this.sidePanelRhs1.visible = false;
+            this.sidePanelLhs2.visible = false;
+            this.sidePanelRhs2.visible = false;
 
             this.ammoHolder.visible = true;
             this.canisterHolderLhs.visible = this.canisterHolderRhs.visible = true;
