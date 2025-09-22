@@ -805,6 +805,11 @@ export class Path {
 
         const start = bot.getPosition();
 
+        if (endArea.getParent() === undefined) {
+            this.buildTrivialPath(bot, goal);
+            return;
+        }
+
         let count = 0;
         let area: NavArea | undefined;
 
@@ -812,12 +817,8 @@ export class Path {
             ++count;
         }
 
-        if (count === 1) {
-            this.buildTrivialPath(bot, goal);
-            return;
-        }
-
         this._segmentCount = count;
+        // fill in the _path array, destroying old data
         for (
             area = endArea;
             count > 0 && area !== undefined;
@@ -830,13 +831,28 @@ export class Path {
                 area.getParentHow()
             );
 
-            const next = this._path[count + 1];
+            const next: Segment | undefined = this._path[count + 1];
             if (next !== undefined) {
                 segment._next = next;
                 next._prev = segment;
             }
 
+            const old: Segment | undefined = this._path[count];
+            if (old !== undefined) {
+                old.destroy();
+            }
+
             this._path[count] = segment;
+        }
+
+        if (this._path.length > this._segmentCount) {
+            // if the new path is shorter than the old path,
+            // then some segments won't have been destroyed
+            // more critically, this._path.length ≠ this.segmentCount
+
+            // rectify both issues
+            deleteAndDestroy(this._path.splice(this._segmentCount));
+            DEBUG: ASSERT(this._segmentCount === this._path.length, `Path#assemblePrecomputedPath: segmentCount ≠ path length (${this._segmentCount} ≠ ${this._path.length})`);
         }
 
         { // append goal area
