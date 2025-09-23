@@ -1980,7 +1980,6 @@ class TFDispenser extends TFBuilding<TFBuildingType.Dispenser> {
         );
 
         this.rotation = rotation;
-        this.owner.tfNextMetalRegen = Infinity;
     }
 
     protected _adjustHitboxForOrientation(): void {
@@ -2020,6 +2019,7 @@ class TFDispenser extends TFBuilding<TFBuildingType.Dispenser> {
         this.lastDispenserUpdate = this.game.now;
         this.nextDiscreteProp = this.game.now;
         this.metalRegenInterval = 0;
+        this.owner.tfNextMetalRegen = Infinity;
     }
 
     protected override _startLevelChange(): void {
