@@ -1,13 +1,15 @@
-import { bootleg5050 } from "./bootleg5050";
+import { spawn5050 } from "./spawn5050";
 import { bot1v1 } from "./bot1v1";
 import { ffa } from "./ffa";
 import { vsBotsDefense } from "./vsBotsDefense";
 import { vsBotsOffense } from "./vsBotsOffense";
+import { full5050 } from "./full5050";
 
 export {
     ffa,
     vsBotsDefense,
     vsBotsOffense,
-    bootleg5050,
+    spawn5050,
+    full5050,
     bot1v1
 };

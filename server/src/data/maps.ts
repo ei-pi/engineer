@@ -15,10 +15,12 @@ import { random, randomFloat, randomVector } from "@common/utils/random";
 import { River } from "@common/utils/terrain";
 import { Vec, type Vector } from "@common/utils/vector";
 import { GameMap } from "../map";
+import type { Obstacle } from "../objects/obstacle";
 import type { Player } from "../objects/player";
 import { GamePlugin } from "../pluginManager";
 import { getLootFromTable } from "../utils/lootHelpers";
 import type { LootTables } from "./lootTables";
+import { ASSERT } from "../utils/debug";
 
 export interface RiverDefinition {
     readonly minAmount: number
@@ -1421,111 +1423,232 @@ const maps = {
         ]
     },
     meow: {
-        width: 512,
+        width: 768,
         height: 384,
         beachSize: 8,
-        oceanSize: 16,
+        oceanSize: 32,
         onGenerate(map) {
-            const halfWidth = this.width / 2;
+            const halfMapWidth = this.width / 2;
+            const halfMapHeight = this.height / 2;
 
-            // generate central river
+            const midHeight = 50;
 
-            const riverWidth = 16;
+            const riverWidth = 30;
             const riverVar = 8;
 
-            const points = [
-                Vec.create(halfWidth, 0)
-            ];
+            {
+                // generate central rivers
+                const points = [
+                    Vec.create(halfMapWidth, 0)
+                ];
 
-            // make a bit jagged
-            let x = halfWidth;
-            let y = random(5, 25);
+                const stop = halfMapHeight - midHeight / 2;
 
-            // ensure first and last dynamic point are vertically aligned w/ endpoints
-            points.push(Vec.create(x, y));
+                // make a bit jagged
+                let x = halfMapWidth;
+                let y = random(5, 25);
 
-            while (true) {
-                y += random(20, 70);
-
-                if (y >= this.height) break;
-
-                x = random(halfWidth - riverVar, halfWidth + riverVar);
+                // ensure first and last dynamic point are vertically aligned w/ endpoints
                 points.push(Vec.create(x, y));
-            }
-            points.push(Vec.create(x, this.height));
 
-            const river = new River(
-                riverWidth,
-                points,
-                map.terrain.rivers,
-                map.islandHitbox,
-                false
-            );
+                while (true) {
+                    y += random(20, 50);
 
-            map.terrain.addRiver(river);
+                    if (y >= stop - 10) { break; }
 
-            // central divider
-
-            const width = 1.9;
-            const height = 10.8;
-
-            const steps = this.height / height;
-            for (let i = 0; i < steps; ++i) {
-                const walls = (((Math.abs(Numeric.remap(i / steps, 0, 1, -1, 1)) ** 1) * 9) + 1) | 0;
-
-                for (let x = -walls; x <= walls; ++x) {
-                    map.generateObstacle("inner_concrete_wall_1", Vec.create(halfWidth + x * width, (i + 0.5) * height), { rotation: 1 });
+                    x = random(halfMapWidth - riverVar, halfMapWidth + riverVar);
+                    points.push(Vec.create(x, y));
                 }
+
+                points.push(Vec.create(x, stop));
+
+                const river1 = new River(
+                    riverWidth,
+                    points,
+                    map.terrain.rivers,
+                    map.islandHitbox,
+                    false
+                );
+
+                map.terrain.addRiver(river1);
+
+                const river2 = new River(
+                    riverWidth,
+                    points.map(p => Vec.create(map.width - p.x, map.height - p.y)),
+                    map.terrain.rivers,
+                    map.islandHitbox,
+                    false
+                );
+
+                map.terrain.addRiver(river2);
             }
 
-            const obstacles = {
-                oak_tree: 20,
-                birch_tree: 20,
-                regular_crate: 20,
-                rock: 20,
-                bush: 20,
-                barrel: 20
-            };
+            {
+                const width = 8.49;
+                const height = 8.36;
 
-            // obstacles
-            Object.entries(obstacles).forEach(([obstacle, count]) => {
-                const def = Obstacles.reify(obstacle);
+                // "bridge" border
 
-                const { scale = { spawnMin: 1, spawnMax: 1 }, variations, rotationMode } = def;
-                const { spawnMin, spawnMax } = scale;
-                const effSpawnHitbox = def.spawnHitbox ?? def.hitbox;
+                const length = 12;
+                const offset = length / 2;
 
-                for (let i = 0; i < count; i++) {
-                    const scale = randomFloat(spawnMin ?? 1, spawnMax ?? 1);
-                    const variation = (variations !== undefined ? random(0, variations - 1) : 0) as Variation;
-                    const rotation = GameMap.getRandomRotation(rotationMode);
+                for (let s = 0; s < 2; ++s) {
+                    const sign = s ? 1 : -1;
 
-                    let orientation: Orientation = 0;
+                    for (let y = 0; y < 2; ++y) {
+                        const yOff = sign * (midHeight / 2 + y * height);
 
-                    if (rotationMode === RotationMode.Limited) {
-                        orientation = rotation as Orientation;
-                    }
-
-                    const position = map.getRandomPosition(effSpawnHitbox, {
-                        getPosition: () => {
-                            return randomVector(
-                                map.oceanSize + map.beachSize,
-                                halfWidth - riverWidth - riverVar,
-                                map.oceanSize + map.beachSize,
-                                map.height - map.oceanSize - map.beachSize
+                        for (let x = 0; x < length; ++x) {
+                            map.generateObstacle(
+                                "ammo_crate",
+                                Vec.create(
+                                    halfMapWidth + (x - offset) * width,
+                                    halfMapHeight + yOff
+                                ),
+                                { rotation: 0 }
                             );
-                        },
-                        scale,
-                        orientation,
-                        spawnMode: def.spawnMode
-                    });
-
-                    if (position === undefined) { continue; }
-
-                    map.generateObstacle(def, position, { layer: Layer.Ground, scale, variation });
-                    map.generateObstacle(def, Vec.create(map.width - position.x, position.y), { layer: Layer.Ground, scale, variation });
+                        }
+                    }
                 }
-            });
+
+                for (let i = 0; i < 4; ++i) {
+                    const high = i < 2;
+                    const left = (i & 1) === 0;
+
+                    const yOff = (high ? 1 : -1) * (midHeight / 2 + 2 * height);
+
+                    map.generateObstacle(
+                        "ammo_crate",
+                        Vec.create(
+                            halfMapWidth + ((left ? 0 : length - 1) - offset) * width,
+                            halfMapHeight + yOff
+                        ),
+                        { rotation: 0 }
+                    );
+                }
+
+                const obs1 = map.generateObstacle(
+                    "monument",
+                    Vec.create(halfMapWidth - length * 0.85 * width, halfMapHeight),
+                    { rotation: 0 }
+                );
+                if (obs1 !== undefined) {
+                    DEBUG: ASSERT(obs1.door !== undefined);
+                    obs1.door.locked = true;
+                }
+
+                const obs2 = map.generateObstacle(
+                    "monument",
+                    Vec.create(halfMapWidth + length * 0.85 * width, halfMapHeight),
+                    { rotation: 2 }
+                );
+                if (obs2 !== undefined) {
+                    DEBUG: ASSERT(obs2.door !== undefined);
+                    obs2.door.locked = true;
+                }
+            }
+
+            {
+                // central divider
+
+                const dividerHalfSpacing = 50;
+                const width = 6.1;
+                const height = 6.1;
+
+                const obstacles: Obstacle[] = [];
+
+                const steps = this.height / height;
+                const offset = halfMapHeight % height;
+
+                for (let s = 0; s < 2; ++s) {
+                    const sign = s ? 1 : -1;
+
+                    for (let y = 0; y < steps; ++y) {
+                        const walls = (((Math.abs(Numeric.remap(y / steps, 0, 1, -1, 1)) ** 0.5) * 9) + 1) | 0;
+
+                        for (let x = 0; x < walls; ++x) {
+                            const obs = map.generateObstacle(
+                                "flint_stone",
+                                Vec.create(
+                                    halfMapWidth + sign * (dividerHalfSpacing + (x - 0.5) * width),
+                                    y * height + offset
+                                ),
+                                { rotation: 1 }
+                            );
+
+                            if (obs !== undefined) {
+                                obs.loot.length = 0;
+                                obstacles.push(obs);
+                            }
+                        }
+                    }
+                }
+
+                map.game.pluginManager.loadPlugin(class SeparatorRemover extends GamePlugin {
+                    protected initListeners(): void {
+                        this.on("player_did_connect", () => {
+                            setTimeout(() => {
+                                for (const o of obstacles) {
+                                    o.game.removeObject(o);
+                                }
+                            }, 10e3);
+                        });
+                    }
+                });
+            }
+
+            {
+                const obstacles = {
+                    oak_tree: 20,
+                    birch_tree: 20,
+                    regular_crate: 20,
+                    rock: 20,
+                    bush: 20,
+                    barrel: 20
+                };
+
+                const padding = 50;
+
+                // obstacles
+                Object.entries(obstacles).forEach(([obstacle, count]) => {
+                    const def = Obstacles.reify(obstacle);
+
+                    const { scale = { spawnMin: 1, spawnMax: 1 }, variations, rotationMode } = def;
+                    const { spawnMin, spawnMax } = scale;
+                    const effSpawnHitbox = def.spawnHitbox ?? def.hitbox;
+
+                    for (let i = 0; i < count; i++) {
+                        const scale = randomFloat(spawnMin ?? 1, spawnMax ?? 1);
+                        const variation = (variations !== undefined ? random(0, variations - 1) : 0) as Variation;
+                        const rotation = GameMap.getRandomRotation(rotationMode);
+
+                        let orientation: Orientation = 0;
+
+                        if (rotationMode === RotationMode.Limited) {
+                            orientation = rotation as Orientation;
+                        }
+
+                        const position = map.getRandomPosition(effSpawnHitbox, {
+                            getPosition: () => {
+                                return randomVector(
+                                    map.oceanSize + map.beachSize,
+                                    halfMapWidth - riverWidth - riverVar - padding,
+                                    map.oceanSize + map.beachSize,
+                                    map.height - map.oceanSize - map.beachSize
+                                );
+                            },
+                            scale,
+                            orientation,
+                            spawnMode: def.spawnMode
+                        });
+
+                        if (position === undefined) { continue; }
+
+                        map.generateObstacle(def, position, { layer: Layer.Ground, scale, variation });
+                        map.generateObstacle(def, Vec.create(map.width - position.x, position.y), { layer: Layer.Ground, scale, variation });
+                    }
+                });
+            }
         }
     }
 } satisfies Record<string, MapDefinition>;

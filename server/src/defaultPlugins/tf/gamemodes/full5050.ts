@@ -14,7 +14,7 @@ import { BotVision } from "../../../bot/interfaces/botVision";
 import type { TFDriver } from "../../tfDriver";
 import { assignToTeam, botFriendlyWeapons, disableLootDrop, giveGear, giveGunFromPool, giveStandardHealingItems } from "./util";
 
-export function bootleg5050(driver: TFDriver): void {
+export function full5050(driver: TFDriver): void {
     const game = driver.game;
 
     disableLootDrop(driver);
@@ -26,12 +26,12 @@ export function bootleg5050(driver: TFDriver): void {
 
         const getSpawnPos = (isRed: boolean): Vector => {
             const spawnExtents = isRed
-                ? { min: Vec.create(0, 0), max: Vec.create(0.5, 0.5) }
-                : { min: Vec.create(0.5, 0.5), max: Vec.create(1, 1) };
+                ? { min: Vec.create(0, 0), max: Vec.create(0.4, 1) }
+                : { min: Vec.create(0.6, 0), max: Vec.create(1, 1) };
 
             const getPos = (): Vector => Vec.create(
                 random(spawnExtents.min.x * availableWidth + oceanSize, spawnExtents.max.x * availableWidth - oceanSize),
-                random(spawnExtents.min.x * availableHeight + oceanSize, spawnExtents.max.x * availableHeight - oceanSize)
+                random(spawnExtents.min.y * availableHeight + oceanSize, spawnExtents.max.y * availableHeight - oceanSize)
             );
 
             return game.map.getRandomPosition(
