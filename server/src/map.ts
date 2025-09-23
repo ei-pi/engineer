@@ -140,8 +140,6 @@ export class GameMap {
             if (mapDef.rivers) rivers.push(...this._generateRivers(mapDef.rivers, seededRandom));
         }
 
-        packet.rivers = rivers;
-
         this.terrain = new Terrain(
             this.width,
             this.height,
@@ -150,6 +148,8 @@ export class GameMap {
             this.seed,
             rivers
         );
+
+        packet.rivers = this.terrain.rivers;
 
         this._generateClearings(mapDef.clearings);
 
@@ -345,12 +345,7 @@ export class GameMap {
         }
         if (riverPoints.length < 20 || riverPoints.length > 59) return false;
 
-        const mapBounds = new RectangleHitbox(
-            Vec.create(this.oceanSize, this.oceanSize),
-            Vec.create(this.width - this.oceanSize, this.height - this.oceanSize)
-        );
-
-        rivers.push(new River(width, riverPoints, rivers, mapBounds, isTrail));
+        rivers.push(new River(width, riverPoints, rivers, this.islandHitbox, isTrail));
 
         return true;
     }

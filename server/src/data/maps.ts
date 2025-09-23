@@ -9,9 +9,10 @@ import { Obstacles, type ObstacleDefinition } from "@common/definitions/obstacle
 import { PacketType } from "@common/packets/packet";
 import type { Orientation, Variation } from "@common/typings";
 import { CircleHitbox } from "@common/utils/hitbox";
-import { Collision } from "@common/utils/math";
+import { Collision, Numeric } from "@common/utils/math";
 import { DefinitionType, type ReferenceTo } from "@common/utils/objectDefinitions";
-import { random, randomFloat } from "@common/utils/random";
+import { random, randomFloat, randomVector } from "@common/utils/random";
+import { River } from "@common/utils/terrain";
 import { Vec, type Vector } from "@common/utils/vector";
 import { GameMap } from "../map";
 import type { Player } from "../objects/player";
@@ -1418,6 +1419,114 @@ const maps = {
         places: [
             { name: "pap's lonely place", position: Vec.create(0.5, 0.5) }
         ]
+    },
+    meow: {
+        width: 512,
+        height: 384,
+        beachSize: 8,
+        oceanSize: 16,
+        onGenerate(map) {
+            const halfWidth = this.width / 2;
+
+            // generate central river
+
+            const riverWidth = 16;
+            const riverVar = 8;
+
+            const points = [
+                Vec.create(halfWidth, 0)
+            ];
+
+            // make a bit jagged
+            let x = halfWidth;
+            let y = random(5, 25);
+
+            // ensure first and last dynamic point are vertically aligned w/ endpoints
+            points.push(Vec.create(x, y));
+
+            while (true) {
+                y += random(20, 70);
+
+                if (y >= this.height) break;
+
+                x = random(halfWidth - riverVar, halfWidth + riverVar);
+                points.push(Vec.create(x, y));
+            }
+            points.push(Vec.create(x, this.height));
+
+            const river = new River(
+                riverWidth,
+                points,
+                map.terrain.rivers,
+                map.islandHitbox,
+                false
+            );
+
+            map.terrain.addRiver(river);
+
+            // central divider
+
+            const width = 1.9;
+            const height = 10.8;
+
+            const steps = this.height / height;
+            for (let i = 0; i < steps; ++i) {
+                const walls = (((Math.abs(Numeric.remap(i / steps, 0, 1, -1, 1)) ** 1) * 9) + 1) | 0;
+
+                for (let x = -walls; x <= walls; ++x) {
+                    map.generateObstacle("inner_concrete_wall_1", Vec.create(halfWidth + x * width, (i + 0.5) * height), { rotation: 1 });
+                }
+            }
+
+            const obstacles = {
+                oak_tree: 20,
+                birch_tree: 20,
+                regular_crate: 20,
+                rock: 20,
+                bush: 20,
+                barrel: 20
+            };
+
+            // obstacles
+            Object.entries(obstacles).forEach(([obstacle, count]) => {
+                const def = Obstacles.reify(obstacle);
+
+                const { scale = { spawnMin: 1, spawnMax: 1 }, variations, rotationMode } = def;
+                const { spawnMin, spawnMax } = scale;
+                const effSpawnHitbox = def.spawnHitbox ?? def.hitbox;
+
+                for (let i = 0; i < count; i++) {
+                    const scale = randomFloat(spawnMin ?? 1, spawnMax ?? 1);
+                    const variation = (variations !== undefined ? random(0, variations - 1) : 0) as Variation;
+                    const rotation = GameMap.getRandomRotation(rotationMode);
+
+                    let orientation: Orientation = 0;
+
+                    if (rotationMode === RotationMode.Limited) {
+                        orientation = rotation as Orientation;
+                    }
+
+                    const position = map.getRandomPosition(effSpawnHitbox, {
+                        getPosition: () => {
+                            return randomVector(
+                                map.oceanSize + map.beachSize,
+                                halfWidth - riverWidth - riverVar,
+                                map.oceanSize + map.beachSize,
+                                map.height - map.oceanSize - map.beachSize
+                            );
+                        },
+                        scale,
+                        orientation,
+                        spawnMode: def.spawnMode
+                    });
+
+                    if (position === undefined) { continue; }
+
+                    map.generateObstacle(def, position, { layer: Layer.Ground, scale, variation });
+                    map.generateObstacle(def, Vec.create(map.width - position.x, position.y), { layer: Layer.Ground, scale, variation });
+                }
+            });
+        }
     }
 } satisfies Record<string, MapDefinition>;
 

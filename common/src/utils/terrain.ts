@@ -99,7 +99,7 @@ export class Terrain {
 
     readonly floors = new Map<Hitbox, { readonly floorType: FloorNames, readonly layer: Layer | number }>();
 
-    readonly rivers: readonly River[];
+    readonly rivers: River[];
 
     readonly beachHitbox: PolygonHitbox;
     readonly grassHitbox: PolygonHitbox;
@@ -154,26 +154,32 @@ export class Terrain {
         this.beachHitbox = new PolygonHitbox(jaggedRectangle(beachRect, spacing, Numeric.min(8, 2 * oceanSize), random));
         this.grassHitbox = new PolygonHitbox(jaggedRectangle(grassRect, spacing, Numeric.min(8, 2 * beachSize), random));
 
-        this.rivers = rivers;
+        this.rivers = [];
 
         // add rivers
         for (const river of rivers) {
-            const rect = river.bankHitbox.bounds;
+            this.addRiver(river);
+        }
+    }
 
-            const min = this._roundToCells(rect.min);
-            const max = this._roundToCells(rect.max);
+    addRiver(river: River): void {
+        this.rivers.push(river);
 
-            for (let x = min.x; x <= max.x; x++) {
-                for (let y = min.y; y <= max.y; y++) {
-                    const min = Vec.create(x * this.cellSize, y * this.cellSize);
-                    const rect = new RectangleHitbox(
-                        min,
-                        Vec.add(min, Vec.create(this.cellSize, this.cellSize))
-                    );
-                    // only add it to cells it collides with
-                    if (river.bankHitbox.collidesWith(rect)) {
-                        this.grid[x][y].rivers.push(river);
-                    }
+        const rect = river.bankHitbox.bounds;
+
+        const min = this._roundToCells(rect.min);
+        const max = this._roundToCells(rect.max);
+
+        for (let x = min.x; x <= max.x; x++) {
+            for (let y = min.y; y <= max.y; y++) {
+                const min = Vec.create(x * this.cellSize, y * this.cellSize);
+                const rect = new RectangleHitbox(
+                    min,
+                    Vec.add(min, Vec.create(this.cellSize, this.cellSize))
+                );
+                // only add it to cells it collides with
+                if (river.bankHitbox.collidesWith(rect)) {
+                    this.grid[x][y].rivers.push(river);
                 }
             }
         }
