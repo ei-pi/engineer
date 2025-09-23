@@ -367,14 +367,24 @@ export class Obstacle extends BaseGameObject.derive(ObjectCategory.Obstacle) {
         return !this.dead
             && (
                 player === undefined
-                || this.interactionSide === undefined
-                || this.interactionSide === (this.hitbox as RectangleHitbox).getSide(player.position)
+                || (
+                    !player.tfPdaActive
+                    && !player.tfEurekaEffectTeleporting
+                )
             )
             && (
                 (
                     this.isDoor
                     && ( // Either the door must not be locked or automatic, or there must not be a player triggering it
-                        (!this.door?.locked && !(this.definition as { automatic?: boolean }).automatic)
+                        (
+                            !this.door?.locked
+                            && !(this.definition as { automatic?: boolean }).automatic
+                            && (
+                                this.interactionSide === undefined
+                                || player === undefined
+                                || this.interactionSide === (this.hitbox as RectangleHitbox).getSide(player.position)
+                            )
+                        )
                         || player === undefined
                     )
                 ) || (

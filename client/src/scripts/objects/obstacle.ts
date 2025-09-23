@@ -760,28 +760,28 @@ export class Obstacle extends BaseGameObject.derive(ObjectCategory.Obstacle) {
     }
 
     canInteract(player: Player): boolean {
-        type DoorDef = { openOnce?: boolean, automatic?: boolean };
-        if (this._door !== undefined
-            && (this.definition as DoorDef).openOnce
-            && !this._door.locked
-            && !((this.definition as DoorDef).openOnce && this._door.offset === 0)) return false;
+        const definition = this.definition;
+
+        const door = this._door;
+        const isDoor = door !== undefined && definition.isDoor === true;
+
         return !this.dead
             && !player.dead
             && !player.tfPdaActive
             && !player.tfEurekaEffectTeleporting
             && (
-                this._door?.interactionSide === undefined
-                || this._door?.interactionSide === (this.hitbox as RectangleHitbox).getSide(player.position)
-            )
-            && (
                 (
-                    this._door !== undefined
-                    && !this._door.locked
-                    && !(this.definition as DoorDef).automatic
-                    && !((this.definition as DoorDef).openOnce && this._door.offset === 1)
+                    isDoor
+                    && !door.locked
+                    && !definition.automatic
+                    && (!definition.openOnce || door.offset === 0)
+                    && (
+                        door.interactionSide === undefined
+                        || door.interactionSide === (this.hitbox as RectangleHitbox).getSide(player.position)
+                    )
                 ) || (
-                    this.definition.isActivatable === true
-                    && (this.definition.requiredItem === undefined || player.activeItem.idString === this.definition.requiredItem)
+                    definition.isActivatable === true
+                    && (definition.requiredItem === undefined || player.activeItem.idString === definition.requiredItem)
                     && !this.activated
                 )
             );
