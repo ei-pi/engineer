@@ -185,19 +185,20 @@ export class Obstacle extends BaseGameObject.derive(ObjectCategory.Obstacle) {
         if (
             (
                 definition.impenetrable
-                && (!(
-                    (
-                        weaponDef?.defType === DefinitionType.Melee
-                        && weaponDef.piercingMultiplier !== undefined
+                && weaponUsed !== undefined
+                && (
+                    weaponDef?.defType !== DefinitionType.Melee
+                    || (
+                        definition.material === "stone"
+                        && !weaponDef.stonePiercing
                     )
-                    || source instanceof Obstacle
+                    || weaponDef.piercingMultiplier === undefined
                 )
-                || (weaponDef?.defType === DefinitionType.Melee && definition.material === "stone" && !weaponDef?.stonePiercing))
             )
             || this.game.pluginManager.emit("obstacle_will_damage", {
                 obstacle: this,
                 params
-            })
+            }) !== undefined
         ) {
             return;
         }
