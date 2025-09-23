@@ -39,6 +39,7 @@ export class Obstacle extends BaseGameObject.derive(ObjectCategory.Obstacle) {
         closedHitbox?: RectangleHitbox
         openHitbox?: RectangleHitbox
         openAltHitbox?: RectangleHitbox
+        interactionSide?: number
         hitbox?: RectangleHitbox
         offset: number
         locked?: boolean
@@ -649,6 +650,10 @@ export class Obstacle extends BaseGameObject.derive(ObjectCategory.Obstacle) {
 
         this._door.closedHitbox = backupHitbox.clone();
 
+        if (definition.interactOnlyFromSide !== undefined) {
+            this._door.interactionSide = Numeric.addOrientations(definition.interactOnlyFromSide, this.orientation);
+        }
+
         switch (data.door.offset) {
             case 1: {
                 backupHitbox = this._door.openHitbox.clone();
@@ -765,8 +770,8 @@ export class Obstacle extends BaseGameObject.derive(ObjectCategory.Obstacle) {
             && !player.tfPdaActive
             && !player.tfEurekaEffectTeleporting
             && (
-                this.definition.interactOnlyFromSide === undefined
-                || this.definition.interactOnlyFromSide === (this.hitbox as RectangleHitbox).getSide(player.position)
+                this._door?.interactionSide === undefined
+                || this._door?.interactionSide === (this.hitbox as RectangleHitbox).getSide(player.position)
             )
             && (
                 (

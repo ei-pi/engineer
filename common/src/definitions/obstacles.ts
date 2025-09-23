@@ -1420,7 +1420,7 @@ export const Obstacles = new ObjectDefinitions<ObstacleDefinition>(([
             destroy: 0.7
         },
         customInteractMessage: true,
-        interactOnlyFromSide: 2,
+        interactOnlyFromSide: 3,
         isDoor: true,
         openOnce: true,
         operationStyle: "slide",

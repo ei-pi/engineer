@@ -655,8 +655,8 @@ export class RectangleHitbox extends BaseHitbox<HitboxType.Rect> {
             if (position.y < min.y) return 0;
             else if (position.y > max.y) return 2;
         } else if (position.y > min.y && position.y < max.y) {
-            if (position.x > max.x) return 1;
-            else if (position.x < min.x) return 3;
+            if (position.x > max.x) return 3;
+            else if (position.x < min.x) return 1;
         }
         return -1;
     }

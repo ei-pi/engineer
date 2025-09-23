@@ -4,7 +4,7 @@ import { Obstacles, type ObstacleDefinition } from "@common/definitions/obstacle
 import type { Orientation, Variation } from "@common/typings";
 import { calculateDoorHitboxes, resolveStairInteraction } from "@common/utils/gameHelpers";
 import { CircleHitbox, RectangleHitbox, type Hitbox, type NavMeshHitbox } from "@common/utils/hitbox";
-import { Angle } from "@common/utils/math";
+import { Angle, Numeric } from "@common/utils/math";
 import { DefinitionType, NullString, type ReifiableDef } from "@common/utils/objectDefinitions";
 import type { FullData } from "@common/utils/objectsSerializations";
 import { Vec, type Vector } from "@common/utils/vector";
@@ -72,6 +72,8 @@ export class Obstacle extends BaseGameObject.derive(ObjectCategory.Obstacle) {
 
     puzzlePiece?: string | boolean;
 
+    interactionSide?: number;
+
     // TODO replace flyoverpref with actual height values
     get height(): number {
         if (this.door && !this.door.isOpen) return Infinity;
@@ -129,6 +131,10 @@ export class Obstacle extends BaseGameObject.derive(ObjectCategory.Obstacle) {
         this.navMeshHitbox = defNmh?.transform(this.position, this.scale, hitboxRotation) as NavMeshHitbox;
 
         this.blockedAreas = new Set();
+
+        if (this.definition.interactOnlyFromSide !== undefined) {
+            this.interactionSide = Numeric.addOrientations(this.definition.interactOnlyFromSide, hitboxRotation);
+        }
 
         this.collidable = !definition.noCollisions;
 
@@ -360,8 +366,8 @@ export class Obstacle extends BaseGameObject.derive(ObjectCategory.Obstacle) {
         return !this.dead
             && (
                 player === undefined
-                || this.definition.interactOnlyFromSide === undefined
-                || this.definition.interactOnlyFromSide === (this.hitbox as RectangleHitbox).getSide(player.position)
+                || this.interactionSide === undefined
+                || this.interactionSide === (this.hitbox as RectangleHitbox).getSide(player.position)
             )
             && (
                 (
