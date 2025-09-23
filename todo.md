@@ -326,50 +326,50 @@
 [ ] Sounds
   [ ] Weapons
     [ ] Primaries
-      [ ] Shotgun
-        [ ] Firing
-        [ ] Reloading
-        [ ] Switch
-      [ ] Panic Attack
-        [ ] Firing
-        [ ] Reloading
-        [ ] Switch
-      [ ] Frontier Justice
-        [ ] Firing
-        [ ] Reloading
-        [ ] Switch
-      [ ] Widowmaker
-        [ ] Firing
-        [ ] Reloading
-        [ ] Switch
-      [ ] Rescue Ranger
-        [ ] Firing
-        [ ] Reloading
-        [ ] Switch
-      [ ] Pomson 6000
-        [ ] Firing
-        [ ] Reloading
-        [ ] Switch
+      [x] Shotgun
+        [x] Firing
+        [x] Reloading
+        [x] Switch
+      [x] Panic Attack
+        [x] Firing
+        [x] Reloading
+        [x] Switch
+      [x] Frontier Justice
+        [x] Firing
+        [x] Reloading
+        [x] Switch
+      [x] Widowmaker
+        [x] Firing
+        [x] Reloading
+        [x] Switch
+      [x] Rescue Ranger
+        [x] Firing
+        [x] Reloading
+        [x] Switch
+      [x] Pomson 6000
+        [x] Firing
+        [x] Reloading
+        [x] Switch
       [ ] Flare Gun
-        [ ] Firing
+        [x] Firing
         [ ] Reloading
         [ ] Switch
       [ ] Grenade Launcher
         [ ] Firing
         [ ] Reloading
         [ ] Switch
-    [ ] Secondaries
-      [ ] Pistol
-        [ ] Firing
-        [ ] Reloading
-        [ ] Switch
-      [ ] Wrangler
-        [ ] Switch
-      [ ] Short Circuit
-        [ ] Firing (primary)
-        [ ] Firing (alt)
-        [ ] Switch
-        [ ] Zap
+    [x] Secondaries
+      [x] Pistol
+        [x] Firing
+        [x] Reloading
+        [x] Switch
+      [x] Wrangler
+        [x] Switch
+      [x] Short Circuit
+        [x] Firing (primary)
+        [x] Firing (alt)
+        [x] Switch
+        [x] Zap
     [ ] Melees
       [x] Wrench-like
         [x] Building hit ("did work")
@@ -388,9 +388,9 @@
         [x] Level 2
         [x] Level 3
         [x] Mini sentry
-      [ ] Target alert
+      [x] Target alert
         [x] Normal
-        [ ] Personal
+        [x] Personal
       [x] Firing sound
       [x] Rocket fire
       [x] Rocket explosion
