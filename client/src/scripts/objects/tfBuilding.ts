@@ -1487,7 +1487,7 @@ const segmentWidth = 30;
 const beamAnimDuration = 500;
 
 const particleSpawnInterval = 300;
-const particleSpawnChance = 0.9;
+const particleSpawnChance = 0.8;
 
 export class TFDispenser extends TFBuilding<TFBuildingType.Dispenser> {
     indicatorSegments!: SuroiSprite[];
@@ -1712,6 +1712,7 @@ export class TFDispenser extends TFBuilding<TFBuildingType.Dispenser> {
             }
         }
 
+        const doParticleSpawn = now - this.lastParticleSpawn >= particleSpawnInterval;
         for (const [id, times] of this.targets) {
             const obj = Game.grid.pool.get(id);
             if (!obj?.isPlayer) {
@@ -1847,7 +1848,10 @@ export class TFDispenser extends TFBuilding<TFBuildingType.Dispenser> {
                 interpE
             );
 
-            if (Math.random() <= particleSpawnChance) {
+            if (
+                doParticleSpawn
+                && Math.random() <= particleSpawnChance
+            ) {
                 const { iii_03x: particleX, iii_03y: particleY } = getInterps(
                     p0x, p0y,
                     p1x, p1y,
@@ -1874,7 +1878,7 @@ export class TFDispenser extends TFBuilding<TFBuildingType.Dispenser> {
 
         if (
             trailPoints.length !== 0
-            && now - this.lastParticleSpawn >= particleSpawnInterval
+            && doParticleSpawn
         ) {
             this.lastParticleSpawn = now;
 
