@@ -181,18 +181,26 @@ export function navAreaBuildPath(
             ++searchIdx;
 
             DEBUG: ASSERT(newArea !== undefined, "A-star: NavConnect had 'undefined' area");
-            if (newArea === area.getParent()) {
-                continue;
-            }
-            if (newArea === area) {
+            if (
+                newArea === area.getParent()
+                // don't go back to whence we came
+
+                || newArea === area
                 // if you manage to get an area as its own neighbor,
                 // damn you messed up somewhere
+            ) {
+                DEBUG: {
+                    if (newArea === area) {
+                        Logger.log(`Probable corruption: area ${area.id} is its own neighbor! (in direction ${dir})`);
+                    }
+                }
                 continue;
             }
+
             let newCostSoFar = costFunc(newArea, area, length);
             if (Number.isNaN(newCostSoFar) || !Number.isFinite(newCostSoFar)) {
                 // bruh
-                Logger.warn("Infinity/NaN returned from cost function. Clamped magnitude to 1e30");
+                DEBUG: Logger.warn("Infinity/NaN returned from cost function. Clamped magnitude to 1e30");
 
                 // NaN & inf become 1e30, -inf becomes -1e30
                 newCostSoFar = newCostSoFar < 0 ? -1e30 : 1e30;
@@ -235,7 +243,7 @@ export function navAreaBuildPath(
                 continue;
             }
 
-            // estimate distance left ot go
+            // estimate distance left to go
             const newCostRemaining = Geometry.distance(newArea.center, actualGoal);
 
             // track closest area in case path fails
@@ -253,18 +261,10 @@ export function navAreaBuildPath(
                 newArea.addToList(list);
             }
 
-            // {
-            //     ASSERT(list.head?.prev === undefined);
-            //     ASSERT(list.tail?.next === undefined);
-
-            //     let a = list.head;
-            //     while (a !== undefined) {
-            //         console.log(`  ${toString(a.value)} cost = ${a.value.totalCost}`);
-            //         ASSERT(a.prev === undefined || a.prev.next === a);
-            //         ASSERT(a.next === undefined || a.next.prev === a);
-            //         a = a.next;
-            //     }
-            // }
+            DEBUG: {
+                ASSERT(list.head?.prev === undefined, "Corruption: List's head has a 'prev' node");
+                ASSERT(list.tail?.next === undefined, "Corruption: List's tail has a 'next' node");
+            }
 
             newArea.setParent(area, how);
         }

@@ -110,7 +110,12 @@ export class NavArea {
     // A* stuff
     private static _masterMarker = 0;
     static makeNewMarker(): void {
-        NavArea._masterMarker = (NavArea._masterMarker + 1) & 0xFF;
+        ++NavArea._masterMarker;
+
+        // replace with this if, for some reason, the master marker reaches 2^53
+        // if (NavArea._masterMarker++ === Number.MAX_SAFE_INTEGER) {
+        //     NavArea._masterMarker = 0;
+        // }
     }
 
     protected _marker = -1;
@@ -121,7 +126,7 @@ export class NavArea {
     isOpen(): boolean { return this._openMarker === NavArea._masterMarker; }
     /**
      * No, this is not equal to `!this.isOpen()`. The difference is that this method
-     * ensure the current area is part of the "current search"
+     * ensures the current area is part of the "current search"
      *
      * `!this.isOpen()` would return `true` both for a node that hasn't even been
      * hit by the current search and for a node that has been searched, but truly is closed.
@@ -233,8 +238,9 @@ export class NavArea {
         // biggest in the list. list is still sorted, and we have nothing to do
         if (list.tail === self) {
             // list has at least two elements, self.prev can't be undefined
-            // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-            if (self.prev!.value.totalCost <= this.totalCost) {
+            DEBUG: ASSERT(self.prev !== undefined, "List with ≥ 2 elements has a tail with no 'prev'");
+
+            if (self.prev.value.totalCost <= this.totalCost) {
                 return;
             }
         }
@@ -248,9 +254,14 @@ export class NavArea {
         }
 
         if (insertSpot === undefined) {
+            DEBUG: ASSERT(self !== list.tail, "Incoherence: tail wants to be inserted at end-of-list");
+
             // we're now the biggest on the list
             if (self.prev !== undefined) {
                 self.prev.next = self.next;
+            } else {
+                // we were head of list
+                list.head = self.next;
             }
 
             if (self.next !== undefined) {
@@ -301,6 +312,9 @@ export class NavArea {
         if (self.prev !== undefined) {
             // make 5 point forwards to 7
             self.prev.next = self.next;
+        } else {
+            // we were head of list
+            list.head = self.next;
         }
 
         if (self.next !== undefined) {
