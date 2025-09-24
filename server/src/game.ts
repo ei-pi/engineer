@@ -26,7 +26,7 @@ import { removeFrom, Timeout } from "@common/utils/misc";
 import { DefinitionType, type ReferenceTo, type ReifiableDef } from "@common/utils/objectDefinitions";
 import { pickRandomInArray, randomPointInsideCircle, randomRotation } from "@common/utils/random";
 import { SuroiByteStream } from "@common/utils/suroiByteStream";
-import { type TFTeamObj } from "@common/utils/tfTeam";
+import { TFTeam, type TFTeamObj } from "@common/utils/tfTeam";
 import { Vec, type Vector } from "@common/utils/vector";
 
 import type { WebSocket } from "uWebSockets.js";
@@ -514,6 +514,7 @@ export class Game implements GameData {
             if (this.fullDirtyObjects.has(partialObject)) continue;
             partialObject.serializePartial();
         }
+
         for (const fullObject of this.fullDirtyObjects) {
             fullObject.serializeFull();
         }
@@ -529,19 +530,15 @@ export class Game implements GameData {
         }
 
         // clear sentry anims (takes care of sentries from both alive players and dead ones)
-        for (const obj of this.grid.pool) {
-            switch (true) {
-                case obj.isTFBuilding: {
-                    if (obj.tag === TFBuildingType.Sentry) {
-                        (obj as TFBuildingForType<TFBuildingType.Sentry>).clearAnims();
-                        (obj as TFBuildingForType<TFBuildingType.Sentry>).doBeep = false;
-                    }
-                    break;
-                }
-                case obj.isPlayer: {
-                    obj.tfDoBleedTick = false;
-                    obj.forcedHitEffect = undefined;
-                }
+        for (const obj of this.grid.pool.getCategory(ObjectCategory.Player)) {
+            obj.tfDoBleedTick = false;
+            obj.forcedHitEffect = undefined;
+        }
+
+        for (const obj of this.grid.pool.getCategory(ObjectCategory.TFBuilding)) {
+            if (obj.tag === TFBuildingType.Sentry) {
+                (obj as TFBuildingForType<TFBuildingType.Sentry>).clearAnims();
+                (obj as TFBuildingForType<TFBuildingType.Sentry>).doBeep = false;
             }
         }
 
@@ -564,16 +561,22 @@ export class Game implements GameData {
         this.updateObjects = false;
 
         // Winning logic
-        if (
-            this._started
+        const gameWon = this._started
             && !this.over
             && !Config.startImmediately
             && (
-                this.teamMode
-                    ? this.aliveCount <= (this.teamSize as number) && new Set([...this.livingPlayers].map(p => p.teamID)).size <= 1
-                    : this.aliveCount <= 1
-            )
-        ) {
+                (
+                    this.teamMode
+                        ? this.aliveCount <= (this.teamSize as number) && new Set([...this.livingPlayers].map(p => p.teamID)).size <= 1
+                        : this.aliveCount <= 1
+                ) || (() => {
+                    const set = new Set([...this.livingPlayers].map(p => p.tfTeam));
+                    if (set.size > 1) return false;
+                    return !set.has(TFTeam.FFA);
+                })()
+            );
+
+        if (gameWon) {
             for (const player of this.livingPlayers) {
                 const { movement } = player;
                 movement.up = movement.down = movement.left = movement.right = false;
