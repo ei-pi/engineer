@@ -14,6 +14,7 @@ export class TimingHelper {
 
     private readonly _root: Level;
     private _current: Level | undefined;
+    private _total = 0;
 
     constructor(name: string) {
         this.name = name;
@@ -64,12 +65,13 @@ export class TimingHelper {
 
     stop(): void {
         this._root.duration = Number(process.hrtime.bigint()) - this._root.start;
+        this._total += this._root.duration;
     }
 
     print(): void {
         // ┬│┐─└├
 
-        const totalTime = this._root.duration;
+        const totalTime = this._total;
 
         console.log(`${this.name}: ${formatNanoseconds(totalTime)}`);
         (function printInternal(base: Level, dashes: boolean[] = []): void {
