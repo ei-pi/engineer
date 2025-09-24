@@ -3,6 +3,7 @@
   "description": "",
   "private": true,
   "main": "index.js",
+  "type": "module",
   "scripts": {
     "build": "tsc --project tsconfig.json && tsc-alias -p tsconfig.json",
     "mathUnitTests": "tsc --project tsconfig.json && tsc-alias -p tsconfig.json && cd dist/tests/src && jest",

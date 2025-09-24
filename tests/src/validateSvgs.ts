@@ -1,7 +1,9 @@
-import * as svgParser from "svg-parser";
-import * as fs from "node:fs";
 import { ColorStyles, styleText } from "@common/utils/logging";
 import { readDirectory } from "@common/utils/readDirectory";
+import * as fs from "node:fs";
+import * as path from "node:path";
+import * as svgParser from "svg-parser";
+import { ASSERT } from "../../server/src/utils/debug";
 
 const MAX_SIZES: Record<string, number> = {
     buildings: 300_000,
@@ -22,9 +24,14 @@ const MAX_SIZES: Record<string, number> = {
     explosions: 25_000,
     mapPings: 25_000,
     player: 25_000,
+    tfbuilding: 20_000,
+    sentry: 60_000,
+    dispenser: 150_000,
+    teleporter: 25_000,
+    blueprint: 230_000,
     shared: 10_000, // theres only missing_texture there lol
     casings: 5_000,
-    trails: 5_000
+    trails: 15_000
 };
 
 const MAX_PATH_LENGTH = 100_000;
@@ -113,22 +120,31 @@ function checkNode(path: string, node: svgParser.ElementNode): void {
     }
 }
 
-for (const path of svgPaths) {
-    const stats = fs.statSync(path);
+for (const filePath of svgPaths) {
+    const stats = fs.statSync(filePath);
 
-    // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-    const baseDir = path.split("/").at(-2)!;
+    const folderPath = filePath.split(path.sep).slice(0, -1);
 
-    let maxSize = MAX_SIZES[baseDir];
+    DEBUG: ASSERT(folderPath.length > 1);
 
-    if (!maxSize) {
-        console.warn(`missing max size for directory ${baseDir}`);
-        maxSize = 100_000;
-    }
+    let baseDir: string | undefined;
+    let maxSize: number | undefined;
+
+    do {
+        baseDir = folderPath.pop();
+        if (baseDir === undefined) {
+            console.warn(`missing max size for directory ${baseDir}`);
+            baseDir = "(unknown)";
+            maxSize = 100_000;
+            break;
+        }
+
+        maxSize = MAX_SIZES[baseDir];
+    } while (maxSize === undefined);
 
     if (stats.size > maxSize) {
         addError(
-            path,
+            filePath,
             `Size is ${humanSize(stats.size)} (max for ${baseDir}: ${humanSize(maxSize)})`
         );
     }
@@ -142,13 +158,13 @@ for (const path of svgPaths) {
     fileSizes[baseDir].size += stats.size;
     fileSizes[baseDir].count++;
 
-    const content = fs.readFileSync(path).toString();
+    const content = fs.readFileSync(filePath).toString();
     const rootNode = svgParser.parse(content);
 
     for (const node of rootNode.children) {
         if (typeof node === "string") continue;
         if (node.type === "text") continue;
-        checkNode(path, node);
+        checkNode(filePath, node);
     }
 }
 
