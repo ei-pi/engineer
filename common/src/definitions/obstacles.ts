@@ -5,7 +5,7 @@ import { CircleHitbox, GroupHitbox, HitboxType, RectangleHitbox, type Hitbox, ty
 import type { Mutable } from "../utils/misc";
 import { DefinitionType, ObjectDefinitions, type ObjectDefinition, type ReferenceOrRandom, type ReferenceTo } from "../utils/objectDefinitions";
 import { Vec, type Vector } from "../utils/vector";
-import { ContainerTints, TentTints, TruckContainerTints } from "./buildings";
+import { ContainerTints, TentTints, TruckContainerTints, type BuildingGraphicsDefinition } from "./buildings";
 import type { GunDefinition } from "./items/guns";
 import { PerkIds, type PerkDefinition } from "./items/perks";
 import type { LootDefinition } from "./loots";
@@ -43,10 +43,7 @@ type CommonObstacleDefinition = ObjectDefinition & {
         readonly scaleY: number
     }
 
-    readonly graphics?: ReadonlyArray<{
-        readonly color: number | `#${string}`
-        readonly hitbox: Hitbox
-    }>
+    readonly graphics?: readonly BuildingGraphicsDefinition[]
     readonly graphicsZIndex?: ZIndexes
 
     /**

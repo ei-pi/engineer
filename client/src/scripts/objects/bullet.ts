@@ -434,7 +434,6 @@ export class Bullet extends BaseBullet {
             const trajectory = this.rotation - Math.PI / 2;
 
             const rotatedOffset = Vec.rotate(offset, trajectory);
-            const frames = isArray(frame) ? frame : [frame];
 
             for (let i = 0; i < count; ++i) {
                 const spawnPos = jitter
@@ -445,7 +444,7 @@ export class Bullet extends BaseBullet {
                     : Vec.clone(this.position);
 
                 ParticleManager.spawnParticle({
-                    frames: pickRandomInArray(frames),
+                    frames: frame,
                     speed: velocity ? Vec.rotate(velocity, trajectory) : Vec.create(0, 0),
                     lifetime,
                     zIndex: ZIndexes.Bullets - 1,

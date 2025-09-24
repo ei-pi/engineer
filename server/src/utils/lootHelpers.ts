@@ -227,9 +227,9 @@ export function getSpawnableLoots(modeName: ModeName, mapDef: MapDefinition, cac
 
     const getAllItemsFromTable = (table: LootTable): Array<ReferenceTo<LootDefinition>> =>
         (
-            Array.isArray(table)
-                ? table as SimpleLootTable
-                : (table as FullLootTable).loot
+            isArray(table)
+                ? table
+                : table.loot
         )
             .flat()
             .map(entry => "item" in entry ? entry.item : getAllItemsFromTable(resolveTable(modeName, entry.table)))

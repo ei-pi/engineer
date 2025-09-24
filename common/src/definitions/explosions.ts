@@ -1,4 +1,5 @@
 import type { BaseBulletDefinition } from "../utils/baseBullet";
+import type { NumericSpecifier, SimplyAnimated } from "../utils/misc";
 import { DefinitionType, ObjectDefinitions, type ObjectDefinition, type ReferenceTo } from "../utils/objectDefinitions";
 import type { DecalDefinition } from "./decals";
 
@@ -31,31 +32,16 @@ export interface ExplosionDefinition extends ObjectDefinition {
     readonly tfInflictAfterburn?: number
     readonly particles?: {
         readonly frames: string | readonly string[]
-        readonly count: number | {
-            readonly min: number
-            readonly max: number
-        }
+        readonly count: NumericSpecifier
         readonly lifetime: number
-        readonly scale?: number | {
-            readonly start: number
-            readonly end: number
-        }
-        readonly rotation?: number | {
-            readonly start: number
-            readonly end: number
-        }
-        readonly alpha?: number | {
-            readonly start: number
-            readonly end: number
-        }
+        readonly scale?: number | SimplyAnimated<number>
+        readonly rotation?: number | SimplyAnimated<number>
+        readonly alpha?: number | SimplyAnimated<number>
         readonly tint?: number | {
             readonly saturation: number
             readonly lightness: number
         }
-        readonly speed: number | {
-            readonly min: number
-            readonly max: number
-        }
+        readonly speed: NumericSpecifier
         readonly spawnRadius?: number
         readonly zIndex: number
     }

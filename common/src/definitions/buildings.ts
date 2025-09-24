@@ -52,7 +52,7 @@ export interface BuildingImageDefinition {
     readonly hideOnDead?: boolean
 }
 
-interface BuildingGraphicsDefinition {
+export interface BuildingGraphicsDefinition {
     readonly color: number | `#${string}`
     readonly hitbox: Hitbox
 }
@@ -66,12 +66,19 @@ export interface BuildingDefinition extends ObjectDefinition {
     readonly hasDamagedCeiling?: boolean
     readonly collideWithLayers?: Layers
     readonly visibleFromLayers?: Layers
+
+    /**
+     * How many walls need to be broken to destroy the ceiling
+     * @default {Infinity}
+     */
+    readonly wallsToDestroy?: number
     readonly ceilingCollapseParticle?: string
     readonly ceilingCollapseParticleVariations?: number
     readonly resetCeilingResidueScale?: boolean
     readonly ceilingCollapseSound?: string
     readonly noCeilingCollapseEffect?: boolean
     readonly destroyOnCeilingCollapse?: readonly string[]
+
     readonly material?: typeof Materials[number]
     readonly particle?: string
     readonly particleVariations?: number
@@ -158,12 +165,6 @@ export interface BuildingDefinition extends ObjectDefinition {
         // in server::Player#secondUpdate (find the comment concerning blacklisting)
     }>
 
-    /**
-     * How many walls need to be broken to destroy the ceiling
-     * @default {Infinity}
-     */
-    readonly wallsToDestroy?: number
-
     readonly floors?: ReadonlyArray<{
         readonly type: FloorNames
         readonly hitbox: Hitbox
@@ -171,17 +172,14 @@ export interface BuildingDefinition extends ObjectDefinition {
         readonly layer?: number
     }>
 
-    readonly graphics?: readonly BuildingGraphicsDefinition[]
-    readonly terrainGraphics?: readonly BuildingGraphicsDefinition[]
     /**
      * @default {ZIndexes.BuildingsFloor}
      */
     readonly graphicsZIndex?: ZIndexes
 
-    readonly groundGraphics?: ReadonlyArray<{
-        readonly color: number | `#${string}`
-        readonly hitbox: Hitbox
-    }>
+    readonly graphics?: readonly BuildingGraphicsDefinition[]
+    readonly terrainGraphics?: readonly BuildingGraphicsDefinition[]
+    readonly groundGraphics?: readonly BuildingGraphicsDefinition[]
 
     /**
      * @default {RotationMode.Limited}

@@ -153,7 +153,7 @@ export class MeleeItem extends InventoryItemBase.derive(DefinitionType.Melee) {
                 this._autoUseTimeoutID = setTimeout(
                     () => this._useItemNoDelayCheck(false),
                     (
-                        targets.length && definition.attackCooldown
+                        targets.length && definition.attackCooldown !== undefined
                             ? definition.attackCooldown
                             : definition.cooldown
                     ) - hitDelay

@@ -8,7 +8,8 @@ import type { TFDamageConds } from "../definitions/statusFX";
 import type { CommonGameObject } from "./gameObject";
 import type { Hitbox } from "./hitbox";
 import { adjacentOrEqualLayer, equivLayer } from "./layer";
-import { Collision, Geometry, Numeric, type EaseFunctions, type IntersectionResponse } from "./math";
+import { Collision, Geometry, Numeric, type IntersectionResponse } from "./math";
+import type { SimplyAnimated } from "./misc";
 import { DefinitionType, type ReferenceTo, type ReifiableDef } from "./objectDefinitions";
 import type { SuroiByteStream } from "./suroiByteStream";
 import { idxOfTeam, teamForIdx, type TFTeamObj } from "./tfTeam";
@@ -41,8 +42,8 @@ export type BaseBulletDefinition = {
 
     readonly teammateHeal?: number
     readonly enemySpeedMultiplier?: {
-        duration: number
-        multiplier: number
+        readonly duration: number
+        readonly multiplier: number
     }
     readonly removePerk?: ReferenceTo<PerkDefinition>
 

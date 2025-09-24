@@ -113,7 +113,13 @@ export class Building extends BaseGameObject.derive(ObjectCategory.Building) {
             this.game.pluginManager.emit("building_did_destroy_ceiling", this);
             if (this.definition.destroyOnCeilingCollapse && this.scopeHitbox) {
                 for (const object of this.game.grid.intersectsHitbox(this.scopeHitbox)) {
-                    if ((object.isObstacle && this.definition.destroyOnCeilingCollapse.includes(object.definition.idString)) && object.hitbox.collidesWith(this.spawnHitbox)) {
+                    if (
+                        (
+                            object.isObstacle
+                            && this.definition.destroyOnCeilingCollapse.includes(object.definition.idString)
+                        )
+                        && object.hitbox.collidesWith(this.spawnHitbox)
+                    ) {
                         if (object.definition.isWindow) object.collidable = false;
                         object.damage({
                             source: this,

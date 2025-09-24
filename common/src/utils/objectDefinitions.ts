@@ -142,7 +142,7 @@ export interface ItemDefinition extends ObjectDefinition {
     readonly noDrop?: boolean
     readonly noSwap?: boolean
     readonly devItem?: boolean
-    readonly reskins?: ModeName[]
+    readonly reskins?: readonly ModeName[]
 }
 
 export interface InventoryItemDefinition extends ItemDefinition {

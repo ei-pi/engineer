@@ -635,7 +635,7 @@ export class GameMap {
             );
 
             if (
-                obstacle && (
+                obstacle !== undefined && (
                     obstacleDef.isActivatable
                     || obstacleDef.isDoor
                 )

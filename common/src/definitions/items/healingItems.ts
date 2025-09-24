@@ -8,7 +8,7 @@ export interface HealingItemDefinition extends ItemDefinition {
     readonly useTime: number
     readonly effect?: {
         readonly removePerk: PerkIds
-        readonly restoreAmounts?: Heal[]
+        readonly restoreAmounts?: readonly Heal[]
     }
     /**
      * @default {ItemVisibility.Always}
