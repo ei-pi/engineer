@@ -1192,8 +1192,9 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
     }
 
     update(): void {
-        const dt = this.game.dt;
-        const now = this.game.now;
+        const game = this.game;
+        const dt = game.dt;
+        const now = game.now;
 
         // Calculate movement
         let movement: Vector;
@@ -1215,17 +1216,21 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
         }
 
         // Rate Limiting: Team Pings & Emotes
-        if (this.emoteCount > 0 && !this.blockEmoting && (this.game.now - this.lastRateLimitUpdate > GameConstants.player.rateLimitInterval)) {
+        if (
+            this.emoteCount > 0
+            && !this.blockEmoting
+            && (game.now - this.lastRateLimitUpdate > GameConstants.player.rateLimitInterval)
+        ) {
             this.emoteCount--;
-            this.lastRateLimitUpdate = this.game.now;
+            this.lastRateLimitUpdate = game.now;
         }
 
         // Perks
         if (this.perkUpdateMap !== undefined) {
             for (const [perk, lastUpdated] of this.perkUpdateMap.entries()) {
-                if (this.game.now - lastUpdated <= perk.updateInterval) continue;
+                if (game.now - lastUpdated <= perk.updateInterval) continue;
 
-                this.perkUpdateMap.set(perk, this.game.now);
+                this.perkUpdateMap.set(perk, game.now);
                 // ! evil starts here
                 switch (perk.idString) {
                     case PerkIds.Bloodthirst: {
@@ -1261,7 +1266,7 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
                             perk.dropCount
                         );
 
-                        this.game.addLoot(chosenAmmo, this.position, this.layer, { count: amountToDrop })
+                        game.addLoot(chosenAmmo, this.position, this.layer, { count: amountToDrop })
                             ?.push(this.rotation + Math.PI, 0.025);
                         items.decrementItem(chosenAmmo.idString, amountToDrop);
                         this.dirty.items = true;
@@ -1276,7 +1281,7 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
                         break;
                     }
                     case PerkIds.Shrouded: {
-                        this.game.addSyncedParticle(
+                        game.addSyncedParticle(
                             "shrouded_particle",
                             this.position,
                             randomPointInsideCircle(this.position, 5),
@@ -1290,7 +1295,7 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
                             this.health = Numeric.max(this.health - perk.dps, perk.minHealth);
                         }
                         const detectionHitbox = new CircleHitbox(perk.infectionRadius, this.position);
-                        for (const player of this.game.grid.intersectsHitbox(detectionHitbox)) {
+                        for (const player of game.grid.intersectsHitbox(detectionHitbox)) {
                             if (
                                 !player.isPlayer
                                 || !player.hitbox.collidesWith(detectionHitbox)
@@ -1307,12 +1312,13 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
             }
         }
 
-        if (this.stuckProjectiles) {
+        if (this.stuckProjectiles !== undefined) {
             for (const [proj, angle] of this.stuckProjectiles) {
                 if (proj.detonated || proj.dead) {
                     this.stuckProjectiles.delete(proj);
                     continue;
                 }
+
                 const finalAngle = Angle.normalize(this.rotation + angle);
                 proj.position = Vec.add(this.position, Vec.fromPolar(finalAngle, this.sizeMod * GameConstants.player.radius * 1.2));
                 proj.rotation = finalAngle;
@@ -1323,9 +1329,10 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
         // Status effects
         if (this.statusFxUpdateMap !== undefined) {
             let doBleedTick = false;
+
             lp:
             for (const [effect] of this.statusFxUpdateMap.entries()) {
-                const now = this.game.now;
+                const now = game.now;
 
                 this.statusFxUpdateMap.set(effect, now);
                 // ! evil starts here
@@ -1392,7 +1399,8 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
             this.statusFx.setItem(StatusFXIds.TFOnFire, this.tfAfterburn !== undefined);
             // ! evil ends here
         }
-        this.statusFx.setItem(StatusFXIds.TFSpeedBoost, this.game.now < (this.tfSpeedBoostExpiration ?? -Infinity));
+
+        this.statusFx.setItem(StatusFXIds.TFSpeedBoost, game.now < (this.tfSpeedBoostExpiration ?? -Infinity));
         if (this.dirty.statusFx) {
             this.setPartialDirty();
         }
@@ -1435,7 +1443,7 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
         }
 
         // Find and resolve collisions
-        this.nearObjects = this.game.grid.intersectsHitbox(this._hitbox, this.layer);
+        this.nearObjects = game.grid.intersectsHitbox(this._hitbox, this.layer);
 
         this.tfBuildingPushForce = Vec.create(0, 0);
         let inTFBuilding = false;
@@ -1476,7 +1484,7 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
                         )
                     ) {
                         inTFBuilding = true;
-                        this.tfEnteredBuilding ??= this.game.now;
+                        this.tfEnteredBuilding ??= game.now;
                         potential.handleFriendlyCollision(this);
                         continue;
                     }
@@ -1498,10 +1506,10 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
         }
 
         // World boundaries
-        this.position.x = Numeric.clamp(this.position.x, this._hitbox.radius, this.game.map.width - this._hitbox.radius);
-        this.position.y = Numeric.clamp(this.position.y, this._hitbox.radius, this.game.map.height - this._hitbox.radius);
+        this.position.x = Numeric.clamp(this.position.x, this._hitbox.radius, game.map.width - this._hitbox.radius);
+        this.position.y = Numeric.clamp(this.position.y, this._hitbox.radius, game.map.height - this._hitbox.radius);
 
-        const area = this.game.map.navMesh.getClosestNavArea(this.position);
+        const area = game.map.navMesh.getClosestNavArea(this.position);
         if (area !== undefined) {
             if (this.lastNavArea !== area) {
                 if (this.lastNavArea !== undefined) {
@@ -1517,7 +1525,7 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
 
         this.isMoving = !Vec.equals(oldPosition, this.position);
         if (this.isMoving) {
-            this.game.grid.updateObject(this);
+            game.grid.updateObject(this);
         }
 
         // TFBuilding placement
@@ -1532,12 +1540,12 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
             this.tfPlacementValid = true;
 
             const { min, max } = clearance.toRectangle();
-            const { width, height } = this.game.map;
+            const { width, height } = game.map;
 
             if (min.x < 0 || min.y < 0 || max.x > width || max.y > height) {
                 this.tfPlacementValid = false;
             } else {
-                this.tfPlacementValid = !this.game.grid.test(
+                this.tfPlacementValid = !game.grid.test(
                     clearance,
                     object => {
                         const { isObstacle, isBuilding, isTFBuilding } = object;
@@ -1561,18 +1569,14 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
             this.setPartialDirty();
         }
 
-        const recalcFloor = (): void => {
+        if (this._firstPacket || this.isMoving) {
             const old = this.floor;
-            this.floor = this.game.map.terrain.getFloor(this.position, this.layer);
+            this.floor = game.map.terrain.getFloor(this.position, this.layer);
 
             if (old !== this.floor) {
                 this.oldFloor = old;
-                this.floorTransitionTime = this.game.now;
+                this.floorTransitionTime = game.now;
             }
-        };
-
-        if (this._firstPacket || this.isMoving) {
-            recalcFloor();
         }
 
         // Disable invulnerability if the player moves or turns
@@ -1581,7 +1585,7 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
             this.setPartialDirty();
         }
 
-        if (this.floor === FloorNames.Water && this.game.now - this.floorTransitionTime >= 1e3) {
+        if (this.floor === FloorNames.Water && game.now - this.floorTransitionTime >= 1e3) {
             this.dirty.statusFx ||= this.removeAfterburn();
             this.setPartialDirty();
         }
@@ -1634,7 +1638,7 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
         // Shoot gun/use item
         if (
             this.startedAttacking
-            && this.game.pluginManager.emit("player_start_attacking", this) === undefined
+            && game.pluginManager.emit("player_start_attacking", this) === undefined
         ) {
             this.startedAttacking = false;
             this.disableInvulnerability();
@@ -1648,7 +1652,7 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
 
         if (
             this.startedAttackingAlt
-            && this.game.pluginManager.emit("player_start_attacking_alt", this) === undefined
+            && game.pluginManager.emit("player_start_attacking_alt", this) === undefined
         ) {
             this.startedAttackingAlt = false;
             this.disableInvulnerability();
@@ -1662,7 +1666,7 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
 
         if (
             this.stoppedAttacking
-            && this.game.pluginManager.emit("player_stop_attacking", this) === undefined
+            && game.pluginManager.emit("player_stop_attacking", this) === undefined
         ) {
             this.stoppedAttacking = false;
             this.activeItem.stopUse();
@@ -1670,14 +1674,14 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
 
         if (
             this.stoppedAttackingAlt
-            && this.game.pluginManager.emit("player_stop_attacking_alt", this) === undefined
+            && game.pluginManager.emit("player_stop_attacking_alt", this) === undefined
         ) {
             this.stoppedAttackingAlt = false;
             this.activeItem.stopUseAlt();
         }
 
         // Gas damage
-        const { gas } = this.game;
+        const { gas } = game;
         const applyScaleDamageFactor = (now - this.timeWhenLastOutsideOfGas) >= 10000;
         if (gas.isInGas(this.position)) {
             if (gas.doDamage) {
@@ -1725,7 +1729,7 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
             // If lifetime - age > scope out time, we have the potential to zoom in the scope
             if (
                 snapScopeTo
-                && depleter._lifetime - (this.game.now - depleter._creationDate) >= scopeOutPreMs
+                && depleter._lifetime - (game.now - depleter._creationDate) >= scopeOutPreMs
             ) {
                 scopeTarget ??= snapScopeTo;
             }
@@ -1783,10 +1787,10 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
                     if (!door.dead) door.interact();
                 }
             } else {
-                this.game.addTimeout(closeDoors, 1000);
+                game.addTimeout(closeDoors, 1000);
             }
         };
-        this.game.addTimeout(closeDoors, 1000);
+        game.addTimeout(closeDoors, 1000);
 
         this.turning = false;
 
@@ -1794,7 +1798,7 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
             this.updateMetalCount();
         }
 
-        this.game.pluginManager.emit("player_update", this);
+        game.pluginManager.emit("player_update", this);
     }
 
     /**

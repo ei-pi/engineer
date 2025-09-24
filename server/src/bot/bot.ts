@@ -27,6 +27,7 @@ import type { Loot } from "../objects/loot";
 import { Player } from "../objects/player";
 import { type TFBuildingForType, TFBuilding } from "../objects/tfBuilding";
 import type { Team } from "../team";
+import { ASSERT } from "../utils/debug";
 import { BotComponent } from "./botInterface";
 import type { BotManager } from "./botManager";
 import type { BotSquad } from "./botSquad";
@@ -40,10 +41,9 @@ import type { GameplayEntity, KnownEntity } from "./knownEntity";
 import { type ExtendedPlayerInput, ExtendedInputWrapper, InputButtons, isExtendedPlayerInput, isSimplePlayerInput } from "./playerInput";
 import { CountdownTimer } from "./util/countdownTimer";
 import { DowntimeActionType, DowntimeManager } from "./util/downtime/downtimeManager";
+import type { DowntimeActionHandle } from "./util/downtime/handlePool";
 import { IntervalTimer } from "./util/intervalTimer";
 import { NoslowManager } from "./util/noslowManager";
-import type { DowntimeActionHandle } from "./util/downtime/handlePool";
-import { ASSERT } from "../utils/debug";
 
 /*
 
