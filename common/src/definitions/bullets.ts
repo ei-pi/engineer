@@ -2,7 +2,8 @@ import type { BaseBulletDefinition } from "../utils/baseBullet";
 import { DefinitionType, ObjectDefinitions, type ObjectDefinition } from "../utils/objectDefinitions";
 import { Explosions } from "./explosions";
 import { Guns } from "./items/guns";
-import { cowManglerChargeShot, tfMiniSentryBullet, tfMiniSentryBulletWrangled, tfSentryBullet, tfSentryBulletWrangled, tfSentryRockets, tfSentryRocketsWrangled, tfShortCircuitNrgBall } from "./tf/tfBuildings";
+import { tfSentryBullet } from "./tf/tfEntities";
+import { cowManglerChargeShot, tfMiniSentryBullet, tfMiniSentryBulletWrangled, tfSentryBulletWrangled, tfSentryRockets, tfSentryRocketsWrangled, tfShortCircuitNrgBall } from "./tf/tfEntities";
 
 export type BulletDefinition = BaseBulletDefinition & ObjectDefinition & {
     readonly defType: DefinitionType.Bullet

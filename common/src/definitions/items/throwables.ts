@@ -1,3 +1,4 @@
+import { GameConstants } from "../../constants";
 import { DefinitionType, type InventoryItemDefinition, type ReferenceTo } from "../../utils/objectDefinitions";
 import { Vec, type Vector } from "../../utils/vector";
 import type { ExplosionDefinition } from "../explosions";
@@ -348,7 +349,7 @@ export const Throwables = new InventoryItemDefinitions<ThrowableDefinition>([
             explosion: "tf_sc_nrg_ball_explosion"
         },
         physics: {
-            maxThrowDistance: Infinity,
+            maxThrowDistance: GameConstants.player.maxMouseDist,
             initialZVelocity: 0,
             initialAngularVelocity: 0,
             initialHeight: 0.5
@@ -393,7 +394,7 @@ export const Throwables = new InventoryItemDefinitions<ThrowableDefinition>([
             explosion: "tf_stock_pill_explosion_roller"
         },
         physics: {
-            maxThrowDistance: Infinity,
+            maxThrowDistance: GameConstants.player.maxMouseDist,
             initialZVelocity: 3,
             initialAngularVelocity: 0,
             initialHeight: 4,

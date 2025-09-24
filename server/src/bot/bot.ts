@@ -4,8 +4,9 @@ import type { HealingItemDefinition } from "@common/definitions/items/healingIte
 import type { MeleeDefinition } from "@common/definitions/items/melees";
 import type { ScopeDefinition } from "@common/definitions/items/scopes";
 import type { PlayerPing } from "@common/definitions/mapPings";
-import { type TFBuildingDefinition, tfSentryBulletWrangled } from "@common/definitions/tf/tfBuildings";
+import { type TFBuildingDefinition } from "@common/definitions/tf/tfBuildings";
 import { TFBuildingType, TFSentryConstants, TFSentryState } from "@common/definitions/tf/tfConstants";
+import { tfSentryBulletWrangled } from "@common/definitions/tf/tfEntities";
 import { type InputAction, type InputData, InputPacket } from "@common/packets/inputPacket";
 import { doesHitLine } from "@common/utils/gameHelpers";
 import { Angle, Geometry, Numeric } from "@common/utils/math";

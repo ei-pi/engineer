@@ -1,8 +1,9 @@
 import { FlyoverPref, ObjectCategory } from "@common/constants";
 import type { BulletDefinition } from "@common/definitions/bullets";
 import { StatusFXIds } from "@common/definitions/statusFX";
-import { TFBuildings, tfMiniSentryBullet, tfMiniSentryBulletWrangled, tfSentryBullet, tfSentryBulletWrangled, tfSentryRockets, tfSentryRocketsWrangled, type TFBuildingDataMap, type TFBuildingDefinitionSpecific, type TFBuildingLevelData } from "@common/definitions/tf/tfBuildings";
+import { TFBuildings, type TFBuildingDataMap, type TFBuildingDefinitionSpecific, type TFBuildingLevelData } from "@common/definitions/tf/tfBuildings";
 import { TFBuildingType, TFConstants, TFDispenserConstants, TFSentryAnimation, TFSentryConstants, TFSentryState, TFTeleporterConstants, TFTeleporterState } from "@common/definitions/tf/tfConstants";
+import { tfMiniSentryBullet, tfMiniSentryBulletWrangled, tfSentryBullet, tfSentryBulletWrangled, tfSentryRockets, tfSentryRocketsWrangled } from "@common/definitions/tf/tfEntities";
 import { DamageSources, KillPacket } from "@common/packets/killPacket";
 import type { Orientation } from "@common/typings";
 import { CircleHitbox, RectangleHitbox, type Hitbox } from "@common/utils/hitbox";

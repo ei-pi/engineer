@@ -1,7 +1,8 @@
 import { Layers, ObjectCategory, PlayerActions, ZIndexes } from "@common/constants";
 import { MaterialSounds } from "@common/definitions/obstacles";
-import { TFBuildings, tfSentryBulletWrangled, type TFBuildingDataMap, type TFBuildingDefinitionSpecific, type TFBuildingLevelData, type TFBuildingNetData } from "@common/definitions/tf/tfBuildings";
+import { TFBuildings, type TFBuildingDataMap, type TFBuildingDefinitionSpecific, type TFBuildingLevelData, type TFBuildingNetData } from "@common/definitions/tf/tfBuildings";
 import { TFBuildingType, TFConstants, TFDispenserConstants, TFSentryConstants, TFSentryState, TFTeleporterConstants, TFTeleporterState } from "@common/definitions/tf/tfConstants";
+import { tfSentryBulletWrangled } from "@common/definitions/tf/tfEntities";
 import { traceLine } from "@common/utils/gameHelpers";
 import { CircleHitbox, GroupHitbox, HitboxType, PolygonHitbox, RectangleHitbox, type GroupHitboxChildren, type Hitbox } from "@common/utils/hitbox";
 import { Angle, EaseFunctions, Geometry, Numeric, PI, π } from "@common/utils/math";
