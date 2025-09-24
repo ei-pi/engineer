@@ -122,7 +122,7 @@ export class SeekAndDestroy extends Action<PlayerBot> {
             this._path.computeToPos(
                 me,
                 this._goalArea.center,
-                makePathCost(me, RouteType.Safest)
+                makePathCost(me, RouteType.Safest, { allowIndestructibles: false })
             );
         } else {
             if (nb_debug_path) {

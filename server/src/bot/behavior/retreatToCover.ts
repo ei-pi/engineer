@@ -322,7 +322,7 @@ export class RetreatToCover extends Action<PlayerBot> {
                     me,
                     // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
                     this._coverArea!.center,
-                    makePathCost(me, RouteType.Retreat, { min: 4 /* < magic */ })
+                    makePathCost(me, RouteType.Retreat, { min: 4, /* < magic */ allowIndestructibles: false })
                 );
             }
 

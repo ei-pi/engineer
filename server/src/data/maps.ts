@@ -1589,6 +1589,8 @@ const maps = {
                         this.on("player_did_connect", () => {
                             setTimeout(() => {
                                 for (const o of obstacles) {
+                                    o.damage({ amount: Infinity });
+                                    // ^ we need the obstacle to die so that the nav areas are freed
                                     o.game.removeObject(o);
                                 }
                             }, 10e3);

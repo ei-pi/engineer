@@ -106,7 +106,7 @@ export class BotAttack extends Action<PlayerBot> {
                     makePathCost(
                         me,
                         cwIsCloseRange ? RouteType.Safest : RouteType.Default,
-                        { mult: 1.25 }
+                        { mult: 1.25, allowIndestructibles: false }
                     )
                 );
             } else {
@@ -136,7 +136,7 @@ export class BotAttack extends Action<PlayerBot> {
                     this._path.computeToPos(
                         me,
                         threat.lastKnownPosition,
-                        makePathCost(me, cwIsCloseRange ? RouteType.Safest : RouteType.Default)
+                        makePathCost(me, cwIsCloseRange ? RouteType.Safest : RouteType.Default, { allowIndestructibles: false })
                     );
                 }
             }

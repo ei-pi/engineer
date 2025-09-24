@@ -140,7 +140,7 @@ export class MeleeAttack extends Action<PlayerBot> {
             this._chasePath.refreshPath(
                 me,
                 threat.target,
-                makePathCost(me, RouteType.Fastest),
+                makePathCost(me, RouteType.Fastest, { allowIndestructibles: false }),
                 me.isCheating ? undefined : threat.target.position
                 // we basically sabotage the pathing here
                 // people tend to walk in straight lines a lot more than they think

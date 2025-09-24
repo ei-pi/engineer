@@ -6,7 +6,7 @@ import type { PathCost } from "./path";
 export function makePathCost(
     me: PlayerBot,
     routeType: RouteType,
-    blockedCost: { min?: number, mult?: number } = {}
+    blockedCost: { min?: number, mult?: number, allowIndestructibles?: boolean } = {}
 ): PathCost {
     // base cost of +100% for blocked nav areas, because we'd rather not break stuff if we don't have to
     const blockedMin = blockedCost.min ?? 2;
@@ -31,6 +31,7 @@ export function makePathCost(
             // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
             for (const obs of cur.blockedBy!) {
                 totalHp += obs.health;
+                if (blockedCost.allowIndestructibles === false && obs.definition.impenetrable) return -1;
             }
 
             if (routeType === RouteType.NoObstructions) return -1;
