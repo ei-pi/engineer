@@ -452,7 +452,7 @@ export class Bullet extends BaseBullet {
                     alpha: {
                         start: alpha.start,
                         end: alpha.end,
-                        ease: EaseFunctions[alpha.ease ?? "circIn"]
+                        ease: EaseFunctions[alpha.easing ?? "circIn"]
                     },
                     layer: this.layer,
                     position: Vec.add(
@@ -462,14 +462,14 @@ export class Bullet extends BaseBullet {
                     rotation: {
                         start: trajectory + (angle?.start ?? 0),
                         end: trajectory + (angle?.end ?? 0),
-                        ease: EaseFunctions[angle?.ease ?? "cubicInOut"]
+                        ease: EaseFunctions[angle?.easing ?? "cubicInOut"]
                     },
                     scale: scale === undefined
                         ? 1
                         : {
                             start: scale.start,
                             end: scale.end,
-                            ease: EaseFunctions[scale.ease ?? "circIn"]
+                            ease: EaseFunctions[scale.easing ?? "circIn"]
                         },
                     tint: typeof tint === "object"
                         ? new Color({ h: this.tfTeam.hue, s: tint.saturation, l: tint.lightness }).toNumber()

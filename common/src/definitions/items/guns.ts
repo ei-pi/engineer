@@ -3408,7 +3408,7 @@ export const Guns = new InventoryItemDefinitions<GunDefinition>(([
                 scale: {
                     start: 1,
                     end: 1.4,
-                    ease: "cubicOut"
+                    easing: "cubicOut"
                 },
                 alpha: {
                     start: 0.6,
@@ -3546,7 +3546,7 @@ export const Guns = new InventoryItemDefinitions<GunDefinition>(([
                 scale: {
                     start: 2.5,
                     end: 1.5,
-                    ease: "cubicOut"
+                    easing: "cubicOut"
                 },
                 alpha: {
                     start: 0.6,

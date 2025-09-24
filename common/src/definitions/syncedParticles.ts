@@ -1,8 +1,8 @@
 import { ZIndexes } from "../constants";
 import type { Variation } from "../typings";
 import { CircleHitbox } from "../utils/hitbox";
-import type { EasingFunction, EaseFunctions } from "../utils/math";
-import { type DeepPartial, mergeDeep } from "../utils/misc";
+import type { EaseFunctions, EasingFunction } from "../utils/math";
+import { mergeDeep, type Animated, type DeepPartial, type NumericSpecifier, type VectorSpecifier } from "../utils/misc";
 import { DefinitionType, ObjectDefinitions, type ObjectDefinition, type ReferenceTo } from "../utils/objectDefinitions";
 import { randomFloat } from "../utils/random";
 import { Vec, type Vector } from "../utils/vector";
@@ -64,16 +64,6 @@ export type SyncedParticleDefinition = ObjectDefinition & {
      */
     readonly scopeOutPreMs?: number
 });
-
-export type ValueSpecifier<T> = T | { readonly min: T, readonly max: T };
-export type NumericSpecifier = ValueSpecifier<number>;
-export type VectorSpecifier = ValueSpecifier<Vector>;
-
-export interface Animated<T> {
-    readonly start: ValueSpecifier<T>
-    readonly end: ValueSpecifier<T>
-    readonly easing?: keyof typeof EaseFunctions
-}
 
 export interface InternalAnimation<T> {
     readonly start: T

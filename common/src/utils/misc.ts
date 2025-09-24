@@ -1,4 +1,6 @@
+import type { EaseFunctions } from "./math";
 import type { ObjectDefinition } from "./objectDefinitions";
+import type { Vector } from "./vector";
 
 /* eslint-disable @stylistic/indent */
 
@@ -741,3 +743,19 @@ export type PredicateFor<
             K in Exclude<Enum[keyof Enum], Member> as `is${GetEnumMemberName<Enum, K & number> & string}`
         ]?: K extends GetEnumMemberName<Enum, NonNullable<Member>> ? never : false
     };
+
+export type ValueSpecifier<T> = T | { readonly min: T, readonly max: T };
+export type NumericSpecifier = ValueSpecifier<number>;
+export type VectorSpecifier = ValueSpecifier<Vector>;
+
+export interface SimplyAnimated<T> {
+    readonly start: T
+    readonly end: T
+    readonly easing?: keyof typeof EaseFunctions
+}
+
+export interface Animated<T> {
+    readonly start: ValueSpecifier<T>
+    readonly end: ValueSpecifier<T>
+    readonly easing?: keyof typeof EaseFunctions
+}

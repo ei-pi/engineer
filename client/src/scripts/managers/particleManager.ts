@@ -1,7 +1,8 @@
 import { Layer } from "@common/constants";
 import { TintedParticles } from "@common/definitions/obstacles";
-import { resolveNumericSpecifier, type NumericSpecifier } from "@common/definitions/syncedParticles";
+import { resolveNumericSpecifier } from "@common/definitions/syncedParticles";
 import { Numeric } from "@common/utils/math";
+import type { NumericSpecifier } from "@common/utils/misc";
 import { pickRandomInArray, randomRotation } from "@common/utils/random";
 import { Vec, type Vector } from "@common/utils/vector";
 import { SuroiSprite, toPixiCoords } from "../utils/pixi";

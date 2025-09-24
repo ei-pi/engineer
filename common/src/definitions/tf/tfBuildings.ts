@@ -466,7 +466,7 @@ export const cowManglerChargeShot: BulletDefinition = {
         scale: {
             start: 3,
             end: 2,
-            ease: "cubicOut"
+            easing: "cubicOut"
         },
         alpha: {
             start: 0.8,

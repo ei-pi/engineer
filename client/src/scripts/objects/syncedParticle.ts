@@ -1,14 +1,15 @@
 import { ObjectCategory } from "@common/constants";
-import { resolveNumericSpecifier, type InternalAnimation, type NumericSpecifier, type SyncedParticleDefinition } from "@common/definitions/syncedParticles";
+import { resolveNumericSpecifier, type InternalAnimation, type SyncedParticleDefinition } from "@common/definitions/syncedParticles";
 import { Angle, EaseFunctions, Numeric } from "@common/utils/math";
+import type { NumericSpecifier } from "@common/utils/misc";
 import type { ObjectsNetData } from "@common/utils/objectsSerializations";
 import { Vec, type Vector } from "@common/utils/vector";
+import { GameConsole } from "../console/gameConsole";
 import { Game } from "../game";
 import { DIFF_LAYER_HITBOX_OPACITY, HITBOX_COLORS } from "../utils/constants";
 import { DebugRenderer } from "../utils/debugRenderer";
 import { SuroiSprite, toPixiCoords } from "../utils/pixi";
 import { BaseGameObject } from "./gameObject";
-import { GameConsole } from "../console/gameConsole";
 
 export class SyncedParticle extends BaseGameObject.derive(ObjectCategory.SyncedParticle) {
     readonly image = new SuroiSprite();

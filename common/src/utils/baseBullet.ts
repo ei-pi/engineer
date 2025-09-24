@@ -119,21 +119,9 @@ export type BaseBulletDefinition = {
         readonly count?: number
         readonly chance?: number
         readonly lifetime: number
-        readonly angle?: {
-            readonly start: number
-            readonly end: number
-            readonly ease?: keyof typeof EaseFunctions
-        }
-        readonly scale?: {
-            readonly start: number
-            readonly end: number
-            readonly ease?: keyof typeof EaseFunctions
-        }
-        readonly alpha: {
-            readonly start: number
-            readonly end: number
-            readonly ease?: keyof typeof EaseFunctions
-        }
+        readonly angle?: SimplyAnimated<number>
+        readonly scale?: SimplyAnimated<number>
+        readonly alpha: SimplyAnimated<number>
         readonly tint: number | { readonly saturation: number, readonly lightness: number }
     }
 
