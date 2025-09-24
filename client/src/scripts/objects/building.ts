@@ -445,7 +445,7 @@ export class Building extends BaseGameObject.derive(ObjectCategory.Building) {
             .setVPos(toPixiCoords(imageDef.position))
             .setVisible(frame !== undefined && !(this.dead && imageDef.hideOnDead));
 
-        if (imageDef.spinSpeed !== undefined ? isNewSprite : true) {
+        if (imageDef.spinSpeed === undefined || isNewSprite) {
             sprite.setRotation(imageDef.rotation ?? 0);
         }
 
@@ -460,7 +460,10 @@ export class Building extends BaseGameObject.derive(ObjectCategory.Building) {
 
     override update(): void {
         for (const [definition, image] of this.images) {
-            if (definition.spinSpeed && (definition.spinOnSolve ? this.puzzle?.solved : true)) {
+            if (
+                definition.spinSpeed !== undefined
+                && (!definition.spinOnSolve || this.puzzle?.solved)
+            ) {
                 image.sprite.rotation += definition.spinSpeed;
             }
         }
