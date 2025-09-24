@@ -6,21 +6,23 @@ import { Guns } from "@common/definitions/items/guns";
 import { Loots } from "@common/definitions/loots";
 import type { ModeName } from "@common/definitions/modes";
 import { Obstacles, type ObstacleDefinition } from "@common/definitions/obstacles";
+import { TFBuildingType } from "@common/definitions/tf/tfConstants";
 import { PacketType } from "@common/packets/packet";
 import type { Orientation, Variation } from "@common/typings";
 import { CircleHitbox } from "@common/utils/hitbox";
-import { Collision, Numeric } from "@common/utils/math";
+import { Collision, Numeric, π } from "@common/utils/math";
 import { DefinitionType, type ReferenceTo } from "@common/utils/objectDefinitions";
 import { random, randomFloat, randomVector } from "@common/utils/random";
 import { River } from "@common/utils/terrain";
+import { TFTeam } from "@common/utils/tfTeam";
 import { Vec, type Vector } from "@common/utils/vector";
 import { GameMap } from "../map";
 import type { Obstacle } from "../objects/obstacle";
-import type { Player } from "../objects/player";
+import { Player } from "../objects/player";
 import { GamePlugin } from "../pluginManager";
+import { ASSERT } from "../utils/debug";
 import { getLootFromTable } from "../utils/lootHelpers";
 import type { LootTables } from "./lootTables";
-import { ASSERT } from "../utils/debug";
 
 export interface RiverDefinition {
     readonly minAmount: number
@@ -1536,6 +1538,65 @@ const maps = {
                     DEBUG: ASSERT(obs1.door !== undefined);
                     obs1.door.locked = true;
                 }
+
+                setImmediate(() => {
+                    const spawnSentry = (owner: Player, sign: -1 | 1): void => {
+                        const isRed = owner.tfTeam === TFTeam.RED;
+
+                        const sentry = map.game.addTFBuilding(
+                            TFBuildingType.Sentry,
+                            Vec.create(halfMapWidth + (isRed ? -1 : 1) * length * 0.75 * width, halfMapHeight + sign * 15),
+                            isRed ? 0 : π,
+                            owner,
+                            2
+                        );
+
+                        if (sentry !== undefined) {
+                            sentry.ammo = Infinity;
+                            sentry.rockets = Infinity;
+                        }
+                    };
+
+                    const spawnDispenser = (owner: Player): void => {
+                        const isRed = owner.tfTeam === TFTeam.RED;
+
+                        const dispenser = map.game.addTFBuilding(
+                            TFBuildingType.Dispenser,
+                            Vec.create(halfMapWidth + (isRed ? -1 : 1) * length * 0.98 * width, halfMapHeight),
+                            isRed ? 0 : π,
+                            owner,
+                            2
+                        );
+
+                        if (dispenser !== undefined) {
+                            dispenser.specificData.metal = 400;
+                        }
+                    };
+
+                    const red = new Player(map.game, undefined, Vec.create(0, 0));
+                    red.tfTeam = TFTeam.RED;
+                    red.name = "red sentry";
+                    red.joined = true;
+                    red.setDirty();
+                    map.game.grid.pool.add(red);
+                    map.game.newPlayers.push(red);
+
+                    const blu = new Player(map.game, undefined, Vec.create(map.width, map.height));
+                    blu.tfTeam = TFTeam.BLU;
+                    blu.name = "blu sentry";
+                    blu.joined = true;
+                    blu.setDirty();
+                    map.game.grid.pool.add(blu);
+                    map.game.newPlayers.push(blu);
+
+                    spawnSentry(red, 1);
+                    spawnSentry(red, -1);
+                    spawnDispenser(red);
+
+                    spawnSentry(blu, 1);
+                    spawnSentry(blu, -1);
+                    spawnDispenser(blu);
+                });
 
                 const obs2 = map.generateObstacle(
                     "monument",
