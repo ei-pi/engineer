@@ -67,8 +67,6 @@ export class Obstacle extends BaseGameObject.derive(ObjectCategory.Obstacle) {
     waterOverlaySprite?: SuroiSprite;
     waterOverlay = false;
 
-    powered = false;
-
     hitSound?: GameSound;
 
     notOnCoolDown = true;
@@ -280,8 +278,6 @@ export class Obstacle extends BaseGameObject.derive(ObjectCategory.Obstacle) {
 
         this.container.scale.set(this.dead ? 1 : this.scale);
 
-        this.powered = data.powered;
-
         this.waterOverlay = data.waterOverlay;
         if (this.waterOverlay && !this.waterOverlaySprite) {
             const waterOverlaySpriteType: "circle" | "rect" = definition.hitbox.type === HitboxType.Circle ? "circle" : "rect";
@@ -462,9 +458,9 @@ export class Obstacle extends BaseGameObject.derive(ObjectCategory.Obstacle) {
             // TODO opened, powered, and activated states can probably be combined in some way
             if (this.dead) {
                 texture = definition.frames?.residue ?? `${definition.idString}_residue`;
-            } else if (!this.door?.locked && !this.powered && this.door?.offset !== 0 && definition.frames?.opened) {
+            } else if (!this.door?.locked && this.door?.offset !== 0 && definition.frames?.opened) {
                 texture = definition.frames.opened;
-            } else if (!this.door?.locked && !this.powered && definition.requiresPower && definition.frames?.powered) {
+            } else if (!this.door?.locked && definition.requiresPower && definition.frames?.powered) {
                 texture = definition.frames.powered;
             } else if (this.activated && definition.frames?.activated) {
                 texture = definition.frames?.activated;
@@ -668,7 +664,7 @@ export class Obstacle extends BaseGameObject.derive(ObjectCategory.Obstacle) {
         }
 
         const savedBackupHitbox = backupHitbox;
-        if (definition.interactionDelay && !this.powered && this.door?.locked) {
+        if (definition.interactionDelay && this.door?.locked) {
             backupHitbox = this._door.closedHitbox.clone();
         }
 

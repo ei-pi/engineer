@@ -87,7 +87,6 @@ export interface ObjectsNetData extends BaseObjectsNetData {
         readonly dead: boolean
         readonly playMaterialDestroyedSound: boolean
         readonly waterOverlay: boolean
-        readonly powered: boolean
         readonly full?: {
             readonly definition: ObstacleDefinition
             readonly position: Vector
@@ -508,8 +507,7 @@ export const ObjectSerializations: { [K in ObjectCategory]: ObjectSerialization<
             stream.writeBooleanGroup(
                 data.dead,
                 data.playMaterialDestroyedSound,
-                data.waterOverlay,
-                data.powered
+                data.waterOverlay
             );
             stream.writeScale(data.scale);
         },
@@ -623,16 +621,14 @@ export const ObjectSerializations: { [K in ObjectCategory]: ObjectSerialization<
             const [
                 dead,
                 playMaterialDestroyedSound,
-                waterOverlay,
-                powered
+                waterOverlay
             ] = stream.readBooleanGroup();
 
             return {
                 scale: stream.readScale(),
                 dead,
                 playMaterialDestroyedSound,
-                waterOverlay,
-                powered
+                waterOverlay
             };
         },
         deserializeFull(stream) {

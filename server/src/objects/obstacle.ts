@@ -36,8 +36,6 @@ export class Obstacle extends BaseGameObject.derive(ObjectCategory.Obstacle) {
 
     waterOverlay = false;
 
-    powered = false;
-
     readonly variation: Variation;
 
     spawnHitbox: Hitbox;
@@ -563,7 +561,6 @@ export class Obstacle extends BaseGameObject.derive(ObjectCategory.Obstacle) {
             dead: this.dead,
             playMaterialDestroyedSound: this.playMaterialDestroyedSound,
             waterOverlay: this.waterOverlay,
-            powered: this.powered,
             full: {
                 activated: this.activated,
                 definition: this.definition,
