@@ -67,6 +67,7 @@ import type { Obstacle } from "./obstacle";
 import type { Projectile } from "./projectile";
 import type { SyncedParticle } from "./syncedParticle";
 import { TFBuilding, type TFBuildingForType } from "./tfBuilding";
+import { Logger } from "@common/utils/logging";
 
 export interface PlayerSocketData {
     player?: Player
@@ -2076,6 +2077,8 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
      * Calculate visible objects, check team, and send packets
      */
     secondUpdate(): void {
+        if (this.socket === undefined) return this.secondUpdateNoPacket();
+
         const packet = UpdatePacket.create();
 
         const player = this.spectating ?? this;
@@ -2469,6 +2472,88 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
     }
 
     /**
+     * Calculate visible objects without generating an update packet, and without flushing the packet stream
+     */
+    protected secondUpdateNoPacket(): void {
+        const player = this.spectating ?? this;
+        if (this.spectating) {
+            this.layer = this.spectating.layer;
+        }
+        const game = this.game;
+
+        // Calculate visible objects
+        ++this.ticksSinceLastUpdate;
+        if (this.ticksSinceLastUpdate > 8 || game.updateObjects || this.updateObjects) {
+            this.ticksSinceLastUpdate = 0;
+            this.updateObjects = false;
+
+            const zoom = this._zoomOverride !== 0 ? this._zoomOverride : player.effectiveScope.zoomLevel;
+            const dim = zoom * 2 + 8;
+            this.screenHitbox = RectangleHitbox.fromRect(dim, dim, player.position);
+
+            const newVisibleObjects = game.grid.intersectsHitboxSet(this.screenHitbox);
+
+            for (const tfb of game.grid.pool.getCategory(ObjectCategory.TFBuilding)) {
+                switch (tfb.tag) {
+                    case TFBuildingType.Sentry: {
+                        const sentry = tfb as TFBuildingForType<TFBuildingType.Sentry>;
+                        // always send wrangled sentry guns to everyone because we need the laser
+                        // to be visible from anywhere
+                        // if the sentry is targeting us, also send it so that the sound cue gets played
+                        if (
+                            sentry.activeWranglerShield
+                            || sentry.getTarget() === this
+                        ) {
+                            newVisibleObjects.add(tfb);
+                        }
+                        break;
+                    }
+                    case TFBuildingType.Dispenser: {
+                        const dispenserTargets = (tfb as TFBuildingForType<TFBuildingType.Dispenser>).targets;
+                        // if they have targets, dispensers and all their targets need to be sent
+                        // in order for the visual effects to maintain consistency
+                        if (dispenserTargets.length !== 0) {
+                            newVisibleObjects.add(tfb);
+
+                            for (const target of dispenserTargets) {
+                                newVisibleObjects.add(target);
+                            }
+                        }
+                        break;
+                    }
+                }
+            }
+
+            for (const player of game.grid.pool.getCategory(ObjectCategory.Player)) {
+                if (player !== this && player.tfYoinkTarget !== undefined) {
+                    // to show the trail
+                    newVisibleObjects.add(player);
+                }
+            }
+
+            for (const object of this.visibleObjects) {
+                if (newVisibleObjects.has(object)) continue;
+                this.visibleObjects.delete(object);
+            }
+
+            for (const object of newVisibleObjects) {
+                this.visibleObjects.add(object);
+            }
+        }
+
+        if (this.startedSpectating && this.spectating) {
+            this.startedSpectating = false;
+        }
+
+        this._firstPacket = false;
+
+        DEBUG: if (this._packets.length > 0) {
+            Logger.warn("Outbound packets found for Player with no socket");
+            this._packets.length = 0;
+        }
+    }
+
+    /**
      * Clean up internal state after all packets have been sent
      * to all recipients. The only code that should be present here
      * is clean up code that cannot be in `secondUpdate` because packets
@@ -2657,7 +2742,9 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
     private readonly _packets: MutablePacketDataIn[] = [];
 
     sendPacket(packet: MutablePacketDataIn): void {
-        this._packets.push(packet);
+        if (this.socket !== undefined) {
+            this._packets.push(packet);
+        }
     }
 
     disconnect(reason?: string): void {
