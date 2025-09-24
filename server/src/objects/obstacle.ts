@@ -81,10 +81,12 @@ export class Obstacle extends BaseGameObject.derive(ObjectCategory.Obstacle) {
         switch (this.definition.allowFlyover) {
             case FlyoverPref.Always:
                 return 0.2;
+            case FlyoverPref.Never:
+                return Infinity;
             case FlyoverPref.Sometimes:
+            default:
                 return 0.5;
         }
-        return Infinity;
     }
 
     constructor(

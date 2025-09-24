@@ -54,10 +54,12 @@ export class Building extends BaseGameObject.derive(ObjectCategory.Building) {
         switch (this.definition.allowFlyover) {
             case FlyoverPref.Always:
                 return 0.2;
+            case FlyoverPref.Never:
+                return Infinity;
             case FlyoverPref.Sometimes:
+            default:
                 return 0.5;
         }
-        return Infinity;
     }
 
     constructor(game: Game, definition: ReifiableDef<BuildingDefinition>, position: Vector, orientation: Orientation, layer: number) {
