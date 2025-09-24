@@ -496,7 +496,7 @@ export class Bullet extends BaseBullet {
                 this.rotation,
                 randomFloat(
                     data.pathJitter?.min ?? 0.1,
-                    data.pathJitter?.min ?? 0.3
+                    data.pathJitter?.max ?? 0.3
                 ) * randomSign()
             );
 
