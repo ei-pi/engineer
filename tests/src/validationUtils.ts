@@ -1,12 +1,20 @@
+import { ZIndexes } from "@common/constants";
+import type { BuildingGraphicsDefinition } from "@common/definitions/buildings";
+import type { BulletDefinition } from "@common/definitions/bullets";
+import { Explosions } from "@common/definitions/explosions";
+import { Perks } from "@common/definitions/items/perks";
+import { Throwables } from "@common/definitions/items/throwables";
+import { Loots } from "@common/definitions/loots";
+import type { SyncedParticleDefinition } from "@common/definitions/syncedParticles";
 import type { BaseBulletDefinition } from "@common/utils/baseBullet";
-import { Explosions } from "../../common/src/definitions/explosions";
-import { Loots } from "../../common/src/definitions/loots";
-import type { Animated, SyncedParticleDefinition, ValueSpecifier } from "../../common/src/definitions/syncedParticles";
-import { HitboxType, type Hitbox } from "../../common/src/utils/hitbox";
-import type { EaseFunctions } from "../../common/src/utils/math";
-import { NullString, type InventoryItemDefinition, type ObjectDefinition, type ObjectDefinitions, type ReferenceOrRandom, type WearerAttributes } from "../../common/src/utils/objectDefinitions";
-import type { Vector } from "../../common/src/utils/vector";
+import { HitboxType, type Hitbox } from "@common/utils/hitbox";
+import type { EaseFunctions } from "@common/utils/math";
+import { isArray, type Animated, type ValueSpecifier } from "@common/utils/misc";
+import { NullString, type InventoryItemDefinition, type ItemDefinition, type ObjectDefinition, type ObjectDefinitions, type ReferenceOrRandom, type WearerAttributes } from "@common/utils/objectDefinitions";
+import { Vec, type Vector } from "@common/utils/vector";
 import { LootTables } from "../../server/src/data/lootTables";
+import type { MapDefinition } from "../../server/src/data/maps";
+import { SpawnMode, type SpawnOptions } from "../../server/src/data/maps";
 import type { WeightedItem } from "../../server/src/utils/lootHelpers";
 
 export function findDupes<
@@ -35,7 +43,7 @@ export function findDupes<
 export function safeString(value: unknown): string {
     try {
         switch (true) {
-            case !Number.isFinite(value) || Number.isNaN(value): return `${value as number}`;
+            case typeof value === "number" && (!Number.isFinite(value) || Number.isNaN(value)): return `${value}`;
             default: return JSON.stringify(value);
         }
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -563,6 +571,19 @@ export const validators = Object.freeze({
             baseErrorPath
         });
 
+        tester.assertValidOrNPV({
+            obj: ballistics,
+            field: "tfBuildingMultiplier",
+            defaultValue: 1,
+            validatorIfPresent: (value, errorPath) => {
+                tester.assertIsRealNumber({
+                    value,
+                    errorPath
+                });
+            },
+            baseErrorPath
+        });
+
         tester.assertIsPositiveFiniteReal({
             obj: ballistics,
             field: "speed",
@@ -575,8 +596,162 @@ export const validators = Object.freeze({
             baseErrorPath
         });
 
+        tester.assertValidOrNPV({
+            obj: ballistics,
+            field: "rangeVariance",
+            defaultValue: 0,
+            validatorIfPresent: (value, errorPath) => {
+                tester.assertIsPositiveFiniteReal({
+                    value,
+                    errorPath
+                });
+            },
+            baseErrorPath
+        });
+
+        tester.assertNoPointlessValue({
+            obj: ballistics,
+            field: "shrapnel",
+            defaultValue: false,
+            baseErrorPath
+        });
+
+        tester.assertNoPointlessValue({
+            obj: ballistics,
+            field: "allowRangeOverride",
+            defaultValue: false,
+            baseErrorPath
+        });
+
+        tester.assertNoPointlessValue({
+            obj: ballistics,
+            field: "lastShotFX",
+            defaultValue: false,
+            baseErrorPath
+        });
+
+        tester.assertNoPointlessValue({
+            obj: ballistics,
+            field: "noCollision",
+            defaultValue: false,
+            baseErrorPath
+        });
+
+        tester.assertNoPointlessValue({
+            obj: ballistics,
+            field: "noReflect",
+            defaultValue: false,
+            baseErrorPath
+        });
+
+        tester.assertNoPointlessValue({
+            obj: ballistics,
+            field: "noDeviate",
+            defaultValue: false,
+            baseErrorPath
+        });
+
+        const tfTeamSensitive = ballistics.tfTeamSensitive;
+        if (tfTeamSensitive !== undefined) {
+            if (tfTeamSensitive !== "static") {
+                logger.indent("TFTeam info", () => {
+                    const errorPath = tester.createPath(baseErrorPath, "tfteam colors");
+
+                    const { color, saturatedColor } = tfTeamSensitive;
+
+                    tester.assertWarn(
+                        color === undefined && saturatedColor === undefined,
+                        "Specified 'tfTeamSensitive' without color data",
+                        errorPath
+                    );
+
+                    if (color !== undefined) {
+                        const errorPath2 = tester.createPath(baseErrorPath, "color override");
+
+                        tester.assertInBounds({
+                            obj: color,
+                            field: "saturation",
+                            min: 0,
+                            max: 100,
+                            includeMin: true,
+                            includeMax: true,
+                            baseErrorPath: errorPath2
+                        });
+
+                        tester.assertInBounds({
+                            obj: color,
+                            field: "lightness",
+                            min: 0,
+                            max: 100,
+                            includeMin: true,
+                            includeMax: true,
+                            baseErrorPath: errorPath2
+                        });
+                    }
+
+                    if (saturatedColor !== undefined) {
+                        const errorPath2 = tester.createPath(baseErrorPath, "saturatedColor override");
+
+                        tester.assertInBounds({
+                            obj: saturatedColor,
+                            field: "saturation",
+                            min: 0,
+                            max: 100,
+                            includeMin: true,
+                            includeMax: true,
+                            baseErrorPath: errorPath2
+                        });
+
+                        tester.assertInBounds({
+                            obj: saturatedColor,
+                            field: "lightness",
+                            min: 0,
+                            max: 100,
+                            includeMin: true,
+                            includeMax: true,
+                            baseErrorPath: errorPath2
+                        });
+                    }
+                });
+            }
+        }
+
+        tester.assertNoPointlessValue({
+            obj: ballistics,
+            field: "teammateHeal",
+            defaultValue: 0,
+            baseErrorPath
+        });
+
+        const enemySpeedMultiplier = ballistics.enemySpeedMultiplier;
+        if (enemySpeedMultiplier !== undefined) {
+            const errorPath = tester.createPath(baseErrorPath, "enemy speed multiplier");
+
+            tester.assertIsPositiveReal({
+                obj: enemySpeedMultiplier,
+                field: "duration",
+                baseErrorPath: errorPath
+            });
+
+            tester.assertIsPositiveReal({
+                obj: enemySpeedMultiplier,
+                field: "multiplier",
+                baseErrorPath: errorPath
+            });
+        }
+
+        if (ballistics.removePerk !== undefined) {
+            tester.assertReferenceExists({
+                obj: ballistics,
+                field: "removePerk",
+                collection: Perks,
+                collectionName: "Perks",
+                baseErrorPath
+            });
+        }
+
         const tracer = ballistics.tracer;
-        if (tracer) {
+        if (tracer !== undefined) {
             logger.indent("Validating tracer data", () => {
                 const errorPath = tester.createPath(baseErrorPath, "tracer data");
 
@@ -623,6 +798,20 @@ export const validators = Object.freeze({
                     baseErrorPath: errorPath
                 });
 
+                tester.assertNoPointlessValue({
+                    obj: tracer,
+                    field: "zIndex",
+                    defaultValue: ZIndexes.Bullets,
+                    baseErrorPath
+                });
+
+                tester.assertNoPointlessValue({
+                    obj: tracer,
+                    field: "particle",
+                    defaultValue: false,
+                    baseErrorPath
+                });
+
                 if (tracer.color !== undefined) {
                     tester.assertIntAndInBounds({
                         obj: tracer,
@@ -649,19 +838,19 @@ export const validators = Object.freeze({
             });
         }
 
-        const trail = ballistics.cgTrail;
-        if (trail) {
-            logger.indent("Validating trail", () => {
-                const errorPath = tester.createPath(baseErrorPath, "trail");
+        const cgTrail = ballistics.cgTrail;
+        if (cgTrail) {
+            logger.indent("Validating cg trail", () => {
+                const errorPath = tester.createPath(baseErrorPath, "cg trail");
 
                 tester.assertIsPositiveFiniteReal({
-                    obj: trail,
+                    obj: cgTrail,
                     field: "interval",
                     baseErrorPath: errorPath
                 });
 
                 tester.assertValidOrNPV({
-                    obj: trail,
+                    obj: cgTrail,
                     field: "amount",
                     defaultValue: 1,
                     validatorIfPresent: amount => {
@@ -675,7 +864,7 @@ export const validators = Object.freeze({
 
                 validators.minMax(
                     tester.createPath(errorPath, "scale"),
-                    trail.scale,
+                    cgTrail.scale,
                     (errorPath, scale) => {
                         tester.assertIsFiniteRealNumber({
                             value: scale,
@@ -686,7 +875,7 @@ export const validators = Object.freeze({
 
                 validators.minMax(
                     tester.createPath(errorPath, "alpha"),
-                    trail.alpha,
+                    cgTrail.alpha,
                     (errorPath, alpha) => {
                         tester.assertInBounds({
                             value: alpha,
@@ -701,7 +890,7 @@ export const validators = Object.freeze({
 
                 validators.minMax(
                     tester.createPath(errorPath, "spreadSpeed"),
-                    trail.spreadSpeed,
+                    cgTrail.spreadSpeed,
                     (errorPath, spreadSpeed) => {
                         tester.assertIsFiniteRealNumber({
                             value: spreadSpeed,
@@ -712,7 +901,7 @@ export const validators = Object.freeze({
 
                 validators.minMax(
                     tester.createPath(errorPath, "lifetime"),
-                    trail.lifetime,
+                    cgTrail.lifetime,
                     (errorPath, lifetime) => {
                         tester.assertIsPositiveReal({
                             value: lifetime,
@@ -722,7 +911,7 @@ export const validators = Object.freeze({
                 );
 
                 tester.assertIntAndInBounds({
-                    obj: trail,
+                    obj: cgTrail,
                     field: "tint",
                     min: -1, // <- random color
                     max: 0xFFFFFF,
@@ -733,15 +922,288 @@ export const validators = Object.freeze({
             });
         }
 
-        if (ballistics.rangeVariance !== undefined) {
-            tester.assertInBounds({
-                obj: ballistics,
-                field: "rangeVariance",
-                min: 0,
-                max: 1,
-                includeMax: true,
-                includeMin: true,
-                baseErrorPath
+        const followTrail = ballistics.followTrail;
+        if (followTrail) {
+            logger.indent("Validating follow trail", () => {
+                const errorPath = tester.createPath(baseErrorPath, "follow trail");
+
+                tester.assertValidOrNPV({
+                    obj: followTrail,
+                    field: "frame",
+                    defaultValue: "follow_trail",
+                    validatorIfPresent(value, errorPath) {
+                        tester.assertWarn(
+                            isArray(value) && value.length === 1,
+                            "A list of possible frames was given, but said list only had 1 choice",
+                            errorPath
+                        );
+                    },
+                    baseErrorPath
+                });
+
+                tester.assertValidOrNPV({
+                    obj: followTrail,
+                    field: "offset",
+                    defaultValue: Vec.create(0, 0),
+                    equalityFunction: Vec.equals,
+                    validatorIfPresent: (offset, errorPath) => {
+                        validators.vector(errorPath, offset);
+                    },
+                    baseErrorPath: errorPath
+                });
+
+                tester.assertValidOrNPV({
+                    obj: followTrail,
+                    field: "jitter",
+                    defaultValue: 0,
+                    validatorIfPresent: amount => {
+                        tester.assertIsFiniteRealNumber({
+                            value: amount,
+                            errorPath
+                        });
+                    },
+                    baseErrorPath: errorPath
+                });
+
+                tester.assertValidOrNPV({
+                    obj: followTrail,
+                    field: "velocity",
+                    defaultValue: Vec.create(0, 0),
+                    equalityFunction: Vec.equals,
+                    validatorIfPresent: (velocity, errorPath) => {
+                        validators.vector(errorPath, velocity);
+                    },
+                    baseErrorPath: errorPath
+                });
+
+                tester.assertValidOrNPV({
+                    obj: followTrail,
+                    field: "count",
+                    defaultValue: 1,
+                    validatorIfPresent: count => {
+                        tester.assertIntAndInBounds({
+                            value: count,
+                            min: 1,
+                            max: Infinity,
+                            includeMin: true,
+                            includeMax: false,
+                            errorPath
+                        });
+                    },
+                    baseErrorPath: errorPath
+                });
+
+                tester.assertValidOrNPV({
+                    obj: followTrail,
+                    field: "chance",
+                    defaultValue: 1,
+                    validatorIfPresent: count => {
+                        tester.assertInBounds({
+                            value: count,
+                            min: 0,
+                            max: 1,
+                            includeMin: true,
+                            includeMax: true,
+                            errorPath
+                        });
+                    },
+                    baseErrorPath: errorPath
+                });
+
+                tester.assertIsPositiveReal({
+                    obj: followTrail,
+                    field: "lifetime",
+                    baseErrorPath: errorPath
+                });
+
+                const angle = followTrail.angle;
+                if (angle !== undefined) {
+                    validators.animated(
+                        tester.createPath(errorPath, "angle"),
+                        angle,
+                        (errorPath, value) => {
+                            tester.assertIsFiniteRealNumber({
+                                value,
+                                errorPath
+                            });
+                        }
+                    );
+                }
+
+                const scale = followTrail.scale;
+                if (scale !== undefined) {
+                    validators.animated(
+                        tester.createPath(errorPath, "scale"),
+                        scale,
+                        (errorPath, value) => {
+                            tester.assertIsFiniteRealNumber({
+                                value,
+                                errorPath
+                            });
+                        }
+                    );
+                }
+
+                const alpha = followTrail.alpha;
+                if (alpha !== undefined) {
+                    validators.animated(
+                        tester.createPath(errorPath, "angle"),
+                        alpha,
+                        (errorPath, value) => {
+                            tester.assertInBounds({
+                                value,
+                                min: 0,
+                                max: 1,
+                                includeMin: true,
+                                includeMax: true,
+                                errorPath
+                            });
+                        }
+                    );
+                }
+
+                if (typeof followTrail.tint === "number") {
+                    tester.assertIntAndInBounds({
+                        obj: followTrail,
+                        field: "tint",
+                        min: -1, // <- random color
+                        max: 0xFFFFFF,
+                        includeMin: true,
+                        includeMax: true,
+                        baseErrorPath: errorPath
+                    });
+                } else {
+                    tester.assertInBounds({
+                        obj: followTrail.tint,
+                        field: "saturation",
+                        min: 0,
+                        max: 100,
+                        includeMin: true,
+                        includeMax: true,
+                        baseErrorPath: errorPath
+                    });
+
+                    tester.assertInBounds({
+                        obj: followTrail.tint,
+                        field: "lightness",
+                        min: 0,
+                        max: 100,
+                        includeMin: true,
+                        includeMax: true,
+                        baseErrorPath: errorPath
+                    });
+                }
+            });
+        }
+
+        const rrTrail = ballistics.rescueRangerTrail;
+        if (rrTrail) {
+            logger.indent("Validating Rescue Ranger trail", () => {
+                const errorPath = tester.createPath(baseErrorPath, "rescue ranger trail");
+
+                tester.assertValidOrNPV({
+                    obj: rrTrail,
+                    field: "pathJitter",
+                    defaultValue: { min: 0.1, max: 0.3 },
+                    equalityFunction: (a, b) => a.min === b.min && a.max === b.max,
+                    validatorIfPresent(value, errorPath) {
+                        validators.minMax(
+                            errorPath,
+                            value,
+                            (errorPath, value) => {
+                                tester.assertIsPositiveReal({
+                                    value,
+                                    errorPath
+                                });
+                            }
+                        );
+                    },
+                    baseErrorPath: errorPath
+                });
+
+                const { primary, secondary } = rrTrail;
+                const validatePathComponent = (
+                    baseErrorPath: string,
+                    component: NonNullable<BulletDefinition["rescueRangerTrail"]>["primary" | "secondary"]
+                ): void => {
+                    if (component.hue !== undefined) {
+                        tester.assertInBounds({
+                            obj: component,
+                            field: "hue",
+                            min: 0,
+                            max: 360,
+                            includeMin: true,
+                            includeMax: false,
+                            baseErrorPath
+                        });
+                    }
+
+                    if (component.saturation !== undefined) {
+                        tester.assertValidOrNPV({
+                            obj: component,
+                            field: "saturation",
+                            defaultValue: 100,
+                            validatorIfPresent(value, errorPath) {
+                                tester.assertInBounds({
+                                    value,
+                                    min: 0,
+                                    max: 100,
+                                    includeMin: true,
+                                    includeMax: true,
+                                    errorPath
+                                });
+                            },
+                            baseErrorPath
+                        });
+                    }
+
+                    if (component.lightness !== undefined) {
+                        tester.assertValidOrNPV({
+                            obj: component,
+                            field: "lightness",
+                            defaultValue: 50,
+                            validatorIfPresent(value, errorPath) {
+                                tester.assertInBounds({
+                                    value,
+                                    min: 0,
+                                    max: 100,
+                                    includeMin: true,
+                                    includeMax: true,
+                                    errorPath
+                                });
+                            },
+                            baseErrorPath
+                        });
+                    }
+
+                    if (component.alpha !== undefined) {
+                        tester.assertValidOrNPV({
+                            obj: component,
+                            field: "alpha",
+                            defaultValue: 1,
+                            validatorIfPresent(value, errorPath) {
+                                tester.assertInBounds({
+                                    value,
+                                    min: 0,
+                                    max: 1,
+                                    includeMin: true,
+                                    includeMax: true,
+                                    errorPath
+                                });
+                            },
+                            baseErrorPath
+                        });
+                    }
+
+                    tester.assertIsPositiveFiniteReal({
+                        obj: component,
+                        field: "width",
+                        baseErrorPath
+                    });
+                };
+
+                validatePathComponent(tester.createPath(errorPath, "primary component"), primary);
+                validatePathComponent(tester.createPath(errorPath, "secondary component"), secondary);
             });
         }
 
@@ -758,6 +1220,16 @@ export const validators = Object.freeze({
                 obj: ballistics,
                 field: "explodeOnImpact",
                 defaultValue: false,
+                baseErrorPath
+            });
+        }
+
+        if (ballistics.onHitProjectile !== undefined) {
+            tester.assertReferenceExists({
+                obj: ballistics,
+                field: "onHitProjectile",
+                collection: Throwables,
+                collectionName: "Throwables",
                 baseErrorPath
             });
         }
@@ -902,6 +1374,12 @@ export const validators = Object.freeze({
         }
     },
     weightedItem(baseErrorPath: string, weightedItem: WeightedItem): void {
+        tester.assertIsPositiveFiniteReal({
+            obj: weightedItem,
+            field: "weight",
+            baseErrorPath
+        });
+
         tester.assertValidOrNPV({
             obj: weightedItem,
             field: "count",
@@ -931,12 +1409,6 @@ export const validators = Object.freeze({
             "Specifying 'count' of 1 for a drop declaration marked as 'spawnSeparately' is pointless",
             baseErrorPath
         );
-
-        tester.assertIsPositiveFiniteReal({
-            obj: weightedItem,
-            field: "weight",
-            baseErrorPath
-        });
 
         if ("item" in weightedItem) {
             switch (weightedItem.item) {
@@ -974,6 +1446,17 @@ export const validators = Object.freeze({
                 collectionName: "LootTables"
             });
         }
+    },
+    weightedItemList(baseErrorPath: string, list: readonly WeightedItem[]): void {
+        tester.assert(list.length > 0, "Unexpected empty list", baseErrorPath);
+
+        tester.runTestOnArray(
+            list,
+            (w, e) => {
+                validators.weightedItem(e, w);
+            },
+            baseErrorPath
+        );
     },
     wearerAttributes(baseErrorPath: string, definition: InventoryItemDefinition): void {
         function validateWearerAttributesInternal(baseErrorPath: string, attributes: WearerAttributes): void {
@@ -1128,6 +1611,118 @@ export const validators = Object.freeze({
             });
         }
     },
+    itemBase(baseErrorPath: string, definition: ItemDefinition): void {
+        tester.assertNoPointlessValue({
+            obj: definition,
+            field: "noDrop",
+            defaultValue: false,
+            baseErrorPath
+        });
+
+        tester.assertNoPointlessValue({
+            obj: definition,
+            field: "noSwap",
+            defaultValue: false,
+            baseErrorPath
+        });
+
+        tester.assertNoPointlessValue({
+            obj: definition,
+            field: "devItem",
+            defaultValue: false,
+            baseErrorPath
+        });
+
+        tester.assertNoPointlessValue({
+            obj: definition,
+            field: "reskins",
+            defaultValue: [],
+            equalityFunction: a => a.length === 0,
+            baseErrorPath
+        });
+    },
+    inventoryItemBase(baseErrorPath: string, definition: InventoryItemDefinition): void {
+        validators.itemBase(baseErrorPath, definition);
+
+        const fists = definition.fists;
+        if (fists !== undefined) {
+            logger.indent("Validating fists", () => {
+                const errorPath2 = tester.createPath(baseErrorPath, "fists");
+
+                validators.vector(tester.createPath(errorPath2, "left"), fists.left);
+                validators.vector(tester.createPath(errorPath2, "right"), fists.right);
+            });
+        }
+
+        tester.assertNoPointlessValue({
+            obj: definition,
+            field: "tfTeamSensitive",
+            defaultValue: false,
+            baseErrorPath
+        });
+
+        tester.assertValidOrNPV({
+            obj: definition,
+            field: "tfInflictBleed",
+            defaultValue: 0,
+            validatorIfPresent(value, errorPath) {
+                tester.assertIsPositiveReal({
+                    value,
+                    errorPath
+                });
+            },
+            baseErrorPath
+        });
+
+        tester.assertValidOrNPV({
+            obj: definition,
+            field: "tfInflictAfterburn",
+            defaultValue: 0,
+            validatorIfPresent(value, errorPath) {
+                tester.assertIsPositiveReal({
+                    value,
+                    errorPath
+                });
+            },
+            baseErrorPath
+        });
+
+        tester.assertNoPointlessValue({
+            obj: definition,
+            field: "tfMetalSensitive",
+            defaultValue: false,
+            baseErrorPath
+        });
+
+        tester.assertNoPointlessValue({
+            obj: definition,
+            field: "tfRevengeSensitive",
+            defaultValue: false,
+            baseErrorPath
+        });
+
+        tester.assertNoPointlessValue({
+            obj: definition,
+            field: "tfMetalAsAmmo",
+            defaultValue: false,
+            baseErrorPath
+        });
+
+        tester.assertNoPointlessValue({
+            obj: definition,
+            field: "killstreak",
+            defaultValue: false,
+            baseErrorPath
+        });
+
+        tester.assertIsFiniteRealNumber({
+            obj: definition,
+            field: "speedMultiplier",
+            baseErrorPath
+        });
+
+        validators.wearerAttributes(baseErrorPath, definition);
+    },
     color(baseErrorPath: string, color: number | `#${string}`): void {
         switch (typeof color) {
             case "number": {
@@ -1259,7 +1854,10 @@ export const validators = Object.freeze({
         // (durationValidator ?? (() => { /* no-op */ }))(tester.createPath(baseErrorPath, "duration"), animated.duration);
         (easingValidator ?? (() => { /* no-op */ }))(tester.createPath(baseErrorPath, "easing"), animated.easing);
     },
-    syncedParticleSpawner(baseErrorPath: string, spawner: NonNullable<SyncedParticleDefinition["spawner"]>): void {
+    syncedParticleSpawner(
+        baseErrorPath: string,
+        spawner: NonNullable<SyncedParticleDefinition["spawner"]>
+    ): void {
         tester.assertIsNaturalFiniteNumber({
             obj: spawner,
             field: "count",
@@ -1292,6 +1890,78 @@ export const validators = Object.freeze({
             field: "radius",
             baseErrorPath
         });
+    },
+    spawnMode(
+        baseErrorPath: string,
+        spawnMode: SpawnOptions | { readonly mode: SpawnMode.Default },
+        mapDef?: MapDefinition
+    ): void {
+        switch (spawnMode.mode) {
+            case SpawnMode.Radius: {
+                tester.assertIsPositiveFiniteReal({
+                    obj: spawnMode,
+                    field: "radius",
+                    baseErrorPath
+                });
+
+                if (mapDef !== undefined) {
+                    validators.vector(
+                        tester.createPath(baseErrorPath, "spawn position"),
+                        Vec.create(...spawnMode.position as [number, number]),
+                        {
+                            min: 0,
+                            max: mapDef.width,
+                            includeMin: true,
+                            includeMax: true
+                        },
+                        {
+                            min: 0,
+                            max: mapDef.height,
+                            includeMin: true,
+                            includeMax: true
+                        }
+                    );
+                }
+                break;
+            }
+            case SpawnMode.Fixed: {
+                if (mapDef !== undefined) {
+                    validators.vector(
+                        tester.createPath(baseErrorPath, "spawn position"),
+                        Vec.create(...spawnMode.position as [number, number]),
+                        {
+                            min: 0,
+                            max: mapDef.width,
+                            includeMin: true,
+                            includeMax: true
+                        },
+                        {
+                            min: 0,
+                            max: mapDef.height,
+                            includeMin: true,
+                            includeMax: true
+                        }
+                    );
+                }
+                break;
+            }
+            case SpawnMode.Normal:
+            case SpawnMode.Center:
+            case SpawnMode.Default:
+            default:
+                break;
+        }
+    },
+    buildingGraphics(baseErrorPath: string, graphic: BuildingGraphicsDefinition): void {
+        validators.hitbox(
+            tester.createPath(baseErrorPath, "hitbox"),
+            graphic.hitbox
+        );
+
+        validators.color(
+            tester.createPath(baseErrorPath, "color"),
+            graphic.color
+        );
     }
 });
 
