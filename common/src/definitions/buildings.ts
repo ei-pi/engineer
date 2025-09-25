@@ -755,7 +755,7 @@ const container = (
         ceilingZIndex: ZIndexes.BuildingsCeiling - 0.5,
         // TODO this is a bit of a mess, refactor
         graphics: closed
-            ? []
+            ? undefined
             : wallHitbox
                 ? [
                     { color: tint, hitbox: RectangleHitbox.fromRect(14, 28) },
@@ -1117,8 +1117,7 @@ const hayShed = (
     floorImages: [{
         key: "fall_patch_floor",
         position: Vec.create(0, 0),
-        scale: Vec.create(2.14, 2.14),
-        zIndex: ZIndexes.Ground
+        scale: Vec.create(2.14, 2.14)
     }],
     ceilingImages: [{
         key: `hay_shed_ceiling_${ceilingVariation}`,
@@ -1957,7 +1956,6 @@ export const Buildings = new ObjectDefinitions<BuildingDefinition>([
         particle: "metal_particle",
         spawnHitbox: RectangleHitbox.fromRect(95, 150, Vec.create(-2, 0)),
         ceilingHitbox: RectangleHitbox.fromRect(80, 137.5, Vec.create(-2, -2.1)),
-        ceilingCollapseParticle: "large_warehouse_particle",
         hasDamagedCeiling: true,
         hitbox: new GroupHitbox(
             RectangleHitbox.fromRect(4.53, 4.53, Vec.create(-2.11, -34.12)),
@@ -4155,15 +4153,13 @@ export const Buildings = new ObjectDefinitions<BuildingDefinition>([
                 idString: "vault_door_deactivated",
                 position: Vec.create(25.6, -60),
                 rotation: 0,
-                locked: true,
-                layer: 0
+                locked: true
             },
             {
                 idString: "vault_door_deactivated",
                 position: Vec.create(42.5, -119.53),
                 rotation: 2,
-                locked: true,
-                layer: 0
+                locked: true
             }
         ],
         subBuildings: [
@@ -5748,7 +5744,6 @@ export const Buildings = new ObjectDefinitions<BuildingDefinition>([
         name: "Construction Site",
         defType: DefinitionType.Building,
         spawnHitbox: RectangleHitbox.fromRect(75, 75, Vec.create(0, 0)),
-        spawnMode: MapObjectSpawnMode.Grass,
         floorImages: [
             {
                 key: "construction_site_floor_1_left",
@@ -5907,7 +5902,6 @@ export const Buildings = new ObjectDefinitions<BuildingDefinition>([
             RectangleHitbox.fromRect(45, 25, Vec.create(-30, 47)) // ADJUST THIS! (not sure if its correct) - pap,
             // RectangleHitbox.fromRect(12.4, 12, Vec.create(66.05, -42.5))
         ),
-        spawnMode: MapObjectSpawnMode.Grass,
         puzzle: {
             triggerOnSolve: "metal_door",
             delay: 1000,
@@ -6219,7 +6213,6 @@ export const Buildings = new ObjectDefinitions<BuildingDefinition>([
             RectangleHitbox.fromRect(11.5, 40, Vec.create(-70, -86)),
             RectangleHitbox.fromRect(12.4, 15, Vec.create(77.05 - 5.6, -42.5 + 0.6))
         ),
-        spawnMode: MapObjectSpawnMode.Grass,
         floorImages: [
             {
                 key: "headquarters_second_floor_top",
@@ -8221,7 +8214,7 @@ export const Buildings = new ObjectDefinitions<BuildingDefinition>([
             { idString: "gun_case", position: Vec.create(18.07, -4.83), rotation: 1 },
             { idString: "ammo_crate", position: Vec.create(63.73, -20.65) },
             { idString: "barrel", position: Vec.create(73.17, -21.67) },
-            { idString: "pipe", position: Vec.create(106.85, -16.65), rotation: 0, variation: 4 }, // why does dv hate this? (variation: 4)
+            { idString: "pipe", position: Vec.create(106.85, -16.65), rotation: 0, variation: 0 },
             { idString: "pipe", position: Vec.create(62.22, -86.05), rotation: 0, variation: 1 },
             { idString: "ammo_crate", position: Vec.create(107.16, -12.64) },
             { idString: "ammo_crate", position: Vec.create(134.15, -20.66) },
@@ -8520,7 +8513,6 @@ export const Buildings = new ObjectDefinitions<BuildingDefinition>([
         defType: DefinitionType.Building,
         spawnHitbox: RectangleHitbox.fromRect(50, 50, Vec.create(0, -10)),
         rotationMode: RotationMode.None,
-        spawnMode: MapObjectSpawnMode.Grass,
         hideOnMap: true,
         floorImages: [
             {

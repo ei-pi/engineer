@@ -1369,8 +1369,8 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
             if (skinDef.grassTint) {
                 baseTint = fistTint = Game.colors.ghillie;
             } else {
-                baseTint = skinDef.baseTint ?? 0xffffff;
-                fistTint = skinDef.fistTint ?? 0xffffff;
+                baseTint = skinDef.baseTint;
+                fistTint = skinDef.fistTint;
             }
 
             const { body, leftFist, rightFist, leftLeg, rightLeg } = this.images;

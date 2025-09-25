@@ -217,7 +217,6 @@ export const Ammos = new ObjectDefinitions<AmmoDefinition>([
             lightness: 30
         },
         visibility: ItemVisibility.Never,
-        defaultCasingFrame: "",
         devItem: true,
         noDrop: true
     }

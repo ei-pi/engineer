@@ -63,7 +63,7 @@ export class Loot extends BaseGameObject.derive(ObjectCategory.Loot) {
                     .setPos(0, -3)
                     .setScale(0.65)
                     .setAngle(90)
-                    .setTint(definition.baseTint ?? 0xffffff);
+                    .setTint(definition.baseTint);
 
                 const skinFist = definition.fistImage ?? `${idString}_fist`;
                 this.images.skinFistLeft
@@ -71,13 +71,13 @@ export class Loot extends BaseGameObject.derive(ObjectCategory.Loot) {
                     .setPos(22, 20)
                     .setScale(0.65)
                     .setAngle(90)
-                    .setTint(definition.fistTint ?? 0xffffff);
+                    .setTint(definition.fistTint);
                 this.images.skinFistRight
                     .setFrame(skinFist)
                     .setPos(-22, 20)
                     .setScale(0.65)
                     .setAngle(90)
-                    .setTint(definition.fistTint ?? 0xffffff);
+                    .setTint(definition.fistTint);
 
                 if (definition.grassTint) {
                     const ghillieTint = Game.colors.ghillie;

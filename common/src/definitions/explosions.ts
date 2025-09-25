@@ -586,7 +586,6 @@ export const Explosions = new ObjectDefinitions<ExplosionDefinition>([
         },
         shrapnelCount: 0,
         ballistics: {
-            shrapnel: false,
             damage: 0,
             obstacleMultiplier: 0,
             speed: 0,
@@ -878,7 +877,6 @@ export const Explosions = new ObjectDefinitions<ExplosionDefinition>([
         defType: DefinitionType.Explosion,
         damage: 100,
         obstacleMultiplier: 1.5,
-        tfBuildingMultiplier: 1,
         radius: {
             min: 4,
             max: 13.4
@@ -909,7 +907,6 @@ export const Explosions = new ObjectDefinitions<ExplosionDefinition>([
         defType: DefinitionType.Explosion,
         damage: 60,
         obstacleMultiplier: 1.5,
-        tfBuildingMultiplier: 1,
         radius: {
             min: 4,
             max: 13.4

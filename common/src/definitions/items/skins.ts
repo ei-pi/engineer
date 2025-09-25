@@ -14,13 +14,14 @@ export interface SkinDefinition extends ItemDefinition {
     readonly grassTint?: boolean
     readonly baseImage?: string
     readonly fistImage?: string
-    readonly baseTint?: number
-    readonly fistTint?: number
-    readonly backpackTint?: number
+
+    readonly baseTint: number
+    readonly fistTint: number
+    readonly backpackTint: number
+
     readonly hideEquipment?: boolean
-    readonly rolesRequired?: string[]
+    readonly rolesRequired?: readonly string[]
     readonly hideBlood?: boolean
-    readonly noSwap?: boolean
 }
 
 const skin = (
@@ -28,16 +29,16 @@ const skin = (
     baseTint?: number,
     fistTint?: number,
     backpackTint?: number,
-    rolesRequired?: string[]
+    rolesRequired: readonly string[] | undefined = undefined
 ): SkinDefinition => ({
     idString: name.toLowerCase().replace(/'/g, "").replace(/ /g, "_"),
     name,
     defType: DefinitionType.Skin,
     baseImage: baseTint !== undefined ? "plain_base" : undefined,
     fistImage: fistTint !== undefined ? "plain_fist" : undefined,
-    baseTint,
-    fistTint: fistTint,
-    backpackTint,
+    baseTint: baseTint ?? 0xffffff,
+    fistTint: fistTint ?? 0xffffff,
+    backpackTint: backpackTint ?? 0xffffff,
     rolesRequired
 });
 

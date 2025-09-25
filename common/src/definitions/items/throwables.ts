@@ -382,7 +382,6 @@ export const Throwables = new InventoryItemDefinitions<ThrowableDefinition>([
         fireDelay: 0,
         cookSpeedMultiplier: 1,
         hitboxRadius: 1.5,
-        impactDamage: 0,
         killfeedFrame: "grenade_launcher",
         tfTeamSensitive: true,
         image: {

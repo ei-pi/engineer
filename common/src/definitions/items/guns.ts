@@ -3103,10 +3103,6 @@ export const Guns = new InventoryItemDefinitions<GunDefinition>(([
                 saturatedColor: 0xFFFFFF
             },
             rescueRangerTrail: {
-                pathJitter: {
-                    min: 0.1,
-                    max: 0.3
-                },
                 primary: {
                     width: 1,
                     saturation: 70,
@@ -3297,7 +3293,6 @@ export const Guns = new InventoryItemDefinitions<GunDefinition>(([
         noMuzzleFlash: true,
         image: { position: Vec.create(75, 0) },
         capacity: 0,
-        extendedCapacity: 0,
         reloadTime: Infinity,
         ballistics: {
             damage: 0,
@@ -3336,7 +3331,6 @@ export const Guns = new InventoryItemDefinitions<GunDefinition>(([
         noMuzzleFlash: true,
         image: { position: Vec.create(80, 0) },
         capacity: 0,
-        extendedCapacity: 0,
         reloadTime: Infinity,
         ballistics: {
             damage: 10,
@@ -3388,7 +3382,6 @@ export const Guns = new InventoryItemDefinitions<GunDefinition>(([
         }],
         gasParticles: gasParticlePresets.pistol,
         capacity: 1,
-        extendedCapacity: 1,
         reloadTime: 1.7,
         ballistics: {
             damage: 30,
@@ -3458,7 +3451,6 @@ export const Guns = new InventoryItemDefinitions<GunDefinition>(([
             }
         }],
         capacity: 1,
-        extendedCapacity: 1,
         reloadTime: 1.5,
         ballistics: {
             damage: 38,
@@ -3474,7 +3466,6 @@ export const Guns = new InventoryItemDefinitions<GunDefinition>(([
                 frame: "tf_heal_particle",
                 offset: Vec.create(-2, 0),
                 jitter: 1,
-                count: 1,
                 chance: 0.3,
                 lifetime: 500,
                 angle: {
@@ -3591,7 +3582,6 @@ export const Guns = new InventoryItemDefinitions<GunDefinition>(([
         ballistics: {
             damage: 0,
             obstacleMultiplier: 1,
-            tfBuildingMultiplier: 1,
             speed: Number.MIN_VALUE,
             range: Number.MIN_VALUE
         }

@@ -910,8 +910,6 @@ export const Obstacles = new ObjectDefinitions<ObstacleDefinition>(([
         tree: {
             leavesMinAlpha: 0.45
         },
-        trunkVariations: 1,
-        leavesVariations: 1,
         health: 180,
         scale: {
             spawnMin: 0.9,
@@ -1115,7 +1113,6 @@ export const Obstacles = new ObjectDefinitions<ObstacleDefinition>(([
             spawnMax: 1.2,
             destroy: 0.5
         },
-        spawnMode: MapObjectSpawnMode.Grass,
         hitbox: new CircleHitbox(8.2),
         spawnHitbox: new CircleHitbox(12),
         rotationMode: RotationMode.Full,
@@ -3010,7 +3007,6 @@ export const Obstacles = new ObjectDefinitions<ObstacleDefinition>(([
             destroy: 0.8
         },
         hitbox: RectangleHitbox.fromRect(17.72, 9.29),
-        allowFlyover: FlyoverPref.Sometimes,
         rotationMode: RotationMode.Limited,
         frames: {
             particle: "toilet_particle"
@@ -3727,7 +3723,6 @@ export const Obstacles = new ObjectDefinitions<ObstacleDefinition>(([
                 )
             }
         ],
-        graphicsZIndex: ZIndexes.ObstaclesLayer1,
         health: 9999,
         hideOnMap: true,
         reflectBullets: true,
@@ -4360,7 +4355,6 @@ export const Obstacles = new ObjectDefinitions<ObstacleDefinition>(([
         defType: DefinitionType.Obstacle,
         material: "fence",
         health: 80,
-        indestructible: false,
         hitbox: RectangleHitbox.fromRect(1, 10),
         rotationMode: RotationMode.Limited
     },
@@ -4852,7 +4846,6 @@ export const Obstacles = new ObjectDefinitions<ObstacleDefinition>(([
         frames: {
             particle: "metal_particle"
         },
-        hideOnMap: false,
         rotationMode: RotationMode.Limited
     },
     {
@@ -5154,8 +5147,7 @@ export const Obstacles = new ObjectDefinitions<ObstacleDefinition>(([
         frames: {
             particle: "metal_particle"
         },
-        rotationMode: RotationMode.Limited,
-        zIndex: ZIndexes.ObstaclesLayer1
+        rotationMode: RotationMode.Limited
     },
     {
         idString: "hq_second_floor_collider_hack",
@@ -5687,8 +5679,6 @@ export const Obstacles = new ObjectDefinitions<ObstacleDefinition>(([
     // #endregion
 ] satisfies readonly RawObstacleDefinition[] as readonly RawObstacleDefinition[]).flatMap((def: Mutable<RawObstacleDefinition>) => {
     if (def.variations !== undefined) (def as Mutable<ObstacleDefinition>).variationBits = Math.ceil(Math.log2(def.variations));
-    def.allowFlyover ??= FlyoverPref.Sometimes;
-    def.visibleFromLayers ??= Layers.Adjacent;
 
     if (typeof def.navMeshHitbox === "string") {
         switch (def.navMeshHitbox) {

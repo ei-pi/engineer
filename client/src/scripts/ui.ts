@@ -1055,14 +1055,14 @@ export async function setUpUI(): Promise<void> {
         const baseImage = `url('./img/game/shared/skins/${skinDef.baseImage ?? `${skinDef.idString}_base`}.svg')`;
         const fistImage = `url('./img/game/shared/skins/${skinDef.fistImage ?? `${skinDef.idString}_fist`}.svg')`;
 
-        const hasBaseTint = skinDef.baseTint !== undefined;
+        const hasBaseTint = skinDef.baseTint !== 0xffffff;
         base.css({
             "background-image": baseImage,
             "mask-image": hasBaseTint ? baseImage : "unset",
             "background-color": hasBaseTint ? new Color(skinDef.baseTint).toHex() : "unset"
         });
 
-        const hasFistTint = skinDef.fistTint !== undefined;
+        const hasFistTint = skinDef.fistTint !== 0xffffff;
         fists.css({
             "background-image": fistImage,
             "background-color": hasFistTint ? new Color(skinDef.fistTint).toHex() : "unset",
