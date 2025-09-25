@@ -1539,6 +1539,16 @@ const maps = {
                     obs1.door.locked = true;
                 }
 
+                const obs2 = map.generateObstacle(
+                    "monument",
+                    Vec.create(halfMapWidth + length * 0.85 * width, halfMapHeight),
+                    { rotation: 2 }
+                );
+                if (obs2 !== undefined) {
+                    DEBUG: ASSERT(obs2.door !== undefined);
+                    obs2.door.locked = true;
+                }
+
                 setImmediate(() => {
                     const spawnSentry = (owner: Player, sign: -1 | 1): void => {
                         const isRed = owner.tfTeam === TFTeam.RED;
@@ -1597,16 +1607,6 @@ const maps = {
                     spawnSentry(blu, -1);
                     spawnDispenser(blu);
                 });
-
-                const obs2 = map.generateObstacle(
-                    "monument",
-                    Vec.create(halfMapWidth + length * 0.85 * width, halfMapHeight),
-                    { rotation: 2 }
-                );
-                if (obs2 !== undefined) {
-                    DEBUG: ASSERT(obs2.door !== undefined);
-                    obs2.door.locked = true;
-                }
             }
 
             {

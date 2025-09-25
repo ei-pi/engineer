@@ -247,7 +247,7 @@ export class NavMesh {
                         && (
                             !isObstacle || (
                                 !object.definition.isStair
-                                && !object.definition.isDoor
+                                && (!object.definition.isDoor || object.door?.locked)
                                 && (!object.definition.isWindow || !object.definition.noCollisionAfterDestroyed)
                             )
                         )
@@ -278,6 +278,7 @@ export class NavMesh {
                                 || (
                                     isObstacle
                                     && (object.definition.indestructible || object.definition.isWindow)
+                                    && !object.definition.isDoor
                                     // as a special case, windows don't generate blocked nodes
                                 )
                             ) {
