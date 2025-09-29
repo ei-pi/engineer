@@ -435,7 +435,7 @@ export class PlayerBot<
         */
 
         const protection = Numeric.clamp(
-            (player.inventory.helmet?.damageReduction ?? 0) + (player.inventory.vest?.damageReduction ?? 0),
+            player.protectionMult(),
             0, 1
         );
 

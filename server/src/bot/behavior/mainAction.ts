@@ -382,7 +382,7 @@ export class MainAction extends Action<PlayerBot> {
         if (threatEnt.isPlayer && threatEnt.invulnerable) return Defenses.retreat();
 
         const selfProtection = Numeric.clamp(
-            (me.inventory.helmet?.damageReduction ?? 0) + (me.inventory.vest?.damageReduction ?? 0),
+            me.protectionMult(),
             0, 1
         );
 
@@ -390,7 +390,7 @@ export class MainAction extends Action<PlayerBot> {
 
         if (threatEnt.isPlayer) {
             threatProtection = Numeric.clamp(
-                (threatEnt.inventory.helmet?.damageReduction ?? 0) + (threatEnt.inventory.vest?.damageReduction ?? 0),
+                threatEnt.protectionMult(),
                 0, 1
             );
         } else {

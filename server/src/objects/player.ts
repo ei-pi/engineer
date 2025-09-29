@@ -3,7 +3,7 @@ import { AnimationType, GameConstants, InputActions, ObjectCategory, PlayerActio
 import type { BadgeDefinition } from "@common/definitions/badges";
 import { EmoteCategory, Emotes, type EmoteDefinition } from "@common/definitions/emotes";
 import { Ammos } from "@common/definitions/items/ammos";
-import { Armors, ArmorType } from "@common/definitions/items/armors";
+import { Armors, ArmorType, type ArmorDefinition } from "@common/definitions/items/armors";
 import { Backpacks } from "@common/definitions/items/backpacks";
 import { Guns, Tier, type GunDefinition } from "@common/definitions/items/guns";
 import { HealingItems, type HealingItemDefinition } from "@common/definitions/items/healingItems";
@@ -1594,35 +1594,7 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
         // Health regen
         let toRegen = this._modifiers.hpRegen;
         if (this._adrenaline >= 0) {
-            /*
-                The relation between healing and adrenaline is modelled around these three points:
-
-                adren. | healing (hp/s)
-                -------|---------------
-                   0   |       1
-                  30   |     1.875
-                  100  |      2.75
-
-                Using a logarithmic regression model, we obtain:
-
-                a = -2.2153107223876285
-                b = -1.9660534157593246
-                c = 0.14899999980029943
-                d = 22.5
-
-                y = b•log[c](x + d) + a
-
-                or, using the change of base law,
-                y = b•log(x + d) / log(c) + a
-
-                https://www.desmos.com/calculator/idwbtpnzbv
-            */
-
-            const a = -2.2153107223876285;
-            const b = -1.9660534157593246;
-            const c = 0.14899999980029943;
-            const d = 22.5;
-            const adrenRegen = b * Math.log(this._adrenaline + d) / Math.log(c) + a;
+            const adrenRegen = this.healingForAdren();
 
             // Regenerate health
             toRegen += adrenRegen * this.mapPerkOrDefault(
@@ -1800,6 +1772,54 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
         }
 
         game.pluginManager.emit("player_update", this);
+    }
+
+    /**
+     * Given this player's current adrenaline level, calculate the hp/s healed. Does not take any perks into account.
+     */
+    healingForAdren(): number {
+        return Player.healingForAdren(this._adrenaline);
+    }
+
+    /**
+     * Given an adrenaline amount, calculate how much hp/s this amount should restore. This is a "base" rate: it does
+     * not account for perks, modifiers, etc.
+     * @param amount The amount. All positive values other than `Infinity` and `NaN` produce well-defined results.
+     *               Negative values strictly larger than -22.5 produce well-defined (if somewhat useless) results.
+     */
+    static healingForAdren(amount: number): number {
+        /*
+            The relation between healing and adrenaline is modelled around these three points:
+
+            adren. | healing (hp/s)
+            -------|---------------
+               0   |       1
+              30   |     1.875
+              100  |      2.75
+
+            Using a logarithmic regression model, we obtain:
+
+            a = -2.2153107223876285
+            b = -1.9660534157593246
+            c = 0.14899999980029943
+            d = 22.5
+
+            y = b•log[c](x + d) + a
+
+            or, using the change of base law,
+            y = b•log(x + d) / log(c) + a
+
+            https://www.desmos.com/calculator/idwbtpnzbv
+
+            https://www.desmos.com/calculator/lxdvslfmpx
+            https://www.desmos.com/calculator/5kbishp9yq
+        */
+
+        const a = -2.2153107223876285;
+        const b = -1.9660534157593246;
+        const c = 0.14899999980029943;
+        const d = 22.5;
+        return b * Math.log(amount + d) / Math.log(c) + a;
     }
 
     /**
@@ -2795,7 +2815,7 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
 
         // Reductions are merged additively
         amount *= 1 - (
-            (this.inventory.helmet?.damageReduction ?? 0) + (this.inventory.vest?.damageReduction ?? 0)
+            this.protectionMult()
         );
 
         if (params.source !== this) {
@@ -2810,6 +2830,27 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
             ...params,
             amount
         });
+    }
+
+    /**
+     * Returns this player's current protective multiplier, based solely on their equipment. The value lies
+     * between 0 and 1, and represents how much damage is _blocked_. Thus, 0 means "no damage blocked" and 1 means
+     * "all damage blocked"
+     */
+    protectionMult(): number {
+        return Player.protectionMult(this.inventory.helmet, this.inventory.vest);
+    }
+
+    /**
+     * Returns the protective multiplier that would be granted based on the two pieces of equipment given. The value
+     * lies between 0 and 1, and represents how much damage is _blocked_. Thus, 0 means "no damage blocked" and 1
+     * means "all damage blocked". If a piece is omitted, it acts as "no protection" (0)
+     */
+    static protectionMult(
+        vest?: ArmorDefinition,
+        helmet?: ArmorDefinition
+    ): number {
+        return (helmet?.damageReduction ?? 0) + (vest?.damageReduction ?? 0);
     }
 
     /**
