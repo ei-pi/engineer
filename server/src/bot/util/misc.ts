@@ -4,6 +4,7 @@ import type { NavArea } from "@nav/navArea";
 import { getSurroundingAreas } from "@nav/pathfind";
 import type { PlayerBot } from "../bot";
 import type { GameplayEntity } from "../knownEntity";
+import { Player } from "../../objects/player";
 
 /**
  * Because this language doesn't support multiple inheritance, and interfaces have no
@@ -14,7 +15,7 @@ import type { GameplayEntity } from "../knownEntity";
  * 2. If your class *directly implements* `Foobar`, then add this symbol
  * as an a field (as per the interface), and give it any value you want.
  * 3. If you want to test if an object implements `Foobar`, test for this
- * symbol's presence with `in`. If it's there, then you can use `as ContextualQuery` and continue on
+ * symbol's presence with `in`. If it's there, then you can use `as Foobar` and continue on
  *
  * @example
  * ```ts
@@ -23,7 +24,8 @@ import type { GameplayEntity } from "../knownEntity";
  * // now the interface
  * export interface Foo {
  *  [isFoobar]: unknown
- *  // anyone using our interface must attach this tag
+ *  // ^^ anyone using our interface must attach this tag
+ *
  *  bar(): void
  * }
  *
@@ -211,4 +213,169 @@ export type BiasFn = (err: number) => [lo: number, hi: number];
 export function applyError(duration: number, error: number, bias: BiasFn = Bias.even): number {
     const [lo, hi] = bias(error);
     return randomFloat(lo, hi) * duration;
+}
+
+export interface KillInterval {
+    readonly count: number
+    /**
+     * ms
+     */
+    readonly time: number
+    /**
+     * ms
+     */
+    readonly reset: number
+}
+
+// helpers for the kill interval function
+const never = (): KillInterval => ({ count: Infinity, time: Infinity, reset: Infinity });
+const alreadyDead = (): KillInterval => ({ count: 0, time: 0, reset: 0 });
+const oneShot = (): KillInterval => ({ count: 1, time: 0, reset: Infinity });
+
+export interface KillIntervalWeapon {
+    /**
+     * Damage per shot
+     */
+    readonly damage: number
+    /**
+     * Time between shots in ms
+     */
+    readonly fireDelay: number
+}
+
+export interface KillIntervalTarget {
+    /**
+     * Player or engineer building. Engineer buildings have no passive regen, and have no adrenaline
+     */
+    readonly isPlayer: boolean
+    /**
+     * The target's current *actual* (not effective) health. Will typically just be `Player#health`
+     */
+    readonly health: number
+    /**
+     * The target's current adrenaline. Will typically just be `Player#adrenaline`. Ignored if `isPlayer` is false
+     */
+    readonly adrenaline: number
+    /**
+     * The target's current protection, as a decimal
+     */
+    readonly protection: number
+}
+
+/**
+ * Calculates the kill interval for a given weapon against a given target
+ *
+ * ## What's a kill interval?
+ * A "kill interval" is an extension to the more common metric of "hits to kill" (or "htk").
+ * Kill intervals are used in contexts where health regeneration is a factor; a kill interval not only
+ * answers "how many hits to kill" but also answers "how much time until the htk increases due to regeneration".
+ *
+ * For instance, consider two guns, A & B, with the following stats:
+ *
+ * | Name  | Damage | Fire delay |
+ * |:-----:|:------:|:----------:|
+ * |   A   |   99   |    1000    |
+ * |   B   |   50   |    1000    |
+ *
+ * Against a target with 100 effective health and no regeneration, both weapon have 2 htk—but it
+ * should be plainly obvious that A is the superior weapon. One way (note: "one way", and not
+ * "the end-all-be-all reason why", nor "a necessary and sufficient reason why") to see why is to
+ * consider their kill intervals: it's pretty easy to see that any amount of regen will make B's htk
+ * jump to 3. On the other hand, for A's htk to jump to 3, the target's regeneration needs to heal
+ * 98 HP between the two shots. If the target's regeneration is, say, 2 hp/s, then this will occur
+ * in 98/2 = 49 seconds. Since the gun takes 1 second to fire, we subtract that from the 49 to get a
+ * "_reset time_" of 48 seconds. From this lens, we'd say that B's reset time is 0 (a reset time
+ * obviously can't be negative).
+ *
+ * ## Why do we care?
+ * This metric is typically only of interest for slow-firing weapons (shotguns, snipers, dmrs), and
+ * is defined as an htk and a reset time (typically in seconds). This 'reset time' is a vague indication
+ * of how hard it is to shrug off damage. For example, 2 htk with a reset time of 0.5 seconds is
+ * effectively 3 htk, because in most scenarios, it's not very hard to delay an opponent's shot by
+ * half a second; inversely, the 48 second reset time presented above is so laughably long that it
+ * might as well be infinite, meaning the htk might as well be 2.
+ *
+ * ## Accuracy considerations
+ * As reset times get longer, more and more external factors come into play which muddy the metric's
+ * usefulness; the most obvious being the drain of adrenaline. Adrenaline drains over time, which
+ * affects the healing rate. A truly accurate model would take this into account; however, for short
+ * reset times, it's accurate enough to just use the healing rate at the time of calculation. This
+ * ends up giving a reset time which is shorter than the real one; but given the general chaos of even
+ * 1-on-1 combat, and human error, this is deemed acceptable. There's also the fact that for very long
+ * reset times, players can simply use regular healing items, invalidating the calculated reset time.
+ *
+ * There's also the fact that most weapons do not fire from bottomless magazines: if an htk is larger
+ * than a weapon's magazine capacity, then the weapon will obviously have to reload, meaning that the
+ * target's reset time is decreased by that amount.
+ *
+ * ## Implementation notes
+ * This function doesn't account for adrenaline drain; it uses the healing rate associated with the
+ * target's current adrenaline level. Furthermore, it doesn't take the weapon's magazine capacity
+ * (or current ammo count) into account. Another way of viewing it is that this functions assumes that:
+ * - The target's adrenaline does not change throughout the "simulation"
+ * - The shooter's weapon has an infinite ammo count (never needs to reload)
+ *
+ * This is in addition to the "regular" assumptions a function of this kind would make:
+ * - The target receives no healing except from that from adrenaline (e.g. no healing items,
+ * no engineer Dispensers, no Crusader's Crossbow, etc)
+ * - The shooter's weapon is fired as fast as possible (barring "drop & load")
+ *
+ * Also note that the reset time is returned as a "global" amount; that is to say, if the htk
+ * is 3 and the reset time is 2 seconds, then that means that the target needs to delay the 4th
+ * shot for a total of 2 seconds for it not to be lethal. This is as opposed to defining the
+ * reset time as "per shot" (aka "0.6 seconds per shot"). While in theory, the way the 2 seconds
+ * is distributed does matter, it's not that big of a deal (and the per-shot figure can be retrieved
+ * anyways). A corollary of this is that the reset time, as returned by this function, is independent
+ * of the fire delay.
+ *
+ * @param weapon Data about the weapon to be shot
+ * @param target Data about the target. For engineer buildings, this is just htkl
+ */
+
+export function calculateKillInterval(
+    weapon: KillIntervalWeapon,
+    target: KillIntervalTarget
+): KillInterval {
+    const { isPlayer: ip, health: h0, adrenaline: a0, protection: pm } = target;
+    const { damage: d, fireDelay: f_ } = weapon;
+
+    const f = f_ / 1e3;
+
+    if (pm >= 1 || d <= 0) return never();
+    if (h0 <= 0) return alreadyDead();
+
+    const p = 1 - pm;
+    const h = ip ? Player.healingForAdren(a0) : 0;
+
+    // effective damage after taking armor into account
+    const dp = d * p;
+    if (dp >= h0) return oneShot();
+
+    // target outheals the damage
+    if (f * h >= dp) return never();
+
+    // iterative method
+    // there's a way to directly get all three amounts but it's sketchy and i'm stupid
+    // and honestly, given how complex it is, it's probably slower
+    // https://www.desmos.com/calculator/5jvxvdzrsy
+    let hp = h0;
+    let count = 0;
+    let time = 0;
+
+    do {
+        hp -= dp;
+        ++count;
+        if (hp < 0) break; // dead
+
+        hp += h * f;
+    } while (hp > 0);
+    time = f_ * (count - 1);
+
+    const reset = 1e3 * -hp / h;
+
+    return {
+        count,
+        time,
+        reset
+    } satisfies KillInterval;
 }
