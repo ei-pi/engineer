@@ -1,10 +1,12 @@
 import { FireMode } from "@common/constants";
+import { TFBuildingType, TFSentryConstants } from "@common/definitions/tf/tfConstants";
+import type { Mutable } from "@common/utils/misc";
 import { DefinitionType } from "@common/utils/objectDefinitions";
 import type { InventoryItem } from "../../inventory/inventory";
 import { ASSERT } from "../../utils/debug";
 import { Difficulty, type PlayerBot } from "../bot";
 import { CountdownTimer } from "./countdownTimer";
-import { Bias } from "./misc";
+import { Bias, calculateKillInterval, type KillIntervalTarget } from "./misc";
 
 export class NoslowManager {
     readonly actor: PlayerBot;
@@ -259,14 +261,126 @@ export class NoslowManager {
             noslow (again; circumstantial).
         */
 
-        const x = NoslowManager.getNoslowRoundtripLength(actor.difficulty);
-        const fd = item.definition.fireDelay;
-        const sd = item.definition.switchDelay;
+        // always noslow the last shot
+        let shouldNoslow = item.ammo === 1;
 
-        // TODO 350 is a magic constant, just saying "if you lose less than 350ms, then noslow"
-        //      need to figure out a better way to (cheaply) judge the acceptable loss!
-        //      hint for future self: it should be based on the enemy and kill interval
-        if (sd + x - fd <= 350 || item.ammo === 1) {
+        const threatEnt = actor.getVisionInterface().getPrimaryThreat()?.target;
+        if (!shouldNoslow && threatEnt !== undefined) {
+            // otherwise, check how many shots are required to kill our target
+            const target: Mutable<KillIntervalTarget> = {
+                isPlayer: true,
+                health: 0,
+                adrenaline: 0,
+                protection: 0
+            } satisfies KillIntervalTarget;
+
+            target.health = threatEnt.health;
+            if (threatEnt.isPlayer) {
+                target.isPlayer = true;
+                target.adrenaline = threatEnt.adrenaline;
+                target.protection = threatEnt.protectionMult();
+            } else {
+                target.isPlayer = false;
+
+                if (threatEnt.castTo(TFBuildingType.Sentry)?.isWrangled) {
+                    target.protection = 1 - TFSentryConstants.wranglerDamageMod;
+                }
+            }
+
+            const { count, time, reset } = calculateKillInterval(
+                {
+                    damage: item.definition.ballistics.damage * (item.definition.bulletCount ?? 1),
+                    fireDelay: item.definition.fireDelay
+                },
+                target
+            );
+
+            let effectiveCount = count;
+
+            const flyTime = actor.getFlyTimeToTarget(threatEnt.position);
+            if (Number.isFinite(reset)) {
+                // try to determine whether 'threatEnt' can get the reset
+                // this is very situational, but we can try to build a rough
+                // heuristic using the flytime
+
+                // as an easy case, if reset < flytime, then they'd get the reset
+                // even if we noclip'd in a straight line towards them
+
+                // we'll arbitrarily give a margin of 30%, with 30% being a number i pulled out of a hat
+                if (reset < 1.3 * flyTime) {
+                    ++effectiveCount;
+                }
+            }
+
+            const x = NoslowManager.getNoslowRoundtripLength(actor.difficulty);
+            const fd = item.definition.fireDelay;
+            const sd = item.definition.switchDelay;
+
+            if (effectiveCount <= item.ammo) {
+                // only consider the kill interval metric if it's realizable with our
+                // current ammo count (aka no reloading)
+                // if so, calculate how much time we're ceding
+
+                if (
+                    // next shot will kill
+                    effectiveCount === 1
+                    || time < 1.5 * reset
+                    // time-to-kill is quite shorter than reset time (1.5 is an arbitrary constant)
+                ) {
+                    // prioritize pumping out shots as fast as we can
+                    // thus, only noslow if we can do so without ceding time
+
+                    if (x <= fd - sd) {
+                        // our execution is fast enough that we're bound by the fire delay
+                        // noslowing incurs no penalty on shot throughput, so we should do it
+                        shouldNoslow = true;
+                    }
+                } else if (effectiveCount <= 4) {
+                    // how much time are we ceding by noslowing? more importantly, how
+                    // does that compare to the reset time?
+                    // for this metric, we arbitrarily choose to only calculate it for
+                    // htk's ≤ 4
+                    // this mostly helps with dmrs, which often get false-positives otherwise
+
+                    const ceded = (sd + x - fd) * effectiveCount;
+
+                    // the "effective" reset time
+                    const realReset = reset - ceded;
+                    // corollary: if realReset is less than 0, then that signifies that the amount
+                    // of time we lose from noslowing will allow the kill interval to reset. in such
+                    // a scenario, we should definitely not noslow
+
+                    const threshold = flyTime * 1.3;
+                    // again, we're asked to evaluate whether a reset time is acceptable or not
+                    // like last time, we'll just use an arbitrary heuristic of "> 130% flytime"
+
+                    // evaluate whether the two resets are viable
+                    const resetViable = reset <= threshold;
+                    const realResetViable = realReset <= threshold;
+
+                    if (
+                        // if the reset was originally viable, then there's no point trying to not cede time
+                        resetViable
+                        || !realResetViable
+                        // but if the original wasn't viable, then only cede time
+                        // if it won't result in the new reset being viable
+                    ) {
+                        shouldNoslow = true;
+                    }
+                }
+            } else {
+                // according to the kill interval, we won't be able to kill our opponent with
+                // the ammo we have right now
+                // so noslow if doing so doesn't largely hamper our damage output
+
+                // 250 is a magic number i pulled out of a hat. it says "if noslowing makes you cede less than 350ms, do it"
+                if (sd + x - fd <= 250) {
+                    shouldNoslow = true;
+                }
+            }
+        }
+
+        if (shouldNoslow) {
             this._executingNoslow = true;
             this._noslowStart = actor.game.now;
             this._swapOffTimer.start(
