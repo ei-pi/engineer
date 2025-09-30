@@ -1392,7 +1392,7 @@ const maps = {
                         continue;
                     }
 
-                    map.generateObstacle(def, position, { layer: Layer.Ground, scale, variation });
+                    map.generateObstacle(def, position, { layer: Layer.Ground, scale, variation, rotation: orientation });
                 }
             });
 
