@@ -90,7 +90,7 @@ export class TFScNrgBall extends Projectile {
             || this._position.x - selfRadius < 0
             || this._position.x + selfRadius > this.game.map.width
             || this._position.y - selfRadius < 0
-            || this._position.x + selfRadius > this.game.map.height
+            || this._position.y + selfRadius > this.game.map.height
         ) {
             this._detonate();
             return;
