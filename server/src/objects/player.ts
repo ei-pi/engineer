@@ -3318,11 +3318,7 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
 
                 player.tfMetal = Numeric.min(
                     player._tfMetal + (
-                        source.isTFBuilding
-                        && (
-                            source.tag === TFBuildingType.Sentry
-                            && !(source as TFBuildingForType<TFBuildingType.Sentry>).isWrangled
-                        )
+                        source.isTFBuilding && source.castTo(TFBuildingType.Sentry)?.isWrangled === false
                             ? TFConstants.metalOnSentryKill
                             : TFConstants.metalOnKill
                     ) * player.tfIncomingMetalPenalty,

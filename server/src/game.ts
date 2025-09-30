@@ -536,9 +536,10 @@ export class Game implements GameData {
         }
 
         for (const obj of this.grid.pool.getCategory(ObjectCategory.TFBuilding)) {
-            if (obj.tag === TFBuildingType.Sentry) {
-                (obj as TFBuildingForType<TFBuildingType.Sentry>).clearAnims();
-                (obj as TFBuildingForType<TFBuildingType.Sentry>).doBeep = false;
+            const sentry = obj.castTo(TFBuildingType.Sentry);
+            if (sentry !== undefined) {
+                sentry.clearAnims();
+                sentry.doBeep = false;
             }
         }
 

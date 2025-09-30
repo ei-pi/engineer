@@ -1062,9 +1062,9 @@ export class PlayerBot<
 
     static getDesiredRange(threat: GameplayEntity): number {
         if (threat.isTFBuilding) {
-            if (threat.tag !== TFBuildingType.Sentry) return 0;
+            const sentry = threat.castTo(TFBuildingType.Sentry);
 
-            const sentry = threat as TFBuildingForType<TFBuildingType.Sentry>;
+            if (sentry === undefined) return 0;
             if (sentry.ammo === 0 && sentry.rockets === 0) return 0;
 
             return sentry.isWrangled ? tfSentryBulletWrangled.range : TFSentryConstants.detectionRadius;
@@ -1075,9 +1075,9 @@ export class PlayerBot<
 
     static getLongestDesiredRange(threat: GameplayEntity): number {
         if (threat.isTFBuilding) {
-            if (threat.tag !== TFBuildingType.Sentry) return 0;
+            const sentry = threat.castTo(TFBuildingType.Sentry);
 
-            const sentry = threat as TFBuildingForType<TFBuildingType.Sentry>;
+            if (sentry === undefined) return 0;
             if (sentry.ammo === 0 && sentry.rockets === 0) return 0;
 
             return sentry.isWrangled ? tfSentryBulletWrangled.range : TFSentryConstants.detectionRadius;
@@ -1307,8 +1307,7 @@ export class PlayerBot<
             return who.attacking;
         }
 
-        return who.tag === TFBuildingType.Sentry
-            && (who as TFBuildingForType<TFBuildingType.Sentry>).specificData.state === TFSentryState.Attacking;
+        return who.castTo(TFBuildingType.Sentry)?.specificData.state === TFSentryState.Attacking;
     }
 
     isThreatAimingAtMe(who: GameplayEntity, tolerance = 0.5): boolean {

@@ -394,8 +394,7 @@ export class MainAction extends Action<PlayerBot> {
                 0, 1
             );
         } else {
-            threatProtection = threatEnt.tag === TFBuildingType.Sentry
-                && (threatEnt as TFBuildingForType<TFBuildingType.Sentry>).isWrangled
+            threatProtection = threatEnt.castTo(TFBuildingType.Sentry)?.isWrangled
                 ? 1 - TFSentryConstants.wranglerDamageMod
                 : 0;
         }

@@ -219,6 +219,20 @@ export abstract class TFBuilding<Type extends TFBuildingType = TFBuildingType> e
         throw new Error("Shouldn't get here!");
     }
 
+    /**
+     * If this TFBuilding has the given tag, return it as its correctly-narrowed type. If not, return `undefined`.
+     *
+     * Similar to `dynamic_cast`
+     */
+    castTo<Target extends TFBuildingType = TFBuildingType>(tag: Target): TFBuildingForType<Target> | undefined {
+        // ts flags this comparison as "no overlap between Type and Target", which is like
+        // what lmao
+
+        if (this.tag as unknown === tag) {
+            return this as unknown as TFBuildingForType<Target>;
+        }
+    }
+
     lastNavArea: NavArea | undefined;
 
     constructor(

@@ -11,7 +11,6 @@ import type { NavArea } from "@nav/navArea";
 import { makePathCost } from "@nav/path/functors";
 import { PathFollower } from "@nav/path/pathFollow";
 import { RouteType, searchSurroundingAreas, SearchSurroundingAreas } from "@nav/pathfind";
-import type { TFBuildingForType } from "../../objects/tfBuilding";
 import { Action } from "../action";
 import { EventResultPriorityType, type ActionResult, type EventDesiredResult } from "../behavior";
 import type { PlayerBot } from "../bot";
@@ -482,15 +481,13 @@ class SearchForCover extends SearchSurroundingAreas {
                         }
                     }
                 } else {
-                    if (enemyEnt.tag === TFBuildingType.Sentry) {
-                        const sentry = enemyEnt as TFBuildingForType<TFBuildingType.Sentry>;
+                    const sentry = enemyEnt.castTo(TFBuildingType.Sentry);
 
-                        if (sentry.detectionHitbox.isPointInside(this.myPos)) {
-                            // yea, the sentry might be disabled/out of ammo
-                            // but we're retreating anyways, so let's not stick around
-                            // screw this area
-                            reject = true;
-                        }
+                    if (sentry?.detectionHitbox.isPointInside(this.myPos)) {
+                        // yea, the sentry might be disabled/out of ammo
+                        // but we're retreating anyways, so let's not stick around
+                        // screw this area
+                        reject = true;
                     }
                 }
 
