@@ -30,8 +30,8 @@ export function full5050(driver: TFDriver): void {
                 : { min: Vec.create(0.6, 0), max: Vec.create(1, 1) };
 
             const getPos = (): Vector => Vec.create(
-                random(spawnExtents.min.x * availableWidth + oceanSize, spawnExtents.max.x * availableWidth - oceanSize),
-                random(spawnExtents.min.y * availableHeight + oceanSize, spawnExtents.max.y * availableHeight - oceanSize)
+                random(spawnExtents.min.x * availableWidth + oceanSize, spawnExtents.max.x * availableWidth + oceanSize),
+                random(spawnExtents.min.y * availableHeight + oceanSize, spawnExtents.max.y * availableHeight + oceanSize)
             );
 
             return game.map.getRandomPosition(
