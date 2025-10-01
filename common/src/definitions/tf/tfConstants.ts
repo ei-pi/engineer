@@ -171,6 +171,13 @@ export const TFConstants = {
     crusadersCrossbowMaxDamage: 75,
 
     /**
+     * For Dispensers and the Crusader's Crossbow _only_, reduce their healing by the player's protection
+     * modifier, times this number. (e.g. 0 = don't reduce healing at all, 1 = reduce healing by the same amount
+     * that damage would be reduced)
+     */
+    healingArmorBlock: 0.5,
+
+    /**
      * The time it takes for building gibs to despawn
      */
     buildingGibFadeTime: 20e3,

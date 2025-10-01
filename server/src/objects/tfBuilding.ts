@@ -2141,8 +2141,8 @@ class TFDispenser extends TFBuilding<TFBuildingType.Dispenser> {
 
         const { hpRegen, adrenRegen, metalRegen, ammoRegen } = this.levelData;
         const toRemove = new Set(this.targetStartTimes.keys());
-
         const gas = this.game.gas;
+
         for (const target of targets) {
             if (this.targetStartTimes.has(target)) {
                 toRemove.delete(target);
@@ -2158,22 +2158,22 @@ class TFDispenser extends TFBuilding<TFBuildingType.Dispenser> {
                     toRegen *= 1 - this.levelData.fireRegenDecrease;
 
                     const extinguishTimeout = 1e3;
-                    // consistently assigned above
-                    /* eslint-disable @typescript-eslint/no-non-null-assertion */
                     if (
                         now - Numeric.max(
+                            // consistently assigned above
+                            /* eslint-disable @typescript-eslint/no-non-null-assertion */
                             this.targetStartTimes.get(target)!,
                             target.statusFx.effectStartTimes.get(StatusFXIds.TFOnFire)!
+                            /* eslint-enable @typescript-eslint/no-non-null-assertion */
                         ) > extinguishTimeout
                     ) {
-                        /* eslint-enable @typescript-eslint/no-non-null-assertion */
                         target.removeAfterburn();
                         target.dirty.statusFx = true;
                         target.setPartialDirty();
                     }
                 }
 
-                target.health += toRegen;
+                target.health += toRegen * Numeric.clamp(1 - target.protectionMult() * TFConstants.healingArmorBlock, 0, 1);
                 target.adrenaline += dt * adrenRegen;
             }
 

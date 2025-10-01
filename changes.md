@@ -563,6 +563,19 @@ Here is a list of changes made to mechanics/items when porting them from TF2.
 - ### Flare Gun & Crusader's Crossbow
     These weapons do not automatically reload like in the original game.
 
+- ### Healing through armor
+    In TF2, there are not many protective modifiers; for the most part, the health seen on-screen ('actual health') is the amount of damage an enemy needs to deal to kill you ('effective health'). While there exist items that can affect a player's effective health (Battalion's Backup, Übercharge, etc), they are temporary and take time to build up, and (typically) depend on a single source.
+
+    In contrast, suroi and surviv grant easy-to-access permanent boosts to effective health in the form of armor, which healing items bypass—a bandage always heals 20 HP, but with full lvl3 armor, 20hp is 57 eHP. This interacts badly with Dispensers and the Crusader's Crossbow however, since those are balanced around healing real health.
+
+    To give a sense of scale, a level 3 Dispenser heals 20 HP per second, which is a bandage every second. With full level 3 armor, this is 57 eHP per second. Then take into account the fact that a player can move at full speed & shoot while being healed (which is not true of a bandage), and the fact that multiple Dispensers can stack healing, and that players can hide inside/behind Dispensers to block bullets, and that the Dispensers can be healed (effectively acting as a rock you can heal), and that Dispensers don't ever run out of healing…
+
+    You get that Dispensers are extremely strong stalling tools—in a game which already has very strong stalling.
+
+    As for the Crossbow, it's pretty simple: 75 HP is insanely strong, and that's the _lowest_ it can do. The specifics of this are discussed in the next bullet point, but it should be pretty easy to see why healing someone for 200 eHP is sorta too strong.
+
+    Thus, healing from Dispensers and the Crusader's Crossbow is reduced by half as much as damage; that way, armor is still a tiny advantage. More specifically, take an armor combo that has, say, 40% protection. That means that damage is reduced by 40%, whereas healing from these two sources will be reduced by 20%.
+
 - ### Panic Attack incremental spread
     The Panic Attack's spread in TF2 gradually augments as one fires it in quick succession, resetting after about a second of cease-fire (similar to first-shot accuracy). However, since suroi doesn't have incremental spread, this mechanic was replaced by a fixed spread which happens to be larger than the stock Shotgun.
 

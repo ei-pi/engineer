@@ -30,7 +30,7 @@ export class TFCrossbowSyringe extends Bullet {
                     TFConstants.crusadersCrossbowBaseHeal,
                     TFConstants.crusadersCrossbowMaxHeal,
                     distInterp
-                );
+                ) * (1 - record.object.protectionMult() * TFConstants.healingArmorBlock);
                 record.object.updateAndApplyModifiers();
                 records.splice(i, 1); // remove this record
             } else {
