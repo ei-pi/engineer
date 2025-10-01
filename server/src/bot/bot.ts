@@ -766,7 +766,7 @@ export class PlayerBot<
             const flyTime = distToTarget / targetSpeed;
             const paddedDuration = 1.1 * handle.duration;
 
-            if (flyTime >= paddedDuration) {
+            if (flyTime >= paddedDuration && !this.targetHasLosToMe(threatEnt)) {
                 doTake = true;
             } else if (out !== undefined) {
                 out.minRange = distToTarget;

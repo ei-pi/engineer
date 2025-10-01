@@ -10,7 +10,7 @@ import { createIntentionInterface } from "../../../bot/interfaces/botIntention";
 import { BotLocomotion } from "../../../bot/interfaces/botLocomotion";
 import { BotVision } from "../../../bot/interfaces/botVision";
 import type { TFDriver } from "../../tfDriver";
-import { botFriendlyWeapons, disableLootDrop, giveGear, giveGunFromPool, giveItem, giveStandardHealingItems } from "./util";
+import { botFriendlyWeapons, disableLootDrop, giveGear, giveGunFromPool, giveStandardHealingItems } from "./util";
 
 export function bot1v1(driver: TFDriver): void {
     const game = driver.game;
@@ -66,10 +66,7 @@ export function bot1v1(driver: TFDriver): void {
                 giveGear(bot, 3);
                 giveGunFromPool(bot, botFriendlyWeapons, { preload: true });
                 giveGunFromPool(bot, botFriendlyWeapons, { preload: true });
-                giveItem(bot, "gauze");
-                giveItem(bot, "medikit");
-                giveItem(bot, "cola");
-                giveItem(bot, "tablets");
+                giveStandardHealingItems(bot);
 
                 /* const intention =  */bot.getIntentionInterface();
                 /* const locomotion =  */bot.getLocomotionInterface();

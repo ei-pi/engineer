@@ -144,7 +144,7 @@ export class BotAttack extends Action<PlayerBot> {
             if (me.downtime.currentHandle?.isStarted()) {
                 if (
                     me.downtime.currentHandle.type !== DowntimeActionType.Reload
-                    || distToTarget < PlayerBot.getDesiredRange(threatEnt)
+                    && distToTarget < PlayerBot.getDesiredRange(threatEnt)
                 ) {
                     me.downtime.currentHandle.cancel("It's time to fight");
                 }

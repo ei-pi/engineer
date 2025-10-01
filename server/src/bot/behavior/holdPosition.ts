@@ -1,6 +1,7 @@
 import { GameConstants, Layers } from "@common/constants";
 import { doesHitLine, traceLine, type WithHitbox } from "@common/utils/gameHelpers";
 import { CircleHitbox, HitboxType, type Hitbox, type RectangleHitbox } from "@common/utils/hitbox";
+import { Logger } from "@common/utils/logging";
 import { Angle, Geometry, Numeric } from "@common/utils/math";
 import { deleteAndDestroy } from "@common/utils/misc";
 import { random, randomFloat } from "@common/utils/random";
@@ -16,14 +17,13 @@ import { Action } from "../action";
 import { EventResultPriorityType, type ActionResult, type EventDesiredResult } from "../behavior";
 import { Difficulty, type PlayerBot } from "../bot";
 import { QueryResult } from "../contextQuery";
+import { nb_debug_downtime } from "../debugControl";
 import type { GameplayEntity } from "../knownEntity";
 import { CountdownTimer } from "../util/countdownTimer";
 import { DowntimeActionType } from "../util/downtime/downtimeManager";
 import { DthRetryResult } from "../util/downtime/handlePool";
 import { MeleeAttack } from "./meleeAttack";
 import { RetreatToCover } from "./retreatToCover";
-import { nb_debug_downtime } from "../debugControl";
-import { Logger } from "@common/utils/logging";
 
 interface BlockerData {
     hitbox: Hitbox
@@ -158,7 +158,10 @@ export class HoldPosition extends Action<PlayerBot> {
                     }
 
                     const out = { minRange: 0 };
-                    if (me.shouldExecuteDowntimeHandle(nextHandle.handle, threatEnt, out)) {
+                    if (
+                        me.shouldExecuteDowntimeHandle(nextHandle.handle, threatEnt, out)
+                        && (!threatEnt.isPlayer || !me.downtime.threatTooCloseForHandle(nextHandle.handle, threatEnt))
+                    ) {
                         nextHandle.take();
                         return this.Continue();
                     }
@@ -180,7 +183,10 @@ export class HoldPosition extends Action<PlayerBot> {
 
                     if (currentHandle.isStalled()) {
                         const out = { minRange: 0 };
-                        if (me.shouldExecuteDowntimeHandle(currentHandle, threatEnt, out)) {
+                        if (
+                            me.shouldExecuteDowntimeHandle(currentHandle, threatEnt, out)
+                            && (!threatEnt.isPlayer || !me.downtime.threatTooCloseForHandle(currentHandle, threatEnt))
+                        ) {
                             currentHandle.retryIfStalled("Target far enough away");
                         }
                     } else {
@@ -330,8 +336,14 @@ export class HoldPosition extends Action<PlayerBot> {
                     return this.Continue();
                 }
 
-                const out = { minRange: 0, minFlyTime: 0 };
-                if (me.shouldExecuteDowntimeHandle(nextHandle.handle, threatEnt, out)) {
+                const out = { minRange: -1, minFlyTime: -1 };
+                if (
+                    me.shouldExecuteDowntimeHandle(nextHandle.handle, threatEnt, out)
+                    && (
+                        !threatEnt.isPlayer
+                        || !me.downtime.threatTooCloseForHandle(nextHandle.handle, threatEnt, out)
+                    )
+                ) {
                     nextHandle.take();
                     return this.Continue();
                 } else if (nb_debug_downtime) {
@@ -347,13 +359,19 @@ export class HoldPosition extends Action<PlayerBot> {
                             minFlyTime: out.minFlyTime
                         }
                     ),
-                    "Blocked, but retreating to use dth at acceptable range"
+                    `Blocked, but retreating to use dth at acceptable range ${out.minFlyTime}`
                 );
             } else {
                 DEBUG: ASSERT(currentHandle.valid, "Invalid handle");
                 if (currentHandle.isStalled()) {
                     const out = { minRange: 0, minFlyTime: 0 };
-                    if (me.shouldExecuteDowntimeHandle(currentHandle, threatEnt, out)) {
+                    if (
+                        me.shouldExecuteDowntimeHandle(currentHandle, threatEnt, out)
+                        && (
+                            !threatEnt.isPlayer
+                            || !me.downtime.threatTooCloseForHandle(currentHandle, threatEnt)
+                        )
+                    ) {
                         currentHandle.retryIfStalled("No longer need to defend");
                         return this.Continue();
                     }
@@ -377,17 +395,11 @@ export class HoldPosition extends Action<PlayerBot> {
                     && threatEnt.activeItem.isGun
                     && threatEnt.activeItem.ammo > 0
                 ) {
-                    const timeLeft = me.game.now - currentHandle.startTime + currentHandle.duration;
-
                     if (
-                        currentHandle.isStarted()
-                        && currentHandle.type !== DowntimeActionType.Reload
+                        currentHandle.type !== DowntimeActionType.Reload
+                        && this.actor.downtime.threatTooCloseForHandle(currentHandle, threatEnt)
                     ) {
-                        const timeDiff = timeLeft - me.getFlyTimeForTarget(threatEnt);
-
-                        if (timeDiff > 100 && timeDiff / timeLeft < 0.2) {
-                            currentHandle.cancel("Target too close");
-                        }
+                        currentHandle.cancel("Target too close");
                     }
                 } else if (
                     currentHandle.retryIfStalled("Reached desired blocker") === DthRetryResult.WasntStalled

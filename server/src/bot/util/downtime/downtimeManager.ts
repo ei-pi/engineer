@@ -260,6 +260,26 @@ export class DowntimeManager {
         }
     }
 
+    threatTooCloseForHandle(handle: DowntimeActionHandle, threat: Player, out?: { minFlyTime: number }): boolean {
+        if (!handle.isStarted()) return false;
+
+        const timeLeft = this.actor.game.now - handle.startTime + handle.duration;
+        const flyTime = this.actor.getFlyTimeForTarget(threat);
+        const timeDiff = timeLeft - flyTime;
+
+        const fracThreshold = 0.2; // magic number
+        const diffThreshold = 100; // magic number
+
+        if (timeDiff > diffThreshold && timeDiff / timeLeft < fracThreshold) {
+            if (out !== undefined) {
+                out.minFlyTime = Numeric.max(flyTime + diffThreshold, timeDiff / fracThreshold);
+            }
+            return true;
+        }
+
+        return false;
+    }
+
     update(): void {
         if (!this.updateCountdown.isElapsed()) return;
 

@@ -10,6 +10,7 @@ import type { Vector } from "@common/utils/vector";
 import type { NavArea } from "@nav/navArea";
 import { makePathCost } from "@nav/path/functors";
 import { PathFollower } from "@nav/path/pathFollow";
+import { RetreatPath } from "@nav/path/retreatPath";
 import { RouteType, searchSurroundingAreas, SearchSurroundingAreas } from "@nav/pathfind";
 import { Action } from "../action";
 import { EventResultPriorityType, type ActionResult, type EventDesiredResult } from "../behavior";
@@ -62,6 +63,10 @@ export class RetreatToCover extends Action<PlayerBot> {
     protected _waitInCoverTimer: CountdownTimer;
 
     protected _stuckTimer: CountdownTimer;
+
+    protected _retreatPath?: RetreatPath;
+
+    protected get _currentPath(): PathFollower { return this._retreatPath ?? this._path; }
 
     constructor(
         actor: PlayerBot,
@@ -117,11 +122,14 @@ export class RetreatToCover extends Action<PlayerBot> {
 
     override onSuspend(interruptingAction?: Action<PlayerBot>): ActionResult<PlayerBot> {
         this._path.invalidate();
+        this._retreatPath?.invalidate();
         return super.onSuspend(interruptingAction);
     }
 
     protected shouldExecuteHandle(handle: DowntimeActionHandle, threatEnt?: GameplayEntity): boolean {
-        return this.actor.shouldExecuteDowntimeHandle(handle, threatEnt, this);
+        return this.actor.shouldExecuteDowntimeHandle(handle, threatEnt, this) && (
+            (!threatEnt?.isPlayer || !this.actor.downtime.threatTooCloseForHandle(handle, threatEnt))
+        );
     }
 
     /**
@@ -169,7 +177,7 @@ export class RetreatToCover extends Action<PlayerBot> {
                 nextHandle.take();
             }
 
-            return;
+            return this.Continue();
         }
 
         if (!currentHandle.valid) {
@@ -199,27 +207,25 @@ export class RetreatToCover extends Action<PlayerBot> {
         const threat = me.getVisionInterface().getPrimaryKnownThreat();
         const threatEnt = threat?.target;
 
-        if (shouldRetreat !== QueryResult.Yes) {
-            const reachedThresholds = threatEnt === undefined || (
-                (
-                    !this._hasMinRange
-                    || me.getRangeSquaredTo(threatEnt) > this._sqMinRange
-                ) && (
-                    !this._hasMinFlyTime
-                    || !threatEnt.isPlayer
-                    || me.getFlyTimeForTarget(threatEnt) > this._minFlyTime
-                )
-            );
+        const reachedThresholds = threatEnt === undefined || (
+            (
+                !this._hasMinRange
+                || me.getRangeSquaredTo(threatEnt) > this._sqMinRange
+            ) && (
+                !this._hasMinFlyTime
+                || !threatEnt.isPlayer
+                || me.getFlyTimeForTarget(threatEnt) > this._minFlyTime
+            )
+        );
 
-            if (shouldDefend === QueryResult.Yes) {
-                if (reachedThresholds) {
+        if (shouldRetreat !== QueryResult.Yes) {
+            if (reachedThresholds) {
+                if (shouldDefend === QueryResult.Yes) {
                     return this.ChangeTo(
                         new HoldPosition(me),
                         "No longer need to retreat, but still need to defend"
                     );
-                }
-            } else {
-                if (reachedThresholds) {
+                } else {
                     const dtResult = this.manageDowntime(
                         threatEnt,
                         {
@@ -244,7 +250,7 @@ export class RetreatToCover extends Action<PlayerBot> {
         if (
             (
                 me.lastNavArea === this._coverArea
-                && Geometry.distanceSquared(me.position, this._path.getEndPosition()) < 64 // < magic
+                && Geometry.distanceSquared(me.position, this._currentPath.getEndPosition()) < 64 // < magic
             )
             || threat === undefined
         ) {
@@ -259,6 +265,23 @@ export class RetreatToCover extends Action<PlayerBot> {
                     } else {
                         return this.Done("My cover is exposed, and no other cover exists");
                     }
+                }
+            }
+
+            if (!reachedThresholds) {
+                // need to find new cover, not far enough
+                if (this.findNewCover(me, threat?.lastKnownPosition)) {
+                    this._retreatPath?.invalidate();
+                    this._retreatPath = undefined;
+                    return this.Continue();
+                } else {
+                    if (this._retreatPath !== undefined) {
+                        this._retreatPath.invalidate();
+                        this._retreatPath.destroy();
+                    }
+
+                    this._retreatPath = new RetreatPath(this.actor.game.map.navMesh);
+                    this._path.invalidate();
                 }
             }
 
@@ -317,6 +340,7 @@ export class RetreatToCover extends Action<PlayerBot> {
                     return this.Continue();
                 }
 
+                this._retreatPath?.invalidate();
                 this._path.computeToPos(
                     me,
                     // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
@@ -325,7 +349,11 @@ export class RetreatToCover extends Action<PlayerBot> {
                 );
             }
 
-            this._path.update(me);
+            if (this._retreatPath !== undefined) {
+                this._retreatPath.update(this.actor, threat.target);
+            } else {
+                this._path.update(me);
+            }
         }
 
         return this.Continue();
@@ -384,6 +412,9 @@ export class RetreatToCover extends Action<PlayerBot> {
         this._waitInCoverTimer = undefined;
         // @ts-expect-error destructor
         this._stuckTimer = undefined;
+
+        this._retreatPath?.destroy();
+        this._retreatPath = undefined;
     }
 
     override getName(): string { return "RetreatToCover"; }
