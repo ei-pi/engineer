@@ -18,7 +18,7 @@ import { areFriendlyPlayers, idxOfTeam, type TFTeamObj } from "@common/utils/tfT
 import { Vec, type Vector } from "@common/utils/vector";
 import type { Game } from "../game";
 import type { NavArea } from "../navigation/navArea";
-import { BaseGameObject, itemToDamageSource, type DamageParams, type GameObject } from "./gameObject";
+import { BaseGameObject, itemToDamageSource, type DamageParams } from "./gameObject";
 import { type Player } from "./player";
 
 export interface TFBuildingSvData {
@@ -1380,7 +1380,6 @@ class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
 
         const targets: Array<readonly [Player | TFBuilding, number]> = [];
 
-        candidateLoop:
         for (const cand of this.game.grid.intersectsHitbox(this._detectionHitbox, this.layer)) {
             if (
                 !(cand.isPlayer || cand.isTFBuilding)
@@ -1414,7 +1413,7 @@ class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
                     && object.hitbox.intersectsLine(this.position, cand.position) !== null // and blocks our line-of-sight
                 ))
             ) {
-                continue candidateLoop;
+                continue;
             }
 
             targets.push([cand, sqDist]);
@@ -2084,23 +2083,20 @@ class TFDispenser extends TFBuilding<TFBuildingType.Dispenser> {
         const _dt = now - this.lastDispenserUpdate;
         const dt = _dt / 1000;
 
-        const targets = [
-            ...this.game.grid.intersectsHitbox(this._detectionHitbox, this.layer)
-        ].filter(
+        const targets: Player[] = [];
+        for (const cand of this.game.grid.intersectsHitbox(this._detectionHitbox, this.layer)) {
             // keep only friendly players which are in-range and not in gas
-            (
-                cand => cand.isPlayer
-                    && !cand.dead
-                    && areFriendlyPlayers(this.owner, cand)
-                    && Geometry.distanceSquared(cand.position, this.position) <= this._sqDetection
-            ) as (cand: GameObject) => cand is Player
-        ).filter(cand => {
-            // do a second filtration to remove any targets which we don't have line-of-sight to
+            if (
+                !cand.isPlayer
+                || cand.dead
+                || !areFriendlyPlayers(this.owner, cand)
+                || Geometry.distanceSquared(cand.position, this.position) > this._sqDetection
+            ) continue;
 
-            // check all the objects between us and the target
-            // now for each of those objects…
-            for (const object of this.game.grid.intersectsLine(this.position, cand.position)) {
-                if (                        // …remove the target from the list if the object in question…
+            // check objects between us and 'cand' to ensure line-of-sight
+            if (
+                this.game.grid.testOnLine(this.position, cand.position, object => (
+                    // remove the target from the list if the object in question…
                     !object.dead                                                           // isn't dead
                     && object.hitbox !== undefined                                         // has a hitbox
                     && (                                                                   // is one of the following:
@@ -2110,15 +2106,18 @@ class TFDispenser extends TFBuilding<TFBuildingType.Dispenser> {
                             object.isTFBuilding                                            // a tf building
                             && !areFriendlyPlayers(this.owner, object.owner)               // which isn't friendly
                         )
+                        || false
                     )
                     && adjacentOrEqualLayer(this.layer, object.layer)                      // is on an adjacent or equal layer
                     && !object.definition.noCollisions                                     // has collisions
                     && object.hitbox.intersectsLine(this.position, cand.position) !== null // and blocks our line-of-sight
-                ) return false;
+                ))
+            ) {
+                continue;
             }
 
-            return true;
-        });
+            targets.push(cand);
+        }
 
         const hasTargets = targets.length !== 0;
 
