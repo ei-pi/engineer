@@ -169,6 +169,15 @@ export const TFConstants = {
      * The amount of damage dealt to enemy players at or beyond maximum efficiency range
      */
     crusadersCrossbowMaxDamage: 75,
+    /**
+     * When hitting a teammate, they will heal some amount `x` of health. As a reward, the person
+     * who shot the crossbow will be healed by `x` times this number.
+     */
+    crusadersCrossbowHealHitMult: 0.25,
+    /**
+     * When being rewarded for healing, excess reward health is converted to adrenaline using this ratio
+     */
+    crusadersCrossbowHealthToAdren: 1.25,
 
     /**
      * For Dispensers and the Crusader's Crossbow _only_, reduce their healing by the player's protection

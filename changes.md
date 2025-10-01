@@ -355,6 +355,7 @@ A utility device that allows for long-range healing of allies. Close-range damag
 ```diff
 Damage/healing varies inversely with distance
 + Fires special bolts that can heal teammates
++ Hitting a teammate with a healing bolt restores health and adrenaline
 - Single-shot
 ```
 
@@ -575,6 +576,13 @@ Here is a list of changes made to mechanics/items when porting them from TF2.
     As for the Crossbow, it's pretty simple: 75 HP is insanely strong, and that's the _lowest_ it can do. The specifics of this are discussed in the next bullet point, but it should be pretty easy to see why healing someone for 200 eHP is sorta too strong.
 
     Thus, healing from Dispensers and the Crusader's Crossbow is reduced by half as much as damage; that way, armor is still a tiny advantage. More specifically, take an armor combo that has, say, 40% protection. That means that damage is reduced by 40%, whereas healing from these two sources will be reduced by 20%.
+
+- ### Crusader's Crossbow heal-on-hit & healing nerf
+    The Crusader's Crossbow (or just "crossbow") provides an option for long-range healing. In TF2, it is the only weapon capable of healing at significant range, and in suroi, it is one of the two methods of directly healing teammates. Thus, this weapon becomes polarizing; on the one hand, 75 health (which pierces armor) is very strong, to the point that one could reasonably argue that the crossbow is OP in 2v2 or 4v4 scenarios. On the other hand, using the crossbow is not very fun because it's useless as a combat tool (which also makes this item completely pointless in solos)—it therefore creates a reliance between the user and their team. This is fine for Medic in TF2, who is modeled around supporting his team, and who is intentionally made very bad at direct, conventional combat; however it doesn't suit suroi/surviv's idea of making each player completely autonomous.
+
+    As mentioned in the last bullet point, the Crossbow's healing is affected by armor by half as much as damage. To give people an incentive to use the item, hitting a teammate restores some health & adrenaline. This way, someone can use the crossbow completely selfishly (just to get some hp back) and still end up helping the team (someone else is now healthier for it).
+
+    This heal-on-hit also varies inversely with distance.
 
 - ### Panic Attack incremental spread
     The Panic Attack's spread in TF2 gradually augments as one fires it in quick succession, resetting after about a second of cease-fire (similar to first-shot accuracy). However, since suroi doesn't have incremental spread, this mechanic was replaced by a fixed spread which happens to be larger than the stock Shotgun.

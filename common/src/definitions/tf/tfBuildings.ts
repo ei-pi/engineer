@@ -61,9 +61,8 @@ export interface TFBuildingDefMap {
         readonly hpRegen: number           // hp/s
         readonly adrenRegen: number        // adren/s
         readonly ammoRegen: number         // fraction/s
-        readonly grenadeRegen: number      // fraction/s
         readonly metalRegen: number        // metal/regen interval
-        readonly fireRegenDecrease: number // fraction
+        readonly fireRegenDecrease: number // fraction (regen *= 1 - fireRegenDecrease)
     }
 }
 
