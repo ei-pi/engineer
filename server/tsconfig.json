@@ -13,7 +13,8 @@
     "strict": true,
     "paths": {
       "@common/*": ["../common/src/*"],
-      "@nav/*": ["./src/navigation/*"]
+      "@nav/*": ["./src/navigation/*"],
+      "@bot/*": ["./src/bot/*"],
     }
   },
   "exclude": ["node_modules"],

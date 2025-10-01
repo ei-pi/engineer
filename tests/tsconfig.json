@@ -12,7 +12,8 @@
     "strict": true,
     "paths": {
       "@common/*": ["../common/src/*"],
-      "@nav/*": ["../server/src/navigation/*"]
+      "@nav/*": ["../server/src/navigation/*"],
+      "@bot/*": ["../server/src/bot/*"]
     }
   },
   "exclude": ["node_modules"],

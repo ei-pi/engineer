@@ -3,7 +3,8 @@
     "compilerOptions": {
         "paths": {
             "@common/*": ["../common/src/*"],
-            "@nav/*": ["./src/navigation/*"]
+            "@nav/*": ["./src/navigation/*"],
+            "@bot/*": ["./src/bot/*"]
         }
     }
 }

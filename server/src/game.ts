@@ -29,8 +29,8 @@ import { SuroiByteStream } from "@common/utils/suroiByteStream";
 import { TFTeam, type TFTeamObj } from "@common/utils/tfTeam";
 import { Vec, type Vector } from "@common/utils/vector";
 
+import { BotManager } from "@bot/botManager";
 import type { WebSocket } from "uWebSockets.js";
-import { BotManager } from "./bot/botManager";
 import type { MapWithParams } from "./config";
 import { Config } from "./config";
 import { GAME_SPAWN_WINDOW } from "./data/gasStages";

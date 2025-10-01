@@ -1,16 +1,16 @@
+import type { PlayerBot } from "@bot/bot";
+import { nb_debug_path } from "@bot/debugControl";
+import type { BotLocomotion } from "@bot/interfaces/botLocomotion";
+import type { GameplayEntity } from "@bot/knownEntity";
+import { CountdownTimer } from "@bot/util/countdownTimer";
 import { Logger } from "@common/utils/logging";
 import { Collision, Geometry } from "@common/utils/math";
 import { deleteAndDestroy, type DoublyLinkedList } from "@common/utils/misc";
 import { randomFloat } from "@common/utils/random";
 import { Vec, type Vector } from "@common/utils/vector";
-import type { PlayerBot } from "../../bot/bot";
-import { nb_debug_path } from "../../bot/debugControl";
-import type { GameplayEntity } from "../../bot/knownEntity";
-import { CountdownTimer } from "../../bot/util/countdownTimer";
 import { NavArea } from "../navArea";
 import type { NavMesh } from "../navMesh";
 import { PathFollower } from "./pathFollow";
-import type { BotLocomotion } from "../../bot/interfaces/botLocomotion";
 
 /**
  * Extension of a {@link PathFollower} for moving away from a threat,

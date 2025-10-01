@@ -1,11 +1,11 @@
+import type { PlayerBot } from "@bot/bot";
+import { CountdownTimer } from "@bot/util/countdownTimer";
 import { Layer, Layers } from "@common/constants";
 import { traceRect } from "@common/utils/gameHelpers";
 import { Geometry, Numeric } from "@common/utils/math";
 import { randomBoolean } from "@common/utils/random";
 import { tfBlockPlayers } from "@common/utils/traceFilters";
 import { Vec, type Vector } from "@common/utils/vector";
-import type { PlayerBot } from "../../bot/bot";
-import { CountdownTimer } from "../../bot/util/countdownTimer";
 import type { GameObject } from "../../objects/gameObject";
 import { ASSERT } from "../../utils/debug";
 import type { NavMesh } from "../navMesh";

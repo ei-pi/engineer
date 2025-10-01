@@ -1,5 +1,5 @@
+import type { PlayerBot } from "@bot/bot";
 import { Geometry, Numeric } from "@common/utils/math";
-import type { PlayerBot } from "../../bot/bot";
 import { RouteType } from "../pathfind";
 import type { PathCost } from "./path";
 

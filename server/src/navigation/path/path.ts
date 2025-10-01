@@ -1,10 +1,10 @@
+import type { PlayerBot } from "@bot/bot";
+import { nb_path_segment_influenced_rad } from "@bot/debugControl";
+import type { GameplayEntity } from "@bot/knownEntity";
+import { IntervalTimer } from "@bot/util/intervalTimer";
 import { Collision, Geometry, Numeric } from "@common/utils/math";
 import { deleteAndDestroy, type DoublyLinkedList } from "@common/utils/misc";
 import { Vec, type Vector } from "@common/utils/vector";
-import type { PlayerBot } from "../../bot/bot";
-import { nb_path_segment_influenced_rad } from "../../bot/debugControl";
-import type { GameplayEntity } from "../../bot/knownEntity";
-import { IntervalTimer } from "../../bot/util/intervalTimer";
 import { ASSERT } from "../../utils/debug";
 import type { NavDirType } from "../direction";
 import { NavTraverseType } from "../direction";

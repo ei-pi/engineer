@@ -1,14 +1,14 @@
+import { MainAction } from "@bot/behavior/mainAction";
+import { Difficulty, PlayerBot } from "@bot/bot";
+import { BotBody } from "@bot/interfaces/botBody";
+import { createIntentionInterface } from "@bot/interfaces/botIntention";
+import { BotLocomotion } from "@bot/interfaces/botLocomotion";
+import { BotVision } from "@bot/interfaces/botVision";
 import { GameConstants } from "@common/constants";
 import { Skins } from "@common/definitions/items/skins";
 import { PacketType } from "@common/packets/packet";
 import { random } from "@common/utils/random";
 import { Vec } from "@common/utils/vector";
-import { MainAction } from "../../../bot/behavior/mainAction";
-import { Difficulty, PlayerBot } from "../../../bot/bot";
-import { BotBody } from "../../../bot/interfaces/botBody";
-import { createIntentionInterface } from "../../../bot/interfaces/botIntention";
-import { BotLocomotion } from "../../../bot/interfaces/botLocomotion";
-import { BotVision } from "../../../bot/interfaces/botVision";
 import type { TFDriver } from "../../tfDriver";
 import { botFriendlyWeapons, disableLootDrop, giveGear, giveGunFromPool, giveStandardHealingItems } from "./util";
 
