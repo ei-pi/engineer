@@ -1,7 +1,7 @@
 import type { TFBuildingType } from "@common/definitions/tf/tfConstants";
+import { withTeamName } from "@common/utils/tfTeam";
 import { Game } from "../../game";
 import { type TFBuildingForType } from "../tfBuilding";
-import { withTeamName } from "@common/utils/tfTeam";
 
 /**
  * Class responsible for animating something about a building

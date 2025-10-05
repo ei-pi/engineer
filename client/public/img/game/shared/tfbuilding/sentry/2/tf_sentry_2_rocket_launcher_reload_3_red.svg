@@ -1,7 +1,10 @@
-<svg width="60" height="74" viewBox="0 0 60 74" fill="none" xmlns="http://www.w3.org/2000/svg">
-<rect x="3.02539" y="2.8125" width="53.6665" height="67.4853" rx="5.8942" fill="#A43737" stroke="#240A0A" stroke-width="5.6"/>
-<circle cx="16.5511" cy="21.1019" r="9.12531" fill="#3B3B3B" stroke="#171717" stroke-width="2.8"/>
-<circle cx="43.1663" cy="21.1019" r="9.12531" fill="#3B3B3B" stroke="#171717" stroke-width="2.8"/>
-<circle cx="16.5511" cy="52.0081" r="9.12531" fill="#3B3B3B" stroke="#171717" stroke-width="2.8"/>
-<circle cx="43.1663" cy="52.0081" r="9.12531" fill="#3B3B3B" stroke="#171717" stroke-width="2.8"/>
+<svg width="86" height="82" viewBox="0 0 86 82" fill="none" xmlns="http://www.w3.org/2000/svg">
+<rect x="13.9199" y="2.96484" width="41.8622" height="75.285" fill="#474747" stroke="#171717" stroke-width="5.6"/>
+<path d="M3.36719 10.0023C3.36719 6.90955 5.87439 4.40234 8.96719 4.40234H49.7745V76.8145H8.96719C5.87439 76.8145 3.36719 74.3073 3.36719 71.2145V10.0023Z" fill="#B23434" stroke="#240A0A" stroke-width="5.6"/>
+<path d="M49.7754 76.8164H77.0968C80.1896 76.8164 82.6968 74.3092 82.6968 71.2164V10.0043C82.6968 6.91148 80.1896 4.40427 77.0968 4.40427H49.7754L49.7754 76.8164Z" fill="#A43737"/>
+<ellipse cx="59.2915" cy="25.1566" rx="5.18795" ry="9.12531" fill="#3B3B3B" stroke="#171717" stroke-width="2.8"/>
+<ellipse cx="59.2915" cy="56.0628" rx="5.18795" ry="9.12531" fill="#3B3B3B" stroke="#171717" stroke-width="2.8"/>
+<ellipse cx="73.1821" cy="25.1566" rx="5.18795" ry="9.12531" fill="#3B3B3B" stroke="#171717" stroke-width="2.8"/>
+<ellipse cx="73.1821" cy="56.0628" rx="5.18795" ry="9.12531" fill="#3B3B3B" stroke="#171717" stroke-width="2.8"/>
+<path d="M49.7754 76.8164H77.0968C80.1896 76.8164 82.6968 74.3092 82.6968 71.2164V10.0043C82.6968 6.91148 80.1896 4.40427 77.0968 4.40427H49.7754L49.7754 76.8164Z" stroke="#240A0A" stroke-width="5.6"/>
 </svg>

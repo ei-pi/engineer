@@ -65,9 +65,9 @@ export abstract class TFSentryUpgradeAnimator extends TFSentryCommonAdapter {
         if (sentry.specificData.aimPoint !== undefined) {
             DebugRenderer.addCircle(0.3, sentry.specificData.aimPoint)
                 .addLine(
-                    Vec.add(
-                        sentry.position,
-                        Vec.rotate(this.def.spawnLocation, sentry.specificData.angle + sentry.rotation)
+                    Vec.addInPlace(
+                        Vec.rotate(this.def.spawnLocation, sentry.specificData.angle + sentry.rotation),
+                        sentry.position
                     ),
                     sentry.specificData.aimPoint
                 );
@@ -1179,7 +1179,7 @@ export class TFSentryGatlingToRocketAdapter extends TFSentryUpgradeAnimator {
                 }
             } else {
                 if (interp < 0.9) {
-                    const frameIdx = Math.round(Numeric.lerp(4, reloadFrames, Numeric.remap(interp, 0.55, 0.9, 0, 1) ** 2));
+                    const frameIdx = Math.round(Numeric.lerp(8, reloadFrames, Numeric.remap(interp, 0.55, 0.9, 0, 1) ** 2));
 
                     if (frameIdx === reloadFrames) {
                         this.rocketLauncher
@@ -1206,16 +1206,16 @@ export class TFSentryGatlingToRocketAdapter extends TFSentryUpgradeAnimator {
 
             DebugRenderer.addCircle(0.3, sentry.specificData.aimPoint)
                 .addLine(
-                    Vec.add(
-                        sentry.position,
-                        Vec.rotate(spawnLocationLhs, sentry.specificData.angle + sentry.rotation)
+                    Vec.addInPlace(
+                        Vec.rotate(spawnLocationLhs, sentry.specificData.angle + sentry.rotation),
+                        sentry.position
                     ),
                     sentry.specificData.aimPoint
                 )
                 .addLine(
-                    Vec.add(
-                        sentry.position,
-                        Vec.rotate(spawnLocationRhs, sentry.specificData.angle + sentry.rotation)
+                    Vec.addInPlace(
+                        Vec.rotate(spawnLocationRhs, sentry.specificData.angle + sentry.rotation),
+                        sentry.position
                     ),
                     sentry.specificData.aimPoint
                 );

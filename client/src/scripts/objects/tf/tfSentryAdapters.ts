@@ -725,16 +725,24 @@ export const enum TFSentryRocketLauncherFrames {
     Reload = "tf_sentry_2_rocket_launcher_reload"
 }
 
-export const reloadFrames = 8;
+export const reloadFrames = 16;
 export const pivots: readonly number[] & { readonly length: typeof reloadFrames } = [
+    84.32,
     83.2,
+    86.45,
     90.5,
+    93.57,
     95.2,
+    99.23,
     101.13,
     101.13,
+    99.23,
     95.2,
+    93.57,
     90.5,
-    83.2
+    86.45,
+    83.2,
+    84.32
 ];
 
 export class TFSentryRocketAdapter extends TFSentryGatlingAdapter {
@@ -863,10 +871,14 @@ export class TFSentryRocketAdapter extends TFSentryGatlingAdapter {
             duration,
             onUpdate: () => {
                 const i = (Date.now() - start) / duration;
-                const interp = Numeric.remap(i, 0.1, 1, 0, reloadFrames) | 0;
+                const recoilDuration = 0.2;
+                const reloadStart = 0.3;
+                const displacement = 20;
 
-                if (i < 0.1) {
-                    this.rocketLauncher.x = refX - 20 * (1 - ((i / 0.05) - 1) ** 2);
+                const interp = Numeric.remap(i, reloadStart, 1, 0, reloadFrames) | 0;
+
+                if (i < recoilDuration) {
+                    this.rocketLauncher.x = refX - displacement * (1 - (2 * i / recoilDuration - 1) ** 2);
                     return;
                 } else {
                     this.rocketLauncher.x = refX;
@@ -876,7 +888,11 @@ export class TFSentryRocketAdapter extends TFSentryGatlingAdapter {
                     }
                 }
 
-                if (interp === frame) return;
+                if (
+                    i < reloadStart
+                    || interp === frame
+                ) return;
+
                 frame = interp;
 
                 if (interp === reloadFrames) {

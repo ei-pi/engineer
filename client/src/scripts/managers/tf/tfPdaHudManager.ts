@@ -36,9 +36,9 @@ class TFPdaBuildingIcon {
     constructor(
         readonly parent: TFPdaHudClass,
         readonly definition: TFBuildingDefinition,
-        readonly number: number
+        readonly bindNumber: number
     ) {
-        this.parent.bindsToIcon.set(`Digit${number}`, this);
+        this.parent.bindsToIcon.set(`Digit${bindNumber}`, this);
 
         this.ui = {
             container: $<HTMLDivElement>('<div class="tf-pda-building-icon"></div>'),
@@ -65,7 +65,7 @@ class TFPdaBuildingIcon {
             this.ui.keyContainer
         );
 
-        this.ui.key.text(number);
+        this.ui.key.text(bindNumber);
     }
 
     protected getImageSrc(hasBuildingOfType: boolean, buildPda: boolean): string {
@@ -234,8 +234,8 @@ class TFPdaHudClass {
         if (icon === undefined) return;
 
         this.listenerActive = false;
-        GameConsole.handleQuery(`${this.buildPdaActive ? "tf_build" : "tf_destroy"} ${icon.definition.idString}`);
         window.removeEventListener("keydown", this.handlePdaPress);
+        GameConsole.handleQuery(`${this.buildPdaActive ? "tf_build" : "tf_destroy"} ${icon.definition.idString}`);
     };
 
     updateIcons(): void {
