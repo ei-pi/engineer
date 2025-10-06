@@ -262,9 +262,14 @@ export class Grid<
      * Tests whether one of the objects in the given hit area matches a predicate
      * @param hitbox The hitbox. Predicates should still verify `collidesWith` (if applicable)
      * @param predicate Predicate. Return `true` to stop the search
+     * @param out Optional output parameter for getting the object that matched the predicate
      * @returns Whether any invocation of the predicate returned `true`
      */
-    test(hitbox: Hitbox, predicate: (obj: Mapping[ObjectCategory]) => boolean): boolean {
+    test(
+        hitbox: Hitbox,
+        predicate: (obj: Mapping[ObjectCategory]) => boolean,
+        out?: { matched?: Mapping[ObjectCategory] }
+    ): boolean {
         const hitArea = hitbox.toRectangle();
 
         const min = this._roundToCells(hitArea.min);
@@ -289,7 +294,13 @@ export class Grid<
                     if (object._gridQueryId === queryId) continue;
                     object._gridQueryId = queryId;
 
-                    if (predicate(object)) return true;
+                    if (predicate(object)) {
+                        if (out !== undefined) {
+                            // @ts-expect-error wtf? typechecker bug…
+                            out.matched = object;
+                        }
+                        return true;
+                    }
                 }
             }
         }
@@ -305,7 +316,12 @@ export class Grid<
      * @param predicate Predicate. Return `true` to stop the search
      * @returns Whether any invocation of `predicate` returned `true`
      */
-    testOnLine(start: Vector, end: Vector, predicate: (obj: Mapping[ObjectCategory]) => boolean): boolean {
+    testOnLine(
+        start: Vector,
+        end: Vector,
+        predicate: (obj: Mapping[ObjectCategory]) => boolean,
+        out?: { matched?: Mapping[ObjectCategory] }
+    ): boolean {
         const queryId = ++this._queryId;
 
         const diff = Vec.sub(end, start);
@@ -334,7 +350,13 @@ export class Grid<
                 for (const [, object] of cell) {
                     if (object._gridQueryId === queryId) continue;
                     object._gridQueryId = queryId;
-                    if (predicate(object)) return true;
+                    if (predicate(object)) {
+                        if (out !== undefined) {
+                            // @ts-expect-error wtf? typechecker bug…
+                            out.matched = object;
+                        }
+                        return true;
+                    }
                 }
             }
 
