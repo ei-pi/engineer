@@ -1,4 +1,4 @@
-import { GameConstants, Layers } from "@common/constants";
+import { GameConstants, Layers, type ObjectCategory } from "@common/constants";
 import { doesHitLine, traceLine, type WithHitbox } from "@common/utils/gameHelpers";
 import { CircleHitbox, HitboxType, type Hitbox, type RectangleHitbox } from "@common/utils/hitbox";
 import { Logger } from "@common/utils/logging";
@@ -11,7 +11,8 @@ import { NavTraverseType } from "@nav/direction";
 import type { NavArea } from "@nav/navArea";
 import { PathResultType, Segment } from "@nav/path/path";
 import { PathFollower } from "@nav/path/pathFollow";
-import type { ObjectMapping } from "../../objects/gameObject";
+import type { Building } from "../../objects/building";
+import type { GameObject, ObjectMapping } from "../../objects/gameObject";
 import { ASSERT } from "../../utils/debug";
 import { Action } from "../action";
 import { EventResultPriorityType, type ActionResult, type EventDesiredResult } from "../behavior";
@@ -27,8 +28,7 @@ import { RetreatToCover } from "./retreatToCover";
 
 interface BlockerData {
     hitbox: Hitbox
-    // TODO reevaluate if this needs to be an array
-    entities: Array<WithHitbox<ObjectMapping>>
+    entity: GameObject
 }
 
 export class HoldPosition extends Action<PlayerBot> {
@@ -200,7 +200,12 @@ export class HoldPosition extends Action<PlayerBot> {
         }
 
         if (this._blocker !== undefined) {
-            if (this._blocker.entities.some(d => d.dead)) {
+            const entity = this._blocker.entity;
+
+            if (
+                entity.dead
+                || (entity.isObstacle && !entity.collidable)
+            ) {
                 const range = this.scanRange;
                 this.scanRange /= 3;
                 this.forceReevaluateBlocker();
@@ -247,8 +252,9 @@ export class HoldPosition extends Action<PlayerBot> {
             Layers.Adjacent
         )?.object;
 
+        const _blocker = this._blocker;
         let blockedByBlocker = blockingLos !== undefined
-            && this._blocker?.entities.includes(blockingLos);
+            && _blocker?.entity === blockingLos;
 
         if (blockedByBlocker) {
             // the line connecting the two centers is blocked by the blocker
@@ -294,7 +300,7 @@ export class HoldPosition extends Action<PlayerBot> {
             )?.object;
 
             blockedByBlocker = traceA !== undefined
-                && this._blocker?.entities.includes(traceA);
+                && _blocker?.entity === traceA;
 
             if (blockedByBlocker) {
                 // if that one is also registering as 'blocked', then check the third
@@ -308,7 +314,7 @@ export class HoldPosition extends Action<PlayerBot> {
                 )?.object;
 
                 blockedByBlocker = traceB !== undefined
-                    && this._blocker?.entities.includes(traceB);
+                    && _blocker?.entity === traceB;
 
                 // if blockedByBlocker is still true, then we can be certain that the opponent has no way
                 // to see our hitbox; thus we veritably are blocked
@@ -451,7 +457,8 @@ export class HoldPosition extends Action<PlayerBot> {
         const selfEnt = this.actor;
 
         let closestSqDist = Number.MAX_VALUE;
-        let blocker: WithHitbox<ObjectMapping> | undefined;
+        let blocker: GameObject | undefined;
+        let hitbox: Hitbox | undefined;
 
         this._scanHitbox.radius = this.scanRange;
         Vec.copyInto(this._scanHitbox.position, selfEnt.position);
@@ -459,25 +466,10 @@ export class HoldPosition extends Action<PlayerBot> {
         const grid = selfEnt.game.grid;
         const pad = 2 * selfEnt.sizeMod * GameConstants.player.radius;
 
-        /*
-
-            TODO integrate buildings into this algorithm
-
-            theoretically, it should be possible to detect "clumps" of obstacles and use them if we can't
-            find a singular obstacle to run around
-            however, even after doing all the graph theory for it, it turns out the bots still SUCK at
-            actually detecting and following the paths
-            bots are typically able to find a lone obstacle to run around, unless the area has especially
-            high cover density, which doesn't usually happen anyways!
-
-            for most of the cases where it does, it does so because of a building, and in that scenario,
-            the best option is actually to hard-code these clumps into the building def
-
-        */
-
         const checkPaddedArea = (
             hitbox: Hitbox,
-            ignoreList: ReadonlyArray<WithHitbox<ObjectMapping>>
+            ignoreList: readonly GameObject[],
+            out?: { matched?: GameObject }
         ): boolean => {
             let padded: Hitbox;
             switch (hitbox.type) {
@@ -502,8 +494,8 @@ export class HoldPosition extends Action<PlayerBot> {
                     DEBUG: ASSERT(padded.type === HitboxType.Rect, `checkPaddedArea: padder is not rectangular ('${HitboxType[padded.type]}')`);
                     DEBUG: ASSERT(padded !== hitbox, "checkPaddedArea: padded === hitbox");
 
-                    const width = padded.min.x - padded.max.x;
-                    const height = padded.min.y - padded.max.y;
+                    const width = padded.max.x - padded.min.x;
+                    const height = padded.max.y - padded.min.y;
                     if (width < 0.8 * pad || height < 0.8 * pad) {
                         // width/height < 80% of player size, reject because too small
                         return true;
@@ -524,16 +516,38 @@ export class HoldPosition extends Action<PlayerBot> {
                     && !ignoreList.includes(object as WithHitbox<ObjectMapping>)
                     && HoldPosition.blockerFilter(object as WithHitbox<ObjectMapping>)
                     && padded.collidesWith(object.hitbox)
+                    && !padded.contains(object.hitbox),
+                out
             );
         };
 
-        const potentialBlockers = grid.intersectsHitbox(this._scanHitbox, selfEnt.layer).filter(o => o.hitbox !== undefined) as Array<WithHitbox<ObjectMapping>>;
-        for (const obj of potentialBlockers) {
+        const nearObjects = grid.intersectsHitbox(this._scanHitbox, selfEnt.layer);
+        const potentialLoneBlockers: Array<ObjectMapping[ObjectCategory.Obstacle | ObjectCategory.TFBuilding]> = [];
+        const potentialBlockerGroups: Array<readonly [parent: Building, blocker: RectangleHitbox | CircleHitbox]> = [];
+
+        for (const obj of nearObjects) {
             if (
-                !(obj.isObstacle || obj.isTFBuilding)                         // not an obstacle
-                || !HoldPosition.blockerFilter(obj)                           // doesn't block players
-                || (obj.isObstacle && obj.definition.explosion !== undefined) // explodes
-                || doesHitLine(                                               // we can't reach blocker
+                (obj.isObstacle || obj.isTFBuilding)                           // not an obstacle
+                && obj.hitbox !== undefined                                    // no hitbox
+                && HoldPosition.blockerFilter(obj)                             // doesn't block players
+                && (!obj.isObstacle || obj.definition.explosion === undefined) // explodes
+            ) {
+                potentialLoneBlockers.push(obj);
+                continue;
+            }
+
+            if (
+                obj.isBuilding
+                && obj.blockingGroups?.length
+            ) {
+                potentialBlockerGroups.push(...obj.blockingGroups.map(g => [obj, g] as const));
+                continue;
+            }
+        }
+
+        for (const obj of potentialLoneBlockers) {
+            if (
+                doesHitLine(                                               // we can't reach blocker
                     grid,
                     selfEnt.position,
                     obj.position,
@@ -541,23 +555,42 @@ export class HoldPosition extends Action<PlayerBot> {
                     selfEnt.layer,
                     Layers.Equal
                 )
-                || checkPaddedArea(obj.hitbox, [obj])                         // path around the obstacle is blocked
+                || checkPaddedArea(obj.hitbox, [obj])                      // path around the obstacle is blocked
             ) continue;
             const sqDist = Geometry.distanceSquared(obj.position, selfEnt.position);
 
             if (sqDist < closestSqDist) {
                 closestSqDist = sqDist;
                 blocker = obj;
+                hitbox = obj.hitbox;
+            }
+        }
+
+        for (const [parent, group] of potentialBlockerGroups) {
+            const center = group.getCenter();
+            if (
+                checkPaddedArea(group, [parent]) // path around the group is blocked
+            ) {
+                continue;
+            }
+
+            const sqDist = Geometry.distanceSquared(center, selfEnt.position);
+
+            if (sqDist < closestSqDist) {
+                closestSqDist = sqDist;
+                blocker = parent;
+                hitbox = group;
             }
         }
 
         if (blocker !== undefined) {
+            DEBUG: ASSERT(hitbox !== undefined, "findBlocker: Nullability of 'hitbox' doesn't match 'blocker'");
+
             if (out === undefined) {
-                out = { hitbox: blocker.hitbox, entities: [blocker] };
+                out = { hitbox, entity: blocker };
             } else {
-                out.hitbox = blocker.hitbox;
-                out.entities.length = 0;
-                out.entities[0] = blocker;
+                out.hitbox = hitbox;
+                out.entity = blocker;
             }
         }
 
@@ -576,7 +609,8 @@ export class HoldPosition extends Action<PlayerBot> {
         this._repathTimer = undefined;
 
         if (this._blocker !== undefined) {
-            this._blocker.entities.length = 0;
+            // @ts-expect-error destructor
+            this._blocker.entity = undefined;
             this._blocker = undefined;
         }
 

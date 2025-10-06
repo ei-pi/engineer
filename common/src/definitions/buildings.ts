@@ -187,6 +187,7 @@ export interface BuildingDefinition extends ObjectDefinition {
     readonly rotationMode?: RotationMode.Limited | RotationMode.Binary | RotationMode.None
 
     readonly navNodeIgnore?: boolean
+    readonly blockingGroups?: ReadonlyArray<CircleHitbox | RectangleHitbox>
 }
 
 const randomBigTent = {
@@ -1443,7 +1444,10 @@ const blueHouse = (idString: string, subBuildings: BuildingDefinition["subBuildi
                 position: Vec.create(0, 0)
             },
             ...subBuildings
-        ]
+        ],
+    blockingGroups: [
+        RectangleHitbox.fromRect(4, 4, Vec.create(7.5, -12.5))
+    ]
 });
 
 export const Buildings = new ObjectDefinitions<BuildingDefinition>([
@@ -1985,11 +1989,18 @@ export const Buildings = new ObjectDefinitions<BuildingDefinition>([
             idString: "large_warehouse_wall",
             position: Vec.create(-16.45, -59.67),
             rotation: 0
-        }]
+        }],
         // floors: [{
         //     type: FloorNames.Stone,
         //     hitbox: RectangleHitbox.fromRect(83.04, 140.32, Vec.create(-2.24, -2.24))
         // }]
+        blockingGroups: [
+            RectangleHitbox.fromRect(5, 5, Vec.create(-2.11, -34.12)),
+            RectangleHitbox.fromRect(5, 5, Vec.create(-2.1, 29.62)),
+            RectangleHitbox.fromRect(31, 27, Vec.create(25.26, -60.14)),
+            RectangleHitbox.fromRect(4, 40, Vec.create(39.25, -2.4)),
+            RectangleHitbox.fromRect(24, 40, Vec.create(39.25, -2.4))
+        ]
     },
     {
         idString: "refinery",
@@ -2350,6 +2361,10 @@ export const Buildings = new ObjectDefinitions<BuildingDefinition>([
                 idString: "porta_potty",
                 position: Vec.create(59.75, -27.6)
             }
+        ],
+        blockingGroups: [
+            RectangleHitbox.fromRect(41, 24, Vec.create(-33.87, 72.2)),
+            RectangleHitbox.fromRect(24, 41, Vec.create(112.3, -20.5))
         ]
     },
     {
@@ -2538,6 +2553,9 @@ export const Buildings = new ObjectDefinitions<BuildingDefinition>([
         lootSpawners: [
             { table: "ground_loot", position: Vec.create(16.44, -15.64) },
             { table: "ground_loot", position: Vec.create(-15.42, 17.44) }
+        ],
+        blockingGroups: [
+            RectangleHitbox.fromRect(4, 4, Vec.create(8.75, -6.12))
         ]
     },
     {
@@ -2648,6 +2666,10 @@ export const Buildings = new ObjectDefinitions<BuildingDefinition>([
         ],
         lootSpawners: [
             { table: "ground_loot", position: Vec.create(0, 0) }
+        ],
+        blockingGroups: [
+            RectangleHitbox.fromRect(4, 4, Vec.create(16.15, -5.6)),
+            RectangleHitbox.fromRect(4, 4, Vec.create(0.8, 10.35))
         ]
     },
     {
@@ -2773,6 +2795,11 @@ export const Buildings = new ObjectDefinitions<BuildingDefinition>([
         lootSpawners: [
             { table: "ground_loot", position: Vec.create(18.48, 6.37) },
             { table: "ground_loot", position: Vec.create(-23.91, -18.07) }
+        ],
+        blockingGroups: [
+            RectangleHitbox.fromRect(4, 4, Vec.create(-7.33, 9.98)),
+            RectangleHitbox.fromRect(4, 4, Vec.create(11.76, -6.26)),
+            RectangleHitbox.fromRect(4, 4, Vec.create(-7.27, -6.32))
         ]
     },
 
@@ -2943,7 +2970,11 @@ export const Buildings = new ObjectDefinitions<BuildingDefinition>([
                 rotation: 2
             }
         ],
-        subBuildings: [{ idString: "blue_house_basement_ceiling", position: Vec.create(0, 0) }]
+        subBuildings: [{ idString: "blue_house_basement_ceiling", position: Vec.create(0, 0) }],
+        blockingGroups: [
+            RectangleHitbox.fromRect(4, 4, Vec.create(-14.23, 7.15)),
+            RectangleHitbox.fromRect(4, 4, Vec.create(-14.23, -7.99))
+        ]
     },
     {
         idString: "blue_house_basement_ceiling",
@@ -3171,6 +3202,9 @@ export const Buildings = new ObjectDefinitions<BuildingDefinition>([
             { idString: "chair", position: Vec.create(-6.21, 3.57), rotation: 1 },
             { idString: "door", position: Vec.create(3.2, 9.11), rotation: 2 },
             { idString: "door", position: Vec.create(-19.33, -6.68), rotation: 3 }
+        ],
+        blockingGroups: [
+            RectangleHitbox.fromRect(20, 13, Vec.create(-10.85, 4))
         ]
     },
     {
@@ -4541,6 +4575,12 @@ export const Buildings = new ObjectDefinitions<BuildingDefinition>([
             { idString: "container_20", position: Vec.create(10.65, 65.25) },
 
             { idString: "container_20", position: Vec.create(135.95, -33.5), orientation: 3 }
+        ],
+        blockingGroups: [
+            RectangleHitbox.fromRect(24, 18, Vec.create(-6.05, -161.8)),
+            RectangleHitbox.fromRect(25, 25.5, Vec.create(-5.55, -158.05)),
+
+            RectangleHitbox.fromRect(18, 17, Vec.create(24.02, -40.33))
         ]
     },
     {
@@ -6143,6 +6183,20 @@ export const Buildings = new ObjectDefinitions<BuildingDefinition>([
             { idString: "headquarters_vault", position: Vec.create(-58.8, -9.4) },
             { idString: "detector", position: Vec.create(-35, 25.5) },
             { idString: "detector", position: Vec.create(-25, 25.5) }
+        ],
+        blockingGroups: [
+            // this zone is special, cause there's a bookshelf which can
+            // shrink the zone by 5 units
+            // so here's what we do; we specify the small version first, and
+            // then the large version
+            // that way, the cover-finding code will prioritize the smaller
+            // version over the larger one
+            RectangleHitbox.fromRect(25, 22, Vec.create(-7.75, -15)),
+            RectangleHitbox.fromRect(25, 27, Vec.create(-7.75, -17.5)),
+
+            RectangleHitbox.fromRect(5, 5, Vec.create(14.6, 4.5)),
+            RectangleHitbox.fromRect(5, 5, Vec.create(11, -63)),
+            RectangleHitbox.fromRect(29.8, 7.5, Vec.create(45.1, -82.75))
         ]
     },
     {
@@ -7495,6 +7549,12 @@ export const Buildings = new ObjectDefinitions<BuildingDefinition>([
             { idString: "chair", position: Vec.create(41.52, -41.77), rotation: 0 },
             { idString: "chair", position: Vec.create(41.52, -53.97), rotation: 2 },
             { idString: "potted_plant", position: Vec.create(26.66, -41.09), rotation: 0 }
+        ],
+        blockingGroups: [
+            RectangleHitbox.fromRect(4, 4, Vec.create(-8.41, -21.93)),
+            RectangleHitbox.fromRect(4, 4, Vec.create(-2.67, -4.07)),
+            RectangleHitbox.fromRect(4, 4, Vec.create(-14.9, 15.4)),
+            RectangleHitbox.fromRect(4, 4, Vec.create(9.45, 15.38))
         ]
     },
     {
@@ -7620,6 +7680,14 @@ export const Buildings = new ObjectDefinitions<BuildingDefinition>([
             { idString: "ammo_crate", position: Vec.create(-11.38, -42.41), rotation: 0 },
             { idString: "bookshelf", position: Vec.create(13.5, -39.3), rotation: 0 },
             { idString: "gun_mount_m590m", position: Vec.create(-20.59, -57.46), rotation: 0, lootSpawnOffset: Vec.create(0, 4) }
+        ],
+        blockingGroups: [
+            RectangleHitbox.fromRect(4, 4, Vec.create(9.5, -4.19)),
+            RectangleHitbox.fromRect(4, 4, Vec.create(-10.11, 10.95)),
+            RectangleHitbox.fromRect(4, 4, Vec.create(5.09, 10.96)),
+            RectangleHitbox.fromRect(4, 4, Vec.create(5.09, 24.79)),
+            RectangleHitbox.fromRect(4, 4, Vec.create(-10.11, 24.8)),
+            RectangleHitbox.fromRect(4, 4, Vec.create(-3.59, -4.2))
         ]
     },
     {
@@ -7791,6 +7859,9 @@ export const Buildings = new ObjectDefinitions<BuildingDefinition>([
         subBuildings: [
             { idString: "hay_shed_4", position: Vec.create(40.03, 146.55), orientation: 1 },
             { idString: "plumpkin_bunker_main", position: Vec.create(0, 0), layer: -2 }
+        ],
+        blockingGroups: [
+            RectangleHitbox.fromRect(5, 5, Vec.create(16.08, 93.57))
         ]
     },
     {
@@ -7832,7 +7903,7 @@ export const Buildings = new ObjectDefinitions<BuildingDefinition>([
             RectangleHitbox.fromRect(17.01, 1.99, Vec.create(-144.6, -59.49)),
             RectangleHitbox.fromRect(1.96, 19.04, Vec.create(-38.12, -47.89)),
             RectangleHitbox.fromRect(5.66, 19.78, Vec.create(10.43, 35.72)),
-            //   RectangleHitbox.fromRect(51.43, 1.67, Vec.create(-13.39, -56.93)),
+            // RectangleHitbox.fromRect(51.43, 1.67, Vec.create(-13.39, -56.93)),
             RectangleHitbox.fromRect(87.54, 2, Vec.create(97.13, -96.08)),
             RectangleHitbox.fromRect(24.64, 2, Vec.create(0.9, 25.83)),
             RectangleHitbox.fromRect(1.98, 20.08, Vec.create(52.67, -66.98)),
@@ -8225,6 +8296,14 @@ export const Buildings = new ObjectDefinitions<BuildingDefinition>([
             { idString: "plumpkin_bunker_second_puzzle", position: Vec.create(0, 0) },
             { idString: "plumpkin_bunker_third_puzzle", position: Vec.create(0, 0) },
             { idString: "plumpkin_bunker_vault", position: Vec.create(0, 0) }
+        ],
+        blockingGroups: [
+            RectangleHitbox.fromRect(5, 5, Vec.create(-124.02, 49.94)),
+            RectangleHitbox.fromRect(5, 5, Vec.create(-10.78, 44.56)),
+            RectangleHitbox.fromRect(5, 5, Vec.create(-10.77, 65.55)),
+            RectangleHitbox.fromRect(5, 5, Vec.create(-31.87, 65.48)),
+            RectangleHitbox.fromRect(5, 5, Vec.create(-31.82, 44.51)),
+            RectangleHitbox.fromRect(5, 5, Vec.create(-73.25, 49.94))
         ]
     },
     {

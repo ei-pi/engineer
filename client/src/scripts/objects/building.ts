@@ -28,6 +28,8 @@ export class Building extends BaseGameObject.derive(ObjectCategory.Building) {
     ceilingHitbox?: Hitbox;
     ceilingTween?: Tween<Container>;
 
+    blockingGroups?: Array<RectangleHitbox | CircleHitbox>;
+
     orientation!: Orientation;
 
     ceilingVisible = false;
@@ -224,6 +226,9 @@ export class Building extends BaseGameObject.derive(ObjectCategory.Building) {
             this.hitbox = definition.hitbox?.transform(this.position, 1, this.orientation);
             this.damageable = !!definition.hitbox;
             this.ceilingHitbox = definition.ceilingHitbox?.transform(this.position, 1, this.orientation);
+
+            const blockingGroups = definition.blockingGroups;
+            this.blockingGroups = blockingGroups?.map(g => g.transform(this.position, 1, this.orientation));
         }
 
         const definition = this.definition;
@@ -358,7 +363,7 @@ export class Building extends BaseGameObject.derive(ObjectCategory.Building) {
 
         if (!GameConsole.getBuiltInCVar("db_show_hitboxes_buildings")) return;
 
-        if (this.hitbox) {
+        if (this.hitbox !== undefined) {
             DebugRenderer.addHitbox(
                 this.hitbox,
                 HITBOX_COLORS.obstacle,
@@ -372,7 +377,7 @@ export class Building extends BaseGameObject.derive(ObjectCategory.Building) {
             alpha
         );
 
-        if (definition.bulletMask) {
+        if (definition.bulletMask !== undefined) {
             DebugRenderer.addHitbox(
                 definition.bulletMask.transform(this.position, 1, this.orientation),
                 HITBOX_COLORS.bulletMask,
@@ -380,12 +385,22 @@ export class Building extends BaseGameObject.derive(ObjectCategory.Building) {
             );
         }
 
-        if (definition.bridgeHitbox) {
+        if (definition.bridgeHitbox !== undefined) {
             DebugRenderer.addHitbox(
                 definition.bridgeHitbox.transform(this.position, 1, this.orientation),
                 HITBOX_COLORS.landHitbox,
                 alpha
             );
+        }
+
+        if (definition.blockingGroups !== undefined) {
+            for (const group of definition.blockingGroups) {
+                DebugRenderer.addHitbox(
+                    group.transform(this.position, 1, this.orientation),
+                    HITBOX_COLORS.obstacleNoCollision,
+                    alpha
+                );
+            }
         }
 
         for (const { collider, layer } of definition.visibilityOverrides ?? []) {
@@ -505,8 +520,13 @@ export class Building extends BaseGameObject.derive(ObjectCategory.Building) {
         this.ceilingTween?.kill();
         this.sound?.stop();
 
+        if (this.blockingGroups !== undefined) {
+            this.blockingGroups.length = 0;
+        }
+
         for (const [, image] of this.images) {
             image.sprite.destroy();
         }
+        this.images.clear();
     }
 }

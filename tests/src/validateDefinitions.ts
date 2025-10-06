@@ -2119,6 +2119,23 @@ logger.indent("Validating building definitions", () => {
                 defaultValue: false,
                 baseErrorPath: errorPath
             });
+
+            tester.assertValidOrNPV({
+                obj: building,
+                field: "blockingGroups",
+                defaultValue: [],
+                equalityFunction: a => a.length === 0,
+                validatorIfPresent: (value, errorPath) => {
+                    logger.indent("Validating blocking groups", () => {
+                        tester.runTestOnArray(
+                            value,
+                            (obj, errorPath) => validators.hitbox(errorPath, obj),
+                            errorPath
+                        );
+                    });
+                },
+                baseErrorPath: errorPath
+            });
         });
     }
 });
