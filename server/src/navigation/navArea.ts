@@ -63,7 +63,7 @@ export class NavArea {
      * the value of this attribute is the coordinate of the _top-left_
      * corner of this area's _bottom-right_ node.
      */
-    // TODO review if we really want this to be the top-left of south-est
+    // TODO review if we really want this to be the top-left of south-east
     get seCorner(): Vector { return this._seCorner; }
 
     protected _center: Vector;

@@ -11,7 +11,7 @@ import { Player } from "../../objects/player";
  * identifiable bearings at runtime, we use this symbol as a tag and safety measure,
  * both at runtime and compile time. Basically, for a given interface `Foobar`:
  * 1. Define & export a constant symbol with a name of your choice (preferably related to your interface).
- *   This is the *tag*.
+ * This is the *tag*.
  * 2. If your class *directly implements* `Foobar`, then add this symbol
  * as an a field (as per the interface), and give it any value you want.
  * 3. If you want to test if an object implements `Foobar`, test for this
@@ -329,7 +329,7 @@ export interface KillIntervalTarget {
  * of the fire delay.
  *
  * @param weapon Data about the weapon to be shot
- * @param target Data about the target. For engineer buildings, this is just htkl
+ * @param target Data about the target. For engineer buildings, this is just htk
  */
 
 export function calculateKillInterval(

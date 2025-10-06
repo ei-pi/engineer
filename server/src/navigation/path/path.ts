@@ -335,7 +335,7 @@ export class Path {
 
     /**
      * Return a position on the path at the given distance. If the path isn't
-     * valid, the origin (0, 0) iss returned
+     * valid, the origin (0, 0) is returned
      */
     getPosition(distanceFromStart: number, start?: Segment): Vector {
         if (this._segmentCount <= 0) return Vec.create(0, 0);
@@ -837,11 +837,7 @@ export class Path {
                 next._prev = segment;
             }
 
-            const old: Segment | undefined = this._path[count];
-            if (old !== undefined) {
-                old.destroy();
-            }
-
+            this._path[count]?.destroy();
             this._path[count] = segment;
         }
 

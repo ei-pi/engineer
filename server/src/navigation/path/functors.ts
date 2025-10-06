@@ -15,9 +15,9 @@ export function makePathCost(
 
     return (cur, prev, len) => {
         if (prev === undefined) {
+            // first area, no cost
             return 0;
         }
-        // first area, no cost
 
         let dist = len > 0 ? len : Geometry.distance(cur.center, prev.center);
 
