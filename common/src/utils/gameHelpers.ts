@@ -377,7 +377,7 @@ export function traceLine<
         if (!filter(object as unknown as WithHitbox<Mapping>)) continue;
 
         const rayRes = object.hitbox.intersectsLine(start, end);
-        if (!rayRes) continue;
+        if (rayRes === null) continue;
 
         const dist = Geometry.distanceSquared(start, rayRes.point);
         if (res === null || res.distance > dist) {
@@ -420,17 +420,19 @@ export function doesHitLine<
 ): boolean {
     filter = toTraceFilterFn(filter);
 
-    const objects = grid.intersectsLine(start, end);
+    return grid.testOnLine(
+        start,
+        end,
+        object => {
+            if (
+                object.hitbox === undefined
+                || !equivalentLayers(layer, object.layer, collisionPolicy)
+                || !filter(object as unknown as WithHitbox<Mapping>)
+            ) return false;
 
-    for (const object of objects) {
-        if (object.hitbox === undefined) continue;
-        if (!equivalentLayers(layer, object.layer, collisionPolicy)) continue;
-        if (!filter(object as unknown as WithHitbox<Mapping>)) continue;
-
-        const rayRes = object.hitbox.intersectsLine(start, end);
-        if (rayRes !== null) return true;
-    }
-    return false;
+            return object.hitbox.intersectsLine(start, end) !== null;
+        }
+    );
 }
 
 /**
@@ -493,7 +495,7 @@ export function traceRectOrtho<
         if (!filter(object as unknown as WithHitbox<Mapping>)) continue;
 
         const rayRes = object.hitbox.intersectsLine(start, end);
-        if (!rayRes) continue;
+        if (rayRes === null) continue;
 
         const dist = Geometry.distanceSquared(start, rayRes.point);
         if (res === null || res.distance > dist) {
@@ -560,9 +562,9 @@ export function determineSweepArea(
                     ]);
                 }
             }
+            DEBUG: ASSERT(false);
+            break;
         }
-        // you goddamn moron
-        // eslint-disable-next-line no-fallthrough
         case 0: {
             switch (sgnY) {
                 case 1: {
@@ -575,8 +577,9 @@ export function determineSweepArea(
                     return new RectangleHitbox(Vec.add(min, end), Vec.add(max, start));
                 }
             }
+            DEBUG: ASSERT(false);
+            break;
         }
-        // eslint-disable-next-line no-fallthrough
         case 1: {
             switch (sgnY) {
                 case 1: {
@@ -603,6 +606,8 @@ export function determineSweepArea(
                     ]);
                 }
             }
+            DEBUG: ASSERT(false);
+            break;
         }
     }
 }
@@ -690,16 +695,13 @@ export function doesHitSweptRect<
     filter = toTraceFilterFn(filter);
     const sweepArea = determineSweepArea(start, end, min, max);
 
-    for (const object of grid.intersectsHitbox(sweepArea)) {
-        if (
-            object.hitbox !== undefined
+    return grid.test(
+        sweepArea,
+        object => object.hitbox !== undefined
             && equivalentLayers(layer, object.layer, collisionPolicy)
             && filter(object as unknown as WithHitbox<Mapping>)
             && object.hitbox.collidesWith(sweepArea)
-        ) return true;
-    }
-
-    return false;
+    );
 }
 
 export function getMeleeHitbox(player: CommonObjectMapping[ObjectCategory.Player], definition: MeleeDefinition): CircleHitbox {
