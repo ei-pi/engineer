@@ -123,7 +123,10 @@ export function handleResult<Res>(result: Result<Res, unknown>, fallbackSupplier
 }
 
 // from https://stackoverflow.com/a/50375286
-type UnionToIntersection<U> = (U extends unknown ? (x: U) => void : never) extends ((x: infer I) => void) ? I : never;
+export type UnionToIntersection<U> = (U extends unknown ? (x: U) => void : never) extends ((x: infer I) => void) ? I : never;
+
+export type AreSame<X, Y> = [X] extends [Y] ? [Y] extends [X] ? true : false : false;
+export type IsUnion<X> = AreSame<X, boolean> extends true ? false : [X] extends [UnionToIntersection<X>] ? false : true;
 
 export function mergeDeep<A extends readonly object[]>(target: Record<PrimitiveKey, never>, ...sources: A): UnionToIntersection<A[number]>;
 export function mergeDeep<T extends object>(target: T, ...sources: ReadonlyArray<DeepPartial<T>>): T;

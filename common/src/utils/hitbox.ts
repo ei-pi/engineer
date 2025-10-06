@@ -1,6 +1,6 @@
 import type { Orientation } from "../typings";
 import { Collision, Geometry, Numeric, type CollisionRecord, type CollisionResponse, type IntersectionResponse } from "./math";
-import { cloneDeepSymbol, cloneSymbol, type Cloneable, type DeepCloneable, type Mutable } from "./misc";
+import { cloneDeepSymbol, cloneSymbol, type AreSame, type Cloneable, type DeepCloneable, type IsUnion, type Mutable } from "./misc";
 import { pickRandomInArray, randomFloat, randomPointInsideCircle } from "./random";
 import { Vec, type Vector } from "./vector";
 
@@ -49,10 +49,53 @@ const intersectionFunctions: Array<
     Array<{
         checkFn: (a: Hitbox, b: Hitbox) => boolean
         intersectionFn: (a: Hitbox, b: Hitbox) => CollisionResponse
+        containFn: (a: Hitbox, b: Hitbox, tolerance?: number) => boolean
         reverse: boolean
     }>
 > = [];
 
+type CollisionFn<
+    AInst extends HitboxMapping[HitboxType] = HitboxMapping[HitboxType],
+    BInst extends HitboxMapping[HitboxType] = HitboxMapping[HitboxType]
+> = (a: AInst, b: BInst) => boolean;
+
+type IntersectionFn<
+    AInst extends HitboxMapping[HitboxType] = HitboxMapping[HitboxType],
+    BInst extends HitboxMapping[HitboxType] = HitboxMapping[HitboxType]
+> = (a: AInst, b: BInst) => CollisionResponse;
+
+type ContainsFn<
+    AInst extends HitboxMapping[HitboxType] = HitboxMapping[HitboxType],
+    BInst extends HitboxMapping[HitboxType] = HitboxMapping[HitboxType]
+> = (a: AInst, b: BInst, tolerance?: number) => boolean;
+
+function setIntersectionFn<
+    Type extends HitboxType,
+    Inst extends HitboxMapping[Type] = HitboxMapping[Type]
+>(
+    // sfinae-style blocker
+    // just like sfinae, it leads to horrible error messages lol
+    // try to offset this by making the second parameter not match the other overload's
+    // leads to worse perf but this is setup code so it's fine
+    hitboxType: IsUnion<Type> extends true ? never : Type,
+    checkFn: CollisionFn<Inst, Inst>,
+    intersectionFn: IntersectionFn<Inst, Inst>,
+    containFn: ContainsFn<Inst, Inst>
+): void;
+function setIntersectionFn<
+    A extends HitboxType,
+    B extends HitboxType,
+    AInst extends HitboxMapping[A] = HitboxMapping[A],
+    BInst extends HitboxMapping[B] = HitboxMapping[B]
+>(
+    // another sfinae blocker
+    hitboxTypeA: AreSame<AInst, BInst> extends true ? never : A,
+    hitboxTypeB: B,
+    checkFn: CollisionFn<AInst, BInst>,
+    intersectionFn: IntersectionFn<AInst, BInst>,
+    containFn: ContainsFn<AInst, BInst>,
+    containFnReverse: ContainsFn<BInst, AInst>
+): void;
 function setIntersectionFn<
     A extends HitboxType,
     B extends HitboxType,
@@ -60,48 +103,69 @@ function setIntersectionFn<
     BInst extends HitboxMapping[B] = HitboxMapping[B]
 >(
     hitboxTypeA: A,
-    hitboxTypeB: B,
-    checkFn: (
-        a: AInst,
-        b: BInst,
-    ) => boolean,
-    intersectionFn: (
-        a: AInst,
-        b: BInst,
-    ) => CollisionResponse
+    arg1: B | CollisionFn<AInst, BInst>,
+    arg2: CollisionFn<AInst, BInst> | IntersectionFn<AInst, BInst>,
+    arg3: IntersectionFn<AInst, BInst> | ContainsFn<AInst, BInst>,
+    arg4?: ContainsFn<AInst, BInst>,
+    arg5?: ContainsFn<BInst, AInst>
 ): void {
+    const [
+        typeA,
+        typeB,
+        checkFn,
+        intersectionFn,
+        containFn,
+        containFnReverse
+    ] = typeof arg1 === "number"
+        ? [
+            hitboxTypeA,
+            arg1,
+            arg2 as CollisionFn<AInst, BInst>,
+            arg3 as IntersectionFn<AInst, BInst>,
+            // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+            arg4!,
+            // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+            arg5!
+        ]
+        : [
+            hitboxTypeA,
+            hitboxTypeA,
+            arg1,
+            arg2 as IntersectionFn<AInst, BInst>,
+            arg3 as ContainsFn<AInst, BInst>,
+            arg3 as unknown as ContainsFn<BInst, AInst>
+        ];
+
     const setFunction = (
         typeA: HitboxType,
         typeB: HitboxType,
-        fn: (
-            a: AInst,
-            b: BInst,
-        ) => CollisionResponse,
         reverse: boolean
     ): void => {
         intersectionFunctions[typeA] ??= [];
         intersectionFunctions[typeA][typeB] = {
             checkFn: checkFn as (a: Hitbox, B: Hitbox) => boolean,
-            intersectionFn: fn as (a: Hitbox, B: Hitbox) => CollisionResponse,
+            intersectionFn: intersectionFn as (a: Hitbox, B: Hitbox) => CollisionResponse,
+            containFn: ((reverse ? containFnReverse : undefined) ?? containFn) as (a: Hitbox, b: Hitbox) => boolean,
             reverse
         };
     };
-    setFunction(hitboxTypeA, hitboxTypeB, intersectionFn, false);
+    setFunction(typeA, typeB, false);
 
-    // @ts-expect-error shut up
-    if (hitboxTypeA !== hitboxTypeB) {
-        setFunction(hitboxTypeB, hitboxTypeA, intersectionFn, true);
+    if (typeA !== typeB) {
+        setFunction(typeB, typeA, true);
     }
 }
 
 setIntersectionFn(
-    HitboxType.Circle,
     HitboxType.Circle,
     (a, b) => {
         return Collision.circleCollision(a.position, a.radius, b.position, b.radius);
     },
     (a, b) => {
         return Collision.circleCircleIntersection(a.position, a.radius, b.position, b.radius);
+    },
+    (a, b, t) => {
+        return Collision.circleContainsCircle(a.position, a.radius, b.position, b.radius, t);
     }
 );
 
@@ -113,6 +177,12 @@ setIntersectionFn(
     },
     (a, b) => {
         return Collision.rectCircleIntersection(b.min, b.max, a.position, a.radius);
+    },
+    (a, b, t) => {
+        return Collision.circleContainsRect(a.position, a.radius, b.min, b.max, t);
+    },
+    (a, b, t) => {
+        return Collision.rectContainsCircle(a.min, a.max, b.position, b.radius, t);
     }
 );
 
@@ -130,17 +200,25 @@ setIntersectionFn(
         if (!Collision.rectRectCollision(rect.min, rect.max, b.bounds.min, b.bounds.max)) return null;
 
         return Collision.circlePolygonIntersection(a.position, a.radius, b.center, b.points, b.normals);
+    },
+    (a, b, t) => {
+        return Collision.circleContainsPolygon(a.position, a.radius, b.points, t);
+    },
+    (a, b, t) => {
+        return Collision.polygonContainsCircle(a.points, a.normals, b.position, b.radius, t);
     }
 );
 
 setIntersectionFn(
-    HitboxType.Rect,
     HitboxType.Rect,
     (a, b) => {
         return Collision.rectRectCollision(a.min, a.max, b.min, b.max);
     },
     (a, b) => {
         return Collision.rectRectIntersection(a.min, a.max, b.min, b.max);
+    },
+    (a, b, t) => {
+        return Collision.rectContainsRect(a.min, a.max, b.min, b.max, t);
     }
 );
 
@@ -159,11 +237,16 @@ setIntersectionFn(
         if (!Collision.rectRectCollision(a.min, a.max, b.bounds.min, b.bounds.max)) return null;
 
         return Collision.polygonPolygonIntersection(poly.points, poly.normals, poly.center, b.points, b.points, b.center);
+    },
+    (a, b, t) => {
+        return Collision.rectContainsPolygon(a.min, a.max, b.points, t);
+    },
+    () => {
+        throw new Error(`'${HitboxType[HitboxType.Polygon]} contains ${HitboxType[HitboxType.Rect]}' is not supported`);
     }
 );
 
 setIntersectionFn(
-    HitboxType.Polygon,
     HitboxType.Polygon,
     (a, b) => {
         if (!Collision.rectRectCollision(a.bounds.min, a.bounds.max, b.bounds.min, b.bounds.max)) return false;
@@ -174,6 +257,9 @@ setIntersectionFn(
         if (!Collision.rectRectCollision(a.bounds.min, a.bounds.max, b.bounds.min, b.bounds.max)) return null;
 
         return Collision.polygonPolygonIntersection(a.points, a.normals, a.center, b.points, b.points, b.center);
+    },
+    () => {
+        throw new Error(`'${HitboxType[HitboxType.Polygon]} contains ${HitboxType[HitboxType.Polygon]}' is not supported`);
     }
 );
 
@@ -182,7 +268,7 @@ export type ShapeHitbox = CircleHitbox | RectangleHitbox | PolygonHitbox;
 function collidesWith(hitboxA: ShapeHitbox, hitboxB: ShapeHitbox): boolean {
     const collisionFn = intersectionFunctions[hitboxA.type][hitboxB.type];
     if (!collisionFn) {
-        throw new Error(`${HitboxType[hitboxA.type]} doesn't support intersection with ${HitboxType[hitboxB.type]}`);
+        throw new Error(`${HitboxType[hitboxA.type]} doesn't support collision detection with ${HitboxType[hitboxB.type]}`);
     }
     return collisionFn.reverse
         ? collisionFn.checkFn(hitboxB, hitboxA)
@@ -199,9 +285,17 @@ function getIntersection(hitboxA: ShapeHitbox, hitboxB: ShapeHitbox): CollisionR
         ? collisionFn.intersectionFn(hitboxB, hitboxA)
         : collisionFn.intersectionFn(hitboxA, hitboxB);
     if (response !== null && collisionFn.reverse) {
-        response.dir = Vec.invert(response.dir);
+        Vec.scaleInPlace(response.dir, -1);
     }
     return response;
+}
+
+function contains(hitboxA: ShapeHitbox, hitboxB: ShapeHitbox, tolerance = 0): boolean {
+    const collisionFn = intersectionFunctions[hitboxA.type][hitboxB.type];
+    if (!collisionFn) {
+        throw new Error(`${HitboxType[hitboxA.type]} doesn't support containment check with ${HitboxType[hitboxB.type]}`);
+    }
+    return collisionFn.containFn(hitboxA, hitboxB, tolerance);
 }
 
 export abstract class BaseHitbox<T extends HitboxType = HitboxType> implements DeepCloneable<HitboxMapping[T]>, Cloneable<HitboxMapping[T]> {
@@ -240,6 +334,24 @@ export abstract class BaseHitbox<T extends HitboxType = HitboxType> implements D
         }
 
         return collidesWith(this, that);
+    }
+
+    /**
+     * Returns whether this {@link Hitbox} contains another.
+     * @param that The other {@link Hitbox}
+     * @param tolerance Allowed tolerance. Defaults to 0
+     * @returns `true` if both {@link Hitbox}es collide
+     */
+    contains(this: Hitbox, that: Hitbox, tolerance = 0): boolean {
+        if (this.type === HitboxType.Group) {
+            this.throwUnknownSubclassError(that);
+        }
+
+        if (that.type === HitboxType.Group) {
+            return that.hitboxes.every(h => this.contains(h));
+        }
+
+        return contains(this, that, tolerance);
     }
 
     abstract toJSON(): HitboxJSONMapping[T];

@@ -1354,7 +1354,68 @@ export const Collision = Object.freeze({
         }
 
         return inside;
+    },
+
+    // naming convention: does "A" contain "B"
+
+    circleContainsCircle(centerA: Vector, radiusA: number, centerB: Vector, radiusB: number, tolerance = 0): boolean {
+        return centerA.x - radiusA <= centerB.x - radiusB + tolerance
+            && centerA.x + radiusA >= centerB.x + radiusB - tolerance
+            && centerA.y - radiusA <= centerB.y - radiusB + tolerance
+            && centerA.y + radiusA >= centerB.y + radiusB - tolerance;
+    },
+    circleContainsRect(centerA: Vector, radiusA: number, minB: Vector, maxB: Vector, tolerance = 0): boolean {
+        return centerA.x - radiusA <= minB.x + tolerance
+            && centerA.x + radiusA >= maxB.x - tolerance
+            && centerA.y - radiusA <= minB.y + tolerance
+            && centerA.y + radiusA >= maxB.y - tolerance;
+    },
+    rectContainsCircle(minA: Vector, maxA: Vector, centerB: Vector, radiusB: number, tolerance = 0): boolean {
+        return minA.x <= centerB.x - radiusB + tolerance
+            && maxA.x >= centerB.x + radiusB - tolerance
+            && minA.y <= centerB.y - radiusB + tolerance
+            && maxA.y >= centerB.y + radiusB - tolerance;
+    },
+    rectContainsRect(minA: Vector, maxA: Vector, minB: Vector, maxB: Vector, tolerance = 0): boolean {
+        return minA.x <= minB.x + tolerance && maxB.x - tolerance <= maxA.x
+            && minA.y <= minB.y + tolerance && maxB.y - tolerance <= maxA.y;
+    },
+    circleContainsPolygon(centerA: Vector, radiusA: number, pointsB: readonly Vector[], tolerance = 0): boolean {
+        const r2 = (radiusA + tolerance) ** 2;
+        return pointsB.every(p => Geometry.distanceSquared(p, centerA) <= r2);
+    },
+    polygonContainsCircle(
+        pointsA: readonly Vector[],
+        normalsA: readonly Vector[] = Geometry.polygonNormals(pointsA),
+        centerB: Vector,
+        radiusB: number,
+        tolerance = 0
+    ): boolean {
+        const r2 = (radiusB + tolerance) ** 2;
+        const length = pointsA.length;
+        for (let i = 0; i < length; ++i) {
+            const vertex = pointsA[i];
+            const normal = normalsA[i];
+
+            // the vector going from the circle's center to the vertex, project it onto the normal
+            // that's the vector connecting the circle to the closest point on the edge
+            // if that vector's length is less than the radius, then the circle intersects the segment, and thus, the polygon
+            // knowing that the normal is a unit vector, we can optimize the "length of vector projection" down to a dot product
+            if (Vec.dotProduct(Vec.sub(vertex, centerB), normal) < r2) {
+                return false;
+            }
+        }
+
+        return true;
+    },
+    rectContainsPolygon(minA: Vector, maxA: Vector, pointsB: readonly Vector[], tolerance = 0): boolean {
+        return pointsB.every(
+            pnt => minA.x <= pnt.x + tolerance && pnt.x - tolerance <= maxA.x
+                && minA.y <= pnt.y + tolerance && pnt.y - tolerance <= maxA.y
+        );
     }
+
+    // missing: poly -> rect, poly -> poly
 });
 
 export interface CollisionRecord {
