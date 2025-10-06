@@ -874,7 +874,7 @@ export class Path {
             return;
         }
 
-        // this.optimize(bot);
+        this.optimize(bot);
         this.postProcess();
         this.onPathChanged(bot, PathResultType.CompletePath);
     }
