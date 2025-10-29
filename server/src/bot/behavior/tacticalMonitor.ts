@@ -69,7 +69,7 @@ export class TacticalMonitor extends Action<PlayerBot> {
         }
     }
 
-    override onSuspend(interruptingAction?: Action<PlayerBot>): ActionResult<PlayerBot> {
+    override onSuspend(): ActionResult<PlayerBot> {
         this.actor.downtime.invalidateIfTerminated("interrupted");
         return this.Continue();
     }
@@ -78,7 +78,6 @@ export class TacticalMonitor extends Action<PlayerBot> {
         const me = this.actor;
         const intent = me.getIntentionInterface();
 
-        const ent = me;
         const currentThreat = me.getVisionInterface().getPrimaryThreat();
 
         const { defend: shouldDefend, retreat: shouldRetreat } = intent.shouldBeDefensive(me);
@@ -91,8 +90,8 @@ export class TacticalMonitor extends Action<PlayerBot> {
                 "Retreating…"
             );
         } else if (
-            ent.inventory.getWeapon(0)?.ammoEmpty() !== false
-            && ent.inventory.getWeapon(1)?.ammoEmpty() !== false
+            me.inventory.getWeapon(0)?.ammoEmpty() !== false
+            && me.inventory.getWeapon(1)?.ammoEmpty() !== false
             && shouldRetreat !== QueryResult.No
         ) {
             return this.SuspendFor(

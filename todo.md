@@ -290,8 +290,8 @@
   [x] Bleed & afterburn kills (AGAIN)
   [x] Unify gamemode export
   [ ] Misc. balancing stuffs
-    [ ] Dispenser rock
-    [ ] Dispenser healing w/ armor
+    [x] Dispenser rock
+    [x] Dispenser healing w/ armor
     [x] Destroying buildings gives metal based on level
     [x] Smokes & fire
     [x] Damage resistance against certain weapons
@@ -308,18 +308,18 @@
       [x] Rectangles
       [x] Hide yourself in such a way that your body is not exposed (not just center mass)
       [x] Check trigger reaction stuff again
-      [ ] Healing makes bots give up opposition because they are slow
-    [ ] Noslow
-    [ ] One shots, kill intervals
+      [x] Healing makes bots give up opposition because they are slow
+    [x] Noslow
+    [x] One shots, kill intervals
     [ ] Avoiding grenades
     [ ] Avoiding explosives
   [ ] Bugs
     [x] When in S&D, bots sometimes get stuck infinitely trying to repath
     [x] Bots shoot themselves through doors
     [ ] Bots spray at metal objects, hitting themselves
-    [ ] Infinite loop
-    [ ] RetreatPath crash (segment count mismatch)
-    [ ] Other path crash (A*)
+    [x] Infinite loop
+    [x] RetreatPath crash (segment count mismatch)
+    [x] Other path crash (A*)
     [ ] Repath hell during S&D
     [x] Reload actions stall, never exiting
     [x] RTC for reloading guns usually doesn't work
@@ -350,10 +350,10 @@
         [x] Firing
         [x] Reloading
         [x] Switch
-      [ ] Flare Gun
+      [x] Flare Gun
         [x] Firing
-        [ ] Reloading
-        [ ] Switch
+        [x] Reloading
+        [x] Switch
       [ ] Grenade Launcher
         [ ] Firing
         [ ] Reloading

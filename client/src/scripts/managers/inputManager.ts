@@ -230,7 +230,8 @@ class InputManagerClass {
             this.attacking = false;
             this.attackingAlt = false;
 
-            if (type === InputActions.EquipItem
+            if (
+                type === InputActions.EquipItem
                 || type === InputActions.UseItem
                 || type === InputActions.DropWeapon
                 || type === InputActions.DropItem
@@ -243,7 +244,8 @@ class InputManagerClass {
             this.attacking = false;
             this.attackingAlt = false;
 
-            if (type === InputActions.EquipItem
+            if (
+                type === InputActions.EquipItem
                 || type === InputActions.EquipLastItem
                 || type === InputActions.DropWeapon
                 || type === InputActions.DropItem

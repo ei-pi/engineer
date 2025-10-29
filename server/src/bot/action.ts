@@ -426,7 +426,8 @@ export abstract class Action<Actor> extends BotEventPropagator implements Contex
     }
 
     invokeOnResume(behavior: Behavior<Actor>, interruptingAction?: Action<Actor>): ActionResult<Actor> {
-        if (!this.isSuspended // not suspended to start with
+        if (
+            !this.isSuspended // not suspended to start with
             || this._eventResult.isRequestingChange() // not actually being resumed, change pending from prior event
         ) {
             return this.Continue();

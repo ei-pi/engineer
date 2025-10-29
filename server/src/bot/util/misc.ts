@@ -188,7 +188,7 @@ export type BiasFn = (err: number) => [lo: number, hi: number];
  *                 Refer to {@link Bias} for common distributions. If you wish to make your own, then
  *                 _make sure to return the numbers as multipliers_. (e.g. if you want to apply +10%, return `1.1` and not `0.1`)
  *
- *                Ideally, the difference between `lo` and `hi` should be `error`.
+ *                 Ideally, the difference between `lo` and `hi` should be `error`.
  *
  *                 Note that this function only dictates the interval for relative error: the "real" error is then uniformly
  *                 picked from this interval. For example, if your function returns [0.95, 1.2], then the error is picked
