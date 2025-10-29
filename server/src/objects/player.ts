@@ -504,6 +504,7 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
     teleportTo(position: Vector): void {
         this.position = position;
         this.updateObjects = true;
+        this.game.grid.updateObject(this);
         this.setDirty();
     }
 
