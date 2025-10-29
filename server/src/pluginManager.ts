@@ -235,9 +235,18 @@ export const Events = {
     /**
      * Emitted when the player is about to die. Health is guaranteed
      * to be less than or equal to 0, and the `dead` flag will not
-     * have been set.
+     * have been set
+     *
+     * Cancelling this event prevents the player from dying. In such an
+     * event, the 'dead' flag will be set to false, and health will be
+     * reset to be at least `Number.MIN_VALUE` (notably, if it is already
+     * higher than this, it will retain said higher value).
+     *
+     * No other state checks are performed—it is up to the plugin to
+     * ensure that cancellation does not lead to inconsistent/incorrect
+     * state. For example, death from team wipe, death by airdrop, telefrag, etc.
      */
-    player_will_die: makeEvent(),
+    player_will_die: makeEvent(true),
     /**
      * Emitted when the player dies. By the time this event is
      * emitted, all player cleanup will have been finished;

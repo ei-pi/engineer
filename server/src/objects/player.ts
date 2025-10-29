@@ -3201,13 +3201,22 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
     }
 
     // dies of death
-    die(params: Omit<DamageParams, "amount">): void {
-        if (this.health > 0 || this.dead) return;
+    /**
+     * @returns Whether the death was cancelled by a plugin
+     */
+    die(params: Omit<DamageParams, "amount">): boolean {
+        if (this.health > 0 || this.dead) return false;
 
-        this.game.pluginManager.emit("player_will_die", {
-            player: this,
-            params
-        });
+        if (
+            this.game.pluginManager.emit("player_will_die", {
+                player: this,
+                params
+            })
+        ) {
+            this.dead = false;
+            this.health = Numeric.max(this._health, Number.MIN_VALUE);
+            return true;
+        }
 
         const { source, weaponUsed } = params;
 
@@ -3526,6 +3535,8 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
             player: this,
             params
         });
+
+        return false;
     }
 
     teamWipe(): void {
