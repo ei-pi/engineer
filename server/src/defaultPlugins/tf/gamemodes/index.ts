@@ -4,6 +4,7 @@ import { ffa } from "./ffa";
 import { vsBotsDefense } from "./vsBotsDefense";
 import { vsBotsOffense } from "./vsBotsOffense";
 import { full5050 } from "./full5050";
+import { botFfa } from "./botFfa";
 
 export {
     ffa,
@@ -11,5 +12,6 @@ export {
     vsBotsOffense,
     spawn5050,
     full5050,
-    bot1v1
+    bot1v1,
+    botFfa
 };
