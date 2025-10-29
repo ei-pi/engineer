@@ -133,6 +133,15 @@ export class NavArea {
      */
     isClosed(): boolean { return this._marker === NavArea._masterMarker && this._openMarker !== NavArea._masterMarker; }
 
+    static destroyList(list: Deque<NavArea>): void {
+        let current = list.head;
+        while (current !== undefined) {
+            current.prev = undefined;
+            current = current.next;
+        }
+        list.head = list.tail = undefined;
+    }
+
     static popHeadFromList(list: Deque<NavArea>): NavArea {
         const head = list.head;
 
@@ -580,7 +589,8 @@ export class NavArea {
                 res.push(
                     new AdjInfo(
                         con.area,
-                        dir as unknown as NavTraverseType
+                        dir as unknown as NavTraverseType,
+                        con.length
                     )
                 );
 
@@ -1067,7 +1077,8 @@ export class NavArea {
 export class AdjInfo {
     constructor(
         public area: NavArea,
-        public how: NavTraverseType
+        public how: NavTraverseType,
+        public length: number
     ) { }
 
     destroy(): void {

@@ -11,6 +11,7 @@ import { Difficulty, type PlayerBot } from "../bot";
 import { nb_debug_path } from "../debugControl";
 import { CountdownTimer } from "../util/countdownTimer";
 import { BotAttack } from "./botAttack";
+import { LeaveGas } from "./leaveGas";
 
 export class SeekAndDestroy extends Action<PlayerBot> {
     protected _giveUpTimer: CountdownTimer;
@@ -87,6 +88,12 @@ export class SeekAndDestroy extends Action<PlayerBot> {
             this.recomputeSeekPath("path invalid, repath timer elapsed, or stuck for too long");
         }
 
+        if (me.game.gas.isInGas(me.position)) {
+            this._path.invalidate();
+            this._repathTimer.invalidate();
+            return this.SuspendFor(new LeaveGas(me), "Moving to safe zone");
+        }
+
         return this.Continue();
     }
 
@@ -134,9 +141,17 @@ export class SeekAndDestroy extends Action<PlayerBot> {
     }
 
     protected static chooseGoalArea(me: PlayerBot): NavArea | undefined {
+        const game = me.game;
+
         // TODO improve this, this just makes the bot wander
         // that's not _bad_ per se, but maybe we can tell the bot to visit hotspots?
-        return pickRandomInArray(me.game.map.navMesh.navAreas.filter(a => !a.isWater && !a.isBlocked));
+        const areas = game.map.navMesh.navAreas
+            .filter(a => {
+                if (a.isWater || a.isBlocked) return false;
+
+                return !game.gas.isInGas(a.center);
+            });
+        return pickRandomInArray(areas);
     }
 
     override getName(): string { return "SeekAndDestroy"; }

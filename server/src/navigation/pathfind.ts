@@ -6,6 +6,7 @@ import { ASSERT } from "../utils/debug";
 import type { NavTraverseType } from "./direction";
 import { NavDirType } from "./direction";
 import { NavArea } from "./navArea";
+import type { PathCost } from "./path/path";
 
 export const enum RouteType {
     Default,
@@ -76,8 +77,6 @@ export function getSurroundingAreas(
     return res;
 }
 
-export type NavPathCostFn = (curArea: NavArea, prevArea: NavArea | undefined, length: number) => number;
-
 /**
  * Find path from `startArea` to `goalArea` via an A* search, using supplied cost heuristic (`costFunc`).
  *
@@ -96,7 +95,7 @@ export function navAreaBuildPath(
     startArea: NavArea,
     goalArea: NavArea | undefined,
     goalPos: Vector | undefined,
-    costFunc: NavPathCostFn,
+    costFunc: PathCost,
     maxPathLength = 0
 ): { success: boolean, closestArea?: NavArea } {
     let closestArea = startArea;

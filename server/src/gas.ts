@@ -72,7 +72,7 @@ export class Gas {
 
     scaledDamage(position: Vector): number {
         const distIntoGas = Geometry.distance(position, this.currentPosition) - this.currentRadius;
-        return this.dps + Numeric.clamp(distIntoGas - GameConstants.gas.unscaledDamageDist, 0, Infinity) * GameConstants.gas.damageScaleFactor;
+        return this.dps + Numeric.max(distIntoGas - GameConstants.gas.unscaledDamageDist, 0) * GameConstants.gas.damageScaleFactor;
     }
 
     advanceGasStage(): void {
@@ -154,6 +154,20 @@ export class Gas {
 
     isInGas(position: Vector): boolean {
         return Geometry.distanceSquared(position, this.currentPosition) >= this.currentRadius ** 2;
+    }
+
+    /**
+     * negative = "currently in gas"
+     */
+    distanceFromGas(position: Vector): number {
+        return this.currentRadius - Geometry.distance(position, this.currentPosition);
+    }
+
+    /**
+     * negative = "currently in safe zone"
+     */
+    distanceFromSafeZone(position: Vector): number {
+        return Geometry.distance(position, this.currentPosition) - this.newRadius;
     }
 
     getDef(): GasStage {

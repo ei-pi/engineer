@@ -10,10 +10,11 @@ import type { NavDirType } from "../direction";
 import { NavTraverseType } from "../direction";
 import { NavArea } from "../navArea";
 import type { NavMesh } from "../navMesh";
-import { navAreaBuildPath, type NavPathCostFn } from "../pathfind";
+import { navAreaBuildPath } from "../pathfind";
 
 export type PathCost = (area: NavArea, fromArea: NavArea | undefined, length: number) => number;
-export type PathOpenGoalSelector = (currentGoal?: NavArea, newArea?: NavArea) => NavArea | undefined;
+export type PathOpenGoalSelector = (currentGoal: NavArea | undefined, newArea: NavArea) => NavArea | undefined;
+export type OpenGoalFinalizer = (currentGoal: NavArea | undefined) => boolean;
 
 export const enum MoveToFailureReason {
     NoPathExists,
@@ -566,7 +567,7 @@ export class Path {
     computeToPos(
         bot: PlayerBot,
         goal: Vector,
-        costFunc: NavPathCostFn,
+        costFunc: PathCost,
         maxPathLength = 0,
         includeGoalIfPathFails = true,
         requireGoalArea = false
@@ -680,7 +681,7 @@ export class Path {
     computeToEntity(
         bot: PlayerBot,
         subject: GameplayEntity,
-        costFunc: NavPathCostFn,
+        costFunc: PathCost,
         maxPathLength = 0,
         includeGoalIfPathFails = true
     ): boolean {
@@ -702,6 +703,7 @@ export class Path {
         bot: PlayerBot,
         costFunc: PathCost,
         goalSelector: PathOpenGoalSelector,
+        goalFinalizer?: OpenGoalFinalizer,
         maxSearchRadius = 0
     ): boolean {
         const startArea = bot.lastNavArea;
@@ -761,7 +763,7 @@ export class Path {
                     )
                 ) continue;
 
-                const newCost = costFunc(newArea, area, -1);
+                const newCost = costFunc(newArea, area, adj.length);
                 if (newCost < 0) continue;
 
                 if (newArea.isOpen() && newArea.totalCost <= newCost) {
@@ -783,6 +785,11 @@ export class Path {
             }
 
             deleteAndDestroy(adjacents);
+
+            if (goalFinalizer?.(goalArea)) {
+                NavArea.destroyList(list);
+                break;
+            }
         }
 
         if (goalArea !== undefined) {
