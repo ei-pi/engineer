@@ -223,10 +223,7 @@ export class NavArea {
         }
     }
 
-    updateOnList(list: {
-        head?: DoublyLinkedList<NavArea>
-        tail?: DoublyLinkedList<NavArea>
-    }): void {
+    updateOnList(list: Deque<NavArea>): void {
         const self = this._selfNode;
 
         // only makes sense to update if we're already on the list
