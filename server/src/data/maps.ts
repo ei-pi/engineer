@@ -1649,6 +1649,7 @@ const maps = {
                     protected initListeners(): void {
                         this.on("player_did_connect", () => {
                             setTimeout(() => {
+                                if (this.game.over) return;
                                 for (const o of obstacles) {
                                     o.damage({ amount: Infinity });
                                     // ^ we need the obstacle to die so that the nav areas are freed
