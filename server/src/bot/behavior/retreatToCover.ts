@@ -387,7 +387,7 @@ export class RetreatToCover extends Action<PlayerBot> {
 
     private findCoverArea(me: PlayerBot, hideFrom?: Vector, maxRange = 92): NavArea | undefined {
         const search = new SearchForCover(me, hideFrom, maxRange);
-        searchSurroundingAreas(me.lastNavArea, search);
+        searchSurroundingAreas(me.lastNavArea, search, me.id);
 
         const coverAreas = search.candidates;
         if (coverAreas.length === 0) {

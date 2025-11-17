@@ -10,6 +10,7 @@ import { Config } from "../config";
 import type { MapName } from "../data/maps";
 import { Maps } from "../data/maps";
 import type { Game } from "../game";
+import { styleText } from "node:util";
 
 export function modeFromMap(map: MapWithParams): ModeName {
     const mapName = map.split(":")[0];
@@ -112,3 +113,48 @@ export const runOrWait = (game: Game, cb: () => void, delay: number): void => {
     if (delay === 0) cb();
     else game.addTimeout(cb, delay);
 };
+
+export function formatNanoseconds(ns: number): string {
+    if (ns < 1e3) {
+        if (ns === 0) return `${styleText("yellow", ns.toFixed(2))} ns`;
+
+        const ps = 1e3 * ns;
+        if (ps > 100) {
+            return `${styleText("yellow", ns.toFixed(2))} ns`;
+        }
+
+        const fs = 1e3 * ps;
+        if (fs > 100) {
+            return `${styleText("yellow", ps.toFixed(2))} ps`;
+        }
+
+        const as = 1e3 * fs;
+        if (as > 100) {
+            return `${styleText("yellow", fs.toFixed(2))} fs`;
+        }
+
+        if (as > 0.01) {
+            return `${styleText("yellow", as.toFixed(2))} as`;
+        } else {
+            return `${styleText("yellow", as.toExponential(2))} as`;
+        }
+    }
+
+    const µs = ns / 1e3;
+    if (µs < 1e3) return `${styleText("yellow", µs.toFixed(2))} µs`;
+
+    const ms = µs / 1e3;
+    if (ms < 1e3) return `${styleText("yellow", ms.toFixed(2))} ms`;
+
+    const s = ms / 1e3;
+
+    return `${styleText("yellow", s.toFixed(3))} s`;
+}
+
+/**
+ * Length of a string, stripping ANSI styling codes
+ */
+export function noAnsiStringLength(str: string): number {
+    // eslint-disable-next-line no-control-regex
+    return str.replace(/\x1B\[(\d+;?)+m/g, "").length;
+}

@@ -1,4 +1,5 @@
 import { styleText } from "node:util";
+import { formatNanoseconds } from "./misc";
 
 interface Level {
     readonly name: string
@@ -139,18 +140,4 @@ export class TimingHelper {
             }
         })(this._root);
     }
-}
-
-function formatNanoseconds(ns: number): string {
-    if (ns < 1e3) return `${styleText("yellow", `${ns}`)} ns`;
-
-    const µs = ns / 1e3;
-    if (µs < 1e3) return `${styleText("yellow", µs.toFixed(2))} µs`;
-
-    const ms = µs / 1e3;
-    if (ms < 1e3) return `${styleText("yellow", ms.toFixed(2))} ms`;
-
-    const s = ms / 1e3;
-
-    return `${styleText("yellow", s.toFixed(3))} s`;
 }

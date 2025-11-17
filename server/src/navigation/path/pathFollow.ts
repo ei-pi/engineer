@@ -1,4 +1,5 @@
 import type { PlayerBot } from "@bot/bot";
+import { THE_BIG_ONE } from "@bot/botInterface";
 import { CountdownTimer } from "@bot/util/countdownTimer";
 import { Layer, Layers } from "@common/constants";
 import { traceRect } from "@common/utils/gameHelpers";
@@ -97,9 +98,11 @@ export class PathFollower extends Path {
      * Move the actor along the path
      */
     update(bot: PlayerBot): void {
+        THE_BIG_ONE.openSegment(bot.id, "PathFollower#update");
         bot.setCurrentPath(this);
 
         if (!this.isValid() || this._goal === undefined) {
+            THE_BIG_ONE.closeSegment(bot.id, "PathFollower#update");
             return;
         }
 
@@ -109,6 +112,7 @@ export class PathFollower extends Path {
             if (this._hindrance !== undefined) {
                 bot.onPassedHindrance(this._hindrance, this);
             }
+            THE_BIG_ONE.closeSegment(bot.id, "PathFollower#update");
             return;
         }
 
@@ -124,6 +128,7 @@ export class PathFollower extends Path {
                 this.invalidate();
             }
 
+            THE_BIG_ONE.closeSegment(bot.id, "PathFollower#update");
             return;
         }
 
@@ -132,6 +137,7 @@ export class PathFollower extends Path {
         const mover = bot.getLocomotionInterface();
         mover.faceTowards(actualGoal);
         mover.approach(actualGoal);
+        THE_BIG_ONE.closeSegment(bot.id, "PathFollower#update");
     }
 
     override invalidate(): void {

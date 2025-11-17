@@ -13,6 +13,7 @@ import { TFTeam } from "@common/utils/tfTeam";
 import { Vec, type Vector } from "@common/utils/vector";
 import type { TFDriver } from "../../tfDriver";
 import { assignToTeam, botFriendlyWeapons, disableLootDrop, giveGear, giveGunFromPool, giveStandardHealingItems } from "./util";
+import { THE_BIG_ONE } from "@bot/botInterface";
 
 export function full5050(driver: TFDriver): void {
     const game = driver.game;
@@ -57,7 +58,7 @@ export function full5050(driver: TFDriver): void {
         giveStandardHealingItems(p);
 
         setTimeout(() => {
-            const count = 99 as number;
+            const count = 199 as number;
             for (let i = 0; i < count; ++i) {
                 const isRed = i % 2 === 1;
 
@@ -97,5 +98,9 @@ export function full5050(driver: TFDriver): void {
                 );
             }
         }, 2e3);
+
+        driver.on("game_end", () => {
+            console.log(THE_BIG_ONE.toString());
+        });
     });
 }

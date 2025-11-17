@@ -11,6 +11,7 @@ import { random } from "@common/utils/random";
 import { Vec } from "@common/utils/vector";
 import type { TFDriver } from "../../tfDriver";
 import { botFriendlyWeapons, disableLootDrop, giveGear, giveGunFromPool, giveStandardHealingItems } from "./util";
+import { THE_BIG_ONE } from "@bot/botInterface";
 
 export function bot1v1(driver: TFDriver): void {
     const game = driver.game;
@@ -86,5 +87,9 @@ export function bot1v1(driver: TFDriver): void {
                 );
             }
         }, 2e3);
+    });
+
+    driver.on("game_end", () => {
+        console.log(THE_BIG_ONE.toString());
     });
 }

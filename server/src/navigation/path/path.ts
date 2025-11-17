@@ -11,6 +11,7 @@ import { NavTraverseType } from "../direction";
 import { NavArea } from "../navArea";
 import type { NavMesh } from "../navMesh";
 import { navAreaBuildPath } from "../pathfind";
+import { THE_BIG_ONE } from "@bot/botInterface";
 
 export type PathCost = (area: NavArea, fromArea: NavArea | undefined, length: number) => number;
 export type PathOpenGoalSelector = (currentGoal: NavArea | undefined, newArea: NavArea) => NavArea | undefined;
@@ -572,12 +573,14 @@ export class Path {
         includeGoalIfPathFails = true,
         requireGoalArea = false
     ): boolean {
+        THE_BIG_ONE.openSegment(bot.id, "computeToPos");
         this.invalidate();
 
         const start = bot.getPosition();
         const startArea = bot.lastNavArea;
         if (startArea === undefined) {
             this.onPathChanged(bot, PathResultType.NoPath);
+            THE_BIG_ONE.closeSegment(bot.id, "computeToPos");
             return false;
         }
 
@@ -585,19 +588,22 @@ export class Path {
         if (goalArea === undefined && requireGoalArea) {
             // target is inaccessible
             this.onPathChanged(bot, PathResultType.NoPath);
+            THE_BIG_ONE.closeSegment(bot.id, "computeToPos");
             return false;
         }
 
         if (startArea === goalArea) {
             // well that's cool
+            THE_BIG_ONE.closeSegment(bot.id, "computeToPos");
             return this._buildTrivialPathWithAreas(bot, start, goal, startArea, goalArea);
         }
 
-        const res = navAreaBuildPath(startArea, goalArea, goal, costFunc, maxPathLength);
+        const res = navAreaBuildPath(startArea, goalArea, goal, costFunc, maxPathLength, bot.id);
         const { success: pathResult, closestArea } = res;
 
         if (closestArea === undefined) {
             // failed
+            THE_BIG_ONE.closeSegment(bot.id, "computeToPos");
             return false;
         }
 
@@ -617,6 +623,7 @@ export class Path {
 
         if (count === 1) {
             this.buildTrivialPath(bot, goal);
+            THE_BIG_ONE.closeSegment(bot.id, "computeToPos");
             return pathResult;
         }
 
@@ -663,12 +670,14 @@ export class Path {
         if (!this.computePathDetails(bot, start)) {
             this.invalidate();
             this.onPathChanged(bot, PathResultType.NoPath);
+            THE_BIG_ONE.closeSegment(bot.id, "computeToPos");
             return false;
         }
 
         this.optimize(bot);
         this.postProcess();
         this.onPathChanged(bot, pathResult ? PathResultType.CompletePath : PathResultType.PartialPath);
+        THE_BIG_ONE.closeSegment(bot.id, "computeToPos");
         return pathResult;
     }
 
@@ -706,9 +715,11 @@ export class Path {
         goalFinalizer?: OpenGoalFinalizer,
         maxSearchRadius = 0
     ): boolean {
+        THE_BIG_ONE.openSegment(bot.id, "computeWithOpenGoal");
         const startArea = bot.lastNavArea;
 
         if (startArea === undefined) {
+            THE_BIG_ONE.closeSegment(bot.id, "computeWithOpenGoal");
             return false;
         }
 
@@ -725,6 +736,7 @@ export class Path {
 
         const initialCost = costFunc(startArea, undefined, -1);
         if (initialCost < 0) {
+            THE_BIG_ONE.closeSegment(bot.id, "computeWithOpenGoal");
             return false;
         }
 
@@ -794,8 +806,10 @@ export class Path {
 
         if (goalArea !== undefined) {
             this.assemblePrecomputedPath(bot, goalArea.center, goalArea);
+            THE_BIG_ONE.closeSegment(bot.id, "computeWithOpenGoal");
             return true;
         }
+        THE_BIG_ONE.closeSegment(bot.id, "computeWithOpenGoal");
         return false;
     }
 
@@ -808,12 +822,17 @@ export class Path {
         goal: Vector,
         endArea: NavArea | undefined
     ): void {
-        if (endArea === undefined) return;
+        THE_BIG_ONE.openSegment(bot.id, "assemblePrecomputedPath");
+        if (endArea === undefined) {
+            THE_BIG_ONE.closeSegment(bot.id, "assemblePrecomputedPath");
+            return;
+        }
 
         const start = bot.getPosition();
 
         if (endArea.getParent() === undefined) {
             this.buildTrivialPath(bot, goal);
+            THE_BIG_ONE.closeSegment(bot.id, "assemblePrecomputedPath");
             return;
         }
 
@@ -878,12 +897,14 @@ export class Path {
         if (!this.computePathDetails(bot, start)) {
             this.invalidate();
             this.onPathChanged(bot, PathResultType.NoPath);
+            THE_BIG_ONE.closeSegment(bot.id, "assemblePrecomputedPath");
             return;
         }
 
         this.optimize(bot);
         this.postProcess();
         this.onPathChanged(bot, PathResultType.CompletePath);
+        THE_BIG_ONE.closeSegment(bot.id, "assemblePrecomputedPath");
     }
 
     /**

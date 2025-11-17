@@ -29,7 +29,7 @@ import { Player } from "../objects/player";
 import { type TFBuildingForType, TFBuilding } from "../objects/tfBuilding";
 import type { Team } from "../team";
 import { ASSERT } from "../utils/debug";
-import { BotComponent } from "./botInterface";
+import { BotComponent, THE_BIG_ONE } from "./botInterface";
 import type { BotManager } from "./botManager";
 import type { BotSquad } from "./botSquad";
 import type { BotBody } from "./interfaces/botBody";
@@ -591,6 +591,7 @@ export class PlayerBot<
      * Update internal state
      */
     update(): void {
+        THE_BIG_ONE.resume(this.id);
         let inputs = 0;
 
         if (this.beginUpdate()) {
@@ -598,7 +599,9 @@ export class PlayerBot<
 
             for (let comp = this._componentList; comp !== undefined; comp = comp._nextComponent) {
                 if (comp.computeUpdateInterval()) {
+                    THE_BIG_ONE.openSegment(this.id, "BotComponent#update");
                     comp.update();
+                    THE_BIG_ONE.closeSegment(this.id, "BotComponent#update");
                 }
             }
 
@@ -693,8 +696,11 @@ export class PlayerBot<
         );
         this._inputs = 0;
 
+        THE_BIG_ONE.openSegment(this.id, "downtime");
         this.downtime.update();
+        THE_BIG_ONE.closeSegment(this.id, "downtime");
 
+        THE_BIG_ONE.pause(this.id);
         super.update();
     }
 

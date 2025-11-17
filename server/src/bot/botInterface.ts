@@ -1,7 +1,10 @@
 import { Config } from "../config";
 import type { Game } from "../game";
+import { SegmentedNamespacedReentrantProfiler } from "../utils/profiler";
 import type { PlayerBot } from "./bot";
 import { BotEventPropagator, type EventPropagator } from "./interfaces/botEventPropagator";
+
+export const THE_BIG_ONE = new SegmentedNamespacedReentrantProfiler();
 
 /**
  * Some component of a bot's being. The 4 used are:

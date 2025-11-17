@@ -15,6 +15,7 @@ import { Defenses, isContextQuery, QueryResult } from "./contextQuery";
 import { nb_debug_behavior } from "./debugControl";
 import { BotEventPropagator, type EventPropagator, type PlayerDamageEvent, type PlayerDeathEvent } from "./interfaces/botEventPropagator";
 import type { GameplayEntity, KnownEntity } from "./knownEntity";
+import { THE_BIG_ONE } from "./botInterface";
 
 export abstract class Action<Actor> extends BotEventPropagator implements ContextualQuery {
     [isContextQuery] = true;
@@ -381,7 +382,10 @@ export abstract class Action<Actor> extends BotEventPropagator implements Contex
             this.child = this.child.applyResult(behavior, this.child.invokeUpdate(behavior, interval));
         }
 
-        return this.update(interval);
+        THE_BIG_ONE.openSegment((this.actor as PlayerBot).id, `${this.constructor.name} update`);
+        const res = this.update(interval);
+        THE_BIG_ONE.closeSegment((this.actor as PlayerBot).id, `${this.constructor.name} update`);
+        return res;
     }
 
     invokeOnEnd(behavior: Behavior<Actor>, nextAction?: Action<Actor>): void {

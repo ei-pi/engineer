@@ -7,6 +7,7 @@ import type { NavTraverseType } from "./direction";
 import { NavDirType } from "./direction";
 import { NavArea } from "./navArea";
 import type { PathCost } from "./path/path";
+import { THE_BIG_ONE } from "@bot/botInterface";
 
 export const enum RouteType {
     Default,
@@ -96,8 +97,10 @@ export function navAreaBuildPath(
     goalArea: NavArea | undefined,
     goalPos: Vector | undefined,
     costFunc: PathCost,
-    maxPathLength = 0
+    maxPathLength = 0,
+    id = 0
 ): { success: boolean, closestArea?: NavArea } {
+    THE_BIG_ONE.openSegment(id, "navAreaBuildPath");
     let closestArea = startArea;
 
     startArea.setParent(undefined);
@@ -106,10 +109,12 @@ export function navAreaBuildPath(
     // }
 
     if (goalArea === undefined && goalPos === undefined) {
+        THE_BIG_ONE.closeSegment(id, "navAreaBuildPath");
         return { success: false, closestArea };
     }
 
     if (startArea === goalArea) {
+        THE_BIG_ONE.closeSegment(id, "navAreaBuildPath");
         return { success: true, closestArea };
     }
 
@@ -126,6 +131,7 @@ export function navAreaBuildPath(
     const initialCost = costFunc(startArea, undefined, -1);
 
     if (initialCost < 0) {
+        THE_BIG_ONE.closeSegment(id, "navAreaBuildPath");
         return { success: false, closestArea };
     }
 
@@ -148,6 +154,7 @@ export function navAreaBuildPath(
             )
         ) {
             // we're done
+            THE_BIG_ONE.closeSegment(id, "navAreaBuildPath");
             return { success: true, closestArea: area };
         }
 
@@ -273,6 +280,7 @@ export function navAreaBuildPath(
     }
 
     // welp
+    THE_BIG_ONE.closeSegment(id, "navAreaBuildPath");
     return { success: false, closestArea };
 }
 export abstract class SearchSurroundingAreas {
@@ -369,10 +377,13 @@ export function makeSearchFunctor(
 export function searchSurroundingAreas(
     startArea: NavArea | undefined,
     functor: SearchSurroundingAreas,
-    costLimit = -1
+    costLimit = -1,
+    id = 0
 ): void {
+    THE_BIG_ONE.openSegment(id, "searchSurroundingAreas");
     if (startArea === undefined) {
         functor.postSearch();
+        THE_BIG_ONE.closeSegment(id, "searchSurroundingAreas");
         return;
     }
 
@@ -401,4 +412,5 @@ export function searchSurroundingAreas(
     }
 
     functor.postSearch();
+    THE_BIG_ONE.closeSegment(id, "searchSurroundingAreas");
 }

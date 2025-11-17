@@ -440,6 +440,20 @@ export const Geometry = Object.freeze({
     }
 });
 
+export type Percentiles = Array<[percentile: number, value: number]>;
+export type Stats = {
+    mean: number
+    stddev: number
+    percentiles: Percentiles
+};
+
+function toSorted<T>(arr: readonly T[], cmp: (a: T, b: T) => number): T[] {
+    if ("toSorted" in arr) {
+        return (arr.toSorted as (cmp: (a: T, b: T) => number) => T[])(cmp);
+    }
+    return Array.from(arr).sort(cmp);
+}
+
 export const Statistics = Object.freeze({
     average(values: readonly number[]): number {
         return values.reduce((acc, cur) => acc + cur, 0) / values.length;
@@ -453,12 +467,43 @@ export const Statistics = Object.freeze({
     },
     median(values: readonly number[]): number {
         if (values.length % 2) {
-            return Array.from(values).sort((a, b) => a - b)[values.length >> 1];
+            return toSorted(values, (a, b) => a - b)[values.length >> 1];
         }
-        const sorted = Array.from(values).sort((a, b) => a - b); // mfw no toSorted cuz lib < es2023
+        const sorted = toSorted(values, (a, b) => a - b); // mfw no toSorted cuz lib < es2023
 
         const halfLength = values.length / 2;
         return (sorted[halfLength] + sorted[halfLength - 1]) / 2;
+    },
+    fullStats(arr: readonly number[], percentiles = [0, 0.02, 0.25, 0.5, 0.75, 0.98, 1]): Stats {
+        arr = toSorted(arr, (a, b) => a - b);
+
+        const len = arr.length;
+        if (len === 0) {
+            return {
+                mean: 0,
+                stddev: 0,
+                percentiles: percentiles.map(p => [p, 0] as const)
+            };
+        }
+
+        let mean = 0;
+        let stddev = 0;
+
+        for (let i = 0; i < len; ++i) {
+            mean += arr[i];
+        }
+        mean /= len;
+
+        for (let i = 0; i < len; ++i) {
+            stddev += (mean - arr[i]) ** 2;
+        }
+        stddev = Math.sqrt(stddev);
+
+        return {
+            mean,
+            stddev,
+            percentiles: percentiles.map(p => [p, arr[Math.round(p * (len - 1))]] as const)
+        };
     }
 });
 
