@@ -7,11 +7,11 @@ import { DefinitionType } from "@common/utils/objectDefinitions";
 import { random } from "@common/utils/random";
 import { tfBlockBullets } from "@common/utils/traceFilters";
 import type { Vector } from "@common/utils/vector";
-import type { NavArea } from "@nav/navArea";
+import { NavArea } from "@nav/navArea";
 import { makePathCost } from "@nav/path/functors";
 import { PathFollower } from "@nav/path/pathFollow";
 import { RetreatPath } from "@nav/path/retreatPath";
-import { RouteType, searchSurroundingAreas, SearchSurroundingAreas } from "@nav/pathfind";
+import { RouteType, searchSurroundingAreas, SearchSurroundingAreas, type BHeapPriorityQueue } from "@nav/pathfind";
 import { Action } from "../action";
 import { EventResultPriorityType, type ActionResult, type EventDesiredResult } from "../behavior";
 import type { PlayerBot } from "../bot";
@@ -395,7 +395,7 @@ export class RetreatToCover extends Action<PlayerBot> {
         }
 
         // pick among the 10 closest areas to reduce clumping
-        return coverAreas[random(0, Numeric.min(10, coverAreas.length) - 1)][0];
+        return coverAreas[random(0, Numeric.min(10, coverAreas.length) - 1)];
     }
 
     override destroy(): void {
@@ -430,9 +430,7 @@ class SearchForCover extends SearchSurroundingAreas {
     maxRange: number;
     hideFrom?: Vector;
 
-    candidates: Array<readonly [NavArea, number]>;
-    //                          ^^^^^^^  ^^^^^^
-    //                           area     score
+    candidates: BHeapPriorityQueue<NavArea>;
 
     protected _maxCandidates = 10;
     protected _sorted = false;
@@ -547,71 +545,14 @@ class SearchForCover extends SearchSurroundingAreas {
 
         if (reject) return true;
 
-        const candidates = this.candidates;
-        const curLength = candidates.length;
+        area.totalCost = score;
+        area.addToQueue(this.candidates);
 
-        if (curLength < this._maxCandidates) {
-            // initial fill, don't sort for now
-
-            candidates.push([area, score]);
-            this._sorted = false;
-        } else if (curLength === this._maxCandidates) {
-            if (this._sorted) {
-                // the list is already sorted, determine where this new guy should go
-
-                // not empty
-                // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-                const last = candidates.at(-1)!;
-
-                if (score >= last[1]) {
-                    // we are larger than the entire list, so don't add (since we only keep
-                    // the smallest entries)
-                    return true;
-                }
-
-                if (score <= candidates[0][1]) {
-                    // special case: if we're smaller than the first area, insert at the start and pop
-                    candidates.unshift([area, score]);
-                    // @ts-expect-error destructor (kinda)
-                    // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-                    candidates.pop()!.length = 0;
-                } else {
-                    // @ts-expect-error destructor (kinda)
-                    last.length = 0;
-                    // no need to explicitly call pop, copyWithin does it for us
-
-                    // otherwise just traverse to find where to insert
-                    for (let i = 0; i < this._maxCandidates; ++i) {
-                        const cand = candidates[i];
-
-                        if (score <= cand[1]) {
-                            // insert here (and shift everything else)
-                            candidates.copyWithin(i + 1, i);
-                            candidates[i] = [area, score];
-                            break;
-                        }
-                    }
-                }
-            } else {
-                candidates.push([area, score]);
-                // this is the first time we've gone over
-                // we have maxCandidates + 1 elements, so sort & pop
-                candidates.sort(([, a], [, b]) => a - b);
-
-                // @ts-expect-error destructor (kinda)
-                // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-                candidates.pop()!.length = 0;
-                this._sorted = true;
-            }
+        while (this.candidates.length > this._maxCandidates) {
+            NavArea.popTailFromQueue(this.candidates);
         }
 
         return true;
-    }
-
-    override postSearch(): void {
-        if (!this._sorted) {
-            this.candidates.sort(([, a], [, b]) => a - b);
-        }
     }
 
     override shouldSearch(
@@ -627,7 +568,7 @@ class SearchForCover extends SearchSurroundingAreas {
 
         // @ts-expect-error destructor
         this.me = undefined;
-        this.candidates.length = 0;
+        NavArea.destroyQueue(this.candidates);
 
         // @ts-expect-error destructor
         this.candidates = undefined;

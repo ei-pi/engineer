@@ -165,6 +165,15 @@ export class NavArea {
         return head;
     }
 
+    static popTailFromQueue(queue: BHeapPriorityQueue<NavArea>): NavArea {
+        const tail = queue.pop();
+
+        DEBUG: ASSERT(tail !== undefined, "Asked to pop tail of an empty queue");
+        tail._openMarker = NavArea.ABSENT;
+        tail._selfIdx = this.ABSENT;
+        return tail;
+    }
+
     addToQueue(queue: BHeapPriorityQueue<NavArea>): void {
         if (this.isOpen()) return;
 

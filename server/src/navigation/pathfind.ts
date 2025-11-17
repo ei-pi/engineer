@@ -362,7 +362,7 @@ export abstract class SearchSurroundingAreas {
             area.setParent(priorArea);
 
             // compute approximate travel distance from start area of search
-            if (priorArea) {
+            if (priorArea !== undefined) {
                 const distAlong = priorArea.costSoFar + Geometry.distance(area.center, priorArea.center);
                 area.costSoFar = distAlong;
             } else {
