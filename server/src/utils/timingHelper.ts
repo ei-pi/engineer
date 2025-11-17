@@ -72,6 +72,7 @@ export class TimingHelper {
         // ┬│┐─└├
 
         const totalTime = this._total;
+        const fmt = new Intl.NumberFormat("en-UK", { style: "decimal", notation: "compact", compactDisplay: "long" });
 
         console.log(`${this.name}: ${formatNanoseconds(totalTime)}`);
         (function printInternal(base: Level, dashes: boolean[] = []): void {
@@ -84,7 +85,6 @@ export class TimingHelper {
                 const basePrefix = `${isLast ? "└" : "├"}─`;
                 const prefix = `${message.subtasks.length ? "┬" : "─"}─`;
 
-                const fmt = new Intl.NumberFormat("en-UK", { style: "decimal", notation: "compact", compactDisplay: "long" });
                 const count = message.calls > 1 ? `(${styleText("yellow", fmt.format(message.calls))} calls)` : styleText("yellow", "");
 
                 const name = `${prePrefix}${basePrefix}${prefix} ${message.name}:`;
