@@ -16,7 +16,7 @@
   "license": "GPL-3.0",
   "devDependencies": {
     "@jest/globals": "^30.2.0",
-    "@types/node": "^24.10.0",
+    "@types/node": "^24.10.1",
     "@types/svg-parser": "^2.0.6",
     "@types/ws": "^8.18.1",
     "ts-jest": "^29.4.5",
