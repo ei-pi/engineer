@@ -5,9 +5,10 @@ import type { GameplayEntity } from "@bot/knownEntity";
 import { CountdownTimer } from "@bot/util/countdownTimer";
 import { Logger } from "@common/utils/logging";
 import { Collision, Geometry } from "@common/utils/math";
-import { deleteAndDestroy, type DoublyLinkedList } from "@common/utils/misc";
+import { deleteAndDestroy } from "@common/utils/misc";
 import { randomFloat } from "@common/utils/random";
 import { Vec, type Vector } from "@common/utils/vector";
+import type { BHeapPriorityQueue } from "@nav/pathfind";
 import { NavArea } from "../navArea";
 import type { NavMesh } from "../navMesh";
 import { PathFollower } from "./pathFollow";
@@ -140,27 +141,21 @@ class RetreatPathBuilder {
         if (retreatFromArea === undefined) return;
 
         startArea.setParent(undefined);
-        const list: {
-            head?: DoublyLinkedList<NavArea>
-            tail?: DoublyLinkedList<NavArea>
-        } = {
-            head: undefined,
-            tail: undefined
-        };
+        const queue: BHeapPriorityQueue<NavArea> = [];
         NavArea.makeNewMarker();
 
         const initialCost = this.cost(startArea, undefined);
         if (initialCost < 0) return;
 
         startArea.totalCost = initialCost;
-        startArea.addToList(list);
+        startArea.addToQueue(queue);
 
         let farthestArea: NavArea | undefined;
         let farthestRange = 0;
 
         // Dijkstra's algorithm (since we don't know our goal)
-        while (list.tail !== undefined) {
-            const area = NavArea.popHeadFromList(list);
+        while (queue.length > 0) {
+            const area = NavArea.popHeadFromQueue(queue);
 
             area.mark();
 
@@ -194,9 +189,9 @@ class RetreatPathBuilder {
                 newArea.totalCost = newCost;
 
                 if (newArea.isOpen()) {
-                    newArea.updateOnList(list);
+                    newArea.updateOnQueue(queue);
                 } else {
-                    newArea.addToList(list);
+                    newArea.addToQueue(queue);
                 }
 
                 const threatRange = Geometry.distance(newArea.center, threatPos);
@@ -208,6 +203,7 @@ class RetreatPathBuilder {
 
             deleteAndDestroy(adjacents);
         }
+        NavArea.destroyQueue(queue);
 
         return farthestArea;
     }

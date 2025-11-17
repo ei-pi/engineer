@@ -22,6 +22,8 @@ export type Deque<T> = {
     tail?: DoublyLinkedList<T>
 };
 
+export type BHeapPriorityQueue<T> = T[];
+
 export function getSurroundingAreas(
     startArea?: NavArea,
     distance = 135
@@ -30,21 +32,18 @@ export function getSurroundingAreas(
 
     const res: NavArea[] = [];
 
-    const list: Deque<NavArea> = {
-        head: undefined,
-        tail: undefined
-    };
+    const queue: BHeapPriorityQueue<NavArea> = [];
 
     NavArea.makeNewMarker();
 
-    startArea.addToList(list);
+    startArea.addToQueue(queue);
     startArea.totalCost = 0;
     startArea.costSoFar = 0;
     startArea.setParent();
     startArea.mark();
 
-    while (list.tail !== undefined) {
-        const area = NavArea.popHeadFromList(list);
+    while (queue.length > 0) {
+        const area = NavArea.popHeadFromQueue(queue);
 
         if (area.costSoFar > distance) {
             continue;
@@ -69,11 +68,13 @@ export function getSurroundingAreas(
                     // compute approximate distance
                     const distAlong = area.costSoFar + Geometry.distance(adjArea.center, area.center);
                     adjArea.costSoFar = distAlong;
-                    adjArea.addToList(list);
+                    adjArea.addToQueue(queue);
                 }
             }
         }
     }
+
+    NavArea.destroyQueue(queue);
 
     return res;
 }
@@ -122,10 +123,7 @@ export function navAreaBuildPath(
     // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
     const actualGoal = goalPos ?? goalArea!.center;
 
-    const list: Deque<NavArea> = {
-        head: undefined,
-        tail: undefined
-    };
+    const queue: BHeapPriorityQueue<NavArea> = [];
     NavArea.makeNewMarker();
     startArea.totalCost = Geometry.distance(startArea.center, actualGoal);
     const initialCost = costFunc(startArea, undefined, -1);
@@ -137,14 +135,40 @@ export function navAreaBuildPath(
 
     startArea.costSoFar = initialCost;
     startArea.pathLengthSoFar = 0;
-    startArea.addToList(list);
+    startArea.addToQueue(queue);
 
     // keep track of the area we visit that is closest to the goal
     let closestAreaDist = startArea.totalCost;
 
+    /*
+        the valve A* alg is slightly different from what you'd normally see.
+        as with normal A*, we always minimize f(n) = g(n) + h(n), where f(n)
+        is the totalCost, g(n) is the costSoFar, and h(n) is the estimated
+        cost of going from n to the goal
+
+        however, valve's heuristics take 2-3 arguments, so what's up.
+        instead of using the heuristic to approximate the remaining cost
+        (as is usually done), valve uses the heuristic to modify g(n);
+        h(n) is calculated as euclidean distance, and can't be modified
+
+        analyzing the types of functors typically used supports this
+        conclusion; they assign penalties to areas by inflating their
+        distance, increasing their weight
+
+        although potentially not correct (the proof of whether this method
+        fulfills the needs of A* w.r.t. completeness and optimality is not
+        one i'm qualified to undertake; and i haven't seen this variant of A*
+        discussed anywhere), one must remember that in the context of continuously
+        updating pathfinding, sometimes, "good enough" is better than "perfect".
+        for what we wish to do, it's much easier to modify g than it is to
+        modify h, and even if it might violate the guarantees of A*, it nevertheless
+        modifies f = g + h in a similar manner, meaning that we should expect to see
+        acceptably-good results given an acceptably-good heuristic for g
+    */
+
     // A* time
-    while (list.tail !== undefined) {
-        const area = NavArea.popHeadFromList(list);
+    while (queue.length > 0) {
+        const area = NavArea.popHeadFromQueue(queue);
 
         if (
             area === goalArea
@@ -155,6 +179,7 @@ export function navAreaBuildPath(
         ) {
             // we're done
             THE_BIG_ONE.closeSegment(id, "navAreaBuildPath");
+            NavArea.destroyQueue(queue);
             return { success: true, closestArea: area };
         }
 
@@ -262,14 +287,9 @@ export function navAreaBuildPath(
             newArea.totalCost = newCostSoFar + newCostRemaining;
 
             if (newArea.isOpen()) {
-                newArea.updateOnList(list);
+                newArea.updateOnQueue(queue);
             } else {
-                newArea.addToList(list);
-            }
-
-            DEBUG: {
-                ASSERT(list.head?.prev === undefined, "Corruption: List's head has a 'prev' node");
-                ASSERT(list.tail?.next === undefined, "Corruption: List's tail has a 'next' node");
+                newArea.addToQueue(queue);
             }
 
             newArea.setParent(area, how);
@@ -281,17 +301,15 @@ export function navAreaBuildPath(
 
     // welp
     THE_BIG_ONE.closeSegment(id, "navAreaBuildPath");
+    NavArea.destroyQueue(queue);
     return { success: false, closestArea };
 }
+
 export abstract class SearchSurroundingAreas {
-    _searchList: Deque<NavArea> = {
-        head: undefined,
-        tail: undefined
-    };
+    _searchQueue: BHeapPriorityQueue<NavArea> = [];
 
     clearSearchList(): void {
-        this._searchList.head = undefined;
-        this._searchList.tail = undefined;
+        this._searchQueue.length = 0;
     }
 
     /**
@@ -352,13 +370,13 @@ export abstract class SearchSurroundingAreas {
             }
 
             // adding an area to the open list also marks it
-            area.addToList(this._searchList);
+            area.addToQueue(this._searchQueue);
         }
     }
 
     destroy(): void {
         // @ts-expect-error destructor
-        this._searchList = undefined;
+        this._searchQueue = undefined;
     }
 }
 
@@ -392,15 +410,15 @@ export function searchSurroundingAreas(
     NavArea.makeNewMarker();
     functor.clearSearchList();
 
-    const list = functor._searchList;
-    startArea.addToList(list);
+    const queue = functor._searchQueue;
+    startArea.addToQueue(queue);
     startArea.totalCost = 0;
     startArea.costSoFar = 0;
     startArea.setParent();
     startArea.mark();
 
-    while (list.tail !== undefined) {
-        const area = NavArea.popHeadFromList(list);
+    while (queue.length > 0) {
+        const area = NavArea.popHeadFromQueue(queue);
 
         if (area.costSoFar > costLimit) continue;
         if (!functor.evaluateArea(area, area.getParent(), area.costSoFar)) {
@@ -411,6 +429,7 @@ export function searchSurroundingAreas(
         functor.iterateAdjacentAreas(area, area.getParent(), area.costSoFar);
     }
 
+    NavArea.destroyQueue(queue);
     functor.postSearch();
     THE_BIG_ONE.closeSegment(id, "searchSurroundingAreas");
 }

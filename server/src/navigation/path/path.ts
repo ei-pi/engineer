@@ -1,17 +1,17 @@
 import type { PlayerBot } from "@bot/bot";
+import { THE_BIG_ONE } from "@bot/botInterface";
 import { nb_path_segment_influenced_rad } from "@bot/debugControl";
 import type { GameplayEntity } from "@bot/knownEntity";
 import { IntervalTimer } from "@bot/util/intervalTimer";
 import { Collision, Geometry, Numeric } from "@common/utils/math";
-import { deleteAndDestroy, type DoublyLinkedList } from "@common/utils/misc";
+import { deleteAndDestroy } from "@common/utils/misc";
 import { Vec, type Vector } from "@common/utils/vector";
 import { ASSERT } from "../../utils/debug";
 import type { NavDirType } from "../direction";
 import { NavTraverseType } from "../direction";
 import { NavArea } from "../navArea";
 import type { NavMesh } from "../navMesh";
-import { navAreaBuildPath } from "../pathfind";
-import { THE_BIG_ONE } from "@bot/botInterface";
+import { navAreaBuildPath, type BHeapPriorityQueue } from "../pathfind";
 
 export type PathCost = (area: NavArea, fromArea: NavArea | undefined, length: number) => number;
 export type PathOpenGoalSelector = (currentGoal: NavArea | undefined, newArea: NavArea) => NavArea | undefined;
@@ -725,13 +725,7 @@ export class Path {
 
         startArea.setParent(undefined);
 
-        const list: {
-            head?: DoublyLinkedList<NavArea>
-            tail?: DoublyLinkedList<NavArea>
-        } = {
-            head: undefined,
-            tail: undefined
-        };
+        const queue: BHeapPriorityQueue<NavArea> = [];
         NavArea.makeNewMarker();
 
         const initialCost = costFunc(startArea, undefined, -1);
@@ -741,7 +735,7 @@ export class Path {
         }
 
         startArea.totalCost = initialCost;
-        startArea.addToList(list);
+        startArea.addToQueue(queue);
 
         const startPos = bot.position;
         const hasSearchRad = maxSearchRadius > 0;
@@ -750,8 +744,8 @@ export class Path {
         let goalArea: NavArea | undefined;
 
         // Dijkstra's algorithm (since we don't know our goal)
-        while (list.tail !== undefined) {
-            const area = NavArea.popHeadFromList(list);
+        while (queue.length !== 0) {
+            const area = NavArea.popHeadFromQueue(queue);
 
             area.mark();
 
@@ -788,9 +782,9 @@ export class Path {
                 newArea.totalCost = newCost;
 
                 if (newArea.isOpen()) {
-                    newArea.updateOnList(list);
+                    newArea.updateOnQueue(queue);
                 } else {
-                    newArea.addToList(list);
+                    newArea.addToQueue(queue);
                 }
 
                 goalArea = goalSelector(goalArea, newArea);
@@ -799,7 +793,7 @@ export class Path {
             deleteAndDestroy(adjacents);
 
             if (goalFinalizer?.(goalArea)) {
-                NavArea.destroyList(list);
+                NavArea.destroyQueue(queue);
                 break;
             }
         }

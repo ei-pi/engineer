@@ -1,6 +1,6 @@
 import { IntervalTimer } from "@bot/util/intervalTimer";
 import { Geometry, Numeric } from "@common/utils/math";
-import { findAndRemove, type DoublyLinkedList } from "@common/utils/misc";
+import { findAndRemove } from "@common/utils/misc";
 import { randomFloat } from "@common/utils/random";
 import { Vec, type Vector } from "@common/utils/vector";
 import type { Obstacle } from "../objects/obstacle";
@@ -11,7 +11,7 @@ import { NavCornerType, NavDirType, NavTraverseType, oppositeDirection, type Nav
 import { Extent } from "./extent";
 import type { NavMesh } from "./navMesh";
 import type { NavNode } from "./navNode";
-import type { Deque } from "./pathfind";
+import type { BHeapPriorityQueue } from "./pathfind";
 
 /**
  * Used to refer to areas' connections
@@ -133,218 +133,110 @@ export class NavArea {
      */
     isClosed(): boolean { return this._marker === NavArea._masterMarker && this._openMarker !== NavArea._masterMarker; }
 
-    static destroyList(list: Deque<NavArea>): void {
-        let current = list.head;
-        while (current !== undefined) {
-            current.prev = undefined;
-            current = current.next;
+    private static readonly ABSENT = -1;
+    /**
+     * Position in binary heap representation of the priority queue used for A*
+     */
+    protected _selfIdx = NavArea.ABSENT;
+
+    static destroyQueue(queue: BHeapPriorityQueue<NavArea>): void {
+        for (const ele of queue) {
+            ele._selfIdx = NavArea.ABSENT;
         }
-        list.head = list.tail = undefined;
+        queue.length = 0;
     }
 
-    static popHeadFromList(list: Deque<NavArea>): NavArea {
-        const head = list.head;
+    static popHeadFromQueue(queue: BHeapPriorityQueue<NavArea>): NavArea {
+        const head = queue[0];
 
-        const hasHead = head !== undefined;
-        const hasTail = list.tail !== undefined;
-
-        DEBUG: ASSERT(hasHead === hasTail, "Corruption: list head's nullness doesn't match list tail's");
-        DEBUG: ASSERT(hasHead && hasTail, "Asked to pop the head of an empty list");
-
-        if (head.prev !== undefined) {
-            head.prev.next = head.next;
+        DEBUG: ASSERT(head !== undefined, "Asked to pop the head of an empty queue");
+        const length = queue.length;
+        if (length === 1) {
+            queue.length = 0;
+        } else {
+            queue[0] = queue[length - 1];
+            queue[0]._selfIdx = 0;
+            queue.pop();
+            NavArea.downheap(queue, 0);
         }
 
-        if (head.next !== undefined) {
-            head.next.prev = head.prev;
-        }
-
-        head.value._openMarker = -1;
-
-        list.head = head.next;
-        if (list.head === undefined) {
-            list.tail = undefined;
-        }
-
-        head.prev = undefined;
-        head.next = undefined;
-
-        return head.value;
+        head._openMarker = NavArea.ABSENT;
+        head._selfIdx = NavArea.ABSENT;
+        return head;
     }
 
-    protected readonly _selfNode: DoublyLinkedList<NavArea> = { value: this };
-    addToList(list: Deque<NavArea>): void {
+    addToQueue(queue: BHeapPriorityQueue<NavArea>): void {
         if (this.isOpen()) return;
 
+        DEBUG: {
+            if (this._selfIdx !== NavArea.ABSENT) {
+                const onThisQueue = queue[this._selfIdx] === this;
+                ASSERT(false, `Already in a queue (${this._selfIdx}) ${onThisQueue ? "(this one)" : "(not this one)"}`);
+            }
+        }
+
         this._openMarker = NavArea._masterMarker;
-        const self = this._selfNode;
-        self.prev = undefined;
-        self.next = undefined;
+        const idx = queue.length;
+        queue.push(this);
+        this._selfIdx = idx;
+        NavArea.upheap(queue, idx);
+    }
 
-        DEBUG: ASSERT(list.head?.prev === undefined, "Corruption: List's head has a 'prev' node");
-        DEBUG: ASSERT(list.tail?.next === undefined, "Corruption: List's tail has a 'next' node");
+    updateOnQueue(queue: BHeapPriorityQueue<NavArea>): void {
+        DEBUG: ASSERT(queue[this._selfIdx] === this, `Updating a node ${this.id} which is not at its declared position (index ${this._selfIdx} has node ${queue[this._selfIdx].id})`);
 
-        if (list.head === undefined) {
-            list.head = list.tail = self;
+        NavArea.upheap(queue, this._selfIdx);
+    }
+
+    private static upheap(queue: BHeapPriorityQueue<NavArea>, idx: number): void {
+        if (idx === 0) {
             return;
         }
 
-        DEBUG: ASSERT(list.tail !== undefined, "Corruption: List has non-null head, but null tail");
+        let parent = ((idx - 1) / 2) | 0;
 
-        // insert self in ascending cost order
-        let node: DoublyLinkedList<NavArea> | undefined;
+        while (queue[parent].totalCost > queue[idx].totalCost) {
+            [queue[parent], queue[idx]] = [queue[idx], queue[parent]];
+            queue[idx]._selfIdx = idx;
+            queue[parent]._selfIdx = parent;
 
-        for (node = list.head; node !== undefined; node = node.next) {
-            const area = node.value;
-            if (this.totalCost < area.totalCost) {
-                break;
-            }
-        }
-
-        if (node !== undefined) {
-            // not at end of list
-            // add ourselves before 'node'
-            self.prev = node.prev;
-
-            if (node.prev !== undefined) {
-                node.prev.next = self;
-            } else {
-                list.head = self;
+            if (parent === 0) {
+                return;
             }
 
-            self.next = node;
-            node.prev = self;
-        } else {
-            // append to end
-            self.prev = list.tail;
-            self.next = undefined;
-            list.tail.next = self;
-            list.tail = self;
+            idx = parent;
+            parent = ((idx - 1) / 2) | 0;
         }
     }
 
-    updateOnList(list: Deque<NavArea>): void {
-        const self = this._selfNode;
+    private static downheap(queue: BHeapPriorityQueue<NavArea>, idx: number): void {
+        const lhs = 2 * idx + 1;
+        const rhs = 2 * idx + 2;
+        let smallest = idx;
+        const length = queue.length;
 
-        // only makes sense to update if we're already on the list
-        DEBUG: ASSERT(this.isOpen(), `Cannot update a node which isn't open (${this._openMarker} ≠ ${NavArea._masterMarker})`);
+        if (
+            lhs < length
+            && queue[lhs].totalCost < queue[smallest].totalCost
+        ) {
+            smallest = lhs;
+        }
 
-        if (list.head === undefined) {
-            list.head = list.tail = self;
+        if (
+            rhs < length
+            && queue[rhs].totalCost < queue[smallest].totalCost
+        ) {
+            smallest = rhs;
+        }
+
+        if (smallest === idx) {
             return;
         }
 
-        DEBUG: ASSERT(list.tail !== undefined, "Corruption: List has non-null head but null tail");
-
-        // we're alone… already sorted :3
-        if (list.head === list.tail) return;
-
-        // if we're the last node, then we were the largest on the list.
-        // check the guy before us. if he's not larger than us, we're still the
-        // biggest in the list. list is still sorted, and we have nothing to do
-        if (list.tail === self) {
-            // list has at least two elements, self.prev can't be undefined
-            DEBUG: ASSERT(self.prev !== undefined, "List with ≥ 2 elements has a tail with no 'prev'");
-
-            if (self.prev.value.totalCost <= this.totalCost) {
-                return;
-            }
-        }
-
-        let insertSpot: DoublyLinkedList<NavArea> | undefined = list.head;
-        // find the guy who's right above us, and insert ourself
-        // right before him
-
-        while (insertSpot !== undefined && insertSpot.value.totalCost <= this.totalCost) {
-            insertSpot = insertSpot.next;
-        }
-
-        if (insertSpot === undefined) {
-            DEBUG: ASSERT(self !== list.tail, "Incoherence: tail wants to be inserted at end-of-list");
-
-            // we're now the biggest on the list
-            if (self.prev !== undefined) {
-                self.prev.next = self.next;
-            } else {
-                // we were head of list
-                list.head = self.next;
-            }
-
-            if (self.next !== undefined) {
-                self.next.prev = self.prev;
-            }
-
-            self.next = undefined;
-            self.prev = list.tail;
-            list.tail.next = self;
-            list.tail = self;
-            return;
-        }
-
-        /*
-
-        example list (also for me because updating linked list pointers is scary lol)
-
-        initial configuration (number = total cost)
-
-        |---| -> |---| -> |---| -> |---| -> |---| -> |---|
-        | 1 |    | 2 |    | 4 |    | 5 |    | 6 |    | 7 |
-        |---| <- |---| <- |---| <- |---| <- |---| <- |---|
-
-        say we are node 6, and our cost becomes 3
-
-        |---| -> |---| -> |---| -> |---| -> |---| -> |---|
-        | 1 |    | 2 |    | 4 |    | 5 |    | 3 |    | 7 |
-        |---| <- |---| <- |---| <- |---| <- |---| <- |---|
-
-        you can verify that the while loop will cause 'insertSpot'
-        to be node 4
-
-        thus:
-
-        |---| -> |---| -> |---| -> |---| -> |---| -> |---|
-        | 1 |    | 2 |    | 4 |    | 5 |    | 3 |    | 7 |
-        |---| <- |---| <- |---| <- |---| <- |---| <- |---|
-
-                            ^                 ^
-                       insertSpot           self
-
-        following operations will be annotated based on this
-        example
-
-        */
-
-        // update pointers
-        if (self.prev !== undefined) {
-            // make 5 point forwards to 7
-            self.prev.next = self.next;
-        } else {
-            // we were head of list
-            list.head = self.next;
-        }
-
-        if (self.next !== undefined) {
-            // make 7 point backwards to 5
-            self.next.prev = self.prev;
-        } else {
-            list.tail = self.prev;
-        }
-
-        // make 3 point backwards to 2
-        self.prev = insertSpot.prev;
-
-        if (self.prev !== undefined) {
-            // make 2 point forwards to 3
-            self.prev.next = self;
-        } else {
-            list.head = self;
-        }
-
-        // make 4 point backwards to 3
-        insertSpot.prev = self;
-
-        // make 3 point forward to 4
-        self.next = insertSpot;
+        [queue[idx], queue[smallest]] = [queue[smallest], queue[idx]];
+        queue[idx]._selfIdx = idx;
+        queue[smallest]._selfIdx = smallest;
+        NavArea.downheap(queue, smallest);
     }
 
     totalCost = 0;
