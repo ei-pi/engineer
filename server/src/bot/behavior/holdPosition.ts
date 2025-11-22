@@ -266,7 +266,7 @@ export class HoldPosition extends Action<PlayerBot> {
 
             /*
                 for the nerds: consider the line L passing through (x0, y0) and (x1, y1)
-                now draw a line M perpendicular to M at (x0, y0)
+                now draw a line M perpendicular to L at (x0, y0)
                 this segment intersects the circle at two points which are approximations
                 of the points we want. this approximation gets better as the distance between
                 the two increases

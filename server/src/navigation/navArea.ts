@@ -179,8 +179,8 @@ export class NavArea {
 
         DEBUG: {
             if (this._selfIdx !== NavArea.ABSENT) {
-                const onThisQueue = queue[this._selfIdx] === this;
-                ASSERT(false, `Already in a queue (${this._selfIdx}) ${onThisQueue ? "(this one)" : "(not this one)"}`);
+                const onThisQueue = queue.findIndex(a => a === this);
+                ASSERT(false, `${this.id}: Already in a queue (${this._selfIdx}) ${onThisQueue !== -1 ? `(this one, idx ${onThisQueue})` : "(not this one)"}`);
             }
         }
 

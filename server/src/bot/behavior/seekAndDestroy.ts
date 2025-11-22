@@ -146,11 +146,7 @@ export class SeekAndDestroy extends Action<PlayerBot> {
         // TODO improve this, this just makes the bot wander
         // that's not _bad_ per se, but maybe we can tell the bot to visit hotspots?
         const areas = game.map.navMesh.navAreas
-            .filter(a => {
-                if (a.isWater || a.isBlocked) return false;
-
-                return !game.gas.isInGas(a.center);
-            });
+            .filter(a => !a.isWater && !a.isBlocked && !game.gas.isInGas(a.center));
         return pickRandomInArray(areas);
     }
 

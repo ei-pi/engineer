@@ -309,6 +309,7 @@ export abstract class SearchSurroundingAreas {
     _searchQueue: BHeapPriorityQueue<NavArea> = [];
 
     clearSearchList(): void {
+        NavArea.destroyQueue(this._searchQueue);
         this._searchQueue.length = 0;
     }
 
@@ -375,6 +376,8 @@ export abstract class SearchSurroundingAreas {
     }
 
     destroy(): void {
+        NavArea.destroyQueue(this._searchQueue);
+        this._searchQueue.length = 0;
         // @ts-expect-error destructor
         this._searchQueue = undefined;
     }

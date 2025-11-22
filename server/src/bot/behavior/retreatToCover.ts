@@ -395,7 +395,9 @@ export class RetreatToCover extends Action<PlayerBot> {
         }
 
         // pick among the 10 closest areas to reduce clumping
-        return coverAreas[random(0, Numeric.min(10, coverAreas.length) - 1)];
+        const area = coverAreas[random(0, Numeric.min(10, coverAreas.length) - 1)];
+        search.destroy();
+        return area;
     }
 
     override destroy(): void {
