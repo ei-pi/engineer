@@ -102,9 +102,7 @@ export abstract class InventoryItemBase<Type extends WeaponTypes = WeaponTypes> 
         get stats() { return this._stats; }
 
         lastUse = 0;
-
-        protected _lastUseAlt = 0;
-        get lastUseAlt(): number { return this._lastUseAlt; }
+        lastUseAlt = 0;
 
         switchDate = 0;
 
