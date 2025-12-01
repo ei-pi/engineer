@@ -253,7 +253,11 @@ export class SegmentedNamespacedReentrantProfiler {
                 const curr = getOrMake(name);
                 curr.calls += entry.calls;
                 curr.total += entry.total;
-                curr.segments.push(...entry.segments);
+
+                // for extremely large segments, using .push(…) breaks the call stack
+                for (const segment of entry.segments) {
+                    curr.segments.push(segment);
+                }
             }
         }
 
