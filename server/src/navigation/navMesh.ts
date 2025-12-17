@@ -88,7 +88,7 @@ import { NavNode } from "./navNode";
  * If you want to verify that you understand the navmesh and its
  * generation, try to explain why the above is true :3
  */
-const navAreaMaxSize = 5;
+const navAreaMaxSize = 4;
 const printPreNavAreaStats = false;
 const printPostNavAreaStats = true;
 
@@ -123,12 +123,10 @@ export class NavMesh {
         return this._nodes;
     }
 
-    protected _grid: NavArea[][];
+    protected _navGrid: NavArea[][];
     // NavArea[][][]
     //          ^^^^
     //           xy coords condensed into 1 dimension
-
-    private _gridHash: NavArea[];
 
     protected _navAreas: NavArea[];
     get navAreas(): NavArea[] { return this._navAreas; }
@@ -144,7 +142,7 @@ export class NavMesh {
         this._generatedGridCellSize = -1;
         this._nodes = [];
         this._navAreas = [];
-        this._grid = [];
+        this._navGrid = [];
         this._gridCellSize = 30;
 
         this._minX = 0;
@@ -153,8 +151,21 @@ export class NavMesh {
         this._gridSizeY = 0;
 
         this._timingHelper = new TimingHelper("Nav mesh generation");
+    }
 
-        this._gridHash = [];
+    build(force = false): void {
+        if (force) {
+            this.discard();
+        } else if (this._initialized) {
+            Logger.error("NavMesh.build() called when the navmesh is already built");
+        }
+
+        this._initialized = true;
+        this._timingHelper.start();
+        this._generateGrid();
+        this.createNavAreasFromNodes(this.sampleWalkableSpaces());
+        this._timingHelper.stop();
+        this._timingHelper.print();
     }
 
     protected _generateGrid(): void {
@@ -194,21 +205,6 @@ export class NavMesh {
         this._timingHelper.pop();
     }
 
-    build(force = false): void {
-        if (force) {
-            this.discard();
-        } else if (this._initialized) {
-            Logger.error("NavMesh.build() called when the navmesh is already built");
-        }
-
-        this._initialized = true;
-        this._timingHelper.start();
-        this._generateGrid();
-        this.createNavAreasFromNodes(this.sampleWalkableSpaces());
-        this._timingHelper.stop();
-        this._timingHelper.print();
-    }
-
     private sampleWalkableSpaces(): NavNode[] {
         this._timingHelper.push("Sample walkable spaces");
         Logger.log("Sampling walkable spaces…");
@@ -217,9 +213,13 @@ export class NavMesh {
         const flat: NavNode[] = [];
 
         const hitbox = RectangleHitbox.fromRect(cellSize, cellSize);
+        let lastCol: Array<NavNode | undefined>;
+
         for (let x = 0; x < _cols; ++x) {
             hitbox.min.x = x * cellSize;
             hitbox.max.x = (x + 1) * cellSize;
+            const col = this._nodes[x];
+            let lastNode: NavNode | undefined;
 
             for (let y = 0; y < _rows; ++y) {
                 hitbox.min.y = y * cellSize;
@@ -227,7 +227,7 @@ export class NavMesh {
 
                 this._timingHelper.push("Test for obstructions");
 
-                let doAdd = true;
+                let dontAdd = false;
                 let blocked = false;
                 const blockedSet = new Set<Obstacle>();
 
@@ -282,7 +282,7 @@ export class NavMesh {
                                     // as a special case, windows don't generate blocked nodes
                                 )
                             ) {
-                                doAdd = false;
+                                dontAdd = true;
                                 break;
                             } else {
                                 blocked = true;
@@ -294,7 +294,10 @@ export class NavMesh {
 
                 this._timingHelper.pop();
                 this._timingHelper.pop();
-                if (!doAdd) continue;
+                if (dontAdd) {
+                    lastNode = undefined;
+                    continue;
+                }
 
                 this._timingHelper.push("Create node");
 
@@ -317,22 +320,36 @@ export class NavMesh {
 
                 // try to link to upper/left neighbors (lower/right neighbors don't exist yet, but they'll link to us
                 // if they get generated)
-                const left = x === 0 ? undefined : this._nodes[x - 1][y];
-                const up = y === 0 ? undefined : this._nodes[x][y - 1];
 
-                node.to[NavDirType.West] = left;
-                if (left !== undefined) {
-                    left.to[NavDirType.East] = node;
-                }
-                if (up !== undefined) {
-                    up.to[NavDirType.South] = node;
-                }
-                node.to[NavDirType.North] = up;
+                if (x > 0) {
+                    // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+                    DEBUG: ASSERT(lastCol! !== undefined);
 
-                this._nodes[x][y] = node;
+                    const left: NavNode | undefined = lastCol[y];
+                    node.to[NavDirType.West] = left;
+                    if (left !== undefined) {
+                        DEBUG: ASSERT(left.gridPos.x === x - 1);
+                        left.to[NavDirType.East] = node;
+                    }
+                }
+
+                if (y > 0) {
+                    const up = lastNode;
+                    if (up !== undefined) {
+                        DEBUG: ASSERT(up.gridPos.y === y - 1);
+                        up.to[NavDirType.South] = node;
+                    }
+                    node.to[NavDirType.North] = up;
+                }
+
+                col[y] = node;
                 flat.push(node);
                 this._timingHelper.pop();
+
+                lastNode = node;
             }
+
+            lastCol = col;
         }
 
         this._timingHelper.pop();
@@ -683,63 +700,79 @@ export class NavMesh {
 
         let connections = 0;
 
+        const added = new Set<NavArea>();
+
         for (const area of this._navAreas) {
-            const ne = area.nodes[NavCornerType.NorthEast];
-            const nw = area.nodes[NavCornerType.NorthWest];
-            const se = area.nodes[NavCornerType.SouthEast];
-            const sw = area.nodes[NavCornerType.SouthWest];
+            const [nw, , se] = area.nodes;
 
             const leftGridX = nw.gridPos.x;
             const topGridY = nw.gridPos.y;
+            const rightGridX = se.gridPos.x;
+            const bottomGridY = se.gridPos.y;
 
             if (topGridY !== 0) {
-                const neGridX = ne.gridPos.x;
-                for (let x = leftGridX; x <= neGridX; ++x) {
-                    const adj = this._nodes[x][topGridY - 1];
+                added.clear();
+                for (let x = leftGridX; x <= rightGridX; ++x) {
+                    const adjArea = this._nodes[x][topGridY - 1]?.area;
 
-                    if (adj?.area === undefined) continue;
+                    if (
+                        adjArea === undefined
+                        || added.has(adjArea)
+                    ) continue;
 
                     ++connections;
-                    area.connectTo(adj.area, NavDirType.North);
+                    area.connectTo(adjArea, NavDirType.North);
+                    added.add(adjArea);
                 }
             }
 
             if (leftGridX !== 0) {
-                const swGridY = sw.gridPos.y;
-                for (let y = topGridY; y <= swGridY; ++y) {
-                    const adj = this._nodes[leftGridX - 1][y];
+                const col = this._nodes[leftGridX - 1];
+                added.clear();
+                for (let y = topGridY; y <= bottomGridY; ++y) {
+                    const adjArea = col[y]?.area;
 
-                    if (adj?.area === undefined) continue;
+                    if (
+                        adjArea === undefined
+                        || added.has(adjArea)
+                    ) continue;
 
                     ++connections;
-                    area.connectTo(adj.area, NavDirType.West);
+                    area.connectTo(adjArea, NavDirType.West);
+                    added.add(adjArea);
                 }
             }
 
-            const rightGridX = se.gridPos.x;
-            const bottomGridY = se.gridPos.y;
-
             if (bottomGridY !== this._rows - 1) {
-                const neGridX = ne.gridPos.x;
-                for (let x = leftGridX; x <= neGridX; ++x) {
-                    const adj = this._nodes[x][bottomGridY + 1];
+                added.clear();
+                for (let x = leftGridX; x <= rightGridX; ++x) {
+                    const adjArea = this._nodes[x][bottomGridY + 1]?.area;
 
-                    if (adj?.area === undefined) continue;
+                    if (
+                        adjArea === undefined
+                        || added.has(adjArea)
+                    ) continue;
 
                     ++connections;
-                    area.connectTo(adj.area, NavDirType.South);
+                    area.connectTo(adjArea, NavDirType.South);
+                    added.add(adjArea);
                 }
             }
 
             if (rightGridX !== this._cols - 1) {
-                const swGridY = sw.gridPos.y;
-                for (let y = topGridY; y <= swGridY; ++y) {
-                    const adj = this._nodes[rightGridX + 1][y];
+                const col = this._nodes[rightGridX + 1];
+                added.clear();
+                for (let y = topGridY; y <= bottomGridY; ++y) {
+                    const adjArea = col[y]?.area;
 
-                    if (adj?.area === undefined) continue;
+                    if (
+                        adjArea === undefined
+                        || added.has(adjArea)
+                    ) continue;
 
                     ++connections;
-                    area.connectTo(adj.area, NavDirType.East);
+                    area.connectTo(adjArea, NavDirType.East);
+                    added.add(adjArea);
                 }
             }
         }
@@ -748,14 +781,14 @@ export class NavMesh {
         Logger.log(`Created ${connections} connections`);
     }
 
-    private canMergeAreas(a: NavArea, b: NavArea): boolean {
-        return a.isWater === b.isWater
-            && a.isBlocked === b.isBlocked
-            && (
-                a.blockedBy === undefined
+    private cannotMergeAreas(a: NavArea, b: NavArea): boolean {
+        return a.isWater !== b.isWater
+            || a.isBlocked !== b.isBlocked
+            || (
+                a.blockedBy !== undefined
                 // isBlocked implies blockedBy
                 // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-                || identicalSets(a.blockedBy, b.blockedBy!)
+                && !identicalSets(a.blockedBy, b.blockedBy!)
             );
     }
 
@@ -763,16 +796,18 @@ export class NavMesh {
         this._timingHelper.push("Merge nav areas");
         Logger.log("Merging generated nav areas…");
 
-        let mergesDone = 0;
-
-        const toCheck = [...this._navAreas].reverse();
         const navCount = this._navAreas.length;
-
         if (navCount === 0) {
             this._timingHelper.pop();
             Logger.log("No merges to do");
             return;
         }
+
+        let mergesDone = 0;
+
+        const toCheck = [...this._navAreas].reverse();
+        const toPush: NavArea[] = [];
+        const push = new Set<NavArea>();
 
         do {
             // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
@@ -786,14 +821,15 @@ export class NavMesh {
             let selfSw = area.nodes[NavCornerType.SouthWest];
             let selfSe = area.nodes[NavCornerType.SouthEast];
 
-            const toPush: NavArea[] = [];
-            for (const north of area.connect[NavDirType.North]) {
+            const north = area.connect[NavDirType.North];
+            for (let i = 0; i < north.length; ++i) {
                 this._timingHelper.push("Scanning connections");
-                const adjArea = north.area;
+                const adj = north[i];
+                const adjArea = adj.area;
                 if (
                     selfNw !== adjArea.nodes[NavCornerType.SouthWest].to[NavDirType.South]
                     || selfNe !== adjArea.nodes[NavCornerType.SouthEast].to[NavDirType.South]
-                    || !this.canMergeAreas(area, adjArea)
+                    || this.cannotMergeAreas(area, adjArea)
                 ) {
                     this._timingHelper.pop();
                     continue;
@@ -801,6 +837,7 @@ export class NavMesh {
 
                 selfNw = area.nodes[NavCornerType.NorthWest] = adjArea.nodes[NavCornerType.NorthWest];
                 selfNe = area.nodes[NavCornerType.NorthEast] = adjArea.nodes[NavCornerType.NorthEast];
+                --i;
                 ++mergesDone;
 
                 this._timingHelper.pop();
@@ -810,80 +847,24 @@ export class NavMesh {
                 this._timingHelper.pop();
 
                 this._timingHelper.push("Updating merge list");
-                toPush.push(
-                    ...area.connect[NavDirType.East].map(v => v.area),
-                    ...area.connect[NavDirType.West].map(v => v.area)
-                );
-                this._timingHelper.pop();
-            }
-
-            for (const south of area.connect[NavDirType.South]) {
-                this._timingHelper.push("Scanning connections");
-                const adjArea = south.area;
-                if (
-                    selfSw !== adjArea.nodes[NavCornerType.NorthWest].to[NavDirType.North]
-                    || selfSe !== adjArea.nodes[NavCornerType.NorthEast].to[NavDirType.North]
-                    || !this.canMergeAreas(area, adjArea)
-                ) {
-                    this._timingHelper.pop();
-                    continue;
+                for (const { area: adj } of area.connect[NavDirType.East]) {
+                    toPush.push(adj);
                 }
-
-                selfSw = area.nodes[NavCornerType.SouthWest] = adjArea.nodes[NavCornerType.SouthWest];
-                selfSe = area.nodes[NavCornerType.SouthEast] = adjArea.nodes[NavCornerType.SouthEast];
-                ++mergesDone;
-
-                this._timingHelper.pop();
-
-                this._timingHelper.push("Finish merge");
-                area.finishMerge(adjArea, this._timingHelper);
-                this._timingHelper.pop();
-
-                this._timingHelper.push("Updating merge list");
-                toPush.push(
-                    ...area.connect[NavDirType.East].map(v => v.area),
-                    ...area.connect[NavDirType.West].map(v => v.area)
-                );
-                this._timingHelper.pop();
-            }
-
-            for (const west of area.connect[NavDirType.West]) {
-                this._timingHelper.push("Scanning connections");
-                const adjArea = west.area;
-                if (
-                    selfNw !== adjArea.nodes[NavCornerType.NorthEast].to[NavDirType.East]
-                    || selfSw !== adjArea.nodes[NavCornerType.SouthEast].to[NavDirType.East]
-                    || !this.canMergeAreas(area, adjArea)
-                ) {
-                    this._timingHelper.pop();
-                    continue;
+                for (const { area: adj } of area.connect[NavDirType.West]) {
+                    toPush.push(adj);
                 }
-
-                selfNw = area.nodes[NavCornerType.NorthWest] = adjArea.nodes[NavCornerType.NorthWest];
-                selfSw = area.nodes[NavCornerType.SouthWest] = adjArea.nodes[NavCornerType.SouthWest];
-                ++mergesDone;
-
-                this._timingHelper.pop();
-
-                this._timingHelper.push("Finish merge");
-                area.finishMerge(adjArea, this._timingHelper);
-                this._timingHelper.pop();
-
-                this._timingHelper.push("Updating merge list");
-                toPush.push(
-                    ...area.connect[NavDirType.North].map(v => v.area),
-                    ...area.connect[NavDirType.South].map(v => v.area)
-                );
                 this._timingHelper.pop();
             }
 
-            for (const east of area.connect[NavDirType.East]) {
+            const east = area.connect[NavDirType.East];
+            for (let i = 0; i < east.length; ++i) {
                 this._timingHelper.push("Scanning connections");
-                const adjArea = east.area;
+                const adj = east[i];
+                const adjArea = adj.area;
                 if (
                     selfNe !== adjArea.nodes[NavCornerType.NorthWest].to[NavDirType.West]
                     || selfSe !== adjArea.nodes[NavCornerType.SouthWest].to[NavDirType.West]
-                    || !this.canMergeAreas(area, adjArea)
+                    || this.cannotMergeAreas(area, adjArea)
                 ) {
                     this._timingHelper.pop();
                     continue;
@@ -891,6 +872,7 @@ export class NavMesh {
 
                 selfNe = area.nodes[NavCornerType.NorthEast] = adjArea.nodes[NavCornerType.NorthEast];
                 selfSe = area.nodes[NavCornerType.SouthEast] = adjArea.nodes[NavCornerType.SouthEast];
+                --i;
                 ++mergesDone;
 
                 this._timingHelper.pop();
@@ -900,16 +882,97 @@ export class NavMesh {
                 this._timingHelper.pop();
 
                 this._timingHelper.push("Updating merge list");
-                toPush.push(
-                    ...area.connect[NavDirType.North].map(v => v.area),
-                    ...area.connect[NavDirType.South].map(v => v.area)
-                );
+                for (const { area: adj } of area.connect[NavDirType.North]) {
+                    toPush.push(adj);
+                }
+                for (const { area: adj } of area.connect[NavDirType.South]) {
+                    toPush.push(adj);
+                }
+                this._timingHelper.pop();
+            }
+
+            const south = area.connect[NavDirType.South];
+            for (let i = 0; i < south.length; ++i) {
+                this._timingHelper.push("Scanning connections");
+                const adj = south[i];
+                const adjArea = adj.area;
+                if (
+                    selfSw !== adjArea.nodes[NavCornerType.NorthWest].to[NavDirType.North]
+                    || selfSe !== adjArea.nodes[NavCornerType.NorthEast].to[NavDirType.North]
+                    || this.cannotMergeAreas(area, adjArea)
+                ) {
+                    this._timingHelper.pop();
+                    continue;
+                }
+
+                selfSw = area.nodes[NavCornerType.SouthWest] = adjArea.nodes[NavCornerType.SouthWest];
+                selfSe = area.nodes[NavCornerType.SouthEast] = adjArea.nodes[NavCornerType.SouthEast];
+                --i;
+                ++mergesDone;
+
+                this._timingHelper.pop();
+
+                this._timingHelper.push("Finish merge");
+                area.finishMerge(adjArea, this._timingHelper);
+                this._timingHelper.pop();
+
+                this._timingHelper.push("Updating merge list");
+                for (const { area: adj } of area.connect[NavDirType.East]) {
+                    toPush.push(adj);
+                }
+                for (const { area: adj } of area.connect[NavDirType.West]) {
+                    toPush.push(adj);
+                }
+                this._timingHelper.pop();
+            }
+
+            const west = area.connect[NavDirType.West];
+            for (let i = 0; i < west.length; ++i) {
+                this._timingHelper.push("Scanning connections");
+                const adj = west[i];
+                const adjArea = adj.area;
+                if (
+                    selfNw !== adjArea.nodes[NavCornerType.NorthEast].to[NavDirType.East]
+                    || selfSw !== adjArea.nodes[NavCornerType.SouthEast].to[NavDirType.East]
+                    || this.cannotMergeAreas(area, adjArea)
+                ) {
+                    this._timingHelper.pop();
+                    continue;
+                }
+
+                selfNw = area.nodes[NavCornerType.NorthWest] = adjArea.nodes[NavCornerType.NorthWest];
+                selfSw = area.nodes[NavCornerType.SouthWest] = adjArea.nodes[NavCornerType.SouthWest];
+                --i;
+                ++mergesDone;
+
+                this._timingHelper.pop();
+
+                this._timingHelper.push("Finish merge");
+                area.finishMerge(adjArea, this._timingHelper);
+                this._timingHelper.pop();
+
+                this._timingHelper.push("Updating merge list");
+                for (const { area: adj } of area.connect[NavDirType.North]) {
+                    toPush.push(adj);
+                }
+                for (const { area: adj } of area.connect[NavDirType.South]) {
+                    toPush.push(adj);
+                }
                 this._timingHelper.pop();
             }
 
             this._timingHelper.push("Updating check list");
-            const push = new Set(toPush.reverse());
-            toCheck.push(...push);
+            toPush.reverse();
+            for (const target of toPush) {
+                push.add(target);
+            }
+
+            for (const target of push) {
+                toCheck.push(target);
+            }
+
+            push.clear();
+            toPush.length = 0;
             this._timingHelper.pop();
         } while (toCheck.length > 0);
 
@@ -997,10 +1060,10 @@ export class NavMesh {
         const swNode = this._nodes[gridX][gridY + height - 1];
         const seNode = this._nodes[gridX + width - 1][gridY + height - 1];
 
-        if (nwNode === undefined) { Logger.error("buildArea: nwNode is undefined"); this._timingHelper.pop(); return -1; }
-        if (neNode === undefined) { Logger.error("buildArea: neNode is undefined"); this._timingHelper.pop(); return -1; }
-        if (swNode === undefined) { Logger.error("buildArea: swNode is undefined"); this._timingHelper.pop(); return -1; }
-        if (seNode === undefined) { Logger.error("buildArea: seNode is undefined"); this._timingHelper.pop(); return -1; }
+        DEBUG: ASSERT(nwNode !== undefined, "buildArea: nwNode is undefined");
+        DEBUG: ASSERT(neNode !== undefined, "buildArea: neNode is undefined");
+        DEBUG: ASSERT(swNode !== undefined, "buildArea: swNode is undefined");
+        DEBUG: ASSERT(seNode !== undefined, "buildArea: seNode is undefined");
 
         this._timingHelper.push("NavArea constructor");
         const area = new NavArea(this);
@@ -1020,8 +1083,8 @@ export class NavMesh {
             const col = this._nodes[x + gridX];
 
             for (let y = 0; y < height; ++y) {
-                // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-                const node = col[y + gridY]!;
+                const node = col[y + gridY];
+                DEBUG: ASSERT(node !== undefined);
 
                 node.isCovered = true;
                 node.area = area;
@@ -1035,11 +1098,6 @@ export class NavMesh {
     }
 
     private addNavArea(area: NavArea): void {
-        if (this._navAreas.length === 0) {
-            this._allocateGrid(0, 0, 0, 0);
-            return;
-        }
-
         const nw = area.nwCorner;
         const se = area.seCorner;
 
@@ -1050,24 +1108,12 @@ export class NavMesh {
 
         for (let y = loY; y <= hiY; ++y) {
             const offset = y * this._gridSizeX;
-            for (let x = loX; x <= hiX; ++x) {
-                this._grid[x + offset].push(area);
+            const stopX = hiX + offset;
+
+            for (let i = loX + offset; i <= stopX; ++i) {
+                this._navGrid[i].push(area);
             }
         }
-
-        const hashKey = area.id & 0xFF;
-        const existing = this._gridHash[hashKey];
-        if (existing !== undefined) {
-            // add to list in this slot
-            area._prevArea = undefined;
-            area._nextArea = existing;
-            existing._prevArea = area;
-        } else {
-            // create list in this slot
-            area._prevArea = undefined;
-            area._nextArea = undefined;
-        }
-        this._gridHash[hashKey] = area;
     }
 
     removeNavArea(area: NavArea): void {
@@ -1083,7 +1129,7 @@ export class NavMesh {
             const offset = y * this._gridSizeX;
 
             for (let x = loX; x <= hiX; ++x) {
-                findAndRemove(this._grid[x + offset], area);
+                findAndRemove(this._navGrid[x + offset], area);
             }
         }
     }
@@ -1118,28 +1164,22 @@ export class NavMesh {
         const shiftLimit = Math.ceil(radius / this._gridCellSize);
         const radSq = radius * radius;
 
-        const endX = posX + shiftLimit;
-        const startY = posY - shiftLimit;
-        const endY = posY + shiftLimit;
-
         const gridSizeX = this._gridSizeX;
         const gridSizeY = this._gridSizeY;
+
+        const startX = Numeric.max(posX - shiftLimit, 0);
+        const endX = Numeric.min(posX + shiftLimit, gridSizeX);
+        const startY = Numeric.max(posY - shiftLimit, 0);
+        const endY = Numeric.min(posY + shiftLimit, gridSizeY);
 
         const set = new Set<NavArea>();
 
         for (let y = startY; y <= endY; ++y) {
-            if (y < 0 || y >= gridSizeY) {
-                continue;
-            }
-
             const offset = y * gridSizeX;
+            const stopX = endX + offset;
 
-            for (let x = posX - shiftLimit; x <= endX; ++x) {
-                if (x < 0 || x >= gridSizeX) {
-                    continue;
-                }
-
-                for (const area of this._grid[x + offset]) {
+            for (let i = startX + offset; i <= stopX; ++i) {
+                for (const area of this._navGrid[i]) {
                     if (Geometry.distanceSquared(area.center, pos) <= radSq) {
                         set.add(area);
                     }
@@ -1154,12 +1194,7 @@ export class NavMesh {
     getClosestNavArea(position: Vector): NavArea | undefined {
         DEBUG: ASSERT(this._initialized, "Called NavMesh#getClosestNavArea on an uninitialized navmesh");
 
-        const gridX = this.worldToGridX(position.x);
-        const gridY = this.worldToGridY(position.y);
-
-        const areaList = this._grid[gridX + gridY * this._gridSizeX];
-
-        for (const area of areaList) {
+        for (const area of this.areasAtWorldPos(position)) {
             if (area.contains(position)) {
                 return area;
             }
@@ -1174,11 +1209,7 @@ export class NavMesh {
         const gridX = this.worldToGridX(position.x);
         const gridY = this.worldToGridY(position.y);
 
-        return this._grid[gridX + gridY * this._gridSizeX];
-    }
-
-    areasAtGridPos(gridPos: Vector): NavArea[] {
-        return this._grid[gridPos.x + gridPos.y * this._gridSizeX];
+        return this._navGrid[gridX + gridY * this._gridSizeX];
     }
 
     private _allocateGrid(
@@ -1195,21 +1226,24 @@ export class NavMesh {
         this._gridSizeX = (((maxX - minX) / this._gridCellSize) | 0) + 1;
         this._gridSizeY = (((maxY - minY) / this._gridCellSize) | 0) + 1;
 
-        this._grid = Array.from({ length: this._gridSizeX * this._gridSizeY }, () => []);
+        this._navGrid = Array.from({ length: this._gridSizeX * this._gridSizeY }, () => []);
     }
 
     private _destroyGrid(): void {
-        for (const row of this._grid) {
-            for (const area of row) {
-                area.destroy();
-            }
+        for (const row of this._navGrid) {
             row.length = 0;
         }
-        this._grid.length = 0;
+        this._navGrid.length = 0;
     }
 
     discard(): void {
         this._initialized = false;
+
+        for (const area of this._navAreas) {
+            area.destroy();
+        }
+        this._navAreas.length = 0;
+
         for (const row of this._nodes) {
             for (const node of row) {
                 node?.destroy();
@@ -1217,8 +1251,6 @@ export class NavMesh {
             row.length = 0;
         }
         this._nodes.length = 0;
-
-        this._gridHash.length = 0;
 
         this._navAreas.length = 0;
         this._destroyGrid();

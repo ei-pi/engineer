@@ -12,6 +12,7 @@ import { Extent } from "./extent";
 import type { NavMesh } from "./navMesh";
 import type { NavNode } from "./navNode";
 import type { BHeapPriorityQueue } from "./pathfind";
+import { Logger } from "@common/utils/logging";
 
 /**
  * Used to refer to areas' connections
@@ -292,30 +293,20 @@ export class NavArea {
      */
     readonly id: number;
 
-    // TODO is this really needed
-    // for use with navmesh hash
-    _prevArea: NavArea | undefined;
-    _nextArea: NavArea | undefined;
-
     /**
-     * A list of _outgoing_ connections. Each direction is an array of
+     * A list of bidirectional connections. Each direction is an array of
      * {@link NavConnect} objects representing an outgoing connection to
      * another node.
     */
     readonly connect: NavDirMap<NavConnect[]>;
-    /**
-    * A list of _incoming_ connections. Each direction is an array of
-    * {@link NavConnect} objects representing an incoming connection to
-    * another node.
-    */
-    readonly incomingConnect: NavDirMap<NavConnect[]>;
 
     /**
      * Whether this area's destructor has been called. Do not use a destroyed
      * nav area _at all_! Most of its fields will be `undefined` or otherwise
      * gibberish
      */
-    destroyed = false;
+    private _destroyed = false;
+    get destroyed(): boolean { return this._destroyed; }
 
     playerCount = 0;
 
@@ -332,13 +323,10 @@ export class NavArea {
         this._parentHow = NavTraverseType.NumTraverseTypes;
         this.nodes = [undefined, undefined, undefined, undefined] as unknown as NavCornerMap<NavNode>;
         this.connect = [[], [], [], []] as unknown as NavDirMap<NavConnect[]>;
-        this.incomingConnect = [[], [], [], []] as unknown as NavDirMap<NavConnect[]>;
         this._center = Vec.create(0, 0);
         this._nwCorner = Vec.create(0, 0);
         this._seCorner = Vec.create(0, 0);
         this.blockedBy = undefined;
-        this._prevArea = undefined;
-        this._nextArea = undefined;
 
         this._combatTimer = new IntervalTimer(navMesh.map.game);
         this._combatIntensity = 0;
@@ -357,6 +345,18 @@ export class NavArea {
         this._built = true;
         this._nwCorner = nw.position;
         this._seCorner = Vec.addInPlace(Vec.create(this.navMesh.cellSize, this.navMesh.cellSize), se.position);
+
+        DEBUG: {
+            ASSERT(nw.position.x <= ne.position.x, `NW > NE (${nw.position.x} > ${ne.position.x}, with ${nw.toString()} and ${ne.toString()})`);
+            ASSERT(sw.position.x <= se.position.x, `SW > SE (${sw.position.x} > ${se.position.x}, with ${sw.toString()} and ${se.toString()})`);
+            ASSERT(nw.position.y <= sw.position.y, `NW > SW (${nw.position.y} > ${sw.position.y}, with ${nw.toString()} and ${sw.toString()})`);
+            ASSERT(ne.position.y <= se.position.y, `NE > SE (${ne.position.y} > ${se.position.y}, with ${ne.toString()} and ${se.toString()})`);
+
+            ASSERT(nw.position.y === ne.position.y, `NW ≠ NE (${nw.position.y} ≠ ${ne.position.y}, with ${nw.toString()} and ${ne.toString()})`);
+            ASSERT(sw.position.y === se.position.y, `SW ≠ SE (${sw.position.y} ≠ ${se.position.y}, with ${sw.toString()} and ${se.toString()})`);
+            ASSERT(nw.position.x === sw.position.x, `NW ≠ SW (${nw.position.x} ≠ ${sw.position.x}, with ${nw.toString()} and ${sw.toString()})`);
+            ASSERT(ne.position.x === se.position.x, `NE ≠ SE (${ne.position.x} ≠ ${se.position.x}, with ${ne.toString()} and ${se.toString()})`);
+        }
 
         this._center.x = (this._nwCorner.x + this._seCorner.x) / 2;
         this._center.y = (this._nwCorner.y + this._seCorner.y) / 2;
@@ -418,16 +418,14 @@ export class NavArea {
     }
 
     /**
-     * @param writeInto Optional output parameter. If omitted, a new
-     *                  `Vector` is created
+     * @param out Optional output parameter. If omitted, a new
+     *            `Vector` is created
      */
-    getClosestPointOnArea(pos: Vector, writeInto?: Vector): Vector {
-        writeInto ??= Vec.create(0, 0);
+    getClosestPointOnArea(pos: Vector, out = Vec.create(0, 0)): Vector {
+        out.x = Numeric.clamp(pos.x, this._nwCorner.x, this._seCorner.x);
+        out.y = Numeric.clamp(pos.y, this._nwCorner.y, this._seCorner.y);
 
-        writeInto.x = Numeric.clamp(pos.x, this._nwCorner.x, this._seCorner.x);
-        writeInto.y = Numeric.clamp(pos.y, this._nwCorner.y, this._seCorner.y);
-
-        return writeInto;
+        return out;
     }
 
     /**
@@ -440,40 +438,22 @@ export class NavArea {
      * @param dir The direction from this node to the other node
      */
     connectTo(area: NavArea, dir: NavDirType): void {
-        if (this === area) return; // lol why
+        DEBUG: ASSERT(this !== area, `Trying to connect area ${area.id} to itself`);
+        DEBUG: ASSERT(dir !== NavDirType.NumDirections, `Invalid connection direction (for area ${this.id} <-> ${area.id})`);
+        DEBUG: ASSERT(this._built, `Area ${this.id} (us) is not built (for area ${this.id} <-> ${area.id})`);
+        DEBUG: ASSERT(area._built, `Area ${area.id} (them) is not built (for area ${this.id} <-> ${area.id})`);
 
         const connections = this.connect[dir];
-        for (const it of connections) {
-            if (it.area === area) { return; }
+        const opposite = oppositeDirection(dir);
+        if (this.isConnected(area, dir)) {
+            DEBUG: ASSERT(area.isConnected(this, opposite), `One-way connection between areas ${this.id} and ${area.id}`);
+            return;
         }
 
-        if (this.isConnected(area, NavDirType.NumDirections)) {
-            throw new Error("Already connected");
-        }
-        const con = new NavConnect(
-            area,
-            Geometry.distance(area._center, this._center)
-        );
-
+        const dist = Geometry.distance(area._center, this._center);
+        const con = new NavConnect(area, dist);
         connections.push(con);
-        const dirOpposite = oppositeDirection(dir);
-
-        area.addIncomingConnection(this, dirOpposite);
-    }
-
-    /**
-     * The area `source` is connected to us along our `incomingEdgeDir` edge.
-     * Does _not_ create a corresponding outgoing connection.
-     */
-    addIncomingConnection(source: NavArea, incomingEdgeDir: NavDirType): void {
-        const incoming = this.incomingConnect[incomingEdgeDir];
-        if (!incoming.some(c => c.area === source)) {
-            const con = new NavConnect(
-                source,
-                Geometry.distance(source._center, this._center)
-            );
-            incoming.push(con);
-        }
+        area.connect[opposite].push(new NavConnect(this, dist));
     }
 
     collectAdjacentAreas(max = Infinity): AdjInfo[] {
@@ -511,36 +491,44 @@ export class NavArea {
      * @param corner The corner
      * @returns New vector object describing the coordinate
      */
-    getCorner(corner: NavCornerType): Vector {
+    getCorner(corner: NavCornerType, out = Vec.create(0, 0)): Vector {
         DEBUG: ASSERT(corner !== NavCornerType.NumCorners, "getCorner: invalid corner type 'NavCornerType.NumCorners'");
 
         switch (corner) {
             case NavCornerType.NorthWest: {
-                return Vec.clone(this._nwCorner);
+                out.x = this._nwCorner.x;
+                out.y = this._nwCorner.y;
+                break;
             }
             case NavCornerType.NorthEast: {
-                return Vec.create(this._seCorner.x, this._nwCorner.y);
+                out.x = this._seCorner.x;
+                out.y = this._nwCorner.y;
+                break;
             }
             case NavCornerType.SouthEast: {
-                return Vec.clone(this._seCorner);
+                out.x = this._seCorner.x;
+                out.y = this._seCorner.y;
+                break;
             }
             case NavCornerType.SouthWest: {
-                return Vec.create(this._nwCorner.x, this._seCorner.y);
+                out.x = this._nwCorner.x;
+                out.y = this._seCorner.y;
+                break;
             }
         }
+
+        return out;
     }
 
     /**
-     * @param writeInto Optional output parameter. If omitted, a new
-     *                  `Vector` is created
+     * @param out Optional output parameter. If omitted, a new
+     *            `Vector` is created
      */
-    getRandomPoint(writeInto?: Vector): Vector {
-        writeInto ??= Vec.create(0, 0);
+    getRandomPoint(out = Vec.create(0, 0)): Vector {
+        out.x = randomFloat(this._nwCorner.x, this._seCorner.x);
+        out.y = randomFloat(this._nwCorner.y, this._seCorner.y);
 
-        writeInto.x = randomFloat(this._nwCorner.x, this._seCorner.x);
-        writeInto.y = randomFloat(this._nwCorner.y, this._seCorner.y);
-
-        return writeInto;
+        return out;
     }
 
     /**
@@ -622,37 +610,108 @@ export class NavArea {
      * @param adjArea The area to merge with
      */
     protected mergeAdjacentConnections(adjArea: NavArea): void {
-        let dir: NavDirType;
-
         let i = 0;
-        for (dir = 0; dir < NavDirType.NumDirections; ++dir) {
-            const connections: NavConnect[] = adjArea.connect[dir];
+        let foundDir = NavDirType.NumDirections;
 
-            for (i = 0; i < connections.length; ++i) {
+        for (
+            let dir: NavDirType = 0, opp: NavDirType = 2;
+            dir < NavDirType.NumDirections;
+            ++dir, ++opp, opp &= 3
+        ) {
+            const connections: NavConnect[] = adjArea.connect[dir];
+            let count = connections.length;
+
+            for (i = 0; i < count; ++i) {
                 const connect = connections[i];
 
-                if (connect.area !== adjArea && connect.area !== this) {
-                    DEBUG: ASSERT(!connect.area.destroyed, "mergeAdjacentConnections: found destroyed area in outgoing connection");
-                    this.connectTo(connect.area, dir);
+                const area = connect.area;
+                if (area === this) {
+                    connections.splice(i, 1);
+                    --i;
+                    --count;
+                    foundDir = opp;
+                    continue;
+                }
+
+                DEBUG: ASSERT(area !== adjArea, `Area ${area.id} is connected to itself`);
+                DEBUG: ASSERT(!area.destroyed, "mergeAdjacentConnections: found destroyed area in connection");
+
+                area.fastDisconnect(adjArea, opp);
+
+                if (!this.isConnected(area, dir)) {
+                    this.connectTo(area, dir);
                 }
             }
         }
 
-        this.disconnect(adjArea);
+        DEBUG: ASSERT(foundDir !== NavDirType.NumDirections, "Didn't find adjArea in our connections");
 
-        for (dir = 0; dir < NavDirType.NumDirections; ++dir) {
-            const opp = oppositeDirection(dir);
+        const removed = this.fastDisconnect(adjArea, foundDir);
+        DEBUG: ASSERT(removed, `Didn't find adjArea in the given direction (${foundDir})`);
+    }
 
-            for (const con of adjArea.incomingConnect[dir]) {
-                const area: NavArea = con.area;
-                if (area === this) continue;
+    /**
+     * _Unidirectionally_ disconnect `this` from `area` in direction `dir`
+     * @returns Whether a connection to `area` in direction `dir` was removed
+     */
+    protected fastDisconnect(
+        area: NavArea,
+        dir: NavDirType
+    ): boolean {
+        const didRemove = findAndRemove(
+            c => c.area === area,
+            this.connect[dir]
+        )[0] !== -1;
 
-                DEBUG: ASSERT(!area.destroyed, "mergeAdjacentConnections: found destroyed area in incoming connection");
-                area.disconnect(adjArea);
-                area.disconnect(this);
-                area.connectTo(this, opp);
-            }
+        return didRemove;
+    }
+
+    /**
+     * Return true if given area is connected in given direction (`NavDirType.NumDirections`
+     * checks if this area is connected to the given area in *any* direction)
+     */
+    isConnected(area: NavArea, dir: NavDirType): boolean {
+        if (area === this) {
+            return true;
         }
+
+        if (dir === NavDirType.NumDirections) {
+            for (let d: NavDirType = 0; d < NavDirType.NumDirections; ++d) {
+                for (const con of this.connect[d]) {
+                    if (con.area === area) {
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }
+
+        return this.connect[dir].some(c => c.area === area);
+    }
+
+    /**
+     * Remove our connection to the given area
+     * @param area The area to disconnect from
+     */
+    protected disconnect(area: NavArea): boolean {
+        for (let dir: NavDirType = 0; dir < NavDirType.NumDirections; ++dir) {
+            const didntFindHere = findAndRemove(
+                c => c.area === area,
+                this.connect[dir]
+            )[0] === -1;
+
+            if (didntFindHere) {
+                continue;
+            }
+
+            findAndRemove(
+                c => c.area === this,
+                area.connect[oppositeDirection(dir)]
+            );
+
+            return true;
+        }
+        return false;
     }
 
     contains(pos: Vector, tolerance = 1e-6): boolean {
@@ -661,19 +720,18 @@ export class NavArea {
     }
 
     /**
-     * @param writeInto Optional output parameter for `center`. If omitted, a new `Vector` is
-     *                  created
+     * @param out Optional output parameter for `center`. If omitted, a new `Vector` is
+     *            created
      */
     computePortal(
         to: NavArea,
         dir: NavDirType,
-        writeInto?: Vector
+        out = Vec.create(0, 0)
     ): [center: Vector, halfWidth: number] {
-        writeInto ??= Vec.create(0, 0);
         let halfWidth = 0;
 
         if (to === this || dir === NavDirType.NumDirections) {
-            return [writeInto, 0];
+            return [out, 0];
         }
 
         const selfLeft = this._nwCorner.x;
@@ -685,9 +743,9 @@ export class NavArea {
             // north/south
 
             if (dir === NavDirType.North) {
-                writeInto.y = selfTop;
+                out.y = selfTop;
             } else {
-                writeInto.y = selfBottom;
+                out.y = selfBottom;
             }
 
             const otherLeft = to._nwCorner.x;
@@ -718,7 +776,7 @@ export class NavArea {
                 );
             }
 
-            writeInto.x = (left + right) / 2;
+            out.x = (left + right) / 2;
             halfWidth = (right - left) / 2;
         } else {
             // east/west
@@ -728,9 +786,9 @@ export class NavArea {
             const otherBottom = to._seCorner.y;
 
             if (dir === NavDirType.West) {
-                writeInto.x = selfLeft;
+                out.x = selfLeft;
             } else {
-                writeInto.x = selfRight;
+                out.x = selfRight;
             }
 
             let top: number;
@@ -756,11 +814,11 @@ export class NavArea {
                 );
             }
 
-            writeInto.y = (top + bottom) / 2;
+            out.y = (top + bottom) / 2;
             halfWidth = (bottom - top) / 2;
         }
 
-        return [writeInto, halfWidth];
+        return [out, halfWidth];
     }
 
     /**
@@ -773,10 +831,8 @@ export class NavArea {
         to: NavArea,
         dir: NavDirType,
         fromPos: Vector,
-        writeInto?: Vector
+        writeInto = Vec.create(0, 0)
     ): Vector {
-        writeInto ??= Vec.create(0, 0);
-
         const margin = this.navMesh.cellSize;
 
         if (to === this) {
@@ -839,8 +895,9 @@ export class NavArea {
     isEdge(dir: NavDirType): boolean {
         DEBUG: ASSERT(dir !== NavDirType.NumDirections, "isEdge: invalid direction 'NavDirType.NumDirections'");
 
+        const opp = oppositeDirection(dir);
         for (const con of this.connect[dir]) {
-            if (con.area.isConnected(this, oppositeDirection(dir))) {
+            if (con.area.isConnected(this, opp)) {
                 return false;
             }
         }
@@ -848,61 +905,31 @@ export class NavArea {
         return true;
     }
 
-    /**
-     * Return true if given area is connected in given direction (`NavDirType.NumDirections`
-     * checks if this area is connected to the given area in *any* direction)
-     */
-    isConnected(area: NavArea, dir: NavDirType): boolean {
-        if (area === this) {
-            return true;
-        }
-
-        if (dir === NavDirType.NumDirections) {
-            for (let d: NavDirType = 0; d < NavDirType.NumDirections; ++d) {
-                for (const con of this.connect[d]) {
-                    if (con.area === area) {
-                        return true;
-                    }
-                }
-            }
-        } else {
+    clearAllConnections(): void {
+        for (
+            let dir: NavDirType = 0, opp: NavDirType = 2;
+            dir < NavDirType.NumDirections;
+            ++dir, ++opp, opp &= 3
+        ) {
             for (const con of this.connect[dir]) {
-                if (con.area === area) {
-                    return true;
-                }
+                // const usFromThem = this.fastDisconnect(con.area, dir);
+                const themFromUs = con.area.fastDisconnect(this, opp);
+
+                // DEBUG: ASSERT(usFromThem, `We ('${this.id}') failed to disconnect from area '${con.area.id}' in direction ${NavDirType[dir]}`);
+                DEBUG: ASSERT(themFromUs, `They ('${con.area.id}') failed to disconnect from us '${this.id}' in direction ${NavDirType[opp]}`);
+                con.destroy();
             }
-        }
-
-        return false;
-    }
-
-    /**
-     * Remove our connection to the given area (but they can still be connected to us)
-     * @param area The area to disconnect from
-     */
-    protected disconnect(area: NavArea): void {
-        for (let dir: NavDirType = 0; dir < NavDirType.NumDirections; ++dir) {
-            const dirOpposite = oppositeDirection(dir);
-
-            const connect = this.connect[dir];
-            const index = connect.findIndex(c => c.area === area);
-            if (index === -1) continue;
-
-            connect.splice(index, 1);
-
-            if (area.isConnected(this, dirOpposite)) {
-                this.addIncomingConnection(area, dir);
-            } else {
-                findAndRemove(
-                    c => c.area === this,
-                    area.incomingConnect[dirOpposite]
-                );
-            }
+            this.connect[dir].length = 0;
         }
     }
 
     destroy(): void {
-        this.destroyed = true;
+        this._destroyed = true;
+        this._built = false;
+
+        for (const con of this.connect) {
+            con.length = 0;
+        }
 
         if (this.navMesh.initialized) {
             this.navMesh.removeNavArea(this);
@@ -914,61 +941,41 @@ export class NavArea {
         this._seCorner = undefined;
         // @ts-expect-error destructor
         this._center = undefined;
-        // @ts-expect-error destructor
-        this._selfNode = undefined;
 
-        // invalidate other links?
-        // if (this._prevArea !== undefined) this._prevArea._nextArea = undefined;
-        // if (this._nextArea !== undefined) this._nextArea._prevArea = undefined;
+        const nw = this.nodes[NavCornerType.NorthWest];
+        const se = this.nodes[NavCornerType.SouthEast];
 
-        // stich them?
-        // if (this._prevArea !== undefined) this._prevArea._nextArea = this._nextArea;
-        // if (this._nextArea !== undefined) this._nextArea._prevArea = this._prevArea;
+        const rightGridX = se.gridPos.x;
+        const bottomGridY = se.gridPos.y;
 
-        this._prevArea = undefined;
-        this._nextArea = undefined;
+        DEBUG: if (this.navMesh.initialized) {
+            // don't warn for meshes that aren't initialized (since they're typically being destroyed, and are generally exempt from invariants)
+            const nodes = this.navMesh.nodes;
+            for (let x = nw.gridPos.x; x <= rightGridX; ++x) {
+                const col = nodes[x];
+
+                for (let y = nw.gridPos.y; y <= bottomGridY; ++y) {
+                    const node = col[y];
+
+                    ASSERT(node !== undefined, "Found undefined node during destruction");
+                    if (node.destroyed) continue;
+
+                    if (node.area === this) {
+                        Logger.warn(`${node.toString()} is holding onto destroyed area ${this.id}`);
+                    }
+                }
+            }
+        }
 
         for (let dir: NavCornerType = 0; dir < NavCornerType.NumCorners; ++dir) {
             // @ts-expect-error destructor
             this.nodes[dir] = undefined;
         }
-
-        for (let dir: NavDirType = 0; dir < NavDirType.NumDirections; ++dir) {
-            const connections = this.connect[dir];
-            const oppDir = oppositeDirection(dir);
-
-            if (connections !== undefined) {
-                for (const con of connections) {
-                    findAndRemove(
-                        c => c.area === this,
-                        con.area.incomingConnect[oppDir]
-                    );
-
-                    con.destroy();
-                }
-
-                connections.length = 0;
-            }
-
-            const incoming = this.incomingConnect[dir];
-            if (incoming !== undefined) {
-                for (const con of incoming) {
-                    findAndRemove(
-                        c => c.area === this,
-                        con.area.connect[oppDir]
-                    );
-
-                    con.destroy();
-                }
-                incoming.length = 0;
-            }
-        }
+        this.nodes.length = 0;
 
         this._parent = undefined;
         this.blockedBy?.clear();
-        this.nodes.length = 0;
-        this.connect.length = 0;
-        this.incomingConnect.length = 0;
+        this.blockedBy = undefined;
     }
 }
 

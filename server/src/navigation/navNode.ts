@@ -1,7 +1,7 @@
 import { Vec, type Vector } from "@common/utils/vector";
 import type { Obstacle } from "../objects/obstacle";
 import { ASSERT } from "../utils/debug";
-import { NavDirType, oppositeDirection, type NavDirMap } from "./direction";
+import { NavDirType, type NavDirMap } from "./direction";
 import type { NavArea } from "./navArea";
 import type { NavMesh } from "./navMesh";
 
@@ -66,7 +66,15 @@ export class NavNode {
      */
     area: NavArea | undefined;
 
-    constructor(parent: NavMesh, gridPos: Vector, isWater = false, blockedSet?: Set<Obstacle>) {
+    private _destroyed = false;
+    get destroyed(): boolean { return this._destroyed; }
+
+    constructor(
+        parent: NavMesh,
+        gridPos: Vector,
+        isWater = false,
+        blockedSet: Set<Obstacle> | undefined = undefined
+    ) {
         this.parent = parent;
         this.gridPos = gridPos;
         this.position = Vec.scale(gridPos, this.parent.cellSize);
@@ -97,18 +105,28 @@ export class NavNode {
         this.to[dir] = node;
     }
 
+    toString(): string {
+        return `Node(${this.gridPos.x}, ${this.gridPos.y})`;
+    }
+
     destroy(): void {
+        this._destroyed = true;
         // @ts-expect-error destructor
         this.position = undefined;
-        for (let dir: NavDirType = 0; dir < NavDirType.NumDirections; ++dir) {
+        for (
+            let dir: NavDirType = 0, opp: NavDirType = 2;
+            dir < NavDirType.NumDirections;
+            ++dir, ++opp, opp &= 3
+        ) {
             const con = this.to[dir];
-            if (con?.to[oppositeDirection(dir)] === this) {
-                con.to[oppositeDirection(dir)] = undefined;
+            if (con?.to[opp] === this) {
+                con.to[opp] = undefined;
             }
             this.to[dir] = undefined;
         }
         this.area = undefined;
         this.blockedBy?.clear();
+        this.blockedBy = undefined;
         (this.to as unknown as Array<NavNode | undefined>).length = 0;
     }
 }
