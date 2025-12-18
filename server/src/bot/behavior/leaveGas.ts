@@ -11,6 +11,7 @@ import { ASSERT } from "../../utils/debug";
 import { makePathCost } from "@nav/path/functors";
 import { RouteType } from "@nav/pathfind";
 import { randomPointInsideCircle } from "@common/utils/random";
+import { QueryResult } from "@bot/contextQuery";
 
 export const selector = (gas: Gas): PathOpenGoalSelector => (currentGoal, newArea) => {
     if (currentGoal === undefined) return newArea;
@@ -132,6 +133,10 @@ export class LeaveGas extends Action<PlayerBot> {
         }
 
         return super.invokeMoveToSuccess(path);
+    }
+
+    override shouldHurry(me: PlayerBot): QueryResult {
+        return QueryResult.Yes;
     }
 
     override destroy(): void {
