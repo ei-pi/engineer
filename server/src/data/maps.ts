@@ -1504,7 +1504,7 @@ const maps = {
                             map.generateObstacle(
                                 "ammo_crate",
                                 Vec.create(
-                                    halfMapWidth + (x - offset) * width,
+                                    halfMapWidth + (x - offset + 0.5) * width,
                                     halfMapHeight + yOff
                                 ),
                                 { rotation: 0 }
@@ -1522,7 +1522,7 @@ const maps = {
                     map.generateObstacle(
                         "ammo_crate",
                         Vec.create(
-                            halfMapWidth + ((left ? 0 : length - 1) - offset) * width,
+                            halfMapWidth + ((left ? 0 : length - 1) - offset + 0.5) * width,
                             halfMapHeight + yOff
                         ),
                         { rotation: 0 }
@@ -1536,7 +1536,7 @@ const maps = {
                     map.generateObstacle(
                         "ammo_crate",
                         Vec.create(
-                            halfMapWidth + ((left ? 0 : length) - offset) * 0.5 * width,
+                            halfMapWidth + ((left ? 0 : length - 1) - offset + 0.5) * 0.5 * width,
                             halfMapHeight + yOff
                         ),
                         { rotation: 0 }
@@ -1593,8 +1593,8 @@ const maps = {
                     const spawnDispenser = (
                         owner: Player,
                         sign: -1 | 1,
-                        xDisp = 0.98,
-                        yDisp = 0
+                        xDisp = 0.55,
+                        yDisp = 30
                     ): void => {
                         const isRed = owner.tfTeam === TFTeam.RED;
 
@@ -1630,13 +1630,13 @@ const maps = {
                     map.game.grid.pool.add(blu);
                     map.game.newPlayers.push(blu);
 
-                    spawnDispenser(red, 1, 0.6, 30);
-                    spawnDispenser(red, -1, 0.6, 30);
+                    spawnDispenser(red, 1);
+                    spawnDispenser(red, -1);
                     spawnSentry(red, 1, 0, 1.5, 60);
                     spawnSentry(red, -1, 0, 1.5, 60);
 
-                    spawnDispenser(blu, 1, 0.6, 30);
-                    spawnDispenser(blu, -1, 0.6, 30);
+                    spawnDispenser(blu, 1);
+                    spawnDispenser(blu, -1);
                     spawnSentry(blu, 1, 0, 1.5, 60);
                     spawnSentry(blu, -1, 0, 1.5, 60);
                 });
@@ -1658,7 +1658,7 @@ const maps = {
                     const sign = s ? 1 : -1;
 
                     for (let y = 0; y < steps; ++y) {
-                        const walls = (((Math.abs(Numeric.remap(y / steps, 0, 1, -1, 1)) ** 0.5) * 9) + 1) | 0;
+                        const walls = (((Math.abs(Numeric.remap(y / (steps - 1), 0, 1, -1, 1)) ** 0.5) * 9) + 1) | 0;
 
                         for (let x = 0; x < walls; ++x) {
                             const obs = map.generateObstacle(
