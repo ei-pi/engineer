@@ -11,6 +11,7 @@ import type { PlayerBot } from "../../bot";
 import { nb_debug_downtime } from "../../debugControl";
 import type { DowntimeActionForType } from "./downtimeManager";
 import { DowntimeActionType } from "./downtimeManager";
+import { Player } from "../../../objects/player";
 
 /**
  * Manages a set of closely-related actions and their respective handles
@@ -635,6 +636,11 @@ export abstract class DowntimeActionHandle<T extends DowntimeActionType = Downti
     }
 }
 
+interface ItemChoice {
+    item: HealingItemDefinition
+    throughput: number
+}
+
 /**
  * Handler wrapping around the usage of an item which replenishes a certain quantity (e.g. adrenaline)
  */
@@ -799,7 +805,6 @@ abstract class ItemHandler<T extends DowntimeActionType.Heal | DowntimeActionTyp
     };
 
     override getAction(): DowntimeActionForType<T> | undefined {
-        const ent = this.actor;
         const quantity = this.getQuantity();
         const deficit = this.getDeficit();
 
@@ -809,44 +814,62 @@ abstract class ItemHandler<T extends DowntimeActionType.Heal | DowntimeActionTyp
 
         if (candidates.length === 0) return;
 
-        const items = ent.inventory.items;
-        const inCombat = this.actor.isInCombat();
+        let choice: ItemChoice | undefined;
 
-        let largestThroughput = 0;
-        let bestPick: HealingItemDefinition | undefined;
         for (const item of candidates) {
-            if (!items.hasItem(item.idString)) continue;
-
-            const restoreAmount = item.restoreAmount;
-            const relativeWaste = (restoreAmount - deficit) / restoreAmount;
-
-            if (relativeWaste > (inCombat ? 0.25 : 0.05)) continue;
-            // using this item is too wasteful
-            const effectiveThroughput = Numeric.min(restoreAmount, deficit) / item.useTime;
-
-            if (
-                // if the effective throughputs are the same, tiebreak with use time
-                effectiveThroughput === largestThroughput
-                    ? item.useTime < (bestPick?.useTime ?? Infinity)
-                    : effectiveThroughput > largestThroughput
-            ) {
-                largestThroughput = effectiveThroughput;
-                bestPick = item;
-            }
+            choice = this.pickBestCandidate(choice, item, quantity, deficit);
         }
 
-        if (bestPick === undefined) return;
+        if (choice === undefined) return;
+        const item = choice.item;
 
-        const waste = Numeric.max(0, bestPick.restoreAmount - deficit);
+        const waste = Numeric.max(0, item.restoreAmount - deficit);
         const action: DowntimeActionForType<T> = {
-            item: bestPick,
+            item,
             qty: quantity,
             waste,
             type: this.type,
-            time: bestPick.useTime * 1e3
+            time: item.useTime * 1e3
         };
 
         return action;
+    }
+
+    protected relativeWasteThreshold(): number {
+        return this.actor.isInCombat() ? 0.25 : 0.05;
+    }
+
+    protected pickBestCandidate(
+        incumbent: ItemChoice | undefined,
+        item: HealingItemDefinition,
+        quantity: number,
+        deficit: number
+    ): ItemChoice | undefined {
+        const ent = this.actor;
+        const items = ent.inventory.items;
+        if (!items.hasItem(item.idString)) return incumbent;
+
+        const restoreAmount = item.restoreAmount;
+        const relativeWaste = (restoreAmount - deficit) / restoreAmount;
+
+        if (relativeWaste > this.relativeWasteThreshold()) return incumbent;
+        // using this item is too wasteful
+        const effectiveThroughput = Numeric.min(restoreAmount, deficit) / item.useTime;
+        const incumbentThroughput = incumbent?.throughput ?? -Infinity;
+
+        if (
+            // if the effective throughputs are the same, tiebreak with use time
+            effectiveThroughput === incumbentThroughput
+                ? item.useTime < (incumbent?.item?.useTime ?? Infinity)
+                : effectiveThroughput > incumbentThroughput
+        ) {
+            return {
+                item,
+                throughput: effectiveThroughput
+            };
+        }
+
+        return incumbent;
     }
 
     override createHandle(action: DowntimeActionForType<T>): DowntimeActionHandle<T> {
@@ -866,6 +889,20 @@ export class HealHandler extends ItemHandler<DowntimeActionType.Heal> {
 
     override getDeficit(): number { return this.actor.maxHealth - this.actor.health; }
     override getQuantity(): number { return this.actor.health; }
+
+    protected pickBestCandidate(
+        incumbent: ItemChoice | undefined,
+        item: HealingItemDefinition,
+        quantity: number,
+        deficit: number
+    ): ItemChoice | undefined {
+        const ent = this.actor;
+        const healing = Player.healingForAdren(ent.adrenaline);
+
+        if (item.restoreAmount < healing * item.useTime) return incumbent;
+
+        return super.pickBestCandidate(incumbent, item, quantity, deficit);
+    }
 }
 
 export class AdrenHandler extends ItemHandler<DowntimeActionType.Adren> {
@@ -884,53 +921,60 @@ export class AdrenHandler extends ItemHandler<DowntimeActionType.Adren> {
 
 export class ReloadHandler extends ManyHandlePool<DowntimeActionType.Reload> {
     constructor(actor: PlayerBot) {
-        super(actor, DowntimeActionType.Reload, (a, b) => b.action.loadedPerT - a.action.loadedPerT);
+        super(
+            actor,
+            DowntimeActionType.Reload,
+            (a, b) => b.action.loadedPerT - a.action.loadedPerT
+        );
     }
 
     override getActions(): Array<DowntimeActionForType<DowntimeActionType.Reload>> | undefined {
-        const ent = this.actor;
-
-        const guns = ent.inventory.weapons.filter(
-            (w => w?.category === DefinitionType.Gun && w.ammoNotFull()) as (w?: InventoryItem) => w is GunItem
-        );
+        const guns = this.actor.inventory.weapons.filter((
+            w => w?.category === DefinitionType.Gun && w.ammoNotFull()
+        ) as (w?: InventoryItem) => w is GunItem);
 
         if (guns.length === 0) return;
 
-        return guns.map(gun => {
-            const definition = gun.definition;
-            const fullReload = definition.reloadFullOnEmpty && gun.ammo <= 0;
-            const maxCap = gun.currentMaxCapacity();
-            let loadCount: number;
-            let timeTaken: number;
+        return guns.map(gun => this.downtimeActionForGun(gun)).sort((a, b) => b.loadedPerT - a.loadedPerT);
+    }
 
-            if (fullReload) {
-                loadCount = maxCap;
-                timeTaken = definition.fullReloadTime;
-            } else {
-                const deficit = maxCap - gun.ammo;
+    protected downtimeActionForGun(gun: GunItem): DowntimeActionForType<DowntimeActionType.Reload> {
+        const definition = gun.definition;
+        const fullReload = definition.reloadFullOnEmpty && gun.ammo <= 0;
+        const maxCap = gun.currentMaxCapacity();
+        let loadCount: number;
+        let timeTaken: number;
 
-                const desiredLoad = definition.shotsPerReload !== undefined
-                    ? Numeric.min(deficit, definition.shotsPerReload * (definition.isDual ? 2 : 1))
-                    : deficit;
+        if (fullReload) {
+            loadCount = maxCap;
+            timeTaken = definition.fullReloadTime;
+        } else {
+            const deficit = maxCap - gun.ammo;
 
-                loadCount = ent.hasPerk(PerkIds.InfiniteAmmo)
-                    ? desiredLoad
-                    : Numeric.min(
-                        ent.inventory.items.getItem(definition.ammoType),
-                        desiredLoad
-                    );
-                timeTaken = definition.reloadTime;
-            }
+            const desiredLoad = definition.shotsPerReload !== undefined
+                ? Numeric.min(deficit, definition.shotsPerReload * (definition.isDual ? 2 : 1))
+                : deficit;
 
-            return {
-                item: gun,
-                loadedPerT: loadCount / timeTaken,
-                ammo: gun.ammo,
-                restored: loadCount,
-                time: timeTaken * 1e3,
-                type: DowntimeActionType.Reload
-            } satisfies DowntimeActionForType<DowntimeActionType.Reload>;
-        }).sort((a, b) => b.loadedPerT - a.loadedPerT);
+            const ent = this.actor;
+            const invItems = ent.inventory.items;
+
+            loadCount = ent.hasPerk(PerkIds.InfiniteAmmo)
+                ? desiredLoad
+                : Numeric.min(
+                    invItems.getItem(definition.ammoType),
+                    desiredLoad
+                );
+            timeTaken = definition.reloadTime;
+        }
+
+        return {
+            item: gun,
+            loadedPerT: loadCount / timeTaken,
+            ammo: gun.ammo,
+            restored: loadCount,
+            time: timeTaken * 1e3,
+            type: DowntimeActionType.Reload
+        } satisfies DowntimeActionForType<DowntimeActionType.Reload>;
     }
 
     protected static readonly _handle = class extends DowntimeActionHandle<DowntimeActionType.Reload> {
