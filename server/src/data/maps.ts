@@ -12,7 +12,7 @@ import type { Orientation, Variation } from "@common/typings";
 import { CircleHitbox } from "@common/utils/hitbox";
 import { Collision, Numeric, π } from "@common/utils/math";
 import { DefinitionType, type ReferenceTo } from "@common/utils/objectDefinitions";
-import { random, randomFloat, randomVector } from "@common/utils/random";
+import { pickRandomInArray, random, randomFloat, randomVector } from "@common/utils/random";
 import { River } from "@common/utils/terrain";
 import { TFTeam } from "@common/utils/tfTeam";
 import { Vec, type Vector } from "@common/utils/vector";
@@ -1529,6 +1529,20 @@ const maps = {
                     );
                 }
 
+                for (let i = 0; i < 2; ++i) {
+                    const left = i === 0;
+                    const yOff = (left ? 1 : -1) * (midHeight / 2 - 1 * height);
+
+                    map.generateObstacle(
+                        "ammo_crate",
+                        Vec.create(
+                            halfMapWidth + ((left ? 0 : length) - offset) * 0.5 * width,
+                            halfMapHeight + yOff
+                        ),
+                        { rotation: 0 }
+                    );
+                }
+
                 const obs1 = map.generateObstacle(
                     "monument",
                     Vec.create(halfMapWidth - length * 0.85 * width, halfMapHeight),
@@ -1550,13 +1564,22 @@ const maps = {
                 }
 
                 setImmediate(() => {
-                    const spawnSentry = (owner: Player, sign: -1 | 1): void => {
+                    const spawnSentry = (
+                        owner: Player,
+                        sign: -1 | 1,
+                        rot = 0,
+                        xDisp = 0.6,
+                        yDisp = 30
+                    ): void => {
                         const isRed = owner.tfTeam === TFTeam.RED;
 
                         const sentry = map.game.addTFBuilding(
                             TFBuildingType.Sentry,
-                            Vec.create(halfMapWidth + (isRed ? -1 : 1) * length * 0.75 * width, halfMapHeight + sign * 15),
-                            isRed ? 0 : π,
+                            Vec.create(
+                                halfMapWidth + (isRed ? -1 : 1) * length * xDisp * width,
+                                halfMapHeight + sign * yDisp
+                            ),
+                            rot + (isRed ? 0 : π),
                             owner,
                             2
                         );
@@ -1567,12 +1590,20 @@ const maps = {
                         }
                     };
 
-                    const spawnDispenser = (owner: Player): void => {
+                    const spawnDispenser = (
+                        owner: Player,
+                        sign: -1 | 1,
+                        xDisp = 0.98,
+                        yDisp = 0
+                    ): void => {
                         const isRed = owner.tfTeam === TFTeam.RED;
 
                         const dispenser = map.game.addTFBuilding(
                             TFBuildingType.Dispenser,
-                            Vec.create(halfMapWidth + (isRed ? -1 : 1) * length * 0.98 * width, halfMapHeight),
+                            Vec.create(
+                                halfMapWidth + (isRed ? -1 : 1) * length * xDisp * width,
+                                halfMapHeight + sign * yDisp
+                            ),
                             isRed ? 0 : π,
                             owner,
                             2
@@ -1599,13 +1630,15 @@ const maps = {
                     map.game.grid.pool.add(blu);
                     map.game.newPlayers.push(blu);
 
-                    spawnSentry(red, 1);
-                    spawnSentry(red, -1);
-                    spawnDispenser(red);
+                    spawnDispenser(red, 1, 0.6, 30);
+                    spawnDispenser(red, -1, 0.6, 30);
+                    spawnSentry(red, 1, 0, 1.5, 60);
+                    spawnSentry(red, -1, 0, 1.5, 60);
 
-                    spawnSentry(blu, 1);
-                    spawnSentry(blu, -1);
-                    spawnDispenser(blu);
+                    spawnDispenser(blu, 1, 0.6, 30);
+                    spawnDispenser(blu, -1, 0.6, 30);
+                    spawnSentry(blu, 1, 0, 1.5, 60);
+                    spawnSentry(blu, -1, 0, 1.5, 60);
                 });
             }
 
@@ -1662,6 +1695,70 @@ const maps = {
             }
 
             {
+                const def = Buildings.reify("red_house_v2");
+                const margin = 150;
+
+                map.generateBuilding(def, Vec.create(halfMapWidth - margin, halfMapHeight), 1);
+                map.generateBuilding(def, Vec.create(halfMapWidth + margin, halfMapHeight), 3);
+            }
+
+            {
+                const buildings: Record<string, number> = {};
+
+                for (let i = 0; i < 4; ++i) {
+                    const key = `container_${random(1, 20)}`;
+                    buildings[key] = (buildings[key] ?? 0) + 1;
+                }
+
+                buildings[pickRandomInArray(["red_house", "blue_house", "green_house"])] = 1;
+
+                // buildings
+                Object.entries(buildings).forEach(([building, count]) => {
+                    const def = Buildings.reify(building);
+
+                    const {
+                        rotationMode = RotationMode.None,
+                        spawnMode = MapObjectSpawnMode.Grass,
+                        spawnOrientation,
+                        spawnOffset
+                    } = def;
+                    const effSpawnHitbox = def.spawnHitbox ?? def.hitbox;
+
+                    for (let i = 0; i < count; i++) {
+                        const rotation = GameMap.getRandomRotation(rotationMode);
+
+                        let orientation: Orientation = 0;
+
+                        if (rotationMode === RotationMode.Limited) {
+                            orientation = rotation;
+                        }
+
+                        const position = map.getRandomPosition(effSpawnHitbox, {
+                            getPosition: () => {
+                                return randomVector(
+                                    map.oceanSize + map.beachSize,
+                                    halfMapWidth - riverWidth - riverVar,
+                                    map.oceanSize + map.beachSize,
+                                    map.height - map.oceanSize - map.beachSize
+                                );
+                            },
+                            orientationConsumer: (newOrientation: Orientation) => {
+                                orientation = spawnOrientation ? Numeric.addOrientations(newOrientation, spawnOrientation) : newOrientation;
+                            },
+                            spawnMode,
+                            spawnOffset,
+                            orientation
+                        });
+
+                        if (position === undefined) { continue; }
+
+                        map.generateBuilding(def, position, orientation);
+                        map.generateBuilding(def, Vec.create(map.width - position.x, map.height - position.y), Numeric.addOrientations(orientation, 2));
+                    }
+                });
+            }
+
+            {
                 const obstacles = {
                     oak_tree: 20,
                     birch_tree: 20,
@@ -1708,8 +1805,26 @@ const maps = {
 
                         if (position === undefined) { continue; }
 
-                        map.generateObstacle(def, position, { layer: Layer.Ground, scale, variation });
-                        map.generateObstacle(def, Vec.create(map.width - position.x, position.y), { layer: Layer.Ground, scale, variation });
+                        map.generateObstacle(
+                            def,
+                            position,
+                            {
+                                layer: Layer.Ground,
+                                scale,
+                                variation,
+                                rotation
+                            }
+                        );
+                        map.generateObstacle(
+                            def,
+                            Vec.create(map.width - position.x, map.height - position.y),
+                            {
+                                layer: Layer.Ground,
+                                scale,
+                                variation,
+                                rotation: rotationMode === RotationMode.Limited ? Numeric.addOrientations(orientation, 2) : rotation + Math.PI
+                            }
+                        );
                     }
                 });
             }
