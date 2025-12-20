@@ -53,6 +53,7 @@ export function full5050(driver: TFDriver): void {
         giveGunFromPool(p, botFriendlyWeapons, { preload: true });
         giveGunFromPool(p, botFriendlyWeapons, { preload: true });
         giveStandardHealingItems(p);
+        p.adrenaline = p.maxAdrenaline;
 
         // first player: spawn bots
         // subsequent players: replace a random bot on the team
@@ -86,7 +87,7 @@ export function full5050(driver: TFDriver): void {
 
         function spawnBots(): void {
             setTimeout(() => {
-                const count = 5 as number;
+                const count = 99 as number;
                 for (let i = 0; i < count; ++i) {
                     const isRed = i % 2 === 1;
 
@@ -107,6 +108,7 @@ export function full5050(driver: TFDriver): void {
                     giveGunFromPool(bot, botFriendlyWeapons, { preload: true });
                     giveGunFromPool(bot, botFriendlyWeapons, { preload: true });
                     giveStandardHealingItems(bot);
+                    bot.adrenaline = bot.maxAdrenaline;
 
                     bot.getIntentionInterface();
                     bot.getLocomotionInterface();
