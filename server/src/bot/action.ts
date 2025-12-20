@@ -70,6 +70,15 @@ export abstract class Action<Actor> extends BotEventPropagator implements Contex
     readonly actor: Actor;
 
     isStarted = false;
+    /**
+     * A "grounded" action is an action that was started but immediately finished. This typically happens when
+     * behaviors delegate to actions, and those actions (within their onStart methods) immediately call Done.
+     *
+     * If an action instead immediately suspends itself, it is still considered as "grounded". An action only
+     * becomes ungrounded on the first call to "update" (because we consider at that point that the action's
+     * logic has "taken off")
+     */
+    isGrounded = false;
     isSuspended = false;
 
     constructor(actor: Actor) {
@@ -164,7 +173,7 @@ export abstract class Action<Actor> extends BotEventPropagator implements Contex
 
                 const startResult = newAction.invokeOnStart(behavior, topAction, topAction);
 
-                return newAction?.applyResult(behavior, startResult);
+                return newAction.applyResult(behavior, startResult);
             }
             // resume an action we had previously interrupted
             case ActionResultType.Done: {
@@ -329,6 +338,7 @@ export abstract class Action<Actor> extends BotEventPropagator implements Contex
     */
     invokeOnStart(behavior: Behavior<Actor>, priorAction?: Action<Actor>, buriedUnderMeAction?: Action<Actor>): ActionResult<Actor> {
         this.isStarted = true;
+        this.isGrounded = true;
         this.behavior = behavior;
 
         // maintain parent/child relationship during transitions
@@ -370,6 +380,7 @@ export abstract class Action<Actor> extends BotEventPropagator implements Contex
         if (!this.isStarted) {
             return this.ChangeTo(this, "Starting action");
         }
+        this.isGrounded = false;
 
         const eventResult = this.processPendingEvents();
 
