@@ -1,6 +1,7 @@
 // @ts-check
 import eslint from "@eslint/js";
 import stylistic from "@stylistic/eslint-plugin";
+import { defineConfig } from "eslint/config";
 import tseslint from "typescript-eslint";
 
 import { platform } from "os";
@@ -173,10 +174,20 @@ const createOptions = name => ({
         ["@stylistic/operator-linebreak"]: "off"
         // #endregion
     },
-    ignores: [`${name}/dist/**`]
+    // ignores: [`${name}/dist/**`]
 });
 
-export default tseslint.config(
+export default defineConfig(
+    // https://github.com/eslint/eslint/discussions/18304
+    // wtf
+    {
+        ignores: [
+            "client/dist/**",
+            "common/dist/**",
+            "server/dist/**",
+            "tests/dist/**",
+        ]
+    },
     createOptions("client"),
     createOptions("common"),
     createOptions("server"),

@@ -29,7 +29,7 @@ const skin = (
     baseTint?: number,
     fistTint?: number,
     backpackTint?: number,
-    rolesRequired: readonly string[] | undefined = undefined
+    rolesRequired?: readonly string[]
 ): SkinDefinition => ({
     idString: name.toLowerCase().replace(/'/g, "").replace(/ /g, "_"),
     name,

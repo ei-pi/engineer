@@ -451,7 +451,7 @@ function toSorted<T>(arr: readonly T[], cmp: (a: T, b: T) => number): T[] {
     if ("toSorted" in arr) {
         return (arr.toSorted as (cmp: (a: T, b: T) => number) => T[])(cmp);
     }
-    return Array.from(arr).sort(cmp);
+    return Array.from<T>(arr).sort(cmp);
 }
 
 export const Statistics = Object.freeze({

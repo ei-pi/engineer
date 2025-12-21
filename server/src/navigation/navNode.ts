@@ -73,7 +73,7 @@ export class NavNode {
         parent: NavMesh,
         gridPos: Vector,
         isWater = false,
-        blockedSet: Set<Obstacle> | undefined = undefined
+        blockedSet: Set<Obstacle> | undefined
     ) {
         this.parent = parent;
         this.gridPos = gridPos;

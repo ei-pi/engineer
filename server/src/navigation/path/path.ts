@@ -77,7 +77,7 @@ export class Segment {
          * still be pointing to it! It's your responsibility to manage the
          * list's integrity
          */
-        public _prev: Segment | undefined = undefined,
+        public _prev?: Segment | undefined,
         /**
          * To create a linked list for traversal. Links are invalidated
          * on destruction, but their neighbors' links aren't restitched—
@@ -85,7 +85,7 @@ export class Segment {
          * still be pointing to it! It's your responsibility to manage the
          * list's integrity
          */
-        public _next: Segment | undefined = undefined
+        public _next?: Segment | undefined
     ) {}
 
     /**

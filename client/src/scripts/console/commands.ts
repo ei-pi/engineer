@@ -429,6 +429,8 @@ export function setUpCommands(): void {
     ] as ReadonlyArray<
         readonly [
             string,
+            // eslint is an idiot and "fixes" this false-positive by introducing a syntax error
+            // eslint-disable-next-line @stylistic/no-whitespace-before-property
             (
                 InputAction extends infer I
                     ? I extends { readonly slot: number }
