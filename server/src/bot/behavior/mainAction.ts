@@ -511,6 +511,18 @@ export class MainAction extends Action<PlayerBot> {
             }
         }
 
+        if (threatEnt.isPlayer && threatEnt.activeItem.isGun) {
+            const gun = threatEnt.activeItem;
+
+            const gunDamage = gun.definition.ballistics.damage * (gun.definition.bulletCount ?? 1);
+            const margin = 0.9;
+
+            // close to 1 htk, increase dodging chance
+            if (gunDamage * (1 - this.actor.protectionMult()) >= this.actor.health * margin) {
+                dodgeChance = Math.sqrt(dodgeChance);
+            }
+        }
+
         if (Math.random() >= dodgeChance) return;
 
         if (

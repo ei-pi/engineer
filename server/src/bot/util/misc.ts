@@ -336,8 +336,8 @@ export function calculateKillInterval(
     weapon: KillIntervalWeapon,
     target: KillIntervalTarget
 ): KillInterval {
-    const { isPlayer: ip, health: h0, adrenaline: a0, protection: pm } = target;
     const { damage: d, fireDelay: f_ } = weapon;
+    const { isPlayer: ip, health: h0, adrenaline: a0, protection: pm } = target;
 
     const f = f_ / 1e3;
 
