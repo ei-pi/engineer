@@ -427,13 +427,13 @@ export class GunItem extends InventoryItemBase.derive(DefinitionType.Gun) {
             || owner.downed
             || owner.disconnected
             || this !== owner.activeItem
-            || owner.game.now - this._lastUseAlt < (this.definition.fireDelayAlt ?? 0)
+            || owner.game.now - this.lastUseAlt < (this.definition.fireDelayAlt ?? 0)
             || owner.game.pluginManager.emit("inv_item_use_alt", this) !== undefined
         ) {
             return;
         }
 
-        this._lastUseAlt = owner.game.now;
+        this.lastUseAlt = owner.game.now;
     }
 
     override stopUse(): void {

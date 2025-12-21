@@ -78,7 +78,7 @@ export class ThrowableItem extends CountableInventoryItem.derive(DefinitionType.
             return;
         }
 
-        this._lastUseAlt = owner.game.now;
+        this.lastUseAlt = owner.game.now;
     }
 
     override stopUse(): void {

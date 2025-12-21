@@ -176,7 +176,7 @@ export class MeleeItem extends InventoryItemBase.derive(DefinitionType.Melee) {
             return;
         }
 
-        this._lastUseAlt = owner.game.now;
+        this.lastUseAlt = owner.game.now;
     }
 
     override stopUse(): void {
