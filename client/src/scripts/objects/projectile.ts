@@ -186,9 +186,10 @@ export class Projectile extends BaseGameObject.derive(ObjectCategory.Projectile)
         this.onFloor = this.height <= 0;
         this.onWater = this.onFloor && !!FloorTypes[MapManager.terrain.getFloor(this.position, this.layer)].overlay;
 
-        this.container.alpha = this.onWater ? 0.5 : 1;
+        const notFloating = !this.definition.physics.floating;
+        this.container.alpha = this.onWater && notFloating ? 0.5 : 1;
 
-        if (this.onWater && this.onWater !== onWaterOld) {
+        if (this.onWater && this.onWater !== onWaterOld && notFloating) {
             ParticleManager.spawnParticles(2, () => ({
                 frames: "ripple_particle",
                 zIndex: ZIndexes.Ground,
@@ -207,7 +208,7 @@ export class Projectile extends BaseGameObject.derive(ObjectCategory.Projectile)
         }
 
         if (this.onFloor !== onFloorOld) {
-            this.container.zIndex = this.onFloor ? ZIndexes.GroundedThrowables : ZIndexes.AirborneThrowables;
+            this.container.zIndex = this.onFloor && notFloating ? ZIndexes.GroundedThrowables : ZIndexes.AirborneThrowables;
         }
     }
 

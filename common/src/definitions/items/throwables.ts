@@ -46,6 +46,7 @@ export type ThrowableDefinition = InventoryItemDefinition & {
             readonly water: number
         }
         readonly elasticity?: number
+        readonly floating?: boolean
     }
 
     readonly image: {
@@ -352,7 +353,8 @@ export const Throwables = new InventoryItemDefinitions<ThrowableDefinition>([
             maxThrowDistance: GameConstants.player.maxMouseDist,
             initialZVelocity: 0,
             initialAngularVelocity: 0,
-            initialHeight: 0.5
+            initialHeight: 0.5,
+            floating: true
         },
         animation: {
             pinImage: "",
