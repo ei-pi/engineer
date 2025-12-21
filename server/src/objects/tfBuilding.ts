@@ -1525,7 +1525,7 @@ class TFSentry extends TFBuilding<TFBuildingType.Sentry> {
                     : Vec.addInPlace(
                         Vec.scale(
                             obj.velocity,
-                            Math.sqrt(sqDist) / tfSentryBullet.speed
+                            Math.sqrt(sqDist) / this.bulletDef.speed
                         ),
                         targetCenter
                     );
