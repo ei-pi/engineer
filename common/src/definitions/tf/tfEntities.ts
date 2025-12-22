@@ -104,22 +104,6 @@ export const tfSentryRocketsWrangled: BulletDefinition = {
     allowRangeOverride: true
 };
 
-export const tfShortCircuitNrgBall: BulletDefinition = {
-    idString: "tf_short_circuit_nrg_ball",
-    name: "Short Circuit",
-    defType: DefinitionType.Bullet,
-    damage: 15,
-    obstacleMultiplier: 1,
-    speed: 0.1,
-    range: 150,
-    noReflect: true,
-    tracer: {
-        image: "short_circuit_nrg_ball"
-    },
-    onHitExplosion: "tf_sc_nrg_ball_explosion",
-    tfTeamSensitive: "static"
-};
-
 export const cowManglerChargeShot: BulletDefinition = {
     idString: "cow_mangler_charge",
     name: "Cow Mangler 5000",
