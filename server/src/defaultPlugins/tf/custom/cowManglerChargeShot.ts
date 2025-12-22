@@ -8,10 +8,10 @@ import { Angle, Geometry } from "@common/utils/math";
 import { randomFloat } from "@common/utils/random";
 import { areFriendlyPlayers } from "@common/utils/tfTeam";
 import { Vec, type Vector } from "@common/utils/vector";
-import type { Game } from "../../game";
-import type { Player } from "../../objects/player";
-import { Projectile, type ProjectileParams } from "../../objects/projectile";
-import { cowManglerChargeShotId, cowManglerId } from "./tfUtils";
+import type { Game } from "../../../game";
+import type { Player } from "../../../objects/player";
+import { Projectile, type ProjectileParams } from "../../../objects/projectile";
+import { cowManglerChargeShotId, cowManglerId } from "../tfUtils";
 
 const cowManglerItem = Guns.fromString(cowManglerId);
 const cowManglerChargeShot = Throwables.fromString(cowManglerChargeShotId);

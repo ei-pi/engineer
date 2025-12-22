@@ -3,9 +3,9 @@ import { TFConstants } from "@common/definitions/tf/tfConstants";
 import { Geometry, Numeric } from "@common/utils/math";
 import type { Mutable } from "@common/utils/misc";
 import { areFriendlyPlayers } from "@common/utils/tfTeam";
-import type { GunItem } from "../../inventory/gunItem";
-import { Bullet, type DamageRecord } from "../../objects/bullet";
-import { crusadersCrossbowId } from "./tfUtils";
+import type { GunItem } from "../../../inventory/gunItem";
+import { Bullet, type DamageRecord } from "../../../objects/bullet";
+import { crusadersCrossbowId } from "../tfUtils";
 
 const crusadersCrossbow = Guns.fromString(crusadersCrossbowId);
 const baseDamage = crusadersCrossbow.ballistics.damage;

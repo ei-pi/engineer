@@ -7,11 +7,11 @@ import { Angle, Geometry } from "@common/utils/math";
 import { randomFloat } from "@common/utils/random";
 import { areFriendlyPlayers, areFriendlyTeams } from "@common/utils/tfTeam";
 import { Vec, type Vector } from "@common/utils/vector";
-import type { Game } from "../../game";
-import type { GameObject } from "../../objects/gameObject";
-import type { Player } from "../../objects/player";
-import { Projectile, type ProjectileParams } from "../../objects/projectile";
-import { shortCircuitId, shortCircuitProjectile } from "./tfUtils";
+import type { Game } from "../../../game";
+import type { GameObject } from "../../../objects/gameObject";
+import type { Player } from "../../../objects/player";
+import { Projectile, type ProjectileParams } from "../../../objects/projectile";
+import { shortCircuitId, shortCircuitProjectile } from "../tfUtils";
 
 const scItem = Guns.fromString(shortCircuitId);
 const scNrgBall = Throwables.fromString(shortCircuitProjectile);
