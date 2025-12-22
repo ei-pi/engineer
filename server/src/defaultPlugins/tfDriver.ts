@@ -486,6 +486,8 @@ export class TFDriver extends GamePlugin {
                     const timeout = this.game.addTimeout(() => {
                         timeouts.delete(timeout);
 
+                        if (player.dead) return;
+
                         it.ammo = 0;
                         player.dirty.weapons = true;
                         player.tfChargingShot = false;
