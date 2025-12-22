@@ -1,11 +1,10 @@
-import { GameConstants } from "../../constants";
 import { DefinitionType, type InventoryItemDefinition, type ReferenceTo } from "../../utils/objectDefinitions";
 import { Vec, type Vector } from "../../utils/vector";
 import type { ExplosionDefinition } from "../explosions";
 import type { SyncedParticleDefinition } from "../syncedParticles";
+import { shortCircuitNrgBall, stockPill } from "../tf/tfEntities";
 import { Tier } from "./guns";
 import { InventoryItemDefinitions } from "./items";
-import { DEFAULT_HAND_RIGGING } from "./melees";
 
 export type ThrowableDefinition = InventoryItemDefinition & {
     readonly defType: DefinitionType.Throwable
@@ -90,7 +89,7 @@ export type ThrowableDefinition = InventoryItemDefinition & {
     readonly c4?: boolean
 };
 
-export const Throwables = new InventoryItemDefinitions<ThrowableDefinition>([
+export const Throwables = new InventoryItemDefinitions<ThrowableDefinition>(([
     {
         idString: "frag_grenade",
         name: "Frag Grenade",
@@ -324,114 +323,8 @@ export const Throwables = new InventoryItemDefinitions<ThrowableDefinition>([
                 rightFist: Vec.create(4, 2.15)
             }
         }
-    },
-    {
-        idString: "tf_short_circuit_nrg_ball",
-        name: "Short Circuit",
-        defType: DefinitionType.Throwable,
-        tier: Tier.S,
-        speedMultiplier: 1,
-        cookable: false,
-        fuseTime: 0,
-        cookTime: 0,
-        throwTime: 0,
-        fireDelay: 0,
-        cookSpeedMultiplier: 1,
-        hitboxRadius: 1.5,
-        impactDamage: 15,
-        killfeedFrame: "short_circuit_alt",
-        tfTeamSensitive: true,
-        image: {
-            position: Vec.create(0, 0),
-            zIndex: 5,
-            scale: 2
-        },
-        detonation: {
-            explosion: "tf_sc_nrg_ball_explosion"
-        },
-        physics: {
-            maxThrowDistance: GameConstants.player.maxMouseDist,
-            initialZVelocity: 0,
-            initialAngularVelocity: 0,
-            initialHeight: 0.5,
-            floating: true
-        },
-        animation: {
-            pinImage: "",
-            liveImage: "short_circuit_nrg_ball",
-            leverImage: "",
-            cook: {
-                cookingImage: "",
-                leftFist: DEFAULT_HAND_RIGGING.left,
-                rightFist: DEFAULT_HAND_RIGGING.right
-            },
-            throw: {
-                leftFist: DEFAULT_HAND_RIGGING.left,
-                rightFist: DEFAULT_HAND_RIGGING.right
-            }
-        }
-    },
-    {
-        idString: "tf_stock_pill",
-        name: "Grenade Launcher",
-        defType: DefinitionType.Throwable,
-        tier: Tier.S,
-        speedMultiplier: 1,
-        cookable: false,
-        fuseTime: 0,
-        cookTime: 0,
-        throwTime: 0,
-        fireDelay: 0,
-        cookSpeedMultiplier: 1,
-        hitboxRadius: 1.5,
-        killfeedFrame: "grenade_launcher",
-        tfTeamSensitive: true,
-        image: {
-            position: Vec.create(0, 0),
-            zIndex: 5,
-            scale: 2
-        },
-        detonation: {
-            explosion: "tf_stock_pill_explosion_roller"
-        },
-        physics: {
-            maxThrowDistance: GameConstants.player.maxMouseDist,
-            initialZVelocity: 3,
-            initialAngularVelocity: 0,
-            initialHeight: 4,
-            drag: {
-                air: 0.02,
-                ground: 3,
-                water: 3
-            },
-            elasticity: 0.4
-        },
-        animation: {
-            pinImage: "",
-            liveImage: {
-                frames: [
-                    "pill_0",
-                    "pill_1",
-                    "pill_2",
-                    "pill_3",
-                    "pill_3",
-                    "pill_3",
-                    "pill_2",
-                    "pill_1",
-                    "pill_0"
-                ],
-                animTime: 500
-            },
-            leverImage: "",
-            cook: {
-                cookingImage: "",
-                leftFist: DEFAULT_HAND_RIGGING.left,
-                rightFist: DEFAULT_HAND_RIGGING.right
-            },
-            throw: {
-                leftFist: DEFAULT_HAND_RIGGING.left,
-                rightFist: DEFAULT_HAND_RIGGING.right
-            }
-        }
     }
-]);
+] satisfies ThrowableDefinition[] as ThrowableDefinition[]).concat(
+    shortCircuitNrgBall,
+    stockPill
+));
