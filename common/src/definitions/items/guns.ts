@@ -3517,37 +3517,9 @@ export const Guns = new InventoryItemDefinitions<GunDefinition>(([
         },
         ballistics: {
             damage: 0,
-            obstacleMultiplier: 0.2,
-            tfBuildingMultiplier: 0.2,
-            speed: 0.1,
-            range: 140,
-            onHitExplosion: "cow_mangler_explosion",
-            explodeOnImpact: true,
-            tfTeamSensitive: {
-                color: { saturation: 70, lightness: 50 },
-                saturatedColor: { saturation: 100, lightness: 50 }
-            },
-            tracer: {
-                image: "cow_mangler_trail"
-            },
-            followTrail: {
-                offset: Vec.create(-2, 0),
-                jitter: 1,
-                lifetime: 800,
-                scale: {
-                    start: 2.5,
-                    end: 1.5,
-                    easing: "cubicOut"
-                },
-                alpha: {
-                    start: 0.6,
-                    end: 0
-                },
-                tint: {
-                    saturation: 10,
-                    lightness: 30
-                }
-            }
+            obstacleMultiplier: 1,
+            speed: Number.MIN_VALUE,
+            range: Number.MIN_VALUE
         }
     },
     {

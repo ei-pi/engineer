@@ -10,10 +10,9 @@ import { DamageSources, type KillData } from "@common/packets/killPacket";
 import { PacketType } from "@common/packets/packet";
 import { adjacentOrEqualLayer } from "@common/utils/layer";
 import { ColorStyles, Logger, styleText } from "@common/utils/logging";
-import { Angle, Geometry, HALF_PI, Numeric } from "@common/utils/math";
+import { Geometry, Numeric } from "@common/utils/math";
 import type { Mutable, Timeout } from "@common/utils/misc";
 import { DefinitionType } from "@common/utils/objectDefinitions";
-import { randomFloat } from "@common/utils/random";
 import { FloorNames } from "@common/utils/terrain";
 import { areFriendlyPlayers } from "@common/utils/tfTeam";
 import { Vec, type Vector } from "@common/utils/vector";
@@ -25,11 +24,13 @@ import type { DamageParams, GameObject } from "../objects/gameObject";
 import { type Player } from "../objects/player";
 import { TFBuilding, type TFBuildingForType } from "../objects/tfBuilding";
 import { GamePlugin } from "../pluginManager";
+import { CowManglerChargeShot } from "./tf/cowManglerChargeShot";
+import { CowManglerShot } from "./tf/cowManglerShot";
 import { TFCrossbowSyringe } from "./tf/crossbowSyringe";
 import * as gamemodes from "./tf/gamemodes/index";
 import { TFScNrgBall } from "./tf/scNrgBall";
 import { TFPill } from "./tf/tfPill";
-import { axtinguisherId, cowManglerChargeId, cowManglerExplosionId, cowManglerId, crusadersCrossbowId, directPillExplosionId, disciplinaryActionId, eurekaEffectId, flareGunId, frontierJusticeAusId, frontierJusticeId, grenadeLauncherId, grenadeLauncherPill, gunslingerId, isFrontierJustice, jagId, neonAnnihilatorId, pomsonId, rescueRangerId, rollerPillExplosionId, scExplosionId, shortCircuitId, southernHospitalityId, specialAmmoId, ullapoolCaberId, ullapoolCaberUsedId, widowmakerId, wranglerId } from "./tf/tfUtils";
+import { axtinguisherId, cowManglerChargeId, cowManglerChargeShotId, cowManglerExplosionId, cowManglerId, cowManglerShotId, crusadersCrossbowId, directPillExplosionId, disciplinaryActionId, eurekaEffectId, flareGunId, frontierJusticeAusId, frontierJusticeId, grenadeLauncherId, grenadeLauncherPill, gunslingerId, isFrontierJustice, jagId, neonAnnihilatorId, pomsonId, rescueRangerId, rollerPillExplosionId, scExplosionId, shortCircuitId, southernHospitalityId, specialAmmoId, ullapoolCaberId, ullapoolCaberUsedId, widowmakerId, wranglerId } from "./tf/tfUtils";
 
 export type TFGamemode = (plugin: TFDriver) => void;
 
@@ -293,7 +294,19 @@ export class TFDriver extends GamePlugin {
                 case cowManglerId: {
                     if ((manglerChargeShotTimeouts.get(player)?.size ?? 0) !== 0) {
                         ev.cancel();
+                        break;
                     }
+
+                    const proj = new CowManglerShot(
+                        player.game,
+                        determineProjectileSpawn(item, player, Throwables.fromString(cowManglerShotId).hitboxRadius),
+                        player.layer,
+                        item,
+                        player
+                    );
+
+                    player.game.grid.addObject(proj);
+
                     break;
                 }
                 case grenadeLauncherId: {
@@ -330,6 +343,7 @@ export class TFDriver extends GamePlugin {
             );
 
             let distToPos = Geometry.distanceSquared(startPosition, position);
+            const pad = Vec.rotate(Vec.create(padding + jitter, 0), owner.rotation);
             for (const object of owner.game.grid.intersectsLine(startPosition, position)) {
                 if (
                     object.dead
@@ -344,7 +358,7 @@ export class TFDriver extends GamePlugin {
                 if (intersection === null) continue;
 
                 if (distToPos > Geometry.distanceSquared(startPosition, intersection.point)) {
-                    position = Vec.sub(intersection.point, Vec.rotate(Vec.create(padding + jitter, 0), owner.rotation));
+                    position = Vec.sub(intersection.point, pad);
                     distToPos = Geometry.distanceSquared(startPosition, position);
                 }
             }
@@ -503,22 +517,15 @@ export class TFDriver extends GamePlugin {
                             it.definition.fireDelay
                         );
 
-                        this.game.addBullet(
+                        const proj = new CowManglerChargeShot(
+                            player.game,
+                            determineProjectileSpawn(it, player, Throwables.fromString(cowManglerChargeShotId).hitboxRadius),
+                            player.layer,
                             it,
-                            player,
-                            {
-                                idString: "cow_mangler_charge",
-                                position: determineProjectileSpawn(it, player),
-                                rotation: player.rotation + HALF_PI + Angle.degreesToRadians(randomFloat(-0.5, 0.5)),
-                                layer: player.layer,
-                                tfTeam: player.tfTeam,
-                                tfAttributes: {
-                                    ...player.statusFx.asDamageConds(),
-                                    tfMiniCrit: true,
-                                    tfCrit: false
-                                }
-                            }
+                            player
                         );
+
+                        player.game.grid.addObject(proj);
                     }, chargeTime);
                     timeouts.add(timeout);
 

@@ -2,7 +2,7 @@ import { DefinitionType, type InventoryItemDefinition, type ReferenceTo } from "
 import { Vec, type Vector } from "../../utils/vector";
 import type { ExplosionDefinition } from "../explosions";
 import type { SyncedParticleDefinition } from "../syncedParticles";
-import { shortCircuitNrgBall, stockPill } from "../tf/tfEntities";
+import { cowManglerChargeShot, cowManglerShot, shortCircuitNrgBall, stockPill } from "../tf/tfEntities";
 import { Tier } from "./guns";
 import { InventoryItemDefinitions } from "./items";
 
@@ -330,5 +330,7 @@ export const Throwables = new InventoryItemDefinitions<ThrowableDefinition>(([
     }
 ] satisfies ThrowableDefinition[] as ThrowableDefinition[]).concat(
     shortCircuitNrgBall,
-    stockPill
+    stockPill,
+    cowManglerShot,
+    cowManglerChargeShot
 ));

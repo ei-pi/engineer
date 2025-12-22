@@ -107,59 +107,6 @@ export const tfSentryRocketsWrangled: BulletDefinition = {
     allowRangeOverride: true
 };
 
-export const cowManglerChargeShot: BulletDefinition = {
-    idString: "cow_mangler_charge",
-    name: "Cow Mangler 5000",
-    defType: DefinitionType.Bullet,
-    damage: 0,
-    obstacleMultiplier: 0.2,
-    tfBuildingMultiplier: 0.2,
-    speed: 0.1,
-    range: 200,
-    onHitExplosion: "cow_mangler_charge_explosion",
-    explodeOnImpact: true,
-    tfTeamSensitive: {
-        color: { saturation: 80, lightness: 50 },
-        saturatedColor: { saturation: 100, lightness: 50 }
-    },
-    tracer: {
-        image: {
-            frames: [
-                "cow_mangler_charge_trail_0",
-                "cow_mangler_charge_trail_1",
-                "cow_mangler_charge_trail_2",
-                "cow_mangler_charge_trail_3",
-                "cow_mangler_charge_trail_4",
-                "cow_mangler_charge_trail_5",
-                "cow_mangler_charge_trail_4",
-                "cow_mangler_charge_trail_3",
-                "cow_mangler_charge_trail_2",
-                "cow_mangler_charge_trail_1",
-                "cow_mangler_charge_trail_0"
-            ],
-            animTime: 500
-        }
-    },
-    followTrail: {
-        offset: Vec.create(-5, 0),
-        jitter: 2,
-        lifetime: 1400,
-        scale: {
-            start: 3,
-            end: 2,
-            easing: "cubicOut"
-        },
-        alpha: {
-            start: 0.8,
-            end: 0
-        },
-        tint: {
-            saturation: 20,
-            lightness: 30
-        }
-    }
-};
-
 export const shortCircuitNrgBall: ThrowableDefinition = {
     idString: "tf_short_circuit_nrg_ball",
     name: "Short Circuit",
@@ -255,6 +202,121 @@ export const stockPill: ThrowableDefinition = {
                 "pill_2",
                 "pill_1",
                 "pill_0"
+            ],
+            animTime: 500
+        },
+        leverImage: "",
+        cook: {
+            cookingImage: "",
+            leftFist: DEFAULT_HAND_RIGGING.left,
+            rightFist: DEFAULT_HAND_RIGGING.right
+        },
+        throw: {
+            leftFist: DEFAULT_HAND_RIGGING.left,
+            rightFist: DEFAULT_HAND_RIGGING.right
+        }
+    }
+};
+
+export const cowManglerShot: ThrowableDefinition = {
+    idString: "cow_mangler_shot",
+    name: "Cow Mangler 5000",
+    defType: DefinitionType.Throwable,
+    tier: Tier.S,
+    speedMultiplier: 1,
+    cookable: false,
+    fuseTime: 0,
+    cookTime: 0,
+    throwTime: 0,
+    fireDelay: 0,
+    cookSpeedMultiplier: 1,
+    hitboxRadius: 1.5,
+    killfeedFrame: "cow_mangler",
+    tfTeamSensitive: {
+        saturation: 70,
+        lightness: 50
+    },
+    image: {
+        position: Vec.create(0, 0),
+        zIndex: 5,
+        scale: 1,
+        anchor: Vec.create(0.7, 0.5)
+    },
+    detonation: {
+        explosion: "cow_mangler_explosion"
+    },
+    physics: {
+        maxThrowDistance: GameConstants.player.maxMouseDist,
+        initialZVelocity: 0,
+        initialAngularVelocity: 0,
+        initialHeight: 0.5,
+        floating: true
+    },
+    animation: {
+        pinImage: "",
+        liveImage: "cow_mangler_trail",
+        leverImage: "",
+        cook: {
+            cookingImage: "",
+            leftFist: DEFAULT_HAND_RIGGING.left,
+            rightFist: DEFAULT_HAND_RIGGING.right
+        },
+        throw: {
+            leftFist: DEFAULT_HAND_RIGGING.left,
+            rightFist: DEFAULT_HAND_RIGGING.right
+        }
+    }
+};
+
+export const cowManglerChargeShot: ThrowableDefinition = {
+    idString: "cow_mangler_charge",
+    name: "Cow Mangler 5000",
+    defType: DefinitionType.Throwable,
+    tier: Tier.S,
+    speedMultiplier: 1,
+    cookable: false,
+    fuseTime: 0,
+    cookTime: 0,
+    throwTime: 0,
+    fireDelay: 0,
+    cookSpeedMultiplier: 1,
+    hitboxRadius: 1.5,
+    killfeedFrame: "cow_mangler",
+    tfTeamSensitive: {
+        saturation: 80,
+        lightness: 50
+    },
+    image: {
+        position: Vec.create(0, 0),
+        zIndex: 5,
+        scale: 1,
+        anchor: Vec.create(0.7, 0.5)
+    },
+    detonation: {
+        explosion: "cow_mangler_charge_explosion"
+    },
+    physics: {
+        maxThrowDistance: GameConstants.player.maxMouseDist,
+        initialZVelocity: 0,
+        initialAngularVelocity: 0,
+        initialHeight: 0.5,
+        floating: true
+    },
+    animation: {
+        pinImage: "",
+        liveImage: {
+            frames: [
+                "cow_mangler_charge_trail_0",
+                "cow_mangler_charge_trail_1",
+                "cow_mangler_charge_trail_2",
+                "cow_mangler_charge_trail_3",
+                "cow_mangler_charge_trail_4",
+                "cow_mangler_charge_trail_5",
+                "cow_mangler_charge_trail_4",
+                "cow_mangler_charge_trail_3",
+                "cow_mangler_charge_trail_2",
+                "cow_mangler_charge_trail_1",
+                "cow_mangler_charge_trail_0"
             ],
             animTime: 500
         },
