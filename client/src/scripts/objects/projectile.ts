@@ -126,7 +126,8 @@ export class Projectile extends BaseGameObject.derive(ObjectCategory.Projectile)
             }
 
             const halloween = this.halloweenSkin && !def.noSkin ? "_halloween" : "";
-            const tfTeam = def.tfTeamSensitive ? `_${this.tfTeam.imgSuffix}` : "";
+            const tfTeamSensitive = def.tfTeamSensitive;
+            const tfTeam = tfTeamSensitive === "static" ? `_${this.tfTeam.imgSuffix}` : "";
 
             const suffix = halloween + tfTeam;
 
@@ -161,6 +162,11 @@ export class Projectile extends BaseGameObject.derive(ObjectCategory.Projectile)
                 .setAnchor(this.definition.image.anchor ?? Vec.create(0.5, 0.5))
                 .setFrame(sprite)
                 .setScale(def.image.scale ?? 1);
+
+            if (typeof tfTeamSensitive === "object") {
+                const tint = new Color({ h: this.tfTeam.hue, s: tfTeamSensitive.saturation ?? 100, l: tfTeamSensitive.lightness ?? 100 });
+                this.image.tint = tint;
+            }
         }
 
         this.position = data.position;

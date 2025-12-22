@@ -175,7 +175,7 @@ export const shortCircuitNrgBall: ThrowableDefinition = {
     hitboxRadius: 1.5,
     impactDamage: 15,
     killfeedFrame: "short_circuit_alt",
-    tfTeamSensitive: true,
+    tfTeamSensitive: "static",
     image: {
         position: Vec.create(0, 0),
         zIndex: 5,
@@ -221,7 +221,7 @@ export const stockPill: ThrowableDefinition = {
     cookSpeedMultiplier: 1,
     hitboxRadius: 1.5,
     killfeedFrame: "grenade_launcher",
-    tfTeamSensitive: true,
+    tfTeamSensitive: "static",
     image: {
         position: Vec.create(0, 0),
         zIndex: 5,
