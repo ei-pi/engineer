@@ -17,13 +17,13 @@ export type BaseGameObject = InstanceType<ReturnType<typeof makeGameObjectTempla
 
 // a simpler version of PredicateFor that typescript seems to digest better when used as a class
 type LoosePredicateFor<Cat extends ObjectCategory = ObjectCategory> = { readonly type: Cat } & {
-    // if Cat === ObjectCategory, then they should all be boolean | undefined; if not, narrow as appropriate
+    // if Cat === ObjectCategory, then they should all be boolean; if not, narrow as appropriate
     // eslint-disable-next-line @typescript-eslint/no-redundant-type-constituents
     readonly [K in (keyof typeof ObjectCategory & string) as `is${K}`]: ObjectCategory extends Cat
-        ? boolean | undefined
+        ? boolean
         : (typeof ObjectCategory)[K] extends Cat
             ? true
-            : false | undefined
+            : false
 };
 
 type PredicateForCat<Cat extends ObjectCategory = ObjectCategory> = { readonly type: Cat } & PredicateFor<typeof ObjectCategory, Cat>;
@@ -96,6 +96,8 @@ export type CommonGameObject = CommonObjectMapping[ObjectCategory];
 export const makeGameObjectTemplate = () => {
     type RealType<Cat extends ObjectCategory = ObjectCategory> = typeof GameObjectBase<Cat> & AbstractConstructor<LoosePredicateFor<Cat>>;
 
+    const gameObjectTypes = Object.keys(ObjectCategory).filter(v => Number.isNaN(parseInt(v)));
+
     abstract class GameObjectBase<Cat extends ObjectCategory = ObjectCategory> {
         abstract readonly type: Cat;
         _gridQueryId = -1;
@@ -113,8 +115,9 @@ export const makeGameObjectTemplate = () => {
             This extends AbstractConstructor,
             Cat extends ObjectCategory = ObjectCategory
         >(this: This, category: Cat): new (...args: ConstructorParameters<This>) => InstanceType<This> & PredicateForCat<Cat> {
+            const categoryName = ObjectCategory[category];
             if (category in GameObjectBase._subclasses) {
-                throw new Error(`Subclass for category '${ObjectCategory[category]}' already registered`);
+                throw new Error(`Subclass for category '${categoryName}' already registered`);
             }
 
             // @ts-expect-error i don't know
@@ -124,8 +127,11 @@ export const makeGameObjectTemplate = () => {
                 constructor(...args: ConstructorParameters<This>) {
                     // @ts-expect-error this has type This (no way)
                     super(...args);
-                    // @ts-expect-error it's easier this way lol
-                    this[`is${ObjectCategory[category]}`] = true;
+
+                    for (const type of gameObjectTypes) {
+                        // @ts-expect-error it's easier this way lol
+                        this[`is${type}`] = type === categoryName;
+                    }
                 }
             };
         }
