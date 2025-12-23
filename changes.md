@@ -33,7 +33,7 @@ A variant of the shotgun better suited for close-quarters engagements.
 + Pellets are fired in a fixed pattern
 + +50% bullets per shot (10 -> 15)
 + -50% switch delay (500 -> 250)
-- -2% reload time (0.57 -> 0.58)
+- +2% reload time (0.57 -> 0.58)
 - +63% standing spread (11 -> 18)
 - +57% moving spread (14 -> 22)
 - +2% length (7.24 -> 7.39)
@@ -48,7 +48,7 @@ A shotgun made to synergize with one's Sentry Gun by offering a means of avengin
 
 ```diff
 + Gain revenge crits on Sentry death. 2.5 crits are granted per kill on the sentry (rounded down).
-- -2% reload time (0.57 -> 0.58)
+- +2% reload time (0.57 -> 0.58)
 - -50% capacity (6 -> 3)
 - -56% extended capacity (9 -> 5)
 - +19% length (7.24 -> 8.64)
@@ -116,7 +116,7 @@ A weapon firing a single projectile, somewhat better suited for medium range and
 - +28% fire delay (625 -> 800)
 - -20% damage per shot (90 -> 72)
 - +13% length (7.24 -> 8.15)
-- 20% damage against obstacles (72 -> 14.4)
+- 20% damage against obstacles & Engineer buildings (72 -> 14.4)
 ```
 
 ### Pistol
@@ -128,11 +128,13 @@ An easy-to-spam sidearm.
 ```diff
 + The first shot is perfectly accurate (FSA cooldown: 1.25s)
 + Fires automatically
++ -31% reload time (1.5 -> 1.035)
++ +69% damage per shot (13 -> 22)
 - +36% fire delay (110 -> 150)
+- +50% standing spread (4 -> 6)
+- +25% moving spread (8 -> 10)
 - -20% capacity (15 -> 12)
 - -16% extended capacity (24 -> 20)
-- -31% reload time (1.5 -> 1.035)
-- -35% reload time (13 -> 17.6)
 - No dual variant
 ```
 
@@ -165,7 +167,7 @@ A utility item that allows you to prevent damage by deleting others' bullets & g
 + Alt-Fire: Launches a projectile-deleting energy ball. Costs 65 metal.
 + No reload necessary
 - Uses 5 metal per shot
-- -90% damage vs obstacles (10 -> 1)
+- -90% damage vs obstacles & Engineer buildings (10 -> 1)
 - Uses metal for ammo
 - Cannot pick up buildings while active
 - Minicrits whenever it would normally crit
@@ -330,9 +332,9 @@ A retro-futuristic rocket launcher that can disable buildings with a powerful ch
 + -50% standing spread (5 -> 2.5)
 + -70% moving spread (14 -> 4.2)
 + +17% range (120 -> 140)
-- -4% total damage (20+97 -> 22+90)
+- -23% total damage (20+97 -> 0+90)
 - -33% projectile speed (0.15 -> 0.1)
-- -80% damage vs obstacles (97 -> 18)
+- -80% damage vs obstacles & Engineer buildings (97 -> 18)
 - Minicrits whenever it would normally crit
 ```
 
