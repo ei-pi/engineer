@@ -60,6 +60,10 @@ export const TFConstants = {
      * Cost of using the Rescue Ranger's long range yoinking ability
      */
     rescueRangerYoinkCost: 100,
+    /**
+     * Distance at which the Rescue Ranger's yoinking costs no metal
+     */
+    rescueRangerYoinkGraceDistance: 10,
 
     /**
      * Metal granted when killing a player

@@ -406,33 +406,33 @@ export class TFDriver extends GamePlugin {
                 }
                 case rescueRangerId: {
                     const aimPoint = Vec.add(player.position, Vec.fromPolar(player.rotation, player.distanceToMouse));
-                    let lineOfSightObjects: GameObject[] | undefined;
 
-                    buildingLoop:
+                    const cantAfford = player.tfMetal < TFConstants.rescueRangerYoinkCost;
+                    let didntYoink = true;
+
                     for (const [, building] of player.tfBuildings) {
                         if (
-                            building?.canInteract(player)
-                            && building.hitbox.isPointInside(aimPoint)
-                        ) {
-                            // grace distance
-                            if (player.distanceToMouse > 10) {
-                                if (player.tfMetal < TFConstants.rescueRangerYoinkCost) {
-                                    ev.cancel();
-                                    player.startedAttackingAlt = false;
-                                    player.disableInvulnerability();
-                                    player.animation = AnimationType.GunClick;
-                                    player.setPartialDirty();
-                                    // @ts-expect-error silli
-                                    item._consecutiveShots = 0;
-                                    break;
-                                }
+                            !building?.canInteract(player)
+                            || !building.hitbox.isPointInside(aimPoint)
+                        ) continue;
 
-                                if (!adjacentOrEqualLayer(player.layer, building.layer)) {
-                                    lineOfSightObjects ??= this.game.grid.intersectsLine(player.position, aimPoint);
+                        if (player.distanceToMouse > TFConstants.rescueRangerYoinkGraceDistance) {
+                            /*
+                                in a top-down game, it's easy to have your line-of-sight blocked without you
+                                realizing it—as opposed to a first-person shooter where a blocked line of sight
+                                is trivial to detect from the player's pov
+                                however, zero restrictions allows you to do things like pick up a building downstairs in a
+                                bunker whilst above ground
+                                so, we take a middle ground—only do line-of-sight if trying to pick up a building on
+                                another layer
+                            */
 
-                                    for (const object of lineOfSightObjects) {
-                                        if (                        // disallow yoinking if the object in question…
-                                            !object.dead                                                           // isn't dead
+                            if (
+                                !adjacentOrEqualLayer(player.layer, building.layer) &&
+                                this.game.grid.testOnLine(
+                                    player.position, aimPoint,
+                                    object => { // disallow yoinking if the object in question…
+                                        return !object.dead                                                        // isn't dead
                                             && object.hitbox !== undefined                                         // has a hitbox
                                             && (                                                                   // is one of the following:
                                                 (object.isObstacle && !object.definition.isStair)                  // a non-stair obstacle
@@ -442,31 +442,35 @@ export class TFDriver extends GamePlugin {
                                                     && !areFriendlyPlayers(player, object.owner)                   // which is not friendly
                                                 )
                                             )
-                                            && adjacentOrEqualLayer(player.layer, object.layer)                      // is on an adjacent or equal layer
-                                            && !object.definition.noCollisions                                       // has collisions
-                                            && object.hitbox.intersectsLine(player.position, aimPoint) !== null      // and blocks our line-of-sight
-                                        ) continue buildingLoop;
+                                            && adjacentOrEqualLayer(player.layer, object.layer)                    // is on an adjacent or equal layer
+                                            && !object.definition.noCollisions                                     // has collisions
+                                            && object.hitbox.intersectsLine(player.position, aimPoint) !== null    // and blocks our line-of-sight
+                                        ;
                                     }
+                                )
+                            ) continue;
 
-                                    // in a top-down game, it's easy to have your line-of-sight blocked without you
-                                    // realizing it—as opposed to a first-person shooter where a blocked line of sight
-                                    // is trivial to detect
-                                    // however, zero restrictions allows you to do things like pick up a building downstairs in a
-                                    // bunker whilst above ground
-                                    // so, we take a middle ground—only do line-of-sight if trying to pick up a building on
-                                    // another layer
-                                }
-
-                                player.tfMetal -= TFConstants.rescueRangerYoinkCost;
-                            }
-
-                            building.interact();
-                            player.disableInvulnerability();
-                            player.animation = AnimationType.GunFireAlt;
-                            player.setPartialDirty();
-                            player.tfYoinkTarget = building.position;
-                            break;
+                            player.tfMetal -= TFConstants.rescueRangerYoinkCost;
                         }
+
+                        didntYoink = false;
+                        building.interact();
+                        player.disableInvulnerability();
+                        player.animation = AnimationType.GunFireAlt;
+                        player.setPartialDirty();
+                        player.tfYoinkTarget = building.position;
+                        break;
+                    }
+
+                    if (didntYoink && cantAfford) {
+                        ev.cancel();
+                        player.startedAttackingAlt = false;
+                        player.disableInvulnerability();
+                        player.animation = AnimationType.GunClick;
+                        player.setPartialDirty();
+                        // @ts-expect-error silli
+                        item._consecutiveShots = 0;
+                        break;
                     }
 
                     break;
