@@ -1,17 +1,18 @@
 import { type Layer } from "@common/constants";
 import { Guns } from "@common/definitions/items/guns";
 import { Throwables } from "@common/definitions/items/throwables";
-import { CircleHitbox } from "@common/utils/hitbox";
+import { CircleHitbox, type Hitbox } from "@common/utils/hitbox";
 import { equivLayer } from "@common/utils/layer";
-import { Angle, Geometry } from "@common/utils/math";
-import { randomFloat } from "@common/utils/random";
+import { Geometry } from "@common/utils/math";
 import { areFriendlyPlayers, areFriendlyTeams } from "@common/utils/tfTeam";
 import { Vec, type Vector } from "@common/utils/vector";
 import type { Game } from "../../../game";
 import type { GameObject } from "../../../objects/gameObject";
 import type { Player } from "../../../objects/player";
-import { Projectile, type ProjectileParams } from "../../../objects/projectile";
+import type { Projectile, ProjectileParams } from "../../../objects/projectile";
+import { ASSERT } from "../../../utils/debug";
 import { shortCircuitId, shortCircuitProjectile } from "../tfUtils";
+import { UniformVelocityProjectile } from "./uvProjectile";
 
 const scItem = Guns.fromString(shortCircuitId);
 const scNrgBall = Throwables.fromString(shortCircuitProjectile);
@@ -23,12 +24,15 @@ const maxRangeSquared = 150 ** 2;
 
 const scBallVelocity = 100;
 
-export class TFScNrgBall extends Projectile {
+export class TFScNrgBall extends UniformVelocityProjectile {
     readonly damageHitbox = damageHitboxBase.clone();
 
     readonly damageMap = new Map<GameObject, number>();
     //                                       ^^^^^^
     //                                      timestamp
+
+    protected readonly shouldDealImpactDamage = this.definition.impactDamage !== undefined;
+    private readonly damageTargets = new Set<GameObject>();
 
     readonly startPosition: Vector;
 
@@ -40,27 +44,23 @@ export class TFScNrgBall extends Projectile {
         position: Vector,
         layer: Layer,
         item: ProjectileParams["source"],
-        readonly owner: Player
+        owner: Player
     ) {
         super(
             game,
+            position,
+            layer,
+            item,
+            owner,
+            scNrgBall,
+            scItem,
+            scBallVelocity,
+            maxRangeSquared,
             {
-                position,
-                layer,
-                definition: scNrgBall,
-                owner,
-                source: item,
-                height: 0,
-                fuseTime: Infinity,
-                tfAttributes: { ...owner.statusFx.asDamageConds(), tfCrit: false },
-                velocity: Vec.fromPolar(
-                    owner.rotation + (
-                        randomFloat(-1, 1) * Angle.degreesToRadians(
-                            (owner.isMoving ? scItem.moveSpread : scItem.shotSpread) / 2
-                        )
-                    ),
-                    scBallVelocity
-                )
+                tfAttributes: {
+                    ...owner.statusFx.asDamageConds(),
+                    tfCrit: false
+                }
             }
         );
 
@@ -68,101 +68,10 @@ export class TFScNrgBall extends Projectile {
         this.startPosition = Vec.clone(position);
     }
 
-    override push(angle: number, speed: number): void {
-        // cannot push energy balls
-    }
-
     override update(): void {
-        if (this.dead) {
-            this.damageMap.clear();
-            return;
-        }
+        super.update();
 
-        const dt = this.game.dt / 1000;
-        this.damageHitbox.position = this.hitbox.position = Vec.add(this.hitbox.position, Vec.scale(this._velocity, dt));
-        this.rotation = Angle.normalize(this.rotation + this._angularVelocity * this.game.dt);
-
-        const selfRadius = this.hitbox.radius;
-        if (
-            Geometry.distanceSquared(this.hitbox.position, this.startPosition) > maxRangeSquared
-
-            // out of bounds
-            || this._position.x - selfRadius < 0
-            || this._position.x + selfRadius > this.game.map.width
-            || this._position.y - selfRadius < 0
-            || this._position.y + selfRadius > this.game.map.height
-        ) {
-            this._detonate();
-            return;
-        }
-
-        const impactDamage = this.definition.impactDamage;
-        const shouldDealImpactDamage = impactDamage !== undefined;
-
-        const damageTargets = new Set<GameObject>();
-
-        for (const object of this.game.grid.intersectsHitbox(this.damageHitbox, this.layer)) {
-            const { isObstacle, isPlayer, isBuilding, isProjectile, isTFBuilding } = object;
-
-            // ignore this object if…
-            if (
-                !(isBuilding || isObstacle || isPlayer || isTFBuilding || isProjectile)
-                || object === this // …it's us
-                || object.dead // …it's dead (duh)
-                || object.hitbox === undefined
-                || !equivLayer(object as { layer: Layer }, this)
-                || ((object.isObstacle || object.isTFBuilding) && object.definition.noCollisions)
-                || (
-                    isProjectile && (
-                        "tfTeam" in object.owner
-                            ? areFriendlyPlayers(this.owner, object.owner)
-                            : areFriendlyTeams(this.tfTeam, object.tfTeam)
-                    )
-                ) // …it's a friendly building/projectile
-                || (isTFBuilding && areFriendlyPlayers(this.owner, object.owner))
-                || ( // or…
-                    isPlayer // and it's not a player
-                    && (
-                        !shouldDealImpactDamage // or impact damage isn't active
-                        || (!this._collideWithOwner && object === this.owner)
-                    ) // or collisions with owner are off
-                )
-            ) continue;
-
-            const hitbox = object.hitbox;
-            const collidingWithInnerHitbox = hitbox.collidesWith(this.hitbox);
-            const collidingWithOuterHitbox = hitbox.collidesWith(this.damageHitbox);
-
-            if (isObstacle || isBuilding || isTFBuilding) {
-                if (collidingWithInnerHitbox) {
-                    if (object.isObstacle && object.definition.isStair) {
-                        object.handleStairInteraction(this);
-                        continue;
-                    }
-
-                    this._detonate();
-                }
-            }
-
-            if (!collidingWithOuterHitbox) continue;
-
-            if (isProjectile) {
-                const destroy = (target: Projectile): void => {
-                    this.game.removeProjectile(target);
-                };
-
-                if (object instanceof TFScNrgBall) {
-                    this._detonate();
-                    object._detonate();
-                } else {
-                    destroy(object);
-                }
-            }
-
-            if (shouldDealImpactDamage) {
-                damageTargets.add(object);
-            }
-        }
+        this.damageTargets.clear();
 
         // holy damn this is slow, does anyone have a better idea?
         for (const bullet of this.game.bullets) {
@@ -177,38 +86,111 @@ export class TFScNrgBall extends Projectile {
 
             this.game.removeBullet(bullet);
         }
+    }
 
-        this._collideWithOwner ||= this.game.now - this._spawnTime >= 250;
+    protected override postUpdate(): void {
+        super.postUpdate();
 
-        if (shouldDealImpactDamage) {
-            for (const object of damageTargets) {
-                const lastDamageTime = this.damageMap.get(object);
+        if (!this.shouldDealImpactDamage) return;
+        const impactDamage = this.definition.impactDamage;
+        DEBUG: ASSERT(impactDamage !== undefined);
 
-                if (lastDamageTime === undefined || this.game.now - lastDamageTime >= scDamageTick) {
-                    object.damage({
-                        amount: impactDamage * ((object.isObstacle ? this.definition.obstacleMultiplier : undefined) ?? 1),
-                        source: this.owner,
-                        weaponUsed: this.source,
-                        tfAttributes: {
-                            ...this.owner.statusFx.asDamageConds(),
-                            tfCrit: false // the short-circuit cannot crit
-                        }
-                    });
+        for (const object of this.damageTargets) {
+            const lastDamageTime = this.damageMap.get(object);
 
-                    this.damageMap.set(object, this.game.now);
-                }
-            }
+            if (lastDamageTime === undefined || this.game.now - lastDamageTime >= scDamageTick) {
+                object.damage({
+                    amount: impactDamage * ((object.isObstacle ? this.definition.obstacleMultiplier : undefined) ?? 1),
+                    source: this.owner,
+                    weaponUsed: this.source,
+                    tfAttributes: {
+                        ...this.owner.statusFx.asDamageConds(),
+                        tfCrit: false // the short-circuit cannot crit
+                    }
+                });
 
-            for (const [obj] of this.damageMap) {
-                if (obj.dead) {
-                    this.damageMap.delete(obj);
-                }
+                this.damageMap.set(object, this.game.now);
             }
         }
 
-        if (!this.dead) {
-            this.game.grid.updateObject(this);
+        for (const [obj] of this.damageMap) {
+            if (obj.dead) {
+                this.damageMap.delete(obj);
+            }
         }
-        this.setPartialDirty();
+    }
+
+    protected override updateHitboxPosition(dt: number): void {
+        super.updateHitboxPosition(dt);
+        this.damageHitbox.position = this.hitbox.position;
+    }
+
+    protected override getWorkingHitbox(): Hitbox {
+        return this.damageHitbox;
+    }
+
+    protected override handleCollisionAgainstObject(object: GameObject): boolean {
+        const { isObstacle, isPlayer, isBuilding, isProjectile, isTFBuilding } = object;
+
+        // ignore this object if…
+        if (
+            !(isBuilding || isObstacle || isPlayer || isTFBuilding || isProjectile)
+            || object === this // …it's us
+            || object.dead // …it's dead (duh)
+            || object.hitbox === undefined
+            || !equivLayer(object as { layer: Layer }, this)
+            || ((object.isObstacle || object.isTFBuilding) && object.definition.noCollisions)
+            || (
+                isProjectile && (
+                    "tfTeam" in object.owner
+                        ? areFriendlyPlayers(this.owner, object.owner)
+                        : areFriendlyTeams(this.tfTeam, object.tfTeam)
+                )
+            ) // …it's a friendly building/projectile
+            || (isTFBuilding && areFriendlyPlayers(this.owner, object.owner))
+            || ( // or…
+                isPlayer // and it's not a player
+                && (
+                    !this.shouldDealImpactDamage // or impact damage isn't active
+                    || (!this._collideWithOwner && object === this.owner)
+                ) // or collisions with owner are off
+            )
+        ) return false;
+
+        const hitbox = object.hitbox;
+        const collidingWithInnerHitbox = hitbox.collidesWith(this.hitbox);
+        const collidingWithOuterHitbox = hitbox.collidesWith(this.damageHitbox);
+
+        if (isObstacle || isBuilding || isTFBuilding) {
+            if (collidingWithInnerHitbox) {
+                if (object.isObstacle && object.definition.isStair) {
+                    object.handleStairInteraction(this);
+                    return false;
+                }
+
+                this._detonate();
+            }
+        }
+
+        if (!collidingWithOuterHitbox) return false;
+
+        if (isProjectile) {
+            const destroy = (target: Projectile): void => {
+                this.game.removeProjectile(target);
+            };
+
+            if (object instanceof TFScNrgBall) {
+                this._detonate();
+                object._detonate();
+            } else {
+                destroy(object);
+            }
+        }
+
+        if (this.shouldDealImpactDamage) {
+            this.damageTargets.add(object);
+        }
+
+        return false;
     }
 }

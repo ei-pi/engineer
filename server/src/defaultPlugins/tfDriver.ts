@@ -24,12 +24,11 @@ import type { DamageParams, GameObject } from "../objects/gameObject";
 import { type Player } from "../objects/player";
 import { TFBuilding, type TFBuildingForType } from "../objects/tfBuilding";
 import { GamePlugin } from "../pluginManager";
-import { CowManglerChargeShot } from "./tf/custom/cowManglerChargeShot";
-import { CowManglerShot } from "./tf/custom/cowManglerShot";
+import { CowManglerChargeShot, CowManglerShot } from "./tf/custom/cowManglerShot";
 import { TFCrossbowSyringe } from "./tf/custom/crossbowSyringe";
-import * as gamemodes from "./tf/gamemodes/index";
 import { TFScNrgBall } from "./tf/custom/scNrgBall";
 import { TFPill } from "./tf/custom/tfPill";
+import * as gamemodes from "./tf/gamemodes/index";
 import { axtinguisherId, cowManglerChargeId, cowManglerChargeShotId, cowManglerExplosionId, cowManglerId, cowManglerShotId, crusadersCrossbowId, directPillExplosionId, disciplinaryActionId, eurekaEffectId, flareGunId, frontierJusticeAusId, frontierJusticeId, grenadeLauncherId, grenadeLauncherPill, gunslingerId, isFrontierJustice, jagId, neonAnnihilatorId, pomsonId, rescueRangerId, rollerPillExplosionId, scExplosionId, shortCircuitId, southernHospitalityId, specialAmmoId, ullapoolCaberId, ullapoolCaberUsedId, widowmakerId, wranglerId } from "./tf/tfUtils";
 
 export type TFGamemode = (plugin: TFDriver) => void;

@@ -1,146 +1,144 @@
 import type { Layer } from "@common/constants";
 import { Guns } from "@common/definitions/items/guns";
-import { Throwables } from "@common/definitions/items/throwables";
+import { Throwables, type ThrowableDefinition } from "@common/definitions/items/throwables";
 import { hammerUnits } from "@common/definitions/tf/tfConstants";
-import { CircleHitbox } from "@common/utils/hitbox";
+import { CircleHitbox, type Hitbox } from "@common/utils/hitbox";
 import { equivLayer } from "@common/utils/layer";
-import { Angle, Geometry } from "@common/utils/math";
-import { randomFloat } from "@common/utils/random";
+import { Geometry } from "@common/utils/math";
 import { areFriendlyPlayers } from "@common/utils/tfTeam";
-import { Vec, type Vector } from "@common/utils/vector";
+import { type Vector } from "@common/utils/vector";
 import type { Game } from "../../../game";
+import type { GameObject } from "../../../objects/gameObject";
 import type { Player } from "../../../objects/player";
-import { Projectile, type ProjectileParams } from "../../../objects/projectile";
-import { cowManglerId, cowManglerShotId } from "../tfUtils";
+import { type ProjectileParams } from "../../../objects/projectile";
+import { cowManglerChargeShotId, cowManglerId, cowManglerShotId } from "../tfUtils";
+import { UniformVelocityProjectile } from "./uvProjectile";
 
 const cowManglerItem = Guns.fromString(cowManglerId);
 const cowManglerShot = Throwables.fromString(cowManglerShotId);
+const cowManglerChargeShot = Throwables.fromString(cowManglerChargeShotId);
 
 const damageHitboxBase = new CircleHitbox(3);
 
-const maxRangeSquared = 140 ** 2;
+const shotMaxRangeSquared = 140 ** 2;
+const chargeShotMaxRangeSquared = 200 ** 2;
+
 const cowManglerShotVelocity = hammerUnits(1100);
 const graceZoneSquared = hammerUnits(300) ** 2;
 
-export class CowManglerShot extends Projectile {
+export class CowManglerShot extends UniformVelocityProjectile {
     readonly damageHitbox = damageHitboxBase.clone();
-
-    readonly startPosition: Vector;
-
-    protected _collideWithOwner = false;
-    protected _spawnTime: number;
 
     constructor(
         game: Game,
         position: Vector,
         layer: Layer,
         item: ProjectileParams["source"],
-        readonly owner: Player
+        owner: Player,
+        params: {
+            maxRangeSquared: number
+            definition: ThrowableDefinition
+        } = {
+            maxRangeSquared: shotMaxRangeSquared,
+            definition: cowManglerShot
+        }
     ) {
         super(
             game,
+            position,
+            layer,
+            item,
+            owner,
+            params.definition,
+            cowManglerItem,
+            cowManglerShotVelocity,
+            params.maxRangeSquared,
             {
-                position,
-                layer,
-                definition: cowManglerShot,
-                owner,
-                source: item,
-                height: 0,
-                fuseTime: Infinity,
-                tfAttributes: { ...owner.statusFx.asDamageConds(), tfCrit: false },
-                velocity: Vec.fromPolar(
-                    owner.rotation + (
-                        randomFloat(-1, 1) * Angle.degreesToRadians(
-                            (owner.isMoving ? cowManglerItem.moveSpread : cowManglerItem.shotSpread) / 2
-                        )
-                    ),
-                    cowManglerShotVelocity
-                )
+                tfAttributes: {
+                    ...owner.statusFx.asDamageConds(),
+                    tfCrit: false
+                }
             }
         );
         this._angularVelocity = 0;
         this.rotation = owner.rotation;
-
-        this._spawnTime = this.game.now;
-        this.startPosition = Vec.clone(position);
     }
 
-    override push(angle: number, speed: number): void {
-        // cannot push cow mangler shots
+    protected override updateHitboxPosition(dt: number): void {
+        super.updateHitboxPosition(dt);
+        this.damageHitbox.position = this.hitbox.position;
     }
 
-    override update(): void {
-        if (this.dead) {
-            return;
-        }
+    protected override getWorkingHitbox(): Hitbox {
+        return this.damageHitbox;
+    }
 
-        const dt = this.game.dt / 1000;
-        this.damageHitbox.position = this.hitbox.position = Vec.add(this.hitbox.position, Vec.scale(this._velocity, dt));
+    protected override handleCollisionAgainstObject(object: GameObject): boolean {
+        const { isObstacle, isPlayer, isBuilding, isTFBuilding } = object;
 
-        const selfRadius = this.hitbox.radius;
+        // ignore this object if…
         if (
-            Geometry.distanceSquared(this.hitbox.position, this.startPosition) > maxRangeSquared
+            !(isBuilding || isObstacle || isPlayer || isTFBuilding)
+            || object.dead // …it's dead (duh)
+            || object.hitbox === undefined
+            || !equivLayer(object as { layer: Layer }, this)
+            || ((object.isObstacle || object.isTFBuilding) && object.definition.noCollisions)
+            || ( // or…
+                !this._collideWithOwner
+                && object === this.owner
+                // collisions with owner are off
+            )
+        ) return false;
 
-            // out of bounds
-            || this._position.x - selfRadius < 0
-            || this._position.x + selfRadius > this.game.map.width
-            || this._position.y - selfRadius < 0
-            || this._position.y + selfRadius > this.game.map.height
-        ) {
-            this._detonate();
-            return;
+        const hitbox = object.hitbox;
+        const collidingWithInnerHitbox = hitbox.collidesWith(this.hitbox);
+        const collidingWithOuterHitbox = hitbox.collidesWith(this.damageHitbox);
+
+        if (isObstacle || isBuilding || isTFBuilding) {
+            if (collidingWithInnerHitbox) {
+                if (object.isObstacle && object.definition.isStair) {
+                    object.handleStairInteraction(this);
+                    return false;
+                }
+
+                this._detonate();
+                return true;
+            }
         }
 
-        for (const object of this.game.grid.intersectsHitbox(this.damageHitbox, this.layer)) {
-            const { isObstacle, isPlayer, isBuilding, isTFBuilding } = object;
-
-            // ignore this object if…
+        if (collidingWithOuterHitbox && isPlayer) {
+            // outer hitbox: explode on enemy players, and friends who are outside the grace zone
             if (
-                !(isBuilding || isObstacle || isPlayer || isTFBuilding)
-                || object.dead // …it's dead (duh)
-                || object.hitbox === undefined
-                || !equivLayer(object as { layer: Layer }, this)
-                || ((object.isObstacle || object.isTFBuilding) && object.definition.noCollisions)
-                || ( // or…
-                    !this._collideWithOwner
-                    && object === this.owner
-                    // collisions with owner are off
-                )
-            ) continue;
-
-            const hitbox = object.hitbox;
-            const collidingWithInnerHitbox = hitbox.collidesWith(this.hitbox);
-            const collidingWithOuterHitbox = hitbox.collidesWith(this.damageHitbox);
-
-            if (isObstacle || isBuilding || isTFBuilding) {
-                if (collidingWithInnerHitbox) {
-                    if (object.isObstacle && object.definition.isStair) {
-                        object.handleStairInteraction(this);
-                        continue;
-                    }
-
-                    this._detonate();
-                    break;
-                }
-            }
-
-            if (collidingWithOuterHitbox && isPlayer) {
-                // outer hitbox: explode on enemy players, and friends who are outside the grace zone
-                if (
-                    !areFriendlyPlayers(this.owner, object)
-                    || Geometry.distanceSquared(this.position, this.startPosition) >= graceZoneSquared
-                ) {
-                    this._detonate();
-                    break;
-                }
+                !areFriendlyPlayers(this.owner, object)
+                || Geometry.distanceSquared(this.position, this.startPosition) >= graceZoneSquared
+            ) {
+                this._detonate();
+                return true;
             }
         }
 
-        this._collideWithOwner ||= this.game.now - this._spawnTime >= 250;
+        return false;
+    }
+}
 
-        if (!this.dead) {
-            this.game.grid.updateObject(this);
-        }
-        this.setPartialDirty();
+export class CowManglerChargeShot extends CowManglerShot {
+    constructor(
+        game: Game,
+        position: Vector,
+        layer: Layer,
+        item: ProjectileParams["source"],
+        owner: Player
+    ) {
+        super(
+            game,
+            position,
+            layer,
+            item,
+            owner,
+            {
+                definition: cowManglerChargeShot,
+                maxRangeSquared: chargeShotMaxRangeSquared
+            }
+        );
     }
 }
