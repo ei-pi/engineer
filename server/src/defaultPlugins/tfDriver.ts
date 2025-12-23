@@ -9,7 +9,6 @@ import { cowManglerChargeShot, tfSentryRockets } from "@common/definitions/tf/tf
 import { DamageSources, type KillData } from "@common/packets/killPacket";
 import { PacketType } from "@common/packets/packet";
 import { adjacentOrEqualLayer } from "@common/utils/layer";
-import { ColorStyles, Logger, styleText } from "@common/utils/logging";
 import { Geometry, Numeric } from "@common/utils/math";
 import type { Mutable, Timeout } from "@common/utils/misc";
 import { DefinitionType } from "@common/utils/objectDefinitions";
@@ -28,10 +27,7 @@ import { CowManglerChargeShot, CowManglerShot } from "./tf/custom/cowManglerShot
 import { TFCrossbowSyringe } from "./tf/custom/crossbowSyringe";
 import { TFScNrgBall } from "./tf/custom/scNrgBall";
 import { TFPill } from "./tf/custom/tfPill";
-import * as gamemodes from "./tf/gamemodes/index";
 import { axtinguisherId, cowManglerChargeId, cowManglerChargeShotId, cowManglerExplosionId, cowManglerId, cowManglerShotId, crusadersCrossbowId, directPillExplosionId, disciplinaryActionId, eurekaEffectId, flareGunId, frontierJusticeAusId, frontierJusticeId, grenadeLauncherId, grenadeLauncherPill, gunslingerId, isFrontierJustice, jagId, neonAnnihilatorId, pomsonId, rescueRangerId, rollerPillExplosionId, scExplosionId, shortCircuitId, southernHospitalityId, specialAmmoId, ullapoolCaberId, ullapoolCaberUsedId, widowmakerId, wranglerId } from "./tf/tfUtils";
-
-export type TFGamemode = (plugin: TFDriver) => void;
 
 /**
  * Plugin to drive lots of the internal game logic
@@ -1438,9 +1434,5 @@ export class TFDriver extends GamePlugin {
                 return;
             }
         });
-
-        const gamemode: TFGamemode = gamemodes.full5050;
-        Logger.log(`${styleText("[TFDriver]", ColorStyles.foreground.yellow.bright)} Loading gamemode '${gamemode.name}'`);
-        gamemode(this);
     }
 }

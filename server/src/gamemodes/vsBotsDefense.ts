@@ -1,14 +1,14 @@
 import { GasState } from "@common/constants";
+import { Logger } from "@common/utils/logging";
 import { TFTeam } from "@common/utils/tfTeam";
 import { Vec } from "@common/utils/vector";
 import { exec } from "node:child_process";
-import type { TFDriver } from "../../tfDriver";
+import type { GamePlugin } from "../pluginManager";
 import { assignToTeam, disableLootDrop, engiMelees, engiPrimaries, engiSecondaries, giveGear, giveGunFromPool, giveMeleeFromPool, preventSelfDamage, spawnDispenser, spawnSentry, standardMelees as standardMeleePool, standardPrimaryPool, standardSecondaryPool } from "./util";
-import { Logger } from "@common/utils/logging";
 
 const setupTime = 60; // seconds
 
-export function vsBotsDefense(driver: TFDriver): void {
+export function vsBotsDefense(driver: GamePlugin): void {
     const game = driver.game;
     const teamSize = game.teamSize;
 

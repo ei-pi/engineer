@@ -15,13 +15,13 @@ import { pickRandomInArray, randomFloat, randomRotation } from "@common/utils/ra
 import type { TFTeamObj } from "@common/utils/tfTeam";
 import type { Vector } from "@common/utils/vector";
 import { Vec } from "@common/utils/vector";
-import type { GunItem } from "../../../inventory/gunItem";
-import { InventoryItemBase } from "../../../inventory/inventoryItem";
-import type { GameMap } from "../../../map";
-import type { ItemData } from "../../../objects/loot";
-import type { Player } from "../../../objects/player";
-import { TFBuilding, type TFBuildingForType } from "../../../objects/tfBuilding";
-import type { GamePlugin } from "../../../pluginManager";
+import type { GunItem } from "../inventory/gunItem";
+import { InventoryItemBase } from "../inventory/inventoryItem";
+import type { GameMap } from "../map";
+import type { ItemData } from "../objects/loot";
+import type { Player } from "../objects/player";
+import { TFBuilding, type TFBuildingForType } from "../objects/tfBuilding";
+import type { GamePlugin } from "../pluginManager";
 
 export function clampVector<V extends Vector>({ width, height }: GameMap, vector: V): V {
     vector.x = Numeric.clamp(vector.x, 0, width);

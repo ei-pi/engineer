@@ -37,6 +37,7 @@ import { GAME_SPAWN_WINDOW } from "./data/gasStages";
 import type { MapName } from "./data/maps";
 import { Maps, SpawnMode } from "./data/maps";
 import type { GameData } from "./gameManager";
+import { gamemodes, type Gamemode } from "./gamemodes/index";
 import { Gas } from "./gas";
 import { GunItem } from "./inventory/gunItem";
 import type { MeleeItem } from "./inventory/meleeItem";
@@ -53,7 +54,7 @@ import type { ProjectileParams } from "./objects/projectile";
 import { Projectile } from "./objects/projectile";
 import { SyncedParticle } from "./objects/syncedParticle";
 import { TFBuilding, type TFBuildingForType } from "./objects/tfBuilding";
-import { PluginManager } from "./pluginManager";
+import { GamePlugin, PluginManager } from "./pluginManager";
 import { Team } from "./team";
 import { ServerGrid } from "./utils/grid";
 import { HashGrid } from "./utils/hashGrid";
@@ -243,6 +244,8 @@ export class Game implements GameData {
     private readonly _start = this._now;
     get start(): number { return this._start; }
 
+    readonly gamemode: Gamemode;
+
     /**
      * **Warning**: This is a getter _with side effects_! Make
      * sure to either use the id returned by this getter or
@@ -265,6 +268,12 @@ export class Game implements GameData {
         });
 
         this.mode = Modes[this.modeName = modeFromMap(map)];
+
+        const gamemode = gamemodes[Config.gamemode];
+        this.gamemode = gamemode;
+        Logger.log(`${styleText("[Gamemode]", ColorStyles.foreground.yellow.bright)} Loading gamemode '${this.gamemode.name}'`);
+        class GamemodeSupport extends GamePlugin { protected initListeners(): void { gamemode(this); } };
+        this.pluginManager.loadPlugin(GamemodeSupport);
 
         this.pluginManager.loadPlugins();
 

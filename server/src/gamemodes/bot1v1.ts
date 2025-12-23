@@ -1,5 +1,6 @@
 import { MainAction } from "@bot/behavior/mainAction";
 import { Difficulty, PlayerBot } from "@bot/bot";
+import { THE_BIG_ONE } from "@bot/botInterface";
 import { BotBody } from "@bot/interfaces/botBody";
 import { createIntentionInterface } from "@bot/interfaces/botIntention";
 import { BotLocomotion } from "@bot/interfaces/botLocomotion";
@@ -9,11 +10,10 @@ import { Skins } from "@common/definitions/items/skins";
 import { PacketType } from "@common/packets/packet";
 import { random } from "@common/utils/random";
 import { Vec } from "@common/utils/vector";
-import type { TFDriver } from "../../tfDriver";
+import type { GamePlugin } from "../pluginManager";
 import { botFriendlyWeapons, disableLootDrop, giveGear, giveGunFromPool, giveStandardHealingItems } from "./util";
-import { THE_BIG_ONE } from "@bot/botInterface";
 
-export function bot1v1(driver: TFDriver): void {
+export function bot1v1(driver: GamePlugin): void {
     const game = driver.game;
 
     let fst = true;

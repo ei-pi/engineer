@@ -3,6 +3,7 @@ import type { SpawnOptions } from "./data/maps";
 import { type Maps, SpawnMode } from "./data/maps";
 import { TFDriver } from "./defaultPlugins/tfDriver";
 import type { Game } from "./game";
+import { type gamemodes } from "./gamemodes/index";
 import type { GamePlugin } from "./pluginManager";
 
 export const enum GasMode {
@@ -15,7 +16,7 @@ export const Config = {
     host: "127.0.0.1",
     port: 8000,
 
-    map: "meow",
+    map: "arena",
 
     spawn: { mode: SpawnMode.Default },
 
@@ -29,6 +30,8 @@ export const Config = {
     tps: 40,
 
     plugins: [TFDriver],
+
+    gamemode: "ffa",
 
     //  disableLobbyClearing: true,
 
@@ -139,6 +142,8 @@ export interface ConfigType {
      * List of plugin classes to load.
      */
     readonly plugins: ReadonlyArray<new (game: Game) => GamePlugin>
+
+    readonly gamemode: keyof typeof gamemodes
 
     /**
      * API server options.

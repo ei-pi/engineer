@@ -12,10 +12,10 @@ import { CircleHitbox } from "@common/utils/hitbox";
 import { pickRandomInArray, random } from "@common/utils/random";
 import { TFTeam } from "@common/utils/tfTeam";
 import { Vec, type Vector } from "@common/utils/vector";
-import type { TFDriver } from "../../tfDriver";
+import type { GamePlugin } from "../pluginManager";
 import { assignToTeam, botFriendlyWeapons, disableLootDrop, giveGear, giveGunFromPool, giveStandardHealingItems } from "./util";
 
-export function full5050(driver: TFDriver): void {
+export function full5050(driver: GamePlugin): void {
     const game = driver.game;
 
     disableLootDrop(driver);

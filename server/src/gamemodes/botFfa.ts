@@ -10,10 +10,10 @@ import { PacketType } from "@common/packets/packet";
 import { CircleHitbox } from "@common/utils/hitbox";
 import { random } from "@common/utils/random";
 import { Vec, type Vector } from "@common/utils/vector";
-import type { TFDriver } from "../../tfDriver";
+import type { GamePlugin } from "../pluginManager";
 import { botFriendlyWeapons, giveGear, giveGunFromPool, giveStandardHealingItems } from "./util";
 
-export function botFfa(driver: TFDriver): void {
+export function botFfa(driver: GamePlugin): void {
     const game = driver.game;
 
     // disableLootDrop(driver);

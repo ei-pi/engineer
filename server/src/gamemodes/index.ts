@@ -5,8 +5,11 @@ import { vsBotsDefense } from "./vsBotsDefense";
 import { vsBotsOffense } from "./vsBotsOffense";
 import { full5050 } from "./full5050";
 import { botFfa } from "./botFfa";
+import type { GamePlugin } from "../pluginManager";
 
-export {
+export type Gamemode = (plugin: GamePlugin) => void;
+
+export const gamemodes = {
     ffa,
     vsBotsDefense,
     vsBotsOffense,
@@ -14,4 +17,4 @@ export {
     full5050,
     bot1v1,
     botFfa
-};
+} satisfies Record<string, Gamemode>;
