@@ -3086,6 +3086,12 @@ logger.indent("Validating guns", () => {
                     });
                 });
             }
+
+            tester.assertWarn(
+                typeof gun.tfTeamSensitive === "object",
+                "Dynamic tinting not supported for guns",
+                errorPath
+            );
         });
     }
 });
@@ -3514,6 +3520,12 @@ logger.indent("Validating melees", () => {
                 defaultValue: false,
                 baseErrorPath: errorPath
             });
+
+            tester.assertWarn(
+                typeof melee.tfTeamSensitive === "object",
+                "Dynamic tinting not supported for melee weapons",
+                errorPath
+            );
         });
     }
 });
@@ -5291,13 +5303,6 @@ logger.indent("Validating throwables", () => {
                 obj: throwable,
                 field: "obstacleMultiplier",
                 defaultValue: 1,
-                baseErrorPath: errorPath
-            });
-
-            tester.assertNoPointlessValue({
-                obj: throwable,
-                field: "tfTeamSensitive",
-                defaultValue: false,
                 baseErrorPath: errorPath
             });
 

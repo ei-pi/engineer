@@ -1654,13 +1654,6 @@ export const validators = Object.freeze({
             });
         }
 
-        tester.assertNoPointlessValue({
-            obj: definition,
-            field: "tfTeamSensitive",
-            defaultValue: false,
-            baseErrorPath
-        });
-
         tester.assertValidOrNPV({
             obj: definition,
             field: "tfInflictBleed",

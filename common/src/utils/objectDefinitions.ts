@@ -154,7 +154,10 @@ export interface InventoryItemDefinition extends ItemDefinition {
     readonly altKillfeedFrame?: string
     readonly tfBleedKfFrame?: string
     readonly tfAfterburnKfFrame?: string
-    readonly tfTeamSensitive?: boolean
+    readonly tfTeamSensitive?: "static" | {
+        readonly saturation: number
+        readonly lightness: number
+    }
     readonly tfInflictBleed?: number
     readonly tfInflictAfterburn?: number
     readonly tfMetalSensitive?: boolean

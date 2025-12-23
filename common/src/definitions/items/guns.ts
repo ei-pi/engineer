@@ -2996,7 +2996,7 @@ export const Guns = new InventoryItemDefinitions<GunDefinition>(([
         fireMode: FireMode.Single,
         shotSpread: 11,
         moveSpread: 14,
-        tfTeamSensitive: true,
+        tfTeamSensitive: "static",
         casingParticles: [{
             position: Vec.create(4, 0.6),
             ejectionDelay: 300
@@ -3084,7 +3084,7 @@ export const Guns = new InventoryItemDefinitions<GunDefinition>(([
         noFlechettes: true,
         image: { position: Vec.create(90, 0) },
         gasParticles: undefined,
-        tfTeamSensitive: true,
+        tfTeamSensitive: "static",
         fists: {
             left: Vec.create(107, -3),
             right: Vec.create(45, 0),
@@ -3182,7 +3182,7 @@ export const Guns = new InventoryItemDefinitions<GunDefinition>(([
         shotsPerReload: 1,
         noMuzzleFlash: true,
         image: { position: Vec.create(90, 1.5) },
-        tfTeamSensitive: true,
+        tfTeamSensitive: "static",
         fists: {
             left: Vec.create(107, -5),
             right: Vec.create(45, 0),
@@ -3289,7 +3289,7 @@ export const Guns = new InventoryItemDefinitions<GunDefinition>(([
             rightZIndex: -1,
             animationDuration: 100
         },
-        tfTeamSensitive: true,
+        tfTeamSensitive: "static",
         noMuzzleFlash: true,
         image: { position: Vec.create(75, 0) },
         capacity: 0,
@@ -3360,7 +3360,7 @@ export const Guns = new InventoryItemDefinitions<GunDefinition>(([
         fireMode: FireMode.Auto,
         shotSpread: 1,
         moveSpread: 2,
-        tfTeamSensitive: true,
+        tfTeamSensitive: "static",
         noFlechettes: true,
         length: 5.8,
         fists: {
@@ -3429,7 +3429,7 @@ export const Guns = new InventoryItemDefinitions<GunDefinition>(([
         fireMode: FireMode.Auto,
         shotSpread: 0.75,
         moveSpread: 1.5,
-        tfTeamSensitive: true,
+        tfTeamSensitive: "static",
         noMuzzleFlash: true,
         noFlechettes: true,
         length: 6.3,
@@ -3505,7 +3505,7 @@ export const Guns = new InventoryItemDefinitions<GunDefinition>(([
         moveSpread: 4.2,
         bulletOffset: 2.15,
         length: 5.95,
-        tfTeamSensitive: true,
+        tfTeamSensitive: "static",
         fists: {
             left: Vec.create(70, 40),
             right: Vec.create(20, 45),

@@ -6,7 +6,7 @@ import { cowManglerChargeShot, cowManglerShot, shortCircuitNrgBall, stockPill } 
 import { Tier } from "./guns";
 import { InventoryItemDefinitions } from "./items";
 
-export type ThrowableDefinition = Omit<InventoryItemDefinition, "tfTeamSensitive"> & {
+export type ThrowableDefinition = InventoryItemDefinition & {
     readonly defType: DefinitionType.Throwable
     readonly tier: Tier
     /**
@@ -62,10 +62,6 @@ export type ThrowableDefinition = Omit<InventoryItemDefinition, "tfTeamSensitive
      * Applies to impact damage and not explosion damage
      */
     readonly obstacleMultiplier?: number
-    readonly tfTeamSensitive?: "static" | {
-        readonly saturation: number
-        readonly lightness: number
-    }
 
     readonly detonation: {
         readonly explosion?: ReferenceTo<ExplosionDefinition>
