@@ -16,7 +16,7 @@ export const Config = {
     host: "127.0.0.1",
     port: 8000,
 
-    map: "arena",
+    map: "meow",
 
     spawn: { mode: SpawnMode.Default },
 
@@ -31,7 +31,7 @@ export const Config = {
 
     plugins: [TFDriver],
 
-    gamemode: "ffa",
+    gamemode: "full5050",
 
     //  disableLobbyClearing: true,
 
