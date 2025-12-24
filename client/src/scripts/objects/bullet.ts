@@ -2,8 +2,8 @@ import { Layer, ZIndexes } from "@common/constants";
 import { BaseBullet, type BulletOptions } from "@common/utils/baseBullet";
 import { resolveStairInteraction } from "@common/utils/gameHelpers";
 import type { RectangleHitbox } from "@common/utils/hitbox";
-import { adjacentOrEqualLayer, isVisibleFromLayer } from "@common/utils/layer";
-import { EaseFunctions, Geometry, Numeric } from "@common/utils/math";
+import { adjacentOrEqualLayer } from "@common/utils/layer";
+import { Geometry, HALF_PI, Numeric } from "@common/utils/math";
 import { isArray, type Timeout } from "@common/utils/misc";
 import { pickRandomInArray, random, randomFloat, randomPointInsideCircle, randomRotation, randomSign } from "@common/utils/random";
 import { areFriendlyTeams } from "@common/utils/tfTeam";
@@ -17,6 +17,7 @@ import { CameraManager } from "../managers/cameraManager";
 import { ParticleManager, type ParticleEmitter } from "../managers/particleManager";
 import { SoundManager } from "../managers/soundManager";
 import { PIXI_SCALE } from "../utils/constants";
+import { updateFollowTrail } from "../utils/misc";
 import { SuroiSprite, toPixiCoords } from "../utils/pixi";
 import type { Building } from "./building";
 import type { GameObject } from "./gameObject";
@@ -412,69 +413,13 @@ export class Bullet extends BaseBullet {
         }
 
         const followTrail = this.definition.followTrail;
-        if (
-            followTrail !== undefined
-            && !this.dead
-            && isVisibleFromLayer(Game.layer ?? Layer.Ground, this)
-            && Math.random() < (followTrail.chance ?? 1)
-        ) {
-            const {
-                frame = "follow_trail",
-                offset = Vec.create(0, 0),
-                jitter,
-                velocity,
-                lifetime,
-                count = 1,
-                alpha,
-                scale,
-                angle,
-                tint
-            } = followTrail;
-
-            const trajectory = this.rotation - Math.PI / 2;
-
-            const rotatedOffset = Vec.rotate(offset, trajectory);
-
-            for (let i = 0; i < count; ++i) {
-                const spawnPos = jitter
-                    ? Vec.add(
-                        this.position,
-                        Vec.fromPolar(this.rotation, randomFloat(0, jitter) * randomSign())
-                    )
-                    : Vec.clone(this.position);
-
-                ParticleManager.spawnParticle({
-                    frames: frame,
-                    speed: velocity ? Vec.rotate(velocity, trajectory) : Vec.create(0, 0),
-                    lifetime,
-                    zIndex: ZIndexes.Bullets - 1,
-                    alpha: {
-                        start: alpha.start,
-                        end: alpha.end,
-                        ease: EaseFunctions[alpha.easing ?? "circIn"]
-                    },
-                    layer: this.layer,
-                    position: Vec.add(
-                        spawnPos,
-                        rotatedOffset
-                    ),
-                    rotation: {
-                        start: trajectory + (angle?.start ?? 0),
-                        end: trajectory + (angle?.end ?? 0),
-                        ease: EaseFunctions[angle?.easing ?? "cubicInOut"]
-                    },
-                    scale: scale === undefined
-                        ? 1
-                        : {
-                            start: scale.start,
-                            end: scale.end,
-                            ease: EaseFunctions[scale.easing ?? "circIn"]
-                        },
-                    tint: typeof tint === "object"
-                        ? new Color({ h: this.tfTeam.hue, s: tint.saturation, l: tint.lightness }).toNumber()
-                        : tint
-                });
-            };
+        if (followTrail !== undefined) {
+            updateFollowTrail(
+                followTrail,
+                this,
+                this.rotation - HALF_PI,
+                this._image.zIndex - 1
+            );
         }
 
         if (this._trailTicks <= 0 && this.dead) {

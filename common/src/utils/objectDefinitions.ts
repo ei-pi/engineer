@@ -1,6 +1,6 @@
 import type { ModeName } from "../definitions/modes";
 import type { ByteStream } from "./byteStream";
-import type { ReadonlyRecord } from "./misc";
+import type { ReadonlyRecord, SimplyAnimated } from "./misc";
 import type { Vector } from "./vector";
 
 /**
@@ -250,4 +250,18 @@ export const enum ItemVisibility {
     Always,
     IfPresent,
     Never
+}
+
+export interface FollowTrail {
+    readonly frame?: string | readonly string[]
+    readonly offset?: Vector
+    readonly jitter?: number
+    readonly velocity?: Vector
+    readonly count?: number
+    readonly chance?: number
+    readonly lifetime: number
+    readonly angle?: SimplyAnimated<number>
+    readonly scale?: SimplyAnimated<number>
+    readonly alpha: SimplyAnimated<number>
+    readonly tint: number | { readonly saturation: number, readonly lightness: number }
 }

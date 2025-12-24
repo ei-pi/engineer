@@ -9,8 +9,7 @@ import type { CommonGameObject } from "./gameObject";
 import type { Hitbox } from "./hitbox";
 import { adjacentOrEqualLayer, equivLayer } from "./layer";
 import { Collision, Geometry, Numeric, type IntersectionResponse } from "./math";
-import type { SimplyAnimated } from "./misc";
-import { DefinitionType, type ReferenceTo, type ReifiableDef } from "./objectDefinitions";
+import { DefinitionType, type FollowTrail, type ReferenceTo, type ReifiableDef } from "./objectDefinitions";
 import type { SuroiByteStream } from "./suroiByteStream";
 import { idxOfTeam, teamForIdx, type TFTeamObj } from "./tfTeam";
 import { Vec, type Vector } from "./vector";
@@ -112,19 +111,7 @@ export type BaseBulletDefinition = {
      *
      * This trail spawns particles along the bullet's path and animates them
      */
-    readonly followTrail?: {
-        readonly frame?: string | readonly string[]
-        readonly offset?: Vector
-        readonly jitter?: number
-        readonly velocity?: Vector
-        readonly count?: number
-        readonly chance?: number
-        readonly lifetime: number
-        readonly angle?: SimplyAnimated<number>
-        readonly scale?: SimplyAnimated<number>
-        readonly alpha: SimplyAnimated<number>
-        readonly tint: number | { readonly saturation: number, readonly lightness: number }
-    }
+    readonly followTrail?: FollowTrail
 
     /**
      * Rescue Ranger–like trail

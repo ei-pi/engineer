@@ -1,3 +1,14 @@
+import { Layer, ZIndexes } from "@common/constants";
+import { isVisibleFromLayer } from "@common/utils/layer";
+import { EaseFunctions, HALF_PI } from "@common/utils/math";
+import type { FollowTrail } from "@common/utils/objectDefinitions";
+import { randomFloat, randomSign } from "@common/utils/random";
+import type { TFTeamObj } from "@common/utils/tfTeam";
+import { Vec, type Vector } from "@common/utils/vector";
+import { Color } from "pixi.js";
+import { Game } from "../game";
+import { ParticleManager } from "../managers/particleManager";
+
 declare global {
     interface Element {
         requestFullscreen: (options?: FullscreenOptions) => Promise<void>
@@ -110,4 +121,79 @@ export function sanitizeHTML(
             ? "<br>"
             : match
     );
+}
+
+export function updateFollowTrail(
+    followTrail: FollowTrail,
+    self: {
+        dead: boolean
+        position: Vector
+        layer: number
+        tfTeam: TFTeamObj
+    },
+    trajectory: number,
+    zIndex = ZIndexes.Players
+): void {
+    if (
+        self.dead
+        || !isVisibleFromLayer(Game.layer ?? Layer.Ground, self)
+        || Math.random() >= (followTrail.chance ?? 1)
+    ) return;
+
+    const {
+        frame = "follow_trail",
+        offset = Vec.create(0, 0),
+        jitter,
+        velocity,
+        lifetime,
+        count = 1,
+        alpha,
+        scale,
+        angle,
+        tint
+    } = followTrail;
+
+    const perp = trajectory + HALF_PI;
+    const rotatedOffset = Vec.rotate(offset, trajectory);
+
+    for (let i = 0; i < count; ++i) {
+        const spawnPos = jitter
+            ? Vec.add(
+                self.position,
+                Vec.fromPolar(perp, randomFloat(0, jitter) * randomSign())
+            )
+            : Vec.clone(self.position);
+
+        ParticleManager.spawnParticle({
+            frames: frame,
+            speed: velocity ? Vec.rotate(velocity, trajectory) : Vec.create(0, 0),
+            lifetime,
+            zIndex: zIndex,
+            alpha: {
+                start: alpha.start,
+                end: alpha.end,
+                ease: EaseFunctions[alpha.easing ?? "circIn"]
+            },
+            layer: self.layer,
+            position: Vec.add(
+                spawnPos,
+                rotatedOffset
+            ),
+            rotation: {
+                start: trajectory + (angle?.start ?? 0),
+                end: trajectory + (angle?.end ?? 0),
+                ease: EaseFunctions[angle?.easing ?? "cubicInOut"]
+            },
+            scale: scale === undefined
+                ? 1
+                : {
+                    start: scale.start,
+                    end: scale.end,
+                    ease: EaseFunctions[scale.easing ?? "circIn"]
+                },
+            tint: typeof tint === "object"
+                ? new Color({ h: self.tfTeam.hue, s: tint.saturation, l: tint.lightness }).toNumber()
+                : tint
+        });
+    };
 }
