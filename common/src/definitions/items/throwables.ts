@@ -1,4 +1,4 @@
-import { DefinitionType, type InventoryItemDefinition, type ReferenceTo } from "../../utils/objectDefinitions";
+import { DefinitionType, type FollowTrail, type InventoryItemDefinition, type ReferenceTo } from "../../utils/objectDefinitions";
 import { Vec, type Vector } from "../../utils/vector";
 import type { ExplosionDefinition } from "../explosions";
 import type { SyncedParticleDefinition } from "../syncedParticles";
@@ -32,6 +32,8 @@ export type ThrowableDefinition = InventoryItemDefinition & {
     readonly health?: number
     readonly noSkin?: boolean
     readonly cookSpeedMultiplier: number
+
+    readonly followTrail?: FollowTrail
 
     readonly physics: {
         readonly maxThrowDistance: number

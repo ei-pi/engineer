@@ -18,6 +18,7 @@ import { DebugRenderer } from "../utils/debugRenderer";
 import { SuroiSprite, toPixiCoords } from "../utils/pixi";
 import { BaseGameObject } from "./gameObject";
 import type { Timeout } from "@common/utils/misc";
+import { updateFollowTrail } from "../utils/misc";
 
 export class Projectile extends BaseGameObject.derive(ObjectCategory.Projectile) {
     definition!: ThrowableDefinition;
@@ -218,7 +219,18 @@ export class Projectile extends BaseGameObject.derive(ObjectCategory.Projectile)
         }
     }
 
-    update(): void { /* bleh */ }
+    override update(): void {
+        const followTrail = this.definition.followTrail;
+        if (followTrail !== undefined) {
+            updateFollowTrail(
+                followTrail,
+                this,
+                this.rotation,
+                this.container.zIndex - 1
+            );
+        }
+    }
+
     updateInterpolation(): void {
         this.updateContainerPosition();
         this.updateContainerRotation();

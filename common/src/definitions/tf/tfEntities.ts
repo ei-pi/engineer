@@ -265,6 +265,24 @@ export const cowManglerShot: ThrowableDefinition = {
             leftFist: DEFAULT_HAND_RIGGING.left,
             rightFist: DEFAULT_HAND_RIGGING.right
         }
+    },
+    followTrail: {
+        offset: Vec.create(-2, 0),
+        jitter: 1,
+        lifetime: 800,
+        scale: {
+            start: 2.5,
+            end: 1.5,
+            easing: "cubicOut"
+        },
+        alpha: {
+            start: 0.6,
+            end: 0
+        },
+        tint: {
+            saturation: 10,
+            lightness: 30
+        }
     }
 };
 
@@ -329,6 +347,24 @@ export const cowManglerChargeShot: ThrowableDefinition = {
         throw: {
             leftFist: DEFAULT_HAND_RIGGING.left,
             rightFist: DEFAULT_HAND_RIGGING.right
+        }
+    },
+    followTrail: {
+        offset: Vec.create(-5, 0),
+        jitter: 2,
+        lifetime: 1400,
+        scale: {
+            start: 3,
+            end: 2,
+            easing: "cubicOut"
+        },
+        alpha: {
+            start: 0.8,
+            end: 0
+        },
+        tint: {
+            saturation: 20,
+            lightness: 30
         }
     }
 };
