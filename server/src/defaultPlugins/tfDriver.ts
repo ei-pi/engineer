@@ -27,7 +27,8 @@ import { CowManglerChargeShot, CowManglerShot } from "./tf/custom/cowManglerShot
 import { TFCrossbowSyringe } from "./tf/custom/crossbowSyringe";
 import { TFScNrgBall } from "./tf/custom/scNrgBall";
 import { TFPill } from "./tf/custom/tfPill";
-import { axtinguisherId, cowManglerChargeId, cowManglerChargeShotId, cowManglerExplosionId, cowManglerId, cowManglerShotId, crusadersCrossbowId, directPillExplosionId, disciplinaryActionId, eurekaEffectId, flareGunId, frontierJusticeAusId, frontierJusticeId, grenadeLauncherId, grenadeLauncherPill, gunslingerId, isFrontierJustice, jagId, neonAnnihilatorId, pomsonId, rescueRangerId, rollerPillExplosionId, scExplosionId, shortCircuitId, southernHospitalityId, specialAmmoId, ullapoolCaberId, ullapoolCaberUsedId, widowmakerId, wranglerId } from "./tf/tfUtils";
+import { TFRocket } from "./tf/custom/tfRocket";
+import { axtinguisherId, cowManglerChargeId, cowManglerChargeShotId, cowManglerExplosionId, cowManglerId, cowManglerShotId, crusadersCrossbowId, directPillExplosionId, disciplinaryActionId, eurekaEffectId, flareGunId, frontierJusticeAusId, frontierJusticeId, grenadeLauncherId, grenadeLauncherPill, gunslingerId, isFrontierJustice, jagId, neonAnnihilatorId, pomsonId, rescueRangerId, rocketLauncherId, rollerPillExplosionId, scExplosionId, shortCircuitId, southernHospitalityId, specialAmmoId, ullapoolCaberId, ullapoolCaberUsedId, widowmakerId, wranglerId } from "./tf/tfUtils";
 
 /**
  * Plugin to drive lots of the internal game logic
@@ -314,6 +315,19 @@ export class TFDriver extends GamePlugin {
                     );
 
                     player.game.grid.addObject(proj);
+                    break;
+                }
+                case rocketLauncherId: {
+                    const proj = new TFRocket(
+                        player.game,
+                        determineProjectileSpawn(item, player, Throwables.fromString(cowManglerShotId).hitboxRadius),
+                        player.layer,
+                        item,
+                        player
+                    );
+
+                    player.game.grid.addObject(proj);
+
                     break;
                 }
             }

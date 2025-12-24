@@ -930,5 +930,36 @@ export const Explosions = new ObjectDefinitions<ExplosionDefinition>([
             range: 0
         },
         decal: "explosion_decal"
+    },
+    {
+        idString: "tf_rocket_explosion",
+        name: "Rocket Launcher",
+        defType: DefinitionType.Explosion,
+        damage: 90,
+        obstacleMultiplier: 1,
+        tfBuildingMultiplier: 1,
+        radius: {
+            min: 5,
+            max: 15
+        },
+        cameraShake: {
+            duration: 100,
+            intensity: 5
+        },
+        animation: {
+            duration: 500,
+            tint: 0xA04412,
+            scale: 0.3
+        },
+        killfeedFrame: "rocket_launcher",
+        shrapnelCount: 0,
+        ballistics: {
+            shrapnel: true,
+            damage: 0,
+            obstacleMultiplier: 0,
+            speed: 0,
+            range: 0
+        },
+        decal: "frag_explosion_decal"
     }
 ]);

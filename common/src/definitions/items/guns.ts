@@ -3557,6 +3557,44 @@ export const Guns = new InventoryItemDefinitions<GunDefinition>(([
             speed: Number.MIN_VALUE,
             range: Number.MIN_VALUE
         }
+    },
+    {
+        idString: "rocket_launcher",
+        name: "Rocket Launcher",
+        defType: DefinitionType.Gun,
+        tier: Tier.S,
+        ammoType: "__special__",
+        ammoSpawnAmount: 0,
+        capacity: 4,
+        extendedCapacity: 8,
+        reloadTime: 0.83,
+        shotsPerReload: 1,
+        fireDelay: 800,
+        switchDelay: 500,
+        noMuzzleFlash: true,
+        speedMultiplier: 1,
+        recoilMultiplier: 0.5,
+        recoilDuration: 700,
+        fireMode: FireMode.Single,
+        shotSpread: 2.5,
+        moveSpread: 4.2,
+        bulletOffset: 2.15,
+        length: 4.74,
+        fists: {
+            left: Vec.create(65, 40),
+            right: Vec.create(15, 45),
+            animationDuration: 100
+        },
+        image: {
+            position: Vec.create(13.7, 43.5),
+            zIndex: 4
+        },
+        ballistics: {
+            damage: 0,
+            obstacleMultiplier: 1,
+            speed: Number.MIN_VALUE,
+            range: Number.MIN_VALUE
+        }
     }
     // #endregion
 ] satisfies readonly RawGunDefinition[]).flatMap((def: RawGunDefinition) => {

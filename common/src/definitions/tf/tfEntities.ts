@@ -218,9 +218,9 @@ export const stockPill: ThrowableDefinition = {
     }
 };
 
-export const cowManglerShot: ThrowableDefinition = {
-    idString: "cow_mangler_shot",
-    name: "Cow Mangler 5000",
+export const rocketLauncherShot: ThrowableDefinition = {
+    idString: "rocket_launcher_shot",
+    name: "Rocket Launcher",
     defType: DefinitionType.Throwable,
     tier: Tier.S,
     speedMultiplier: 1,
@@ -231,11 +231,7 @@ export const cowManglerShot: ThrowableDefinition = {
     fireDelay: 0,
     cookSpeedMultiplier: 1,
     hitboxRadius: 1.5,
-    killfeedFrame: "cow_mangler",
-    tfTeamSensitive: {
-        saturation: 70,
-        lightness: 50
-    },
+    killfeedFrame: "rocket_launcher",
     image: {
         position: Vec.create(0, 0),
         zIndex: 5,
@@ -243,7 +239,7 @@ export const cowManglerShot: ThrowableDefinition = {
         anchor: Vec.create(0.7, 0.5)
     },
     detonation: {
-        explosion: "cow_mangler_explosion"
+        explosion: "tf_rocket_explosion"
     },
     physics: {
         maxThrowDistance: GameConstants.player.maxMouseDist,
@@ -251,6 +247,53 @@ export const cowManglerShot: ThrowableDefinition = {
         initialAngularVelocity: 0,
         initialHeight: 0.5,
         floating: true
+    },
+    animation: {
+        pinImage: "",
+        liveImage: "rocket_launcher_trail",
+        leverImage: "",
+        cook: {
+            cookingImage: "",
+            leftFist: DEFAULT_HAND_RIGGING.left,
+            rightFist: DEFAULT_HAND_RIGGING.right
+        },
+        throw: {
+            leftFist: DEFAULT_HAND_RIGGING.left,
+            rightFist: DEFAULT_HAND_RIGGING.right
+        }
+    },
+    followTrail: {
+        offset: Vec.create(-5, 0),
+        jitter: 0.3,
+        count: 2,
+        lifetime: 800,
+        scale: {
+            start: 2,
+            end: 1,
+            easing: "cubicOut"
+        },
+        alpha: {
+            start: 0.3,
+            end: 0
+        },
+        tint: {
+            saturation: 0,
+            lightness: 35
+        }
+    }
+};
+
+export const cowManglerShot: ThrowableDefinition = {
+    ...rocketLauncherShot,
+    idString: "cow_mangler_shot",
+    name: "Cow Mangler 5000",
+    killfeedFrame: "cow_mangler",
+    tfTeamSensitive: {
+        saturation: 70,
+        lightness: 50
+    },
+    detonation: {
+        explosion: "cow_mangler_explosion"
     },
     animation: {
         pinImage: "",

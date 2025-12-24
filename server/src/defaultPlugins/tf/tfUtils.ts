@@ -25,6 +25,7 @@ export const flareGunId = verifyIdExists("flare_gun", Guns, "Flare Gun");
 export const crusadersCrossbowId = verifyIdExists("crusaders_crossbow", Guns, "Crusader's Crossbow");
 export const cowManglerId = verifyIdExists("cow_mangler", Guns, "Cow Mangler 5000");
 export const grenadeLauncherId = verifyIdExists("grenade_launcher", Guns, "Grenade Launcher");
+export const rocketLauncherId = verifyIdExists("rocket_launcher", Guns, "Rocket Launcher");
 
 export const jagId = verifyIdExists("jag", Melees, "Jag");
 export const neonAnnihilatorId = verifyIdExists("neon_annihilator", Melees, "Neon Annihilator");
@@ -44,6 +45,7 @@ export const cowManglerChargeId = verifyIdExists("cow_mangler_charge_explosion",
 export const directPillExplosionId = verifyIdExists("tf_stock_pill_explosion_direct", Explosions, "Direct pill explosion");
 export const rollerPillExplosionId = verifyIdExists("tf_stock_pill_explosion_roller", Explosions, "Roller pill explosion");
 
+export const rocketLauncherShotId = verifyIdExists("rocket_launcher_shot", Throwables, "Rocket Launcher throwable");
 export const cowManglerShotId = verifyIdExists("cow_mangler_shot", Throwables, "Cow Mangler throwable");
 export const cowManglerChargeShotId = verifyIdExists("cow_mangler_charge", Throwables, "Cow Mangler charge shot throwable");
 export const shortCircuitProjectile = verifyIdExists("tf_short_circuit_nrg_ball", Throwables, "Short Circuit throwable");
