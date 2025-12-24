@@ -41,7 +41,8 @@ export class CowManglerShot extends UniformVelocityProjectile {
         } = {
             maxRangeSquared: shotMaxRangeSquared,
             definition: cowManglerShot
-        }
+        },
+        projectileParamOverrides: Partial<ProjectileParams> = {}
     ) {
         super(
             game,
@@ -57,7 +58,8 @@ export class CowManglerShot extends UniformVelocityProjectile {
                 tfAttributes: {
                     ...owner.statusFx.asDamageConds(),
                     tfCrit: false
-                }
+                },
+                ...projectileParamOverrides
             }
         );
         this._angularVelocity = 0;
@@ -138,6 +140,13 @@ export class CowManglerChargeShot extends CowManglerShot {
             {
                 definition: cowManglerChargeShot,
                 maxRangeSquared: chargeShotMaxRangeSquared
+            },
+            {
+                tfAttributes: {
+                    ...owner.statusFx.asDamageConds(),
+                    tfMiniCrit: true,
+                    tfCrit: false
+                }
             }
         );
     }
