@@ -3595,6 +3595,49 @@ export const Guns = new InventoryItemDefinitions<GunDefinition>(([
             speed: Number.MIN_VALUE,
             range: Number.MIN_VALUE
         }
+    },
+    {
+        idString: "scattergun",
+        name: "Scattergun",
+        defType: DefinitionType.Gun,
+        tier: Tier.C,
+        ammoType: "12g",
+        ammoSpawnAmount: 15,
+        bulletCount: 10,
+        switchDelay: 500,
+        fireDelay: 625,
+        capacity: 6,
+        extendedCapacity: 9,
+        reloadTime: 0.53,
+        image: { position: Vec.create(85, 0) },
+        fists: {
+            left: Vec.create(109, -3),
+            right: Vec.create(45, 0),
+            rightZIndex: 4,
+            animationDuration: 100
+        },
+        speedMultiplier: 1,
+        recoilMultiplier: 0.5,
+        recoilDuration: 550,
+        fireMode: FireMode.Single,
+        shotSpread: 11,
+        moveSpread: 14,
+        casingParticles: [{
+            position: Vec.create(4, 0.6),
+            ejectionDelay: 300
+        }],
+        gasParticles: gasParticlePresets.shotgun,
+        shotsPerReload: 1,
+        length: 6.8,
+        ballistics: {
+            damage: 10.5,
+            obstacleMultiplier: 1,
+            speed: 0.16,
+            range: 48,
+            tracer: {
+                length: 0.7
+            }
+        }
     }
     // #endregion
 ] satisfies readonly RawGunDefinition[]).flatMap((def: RawGunDefinition) => {
