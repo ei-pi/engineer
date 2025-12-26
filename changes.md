@@ -365,6 +365,49 @@ Damage/healing varies inversely with distance
 
 A powerful weapon that fires explosive "pills". Pills are on a 2.3 second fuse, are physics-active, and explode when hitting enemy players or Engineer buildings. However, if they hit a surface (e.g. obstacle, or regular building like a house) or touch the ground, they no longer impact-detonate, and deal 40% less damage.
 
+### Rocket Launcher
+
+A weapon firing deadly rockets at long range
+
+*Compared to the Firework Launcher*
+
+```diff
++ +33% capacity (3 -> 4)
++ +60% capacity (5 -> 8)
++ -36% fire delay (1250 -> 800)
++ -56% switch delay (900 -> 500)
++ -34% reload time (1250 -> 830)
++ -24% recoil duration (925 -> 700)
++ -50% standing spread (5 -> 2.5)
++ -70% moving spread (14 -> 4.2)
++ +17% range (120 -> 140)
+- -23% total damage (20+97 -> 0+90)
+- -33% projectile speed (0.15 -> 0.1)
+```
+
+### Scattergun
+
+A shotgun suited for fast-paced close-quarters combat
+
+*Compared to the Shotgun*
+
+```diff
++ -7% reload time (0.57 -> 0.53)
++ -6% length (7.24 -> 6.8)
++ +17% damage per shot (90 -> 105)
+```
+
+### Dragon's Fury
+
+A fireball launcher that pairs very well with the Flare Gun
+
+```diff
++ Fires fireballs that pierce players and Engineer buildings
++ On hit player: lights players on fire for 2.5 seconds
++ On hit: Firing cooldown reduced by 34% (800 -> 530)
+- -75% damage penalty against non-burning players
+```
+
 ## Mechanics
 
 Damage modifiers only work against other players. This means that a Critical hit deals the same damage to a rock as a non-critical, and that self-damage never takes these modifiers into account.
@@ -607,6 +650,9 @@ Here is a list of changes made to mechanics/items when porting them from TF2.
 
 - ### Eureka Effect
     Spawn rooms don't exist in the base game, so the Eureka Effect just teleports to the Teleporter Exit, without asking for a destination. If the teleporter exit is destroyed during the animation, the animation continues, but at the end, the player isn't teleported.
+
+- ### Dragon's Fury
+    No airblast mechanic exists for now. It may or may not be added in the future.
 
 ### Engineer buildings
 

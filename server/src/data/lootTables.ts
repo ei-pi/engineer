@@ -1015,8 +1015,11 @@ export const LootTables: Record<ModeName, Record<string, LootTable>> = {
         tf_misc_gun: [
             { item: "crusaders_crossbow", weight: 1 },
             { item: "flare_gun", weight: 0.8 },
-            { item: "grenade_launcher", weight: 0.5 },
-            { item: "cow_mangler", weight: 0.2 }
+            { item: "grenade_launcher", weight: 0.3 },
+            { item: "cow_mangler", weight: 0.3 },
+            { item: "rocket_launcher", weight: 0.3 },
+            { item: "scattergun", weight: 0.3 },
+            { item: "dragons_fury", weight: 0.3 }
         ],
         tf_misc_melee: [
             { item: "ullapool_caber", weight: 0.8 },
