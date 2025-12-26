@@ -2917,24 +2917,12 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
         if (canTrackStats && !params.noEffects) {
             const bleedDuration = weaponUsed.definition.tfInflictBleed;
             if (bleedDuration !== undefined) {
-                const record = this.tfBleedSources.get(weaponUsed);
-                if (record === undefined) {
-                    this.statusFx.addItem(StatusFXIds.TFBleeding);
-                    this.tfBleedSources.set(weaponUsed, { start: this.game.now, duration: bleedDuration, lastUpdate: 0 });
-                } else {
-                    (record as Mutable<TFDotRecord>).start = this.game.now;
-                }
+                this.applyBleeding(weaponUsed, bleedDuration);
             }
 
             const afterburnDuration = weaponUsed.definition.tfInflictAfterburn;
             if (afterburnDuration !== undefined) {
-                this.statusFx.addItem(StatusFXIds.TFOnFire);
-                this.tfAfterburn = {
-                    source: weaponUsed,
-                    start: this.game.now,
-                    duration: afterburnDuration,
-                    lastUpdate: 0
-                };
+                this.applyAfterburn(weaponUsed, afterburnDuration);
             }
         }
 
@@ -3052,6 +3040,56 @@ export class Player extends BaseGameObject.derive(ObjectCategory.Player) {
 
         this.updateAndApplyModifiers();
         if (sourceIsPlayer) source.updateAndApplyModifiers();
+    }
+
+    applyAfterburn(source: InventoryItem | Explosion, duration: number): void {
+        if (duration <= 0) return;
+
+        const old = this.tfAfterburn;
+        const now = this.game.now;
+        const afterburnRecord: NonNullable<typeof this["tfAfterburn"]> = {
+            source,
+            start: now,
+            duration,
+            lastUpdate: 0
+        };
+
+        if (old === undefined) {
+            this.statusFx.addItem(StatusFXIds.TFOnFire);
+            this.tfAfterburn = afterburnRecord;
+            return;
+        }
+
+        const left = old.start + old.duration - now;
+
+        // preserve the DoT record with longest duration
+        if (left < duration) {
+            // so the ticker doesn't break rhythm
+            afterburnRecord.lastUpdate = old.lastUpdate;
+
+            this.tfAfterburn = afterburnRecord;
+            return;
+        }
+    }
+
+    applyBleeding(source: InventoryItem | Explosion, duration: number): void {
+        if (duration <= 0) return;
+
+        const record = this.tfBleedSources.get(source);
+        const now = this.game.now;
+        if (record === undefined) {
+            this.statusFx.addItem(StatusFXIds.TFBleeding);
+            this.tfBleedSources.set(
+                source,
+                {
+                    start: now,
+                    duration,
+                    lastUpdate: 0
+                }
+            );
+        } else {
+            (record as Mutable<TFDotRecord>).start = now;
+        }
     }
 
     private _calculateModifiers(): PlayerModifiers {
