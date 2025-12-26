@@ -937,7 +937,6 @@ export const Explosions = new ObjectDefinitions<ExplosionDefinition>([
         defType: DefinitionType.Explosion,
         damage: 90,
         obstacleMultiplier: 1,
-        tfBuildingMultiplier: 1,
         radius: {
             min: 5,
             max: 15
@@ -968,7 +967,6 @@ export const Explosions = new ObjectDefinitions<ExplosionDefinition>([
         defType: DefinitionType.Explosion,
         damage: 0,
         obstacleMultiplier: 1,
-        tfBuildingMultiplier: 1,
         radius: {
             min: 0,
             max: 0

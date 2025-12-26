@@ -3671,7 +3671,6 @@ export const Guns = new InventoryItemDefinitions<GunDefinition>(([
         shotSpread: 2,
         moveSpread: 3,
         tfInflictAfterburn: 2500,
-        casingParticles: [],
         gasParticles: gasParticlePresets.launcher,
         length: 8.8,
         ballistics: {
