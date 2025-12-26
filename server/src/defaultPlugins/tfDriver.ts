@@ -320,7 +320,7 @@ export class TFDriver extends GamePlugin {
                 case rocketLauncherId: {
                     const proj = new TFRocket(
                         player.game,
-                        determineProjectileSpawn(item, player, Throwables.fromString(cowManglerShotId).hitboxRadius),
+                        determineProjectileSpawn(item, player, Throwables.fromString(rocketLauncherShotId).hitboxRadius),
                         player.layer,
                         item,
                         player
