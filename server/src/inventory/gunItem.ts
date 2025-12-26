@@ -36,6 +36,8 @@ export class GunItem extends InventoryItemBase.derive(DefinitionType.Gun) {
     private _burstTimeout?: NodeJS.Timeout;
     private _autoFireTimeout?: NodeJS.Timeout;
 
+    _currentCooldown: number;
+
     altFire = false;
 
     cancelAllTimers(): void {
@@ -64,6 +66,8 @@ export class GunItem extends InventoryItemBase.derive(DefinitionType.Gun) {
             this.stats.damage = data.damage;
             this._shots = data.totalShots;
         }
+
+        this._currentCooldown = this.definition.fireDelay;
     }
 
     ammoFull(): boolean { return this.ammo >= this.currentMaxCapacity(); }
@@ -413,7 +417,7 @@ export class GunItem extends InventoryItemBase.derive(DefinitionType.Gun) {
         super._bufferAttack(
             def.fireMode === FireMode.Burst
                 ? def.burstProperties.burstCooldown
-                : def.fireDelay,
+                : this._currentCooldown,
             this._useItemNoDelayCheck.bind(this, true)
         );
     }
@@ -454,7 +458,7 @@ export class GunItem extends InventoryItemBase.derive(DefinitionType.Gun) {
             || owner.tfIsHauling
             || owner.hasAction()
             || owner.activeItem !== this
-            || (!skipFireDelayCheck && owner.game.now - this.lastUse < definition.fireDelay)
+            || (!skipFireDelayCheck && owner.game.now - this.lastUse < this._currentCooldown)
             || owner.downed
         ) return;
 

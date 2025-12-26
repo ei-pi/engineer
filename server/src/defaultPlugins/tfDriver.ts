@@ -25,10 +25,11 @@ import { TFBuilding, type TFBuildingForType } from "../objects/tfBuilding";
 import { GamePlugin } from "../pluginManager";
 import { CowManglerChargeShot, CowManglerShot } from "./tf/custom/cowManglerShot";
 import { TFCrossbowSyringe } from "./tf/custom/crossbowSyringe";
+import { DragonFuryShot } from "./tf/custom/dragonsFuryShot";
 import { TFScNrgBall } from "./tf/custom/scNrgBall";
 import { TFPill } from "./tf/custom/tfPill";
 import { TFRocket } from "./tf/custom/tfRocket";
-import { axtinguisherId, cowManglerChargeId, cowManglerChargeShotId, cowManglerExplosionId, cowManglerId, cowManglerShotId, crusadersCrossbowId, directPillExplosionId, disciplinaryActionId, eurekaEffectId, flareGunId, frontierJusticeAusId, frontierJusticeId, grenadeLauncherId, grenadeLauncherPill, gunslingerId, isFrontierJustice, jagId, neonAnnihilatorId, pomsonId, rescueRangerId, rocketLauncherId, rollerPillExplosionId, scExplosionId, shortCircuitId, southernHospitalityId, specialAmmoId, ullapoolCaberId, ullapoolCaberUsedId, widowmakerId, wranglerId } from "./tf/tfUtils";
+import { axtinguisherId, cowManglerChargeId, cowManglerChargeShotId, cowManglerExplosionId, cowManglerId, cowManglerShotId, crusadersCrossbowId, directPillExplosionId, disciplinaryActionId, dragonsFuryId, dragonsFuryShotId, eurekaEffectId, flareGunId, frontierJusticeAusId, frontierJusticeId, grenadeLauncherId, grenadeLauncherPill, gunslingerId, isFrontierJustice, jagId, neonAnnihilatorId, pomsonId, rescueRangerId, rocketLauncherId, rocketLauncherShotId, rollerPillExplosionId, scExplosionId, shortCircuitId, southernHospitalityId, specialAmmoId, ullapoolCaberId, ullapoolCaberUsedId, widowmakerId, wranglerId } from "./tf/tfUtils";
 
 /**
  * Plugin to drive lots of the internal game logic
@@ -321,6 +322,20 @@ export class TFDriver extends GamePlugin {
                     const proj = new TFRocket(
                         player.game,
                         determineProjectileSpawn(item, player, Throwables.fromString(rocketLauncherShotId).hitboxRadius),
+                        player.layer,
+                        item,
+                        player
+                    );
+
+                    player.game.grid.addObject(proj);
+
+                    break;
+                }
+                case dragonsFuryId: {
+                    item._currentCooldown = item.definition.fireDelay;
+                    const proj = new DragonFuryShot(
+                        player.game,
+                        determineProjectileSpawn(item, player, Throwables.fromString(dragonsFuryShotId).hitboxRadius),
                         player.layer,
                         item,
                         player

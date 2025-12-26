@@ -321,7 +321,20 @@ export const TFConstants = {
      *
      * This dictates how much metal is generated each interval
      */
-    metalRegenAmount: 25
+    metalRegenAmount: 25,
+
+    /**
+     * Base damage for the Dragon's Fury projectile
+     */
+    dragonsFuryBaseDamage: 75,
+    /**
+     * Damage penalty against non-burning players
+     */
+    dragonsFuryNonIgnitedPenalty: 1 / 3,
+    /**
+     * Fire delay when hitting at least 1 enemy player
+     */
+    dragonsFuryHitFire: 530
 };
 
 export const enum TFBuildingType {

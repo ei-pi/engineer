@@ -229,6 +229,16 @@ const gasParticlePresets = {
         maxLife: 3000,
         minSpeed: 7,
         maxSpeed: 14
+    },
+    launcher: {
+        spread: 360,
+        amount: 50,
+        minLife: 5000,
+        maxLife: 10000,
+        minSpeed: 2,
+        maxSpeed: 5,
+        minSize: 0.3,
+        maxSize: 0.5
     }
 } satisfies Record<string, BaseGunDefinition["gasParticles"]>;
 
@@ -2664,16 +2674,7 @@ export const Guns = new InventoryItemDefinitions<GunDefinition>(([
             position: Vec.create(0.5, 3),
             ejectionDelay: 800
         }],
-        gasParticles: {
-            spread: 360,
-            amount: 50,
-            minLife: 5000,
-            maxLife: 10000,
-            minSpeed: 2,
-            maxSpeed: 5,
-            minSize: 0.3,
-            maxSize: 0.5
-        },
+        gasParticles: gasParticlePresets.launcher,
         ballistics: {
             damage: 20,
             obstacleMultiplier: 1,
@@ -3580,6 +3581,7 @@ export const Guns = new InventoryItemDefinitions<GunDefinition>(([
         moveSpread: 4.2,
         bulletOffset: 2.15,
         length: 4.74,
+        gasParticles: gasParticlePresets.launcher,
         fists: {
             left: Vec.create(65, 40),
             right: Vec.create(15, 45),
@@ -3637,6 +3639,46 @@ export const Guns = new InventoryItemDefinitions<GunDefinition>(([
             tracer: {
                 length: 0.7
             }
+        }
+    },
+    {
+        idString: "dragons_fury",
+        name: "Dragon's Fury",
+        defType: DefinitionType.Gun,
+        tier: Tier.S,
+        ammoType: "__special__",
+        ammoSpawnAmount: 0,
+        bulletCount: 0,
+        switchDelay: 500,
+        fireDelay: 800,
+        capacity: 40,
+        extendedCapacity: 60,
+        reloadTime: 0,
+        tfTeamSensitive: "static",
+        noFlechettes: true,
+        noMuzzleFlash: true,
+        image: { position: Vec.create(95, 1) },
+        fists: {
+            left: Vec.create(109, -8),
+            right: Vec.create(45, 0),
+            rightZIndex: 4,
+            animationDuration: 100
+        },
+        speedMultiplier: 1,
+        recoilMultiplier: 0.65,
+        recoilDuration: 400,
+        fireMode: FireMode.Single,
+        shotSpread: 2,
+        moveSpread: 3,
+        tfInflictAfterburn: 2500,
+        casingParticles: [],
+        gasParticles: gasParticlePresets.launcher,
+        length: 8.8,
+        ballistics: {
+            damage: 0,
+            obstacleMultiplier: 1,
+            speed: Number.MIN_VALUE,
+            range: Number.MIN_VALUE
         }
     }
     // #endregion

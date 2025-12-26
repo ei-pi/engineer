@@ -961,5 +961,67 @@ export const Explosions = new ObjectDefinitions<ExplosionDefinition>([
             range: 0
         },
         decal: "frag_explosion_decal"
+    },
+    {
+        idString: "tf_dragons_fury_explosion",
+        name: "Dragon's Fury",
+        defType: DefinitionType.Explosion,
+        damage: 0,
+        obstacleMultiplier: 1,
+        tfBuildingMultiplier: 1,
+        radius: {
+            min: 0,
+            max: 0
+        },
+        cameraShake: {
+            duration: 0,
+            intensity: 0
+        },
+        animation: {
+            duration: 500,
+            tint: 0xCE7617,
+            scale: 0.3
+        },
+        killfeedFrame: "dragons_fury",
+        shrapnelCount: 0,
+        ballistics: {
+            shrapnel: true,
+            damage: 0,
+            obstacleMultiplier: 0,
+            speed: 0,
+            range: 0
+        },
+        particles: {
+            frames: [
+                "fire_1",
+                "fire_2",
+                "fire_3",
+                "fire_4",
+                "fire_5",
+                "fire_6"
+            ],
+            count: {
+                min: 10,
+                max: 15
+            },
+            lifetime: 400,
+            speed: {
+                min: 10,
+                max: 20
+            },
+            alpha: {
+                start: 0.9,
+                end: 0
+            },
+            scale: {
+                start: 0.5,
+                end: 0.1
+            },
+            rotation: {
+                start: 0,
+                end: 2 * Math.PI
+            },
+            zIndex: 1
+        }
     }
 ]);

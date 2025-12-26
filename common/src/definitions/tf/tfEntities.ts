@@ -264,6 +264,7 @@ export const rocketLauncherShot: ThrowableDefinition = {
     },
     followTrail: {
         offset: Vec.create(-5, 0),
+        dontOverflowOrigin: true,
         jitter: 0.3,
         count: 2,
         lifetime: 800,
@@ -311,6 +312,7 @@ export const cowManglerShot: ThrowableDefinition = {
     },
     followTrail: {
         offset: Vec.create(-2, 0),
+        dontOverflowOrigin: true,
         jitter: 1,
         lifetime: 800,
         scale: {
@@ -394,6 +396,7 @@ export const cowManglerChargeShot: ThrowableDefinition = {
     },
     followTrail: {
         offset: Vec.create(-5, 0),
+        dontOverflowOrigin: true,
         jitter: 2,
         lifetime: 1400,
         scale: {
@@ -407,6 +410,72 @@ export const cowManglerChargeShot: ThrowableDefinition = {
         },
         tint: {
             saturation: 20,
+            lightness: 30
+        }
+    }
+};
+
+export const dragonsFuryShot: ThrowableDefinition = {
+    idString: "dragons_fury_shot",
+    name: "Dragon's Fury",
+    defType: DefinitionType.Throwable,
+    tier: Tier.S,
+    speedMultiplier: 1,
+    cookable: false,
+    fuseTime: 0,
+    cookTime: 0,
+    throwTime: 0,
+    fireDelay: 0,
+    cookSpeedMultiplier: 1,
+    hitboxRadius: 2,
+    killfeedFrame: "dragons_fury",
+    image: {
+        position: Vec.create(0, 0),
+        zIndex: 5,
+        scale: 2
+    },
+    detonation: {
+        explosion: "tf_dragons_fury_explosion"
+    },
+    physics: {
+        maxThrowDistance: GameConstants.player.maxMouseDist,
+        initialZVelocity: 0,
+        initialAngularVelocity: 0,
+        initialHeight: 0.5,
+        floating: true
+    },
+    animation: {
+        pinImage: "",
+        liveImage: "dragons_fury_projectile",
+        leverImage: "",
+        cook: {
+            cookingImage: "",
+            leftFist: DEFAULT_HAND_RIGGING.left,
+            rightFist: DEFAULT_HAND_RIGGING.right
+        },
+        throw: {
+            leftFist: DEFAULT_HAND_RIGGING.left,
+            rightFist: DEFAULT_HAND_RIGGING.right
+        }
+    },
+    followTrail: {
+        offset: Vec.create(-2, 0),
+        dontOverflowOrigin: true,
+        jitter: 1,
+        count: 4,
+        lifetime: 500,
+        scale: {
+            start: 1,
+            end: 2,
+            easing: "cubicOut"
+        },
+        alpha: {
+            start: 0.8,
+            end: 0,
+            easing: "cubicIn"
+        },
+        tint: {
+            saturation: 0,
             lightness: 30
         }
     }

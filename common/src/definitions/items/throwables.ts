@@ -2,7 +2,7 @@ import { DefinitionType, type FollowTrail, type InventoryItemDefinition, type Re
 import { Vec, type Vector } from "../../utils/vector";
 import type { ExplosionDefinition } from "../explosions";
 import type { SyncedParticleDefinition } from "../syncedParticles";
-import { cowManglerChargeShot, cowManglerShot, rocketLauncherShot, shortCircuitNrgBall, stockPill } from "../tf/tfEntities";
+import { cowManglerChargeShot, cowManglerShot, dragonsFuryShot, rocketLauncherShot, shortCircuitNrgBall, stockPill } from "../tf/tfEntities";
 import { Tier } from "./guns";
 import { InventoryItemDefinitions } from "./items";
 
@@ -331,5 +331,6 @@ export const Throwables = new InventoryItemDefinitions<ThrowableDefinition>(([
     stockPill,
     cowManglerShot,
     cowManglerChargeShot,
-    rocketLauncherShot
+    rocketLauncherShot,
+    dragonsFuryShot
 ));

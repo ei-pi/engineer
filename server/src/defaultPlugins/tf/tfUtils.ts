@@ -26,6 +26,7 @@ export const crusadersCrossbowId = verifyIdExists("crusaders_crossbow", Guns, "C
 export const cowManglerId = verifyIdExists("cow_mangler", Guns, "Cow Mangler 5000");
 export const grenadeLauncherId = verifyIdExists("grenade_launcher", Guns, "Grenade Launcher");
 export const rocketLauncherId = verifyIdExists("rocket_launcher", Guns, "Rocket Launcher");
+export const dragonsFuryId = verifyIdExists("dragons_fury", Guns, "Dragon's Fury");
 
 export const jagId = verifyIdExists("jag", Melees, "Jag");
 export const neonAnnihilatorId = verifyIdExists("neon_annihilator", Melees, "Neon Annihilator");
@@ -50,6 +51,7 @@ export const cowManglerShotId = verifyIdExists("cow_mangler_shot", Throwables, "
 export const cowManglerChargeShotId = verifyIdExists("cow_mangler_charge", Throwables, "Cow Mangler charge shot throwable");
 export const shortCircuitProjectile = verifyIdExists("tf_short_circuit_nrg_ball", Throwables, "Short Circuit throwable");
 export const grenadeLauncherPill = verifyIdExists("tf_stock_pill", Throwables, "Grenade Launcher pill");
+export const dragonsFuryShotId = verifyIdExists("dragons_fury_shot", Throwables, "Dragon's Fury shot");
 
 export const isFrontierJustice = (str?: string): str is typeof frontierJusticeId | typeof frontierJusticeAusId => {
     return str === frontierJusticeId || str === frontierJusticeAusId;
