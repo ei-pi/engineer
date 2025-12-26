@@ -255,6 +255,7 @@ export const enum ItemVisibility {
 export interface FollowTrail {
     readonly frame?: string | readonly string[]
     readonly offset?: Vector
+    readonly dontOverflowOrigin?: boolean
     readonly jitter?: number
     readonly velocity?: Vector
     readonly count?: number

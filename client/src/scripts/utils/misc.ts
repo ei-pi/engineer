@@ -1,6 +1,6 @@
 import { Layer, ZIndexes } from "@common/constants";
 import { isVisibleFromLayer } from "@common/utils/layer";
-import { EaseFunctions, HALF_PI } from "@common/utils/math";
+import { EaseFunctions, Geometry, HALF_PI } from "@common/utils/math";
 import type { FollowTrail } from "@common/utils/objectDefinitions";
 import { randomFloat, randomSign } from "@common/utils/random";
 import type { TFTeamObj } from "@common/utils/tfTeam";
@@ -132,6 +132,7 @@ export function updateFollowTrail(
         tfTeam: TFTeamObj
     },
     trajectory: number,
+    initialPos: Vector,
     zIndex = ZIndexes.Players
 ): void {
     if (
@@ -143,6 +144,7 @@ export function updateFollowTrail(
     const {
         frame = "follow_trail",
         offset = Vec.create(0, 0),
+        dontOverflowOrigin,
         jitter,
         velocity,
         lifetime,
@@ -155,6 +157,12 @@ export function updateFollowTrail(
 
     const perp = trajectory + HALF_PI;
     const rotatedOffset = Vec.rotate(offset, trajectory);
+
+    if (dontOverflowOrigin) {
+        if (offset.x ** 2 > Geometry.distanceSquared(self.position, initialPos)) {
+            return;
+        }
+    }
 
     for (let i = 0; i < count; ++i) {
         const spawnPos = jitter

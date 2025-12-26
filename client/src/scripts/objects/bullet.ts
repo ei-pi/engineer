@@ -418,6 +418,7 @@ export class Bullet extends BaseBullet {
                 followTrail,
                 this,
                 this.rotation - HALF_PI,
+                this.initialPosition,
                 this._image.zIndex - 1
             );
         }

@@ -40,6 +40,8 @@ export class Projectile extends BaseGameObject.derive(ObjectCategory.Projectile)
 
     tfTeam!: TFTeamObj;
 
+    initialPosition!: Vector;
+
     tfCritBoosted = false;
     private _tfCritParticlesEmitter?: ParticleEmitter | undefined;
     get tfCritParticlesEmitter(): ParticleEmitter {
@@ -171,6 +173,10 @@ export class Projectile extends BaseGameObject.derive(ObjectCategory.Projectile)
         }
 
         this.position = data.position;
+
+        if (isNew) {
+            this.initialPosition = Vec.clone(this.position);
+        }
         this.rotation = data.rotation;
         this.height = data.height;
 
@@ -226,6 +232,7 @@ export class Projectile extends BaseGameObject.derive(ObjectCategory.Projectile)
                 followTrail,
                 this,
                 this.rotation,
+                this.initialPosition,
                 this.container.zIndex - 1
             );
         }
