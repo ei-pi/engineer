@@ -326,7 +326,7 @@ export const TFConstants = {
     /**
      * Base damage for the Dragon's Fury projectile
      */
-    dragonsFuryBaseDamage: 75,
+    dragonsFuryBaseDamage: 90,
     /**
      * Damage penalty against non-burning players
      */

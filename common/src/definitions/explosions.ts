@@ -754,7 +754,7 @@ export const Explosions = new ObjectDefinitions<ExplosionDefinition>([
         idString: "cow_mangler_explosion",
         name: "Cow Mangler 5000",
         defType: DefinitionType.Explosion,
-        damage: 90,
+        damage: 112,
         obstacleMultiplier: 0.2,
         tfBuildingMultiplier: 0.2,
         radius: {
@@ -814,7 +814,7 @@ export const Explosions = new ObjectDefinitions<ExplosionDefinition>([
         idString: "cow_mangler_charge_explosion",
         name: "Cow Mangler 5000",
         defType: DefinitionType.Explosion,
-        damage: 90,
+        damage: 112,
         obstacleMultiplier: 0.2,
         tfBuildingMultiplier: 0.2,
         tfInflictAfterburn: 6e3,
@@ -935,7 +935,7 @@ export const Explosions = new ObjectDefinitions<ExplosionDefinition>([
         idString: "tf_rocket_explosion",
         name: "Rocket Launcher",
         defType: DefinitionType.Explosion,
-        damage: 90,
+        damage: 112,
         obstacleMultiplier: 1,
         radius: {
             min: 5,
